@@ -89,3 +89,8 @@ export function horasDe(minutos) {
   return r >= 15 && h < 10 ? `${h}h${String(r).padStart(2, '0')}` : `${h + (r >= 30 && h >= 10 ? 1 : 0)}h`
 }
 export const pctDe = (marcados, abertos) => (Number(abertos) > 0 ? Math.min(100, Math.round((Number(marcados ?? 0) / Number(abertos)) * 100)) : 0)
+
+// 4.57: a régua da ocupação é a meta, não 100%. Salão nenhum enche todas as horas abertas: 60% já é agenda cheia.
+export const META_OCUPACAO = 60
+export const anelDaMeta = (pct) => Math.min(100, Math.round((Number(pct ?? 0) / META_OCUPACAO) * 100))
+export const rotuloDaOcupacao = (pct) => (pct >= META_OCUPACAO ? 'cheia' : pct >= 40 ? 'boa' : pct >= 20 ? 'enchendo' : 'tem espaço')

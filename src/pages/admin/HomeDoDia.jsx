@@ -4,7 +4,7 @@ import { ArrowRight, BarChart3, BellRing, CalendarDays, CalendarPlus, CheckCheck
 import { supabase } from '../../lib/supabase'
 import { useAuth } from '../../context/AuthContext'
 import { avisoDoAcesso } from '../../lib/acesso'
-import { formatarCents, formatarPct, mesAtual, nomeDoMes, horasDe, pctDe } from '../../lib/numeros'
+import { formatarCents, formatarPct, mesAtual, nomeDoMes, horasDe, pctDe, META_OCUPACAO, anelDaMeta, rotuloDaOcupacao } from '../../lib/numeros'
 import { Contador, Faisca, Barras, Pessoa } from '../../components/admin/HomeDia'
 import AvisosNovos from '../../components/AvisosNovos'
 import PrimeirosPassos from '../../components/PrimeirosPassos'
@@ -102,7 +102,7 @@ export default function HomeDoDia({ salao, nomePessoa, saudacao, logoSalao, inic
             <span className="hd-saldo-pe">
               <span><em>Hoje</em><b><Contador valor={hoje.atendimentos} /></b><small>{dinheiro(hoje.faturamento)}</small></span>
               {ocupacao
-                ? <span title="O que já aconteceu e o que está marcado até o fim do mês, sobre as horas abertas da equipe"><em>Agenda do mês</em><b>{pctDe(ocupacao.mes.marcados, ocupacao.mes.abertos)}%</b><small>{horasDe(ocupacao.mes.marcados)} de {horasDe(ocupacao.mes.abertos)}</small></span>
+                ? <span title="O que já aconteceu e o que está marcado até o fim do mês, sobre as horas abertas da equipe"><em>Agenda do mês</em><b>{pctDe(ocupacao.mes.marcados, ocupacao.mes.abertos)}%</b><i className="hd-fio" title={`Meta: ${META_OCUPACAO}%`}><i style={{ width: `${anelDaMeta(pctDe(ocupacao.mes.marcados, ocupacao.mes.abertos))}%` }} /></i><small>{rotuloDaOcupacao(pctDe(ocupacao.mes.marcados, ocupacao.mes.abertos))} · meta {META_OCUPACAO}%</small></span>
                 : <span><em>Ocupação</em><b>{formatarPct(ocup)}</b><i className="hd-fio"><i style={{ width: `${Math.min(100, ocup / 100)}%` }} /></i></span>}
               <span><em>Fila</em><b><Contador valor={naFila} /></b><small>{naFila === 1 ? 'esperando' : 'esperando'}</small></span>
             </span>
@@ -162,14 +162,15 @@ export default function HomeDoDia({ salao, nomePessoa, saudacao, logoSalao, inic
               <ChevronRight size={20} />
             </Link>
             {ocupacao && (() => {
-              const j = ocupacao[janela], livres = Math.max(0, j.abertos - j.marcados)
+              const j = ocupacao[janela], pj = pctDe(j.marcados, j.abertos)
               return (
                 <div className="hd-ocup">
                   <div className="hd-ocup-abas" role="tablist" aria-label="Período da ocupação">
                     <button type="button" role="tab" aria-selected={janela === 'semana'} className={janela === 'semana' ? 'on' : ''} onClick={() => setJanela('semana')}>Próximos 7 dias</button>
                     <button type="button" role="tab" aria-selected={janela === 'mes'} className={janela === 'mes' ? 'on' : ''} onClick={() => setJanela('mes')}>{mes}</button>
                   </div>
-                  <p className="hd-ocup-resumo"><b>{j.horarios}</b> {Number(j.horarios) === 1 ? 'horário' : 'horários'} · <b>{horasDe(j.marcados)}</b> de {horasDe(j.abertos)} abertas · <b>{horasDe(livres)}</b> livres</p>
+                  <p className="hd-ocup-resumo"><b>{j.horarios}</b> {Number(j.horarios) === 1 ? 'horário marcado' : 'horários marcados'} · <b>{horasDe(j.marcados)}</b> de atendimento · agenda <b>{pj}%</b> ocupada, {rotuloDaOcupacao(pj)}</p>
+                  <p className="hd-ocup-meta">O anel enche em {META_OCUPACAO}%: com essa ocupação a agenda já é considerada cheia.</p>
                 </div>
               )
             })()}
@@ -178,9 +179,9 @@ export default function HomeDoDia({ salao, nomePessoa, saudacao, logoSalao, inic
                 const marc = Number(l[janela + '_marcados'] ?? 0), ab = Number(l[janela + '_abertos'] ?? 0)
                 return (
                   <Link key={l.professional_id} to="/admin/equipe" className="hd-pessoa">
-                    <Pessoa nome={l.nome} pct={pctDe(marc, ab)} />
+                    <Pessoa nome={l.nome} pct={anelDaMeta(pctDe(marc, ab))} />
                     <strong>{String(l.nome ?? '').split(' ')[0]}</strong>
-                    <small>{ab > 0 ? <><b>{pctDe(marc, ab)}%</b><br />{horasDe(Math.max(0, ab - marc))} livres</> : 'sem horário'}</small>
+                    <small>{ab > 0 ? <><b>{pctDe(marc, ab)}%</b><br />{rotuloDaOcupacao(pctDe(marc, ab))}</> : 'sem horário'}</small>
                   </Link>
                 )
               }) : equipe.map((l) => (

@@ -16972,3 +16972,5 @@ html[data-tema="escuro"] .hd .ck-fundo { background:#0f0a12; }
 .hd-ocup-resumo b { color:var(--hd-tx); font-weight:700; }
 .hd-pessoa small b { color:var(--hd-tx); font-weight:700; }
 .hd-pessoa small { text-align:center; line-height:1.35; }
+
+.hd-ocup-meta { margin:0; color:var(--hd-ap); font-size:.74rem; }

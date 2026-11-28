@@ -80,3 +80,12 @@ export function diasEmTexto(dias) {
   const meses = Math.floor(n / 30)
   return meses === 1 ? 'há 1 mês' : `há ${meses} meses`
 }
+
+// 4.56 (migração 282): a ocupação em horas, e a porcentagem inteira (sem "0,7%")
+export function horasDe(minutos) {
+  const m = Math.max(0, Math.round(Number(minutos ?? 0)))
+  if (m < 60) return `${m}min`
+  const h = Math.floor(m / 60), r = m % 60
+  return r >= 15 && h < 10 ? `${h}h${String(r).padStart(2, '0')}` : `${h + (r >= 30 && h >= 10 ? 1 : 0)}h`
+}
+export const pctDe = (marcados, abertos) => (Number(abertos) > 0 ? Math.min(100, Math.round((Number(marcados ?? 0) / Number(abertos)) * 100)) : 0)

@@ -16962,3 +16962,13 @@ html[data-tema="escuro"] .pk-fundo { background:#0f0a12; }
 html[data-tema="escuro"] .hd .ai-fundo > * { filter:invert(.93) hue-rotate(180deg); }
 html[data-tema="escuro"] .hd .ai-fundo > * :is(img, video, canvas) { filter:invert(1) hue-rotate(180deg); }
 html[data-tema="escuro"] .hd .ck-fundo { background:#0f0a12; }
+
+/* 4.56: a ocupação da equipe, em 7 dias ou no mês, com horas */
+.hd-ocup { display:grid; gap:8px; margin:2px 0 12px; }
+.hd-ocup-abas { display:inline-flex; gap:4px; padding:3px; border-radius:99px; background:var(--hd-sup2); border:1px solid var(--hd-fio); justify-self:start; }
+.hd-ocup-abas button { border:0; background:none; font:inherit; font-size:.78rem; font-weight:600; color:var(--hd-ap); padding:6px 12px; border-radius:99px; cursor:pointer; }
+.hd-ocup-abas button.on { background:var(--hd-sup); color:var(--hd-tx); box-shadow:0 1px 2px rgba(0,0,0,.06); }
+.hd-ocup-resumo { margin:0; color:var(--hd-ap); font-size:.82rem; }
+.hd-ocup-resumo b { color:var(--hd-tx); font-weight:700; }
+.hd-pessoa small b { color:var(--hd-tx); font-weight:700; }
+.hd-pessoa small { text-align:center; line-height:1.35; }

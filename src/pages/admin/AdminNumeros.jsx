@@ -149,7 +149,7 @@ export default function AdminNumeros() {
                     />
                   </div>
                   <span className="barra-nota">
-                    {l.atendimentos ?? 0}× · agenda {formatarPct(l.ocupacao_bps)} ocupada
+                    {l.atendimentos ?? 0}× · agenda {Math.round(Number(l.ocupacao_bps ?? 0) / 100)}% ocupada
                     {l.faltas > 0 && ` · ${l.faltas} faltas`}
                   </span>
                 </div>

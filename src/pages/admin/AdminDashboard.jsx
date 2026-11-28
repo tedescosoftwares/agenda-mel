@@ -23,6 +23,7 @@ export default function AdminDashboard() {
   const [linhas, setLinhas] = useState([])
   const [porDia, setPorDia] = useState([])
   const [pagosMes, setPagosMes] = useState(0)
+  const [ocupacao, setOcupacao] = useState(null) // 4.56: a agenda dos próximos 7 dias e do mês, em horas
   const [primeiros, setPrimeiros] = useState(null)
   const [cobertura, setCobertura] = useState(null)   // quem atende o quê, por categoria (2.94)
   const [homeCarregada, setHomeCarregada] = useState(false)
@@ -38,6 +39,7 @@ export default function AdminDashboard() {
     if (!salaoId) return
     setHomeCarregada(false)
     const d = toISODate(new Date()), mes = mesAtual()
+    supabase.rpc('ocupacao_do_salao', { salao: salaoId }).then(({ data, error }) => setOcupacao(error ? null : data), () => setOcupacao(null))
     const [ag, pend, fila, res, mesAg, pp, cb] = await Promise.all([
       supabase.from('appointments').select('price_cents, status').eq('salon_id', salaoId).eq('date', d).neq('status', 'cancelado'),
       supabase.from('appointments').select('id', { count: 'exact', head: true }).eq('salon_id', salaoId).eq('status', 'pendente').gte('date', d),
@@ -123,7 +125,7 @@ export default function AdminDashboard() {
       <TutorialPainel primeiroAcesso={primeiroAcesso} />
       <HomeDoDia
         salao={salao} nomePessoa={nomePessoa} saudacao={saudacao} logoSalao={logoSalao || capaSalao} iniciaisSalao={iniciaisSalao} salaoAtivo={salaoAtivo}
-        hoje={hoje} pendentes={pendentes} naFila={naFila} linhas={linhas} porDia={porDia} pagosMes={pagosMes} totalMes={totalMes} atendMes={atendMes} ocup={ocup} primeiros={primeiros}
+        hoje={hoje} pendentes={pendentes} naFila={naFila} linhas={linhas} porDia={porDia} pagosMes={pagosMes} totalMes={totalMes} atendMes={atendMes} ocup={ocup} ocupacao={ocupacao} primeiros={primeiros}
       />
     </AdminShell>
   )

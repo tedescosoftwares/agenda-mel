@@ -4,7 +4,7 @@ import { ArrowRight, BarChart3, BellRing, CalendarDays, CalendarPlus, CheckCheck
 import { supabase } from '../../lib/supabase'
 import { useAuth } from '../../context/AuthContext'
 import { avisoDoAcesso } from '../../lib/acesso'
-import { formatarCents, formatarPct, mesAtual, nomeDoMes } from '../../lib/numeros'
+import { formatarCents, formatarPct, mesAtual, nomeDoMes, horasDe, pctDe } from '../../lib/numeros'
 import { Contador, Faisca, Barras, Pessoa } from '../../components/admin/HomeDia'
 import AvisosNovos from '../../components/AvisosNovos'
 import PrimeirosPassos from '../../components/PrimeirosPassos'
@@ -20,10 +20,11 @@ const gravar = (k, v) => { try { localStorage.setItem(k, v) } catch { /* sem arm
 const maiuscula = (t) => t.charAt(0).toUpperCase() + t.slice(1)
 const hm = (t) => String(t ?? '').slice(0, 5)
 
-export default function HomeDoDia({ salao, nomePessoa, saudacao, logoSalao, iniciaisSalao, salaoAtivo, hoje, pendentes, naFila, linhas, porDia, pagosMes = 0, totalMes, atendMes, ocup, primeiros }) {
+export default function HomeDoDia({ salao, nomePessoa, saudacao, logoSalao, iniciaisSalao, salaoAtivo, hoje, pendentes, naFila, linhas, porDia, pagosMes = 0, totalMes, atendMes, ocupacao = null, ocup, primeiros }) {
   const { acesso } = useAuth()
   const [oculto, setOculto] = useState(() => ler(CHAVE_OLHO) === '1')
   const [agenda, setAgenda] = useState(null)
+  const [janela, setJanela] = useState('semana') // 4.56: a ocupação olhando os próximos 7 dias ou o mês
   const [baixas, setBaixas] = useState(0)
 
   useEffect(() => {
@@ -100,7 +101,9 @@ export default function HomeDoDia({ salao, nomePessoa, saudacao, logoSalao, inic
             <small>{atendMes} {atendMes === 1 ? 'atendimento concluído' : 'atendimentos concluídos'} no mês</small>
             <span className="hd-saldo-pe">
               <span><em>Hoje</em><b><Contador valor={hoje.atendimentos} /></b><small>{dinheiro(hoje.faturamento)}</small></span>
-              <span><em>Ocupação</em><b>{formatarPct(ocup)}</b><i className="hd-fio"><i style={{ width: `${Math.min(100, ocup / 100)}%` }} /></i></span>
+              {ocupacao
+                ? <span title="O que já aconteceu e o que está marcado até o fim do mês, sobre as horas abertas da equipe"><em>Agenda do mês</em><b>{pctDe(ocupacao.mes.marcados, ocupacao.mes.abertos)}%</b><small>{horasDe(ocupacao.mes.marcados)} de {horasDe(ocupacao.mes.abertos)}</small></span>
+                : <span><em>Ocupação</em><b>{formatarPct(ocup)}</b><i className="hd-fio"><i style={{ width: `${Math.min(100, ocup / 100)}%` }} /></i></span>}
               <span><em>Fila</em><b><Contador valor={naFila} /></b><small>{naFila === 1 ? 'esperando' : 'esperando'}</small></span>
             </span>
           </Link>
@@ -155,11 +158,32 @@ export default function HomeDoDia({ salao, nomePessoa, saudacao, logoSalao, inic
         <div className="hd-col">
           <section className="hd-secao" data-tour="link">
             <Link to="/admin/equipe" className="hd-secao-topo">
-              <span><h2>Equipe</h2><small>Quanto da agenda de cada uma está ocupada em {mes.toLowerCase()}</small></span>
+              <span><h2>Equipe</h2><small>{ocupacao ? (janela === 'semana' ? 'Quanto da agenda de cada uma já está marcado nos próximos 7 dias' : `Quanto da agenda de cada uma está ocupado em ${mes.toLowerCase()}, com o que já está marcado até o fim do mês`) : `Quanto da agenda de cada uma está ocupada em ${mes.toLowerCase()}`}</small></span>
               <ChevronRight size={20} />
             </Link>
+            {ocupacao && (() => {
+              const j = ocupacao[janela], livres = Math.max(0, j.abertos - j.marcados)
+              return (
+                <div className="hd-ocup">
+                  <div className="hd-ocup-abas" role="tablist" aria-label="Período da ocupação">
+                    <button type="button" role="tab" aria-selected={janela === 'semana'} className={janela === 'semana' ? 'on' : ''} onClick={() => setJanela('semana')}>Próximos 7 dias</button>
+                    <button type="button" role="tab" aria-selected={janela === 'mes'} className={janela === 'mes' ? 'on' : ''} onClick={() => setJanela('mes')}>{mes}</button>
+                  </div>
+                  <p className="hd-ocup-resumo"><b>{j.horarios}</b> {Number(j.horarios) === 1 ? 'horário' : 'horários'} · <b>{horasDe(j.marcados)}</b> de {horasDe(j.abertos)} abertas · <b>{horasDe(livres)}</b> livres</p>
+                </div>
+              )
+            })()}
             <div className="hd-equipe">
-              {equipe.map((l) => (
+              {ocupacao ? (ocupacao.equipe ?? []).map((l) => {
+                const marc = Number(l[janela + '_marcados'] ?? 0), ab = Number(l[janela + '_abertos'] ?? 0)
+                return (
+                  <Link key={l.professional_id} to="/admin/equipe" className="hd-pessoa">
+                    <Pessoa nome={l.nome} pct={pctDe(marc, ab)} />
+                    <strong>{String(l.nome ?? '').split(' ')[0]}</strong>
+                    <small>{ab > 0 ? <><b>{pctDe(marc, ab)}%</b><br />{horasDe(Math.max(0, ab - marc))} livres</> : 'sem horário'}</small>
+                  </Link>
+                )
+              }) : equipe.map((l) => (
                 <Link key={l.professional_id} to="/admin/equipe" className="hd-pessoa">
                   <Pessoa nome={l.nome} pct={Number(l.ocupacao_bps ?? 0) / 100} />
                   <strong>{String(l.nome ?? '').split(' ')[0]}</strong>

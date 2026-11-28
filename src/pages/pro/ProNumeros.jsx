@@ -3,7 +3,7 @@ import ProShell from '../../components/ProShell'
 import SemFicha from './SemFicha'
 import { supabase } from '../../lib/supabase'
 import { useAuth } from '../../context/AuthContext'
-import { formatarCents, formatarReaisCurto, formatarPct, mesAtual, mesDeslocado, nomeDoMes } from '../../lib/numeros'
+import { horasDe, formatarCents, formatarReaisCurto, formatarPct, mesAtual, mesDeslocado, nomeDoMes } from '../../lib/numeros'
 import GraficoLinha from '../../components/GraficoLinha'
 
 // Números do mês (tela 22): quatro cartões e a linha do faturamento
@@ -51,7 +51,7 @@ export default function ProNumeros() {
           <div className="kpis">
             <div className="card kpi"><span className="muted">Agendamentos</span><strong>{r.atendimentos}</strong><span className="kpi-nota">{r.clientes} clientes</span></div>
             <div className="card kpi"><span className="muted">Faturamento</span><strong>{formatarReaisCurto(r.faturamento_cents)}</strong>{var_ != null && <span className={'kpi-nota ' + (var_ >= 0 ? 'mais' : 'menos')}>{var_ >= 0 ? '+' : ''}{var_}% vs mês anterior</span>}</div>
-            <div className="card kpi"><span className="muted">Taxa de ocupação</span><strong>{formatarPct(r.ocupacao_bps)}</strong><span className="kpi-nota">da agenda aberta</span></div>
+            <div className="card kpi"><span className="muted">Taxa de ocupação</span><strong>{Math.round(Number(r.ocupacao_bps ?? 0) / 100)}%</strong><span className="kpi-nota">{r.minutos_disponiveis > 0 ? `${horasDe(r.minutos_ocupados)} de ${horasDe(r.minutos_disponiveis)} abertas` : 'da agenda aberta'}</span></div>
             <div className="card kpi"><span className="muted">Faltas</span><strong>{r.faltas}</strong><span className="kpi-nota">{formatarPct(r.taxa_falta_bps)} dos horários</span></div>
           </div>
 

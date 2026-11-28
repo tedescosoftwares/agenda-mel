@@ -463,6 +463,8 @@ const RPC = {
       caixa: { total_cents: 8500, balcao_cents: 8500, app_cents: 0, por_forma: [{ forma: 'pix', valor_cents: 8500 }], por_profissional: [{ professional_id: 'pr1', nome: 'Ana Oliveira', valor_cents: 8500, comandas: 1 }] },
     }
   },
+  // 4.56: a ocupação olhando para a frente
+  ocupacao_do_salao: () => { const eq = profissionais.filter((p) => p.active !== false).slice(0, 5).map((p, i) => ({ professional_id: p.id, nome: p.name, mes_abertos: 216 * 60, mes_marcados: [92, 61, 44, 18, 6][i] * 60, mes_horarios: [74, 48, 37, 15, 5][i], semana_abertos: 54 * 60, semana_marcados: [26, 14, 9, 3, 0][i] * 60, semana_horarios: [21, 12, 8, 3, 0][i] })); const soma = (k) => eq.reduce((t, x) => t + x[k], 0); return { mes: { abertos: soma('mes_abertos'), marcados: soma('mes_marcados'), horarios: soma('mes_horarios') }, semana: { abertos: soma('semana_abertos'), marcados: soma('semana_marcados'), horarios: soma('semana_horarios') }, equipe: eq } },
   // 4.54: excluir o perfil de uma profissional
   equipe_excluir_previa: () => ({ nome: 'Camila Rocha', tem_conta: true, avaliacoes: 12, atendimentos: 148, futuros: DEMO_FUTUROS.n, preferida_de: 4 }),
   equipe_cancelar_futuros: () => { const n = DEMO_FUTUROS.n; DEMO_FUTUROS.n = 0; return { ok: true, cancelados: n } },

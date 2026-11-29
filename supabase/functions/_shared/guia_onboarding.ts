@@ -507,8 +507,11 @@ export function linkDoCadastro(token: string): string {
   return `https://${RAIZ_SITE}/comecar?c=${token}`
 }
 
-export async function atenderOnboarding(deps: Deps, e: Entrada, opcoes: { teste?: boolean; origem?: Origem } = {}): Promise<Saida> {
+export async function atenderOnboarding(deps: Deps, e: Entrada, opcoes: { teste?: boolean; origem?: Origem; comercial?: boolean } = {}): Promise<Saida> {
   const teste = !!opcoes.teste
+  // 4.60: chamado pelo número comercial. A Lia é quem decide a hora de começar (origem vem dela); aqui não vale gatilho,
+  // nem o desvio "vá falar com o comercial", nem a chave ligado/desligado deste agente no número da Mel.
+  const peloComercial = !!opcoes.comercial
   const agora = deps.agora?.() ?? new Date()
   const tel = teste ? e.telefone : so(e.telefone)
   const texto = String(e.texto ?? '').trim().slice(0, 1500)
@@ -519,8 +522,8 @@ export async function atenderOnboarding(deps: Deps, e: Entrada, opcoes: { teste?
   // 3.76: o gatilho de quem ainda não tem conversa aberta vai para o comercial, se ele está ligado e a Mel encaminha
   // (mel.sobre_agenda, da 221; sem ela, vale ligado) — mesmo com este agente desligado: os gatilhos dizem "quero a MIMO
   // Agenda". No simulador da aba Onboarding, o agente atende como sempre.
-  if (!teste && !ctx?.conversa && ctx?.mel?.sobre_agenda !== false && gatilhoDe(texto, cfg.gatilhos) && (await comercialLigado(deps))) return { responder: null, acao: 'comercial' }
-  if (!cfg.ligado && !teste) return { responder: null, acao: 'passa' }
+  if (!teste && !peloComercial && !ctx?.conversa && ctx?.mel?.sobre_agenda !== false && gatilhoDe(texto, cfg.gatilhos) && (await comercialLigado(deps))) return { responder: null, acao: 'comercial' }
+  if (!cfg.ligado && !teste && !peloComercial) return { responder: null, acao: 'passa' }
   const mel: Mel = ctx?.mel ?? { ligado: false, numero: null, instancia: 'mimo-guia', numero_avisos: null }
   const p = palavra(texto)
   const em = agora.toISOString()
@@ -533,7 +536,7 @@ export async function atenderOnboarding(deps: Deps, e: Entrada, opcoes: { teste?
   // a entrada: sem conversa aberta, só um gatilho (ou o simulador, que diz a origem) traz a mensagem para cá
   let origem: Origem | null = null
   if (!conversa) {
-    const g = gatilhoDe(texto, cfg.gatilhos)
+    const g = peloComercial ? null : gatilhoDe(texto, cfg.gatilhos)
     if (opcoes.origem) origem = opcoes.origem
     else if (g) origem = g.indice === 0 ? 'cta' : 'intencao'
     if (!origem) return { responder: null, acao: 'passa' }

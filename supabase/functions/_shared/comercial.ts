@@ -36,6 +36,7 @@ export type Config = {
   provedor: string; modelo: string | null; vendas_ligadas: boolean
   orientacao: string; conhecimento: string; faq: string; objecoes: string
   msg_apresentacao: string; msg_vendas_desligadas: string; suporte_numero: string | null; msg_suporte: string
+  cadastro_pelo_whats?: boolean // 4.60 (migração 285): quem quer contratar segue no cadastro, aqui mesmo
   encaminhar_numero: string | null; msg_equipe: string; msg_cliente_final: string
   msg_achei_no_guia: string; msg_salao_na_mimo: string; msg_nao_achei: string; msg_cidade_fora: string; msg_fotos_enviado: string
   equipe_dias: string; equipe_inicio: string; equipe_fim: string; silencio_min: number
@@ -55,6 +56,8 @@ export type Entrada = { telefone: string; texto: string; nomePerfil?: string | n
 export type Saida = {
   responder: string | null; bolhas?: string[]; pausa?: number; acao: string; situacao?: string; dados?: Dados
   previaAviso?: string | null; erro?: string; origem?: string
+  // 4.60: ela quer contratar e o cadastro pelo WhatsApp está ligado: o webhook chama o agente de onboarding em seguida
+  cadastro?: boolean; semente?: string
 }
 type Conversa = {
   id: number; telefone: string; origem: string; situacao: string; dados: Dados
@@ -203,7 +206,8 @@ export function sistema(cfg: Config, planos: Plano[] | null, d: Dados, extra: { 
   } else if (d.cidade_coberta === true && d.salao && d.incluir_guia) {
     linhas.push('O GUIA', `Não achamos o ${d.salao} no guia de ${d.cidade}. Se ela quiser, anote bairro, endereço e Instagram na resposta (a equipe inclui depois). Ao entrar na MIMO, o salão ganha a página dele no guia de qualquer jeito.`, '')
   }
-  linhas.push('A EQUIPE', `A equipe humana atende ${horarioTexto(cfg)}; agora ${dentroDoHorario(cfg, extra.agora) ? 'está' : 'não está'} no horário. Quando ela quiser começar, testar ou falar com uma pessoa, marque quer_comecar ou quer_humano: o sistema manda o texto com o contato. Você não cria conta nem senha.`, '')
+  if (cfg.cadastro_pelo_whats !== false) linhas.push('CONTRATAR POR AQUI', 'Quando ela quiser começar, testar ou contratar, NÃO diga que vai chamar a equipe nem peça para esperar: diga que você monta a conta com ela agora mesmo, por aqui, em poucas perguntas, e marque quer_comecar (o sistema começa as perguntas do cadastro logo depois da sua mensagem; não faça você as perguntas do cadastro). Só fale em chamar a equipe se ela pedir para falar com uma pessoa (quer_humano). Isto vale mais do que qualquer instrução anterior sobre chamar a equipe para começar.', '')
+  linhas.push('A EQUIPE', `A equipe humana atende ${horarioTexto(cfg)}; agora ${dentroDoHorario(cfg, extra.agora) ? 'está' : 'não está'} no horário. ${cfg.cadastro_pelo_whats !== false ? 'Se ela pedir para falar com uma pessoa, marque quer_humano: o sistema manda o texto com o contato.' : 'Quando ela quiser começar, testar ou falar com uma pessoa, marque quer_comecar ou quer_humano: o sistema manda o texto com o contato.'} Você não pede senha.`, '')
   linhas.push('COMO LER O QUE ELA DISSE',
     '- nome, cidade, salao, email: copie o que ela escreveu nesta conversa (vazio se não disse). Se ela disse que é autônoma, autonoma = "sim" e salao pode ficar vazio.',
     '- interesse: alto quando pergunta de preço, teste, como começar ou pede detalhes; baixo quando só olha; vazio quando não dá para saber.',
@@ -391,10 +395,19 @@ export async function atenderComercial(deps: Deps, e: Entrada, opcoes: { teste?:
   // quer começar, ou uma pessoa: a equipe
   let previaAviso: string | null = null
   let chamouEquipe = false
+  let cadastro = false
   if ((li.quer_comecar || li.quer_humano) && situacao !== 'cliente' && !dados.ja_cliente) {
+    // 4.60: a equipe é avisada uma vez só (antes o texto "vou chamar a equipe" repetia a cada mensagem). Quem quer
+    // contratar não fica mais esperando: com o cadastro pelo WhatsApp ligado, o agente de onboarding assume em seguida.
+    const jaEstava = situacao === 'quer_comecar'
     situacao = 'quer_comecar'
-    chamouEquipe = true
-    bolhas.push(fill(cfg.msg_equipe))
+    if (li.quer_comecar && !li.quer_humano && cfg.cadastro_pelo_whats !== false) {
+      cadastro = true
+      chamouEquipe = !jaEstava
+    } else if (!jaEstava || li.quer_humano) {
+      chamouEquipe = true
+      bolhas.push(fill(cfg.msg_equipe))
+    }
   } else if (li.sem_interesse) {
     situacao = 'sem_interesse'
   } else if (situacao === 'novo' || situacao === 'conversando') {
@@ -404,8 +417,10 @@ export async function atenderComercial(deps: Deps, e: Entrada, opcoes: { teste?:
   }
   const saida = await guardar(li.quer_comecar ? 'quer_comecar' : li.quer_humano ? 'quer_humano' : li.eh_cliente ? 'suporte' : 'conversou')
   // o aviso à equipe acompanha o texto da equipe (quem já é cliente tem o suporte, não o comercial)
-  if (chamouEquipe) previaAviso = await avisar(li.quer_comecar ? 'quer começar / testar a MIMO Agenda' : 'pediu para falar com uma pessoa')
-  return { ...saida, previaAviso }
+  if (chamouEquipe) previaAviso = await avisar(cadastro ? 'quer contratar: o cadastro seguiu com ela pelo WhatsApp (acompanhe na Plataforma)' : li.quer_comecar ? 'quer começar / testar a MIMO Agenda' : 'pediu para falar com uma pessoa')
+  // o que a Lia já sabe dela vai junto, para o cadastro não perguntar tudo de novo
+  const semente = ['Quero criar a minha conta na MIMO Agenda.', dados.nome ? `Meu nome é ${dados.nome}.` : '', dados.autonoma === true ? 'Atendo sozinha.' : dados.salao ? `Meu salão se chama ${dados.salao}.` : '', dados.cidade ? `Fica em ${dados.cidade}.` : ''].filter(Boolean).join(' ')
+  return { ...saida, previaAviso, cadastro, semente }
 
   // a cidade e o salão dela: primeiro, quem já tem agenda na MIMO com esse nome nessa cidade (3.74.1: ela pode escrever de
   // outro número) → o suporte, e a conversa vira cliente; senão o guia (3.74.2): a cidade é coberta? (fora: a expansão) está

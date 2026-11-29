@@ -560,6 +560,30 @@ Deno.serve(async (req) => {
     if (m.texto === VOTO_ILEGIVEL && !(guia && m.instancia && m.instancia === guia.instancia)) continue
     // 3.74: a instância comercial: a assistente de vendas, em bolhas com a pausa da Plataforma; nada passa para a Mel
     if (comercial && m.instancia && m.instancia === comercial.instancia) {
+      // 4.60 (migração 285): o cadastro pelo WhatsApp no número comercial. As bolhas do agente de onboarding saem por
+      // este mesmo número, com as pausas dele (o "um minutinho, criando…" antes do link).
+      const mandarCadastro = async (o: Awaited<ReturnType<typeof atenderOnboarding>>) => {
+        const bolhasO = o.bolhas?.length ? o.bolhas : o.responder ? [o.responder] : []
+        const pausaSeg = Math.max(0, Math.min(30, Number(o.pausa ?? 2) || 0))
+        for (let i = 0; i < bolhasO.length; i++) {
+          const espera = Math.max(0, Math.min(90, Number(o.pausas?.[i] ?? pausaSeg) || 0))
+          if (espera > pausaSeg) await new Promise((r) => setTimeout(r, Math.round((espera - pausaSeg) * 1000)))
+          const env = await enviarPor('evolution', { telefone: m.telefone, corpo: bolhasO[i], identificador: m.instancia as string, atraso: Math.round(pausaSeg * 1000) })
+          if (!env.ok) { console.error('cadastro pelo comercial: a resposta não saiu:', env.erro); break }
+        }
+      }
+      // cadastro já em andamento com este número: é o agente de onboarding que continua (a Lia volta quando ele termina)
+      let noCadastro = false
+      try {
+        const o = await atenderOnboarding(depsOnb(), { telefone: m.telefone, texto: m.texto, nomePerfil: m.nome ?? null }, { comercial: true })
+        if (o.acao !== 'passa' && o.acao !== 'vazio') {
+          noCadastro = true
+          respostas.push(`comercial[cadastro:${o.acao}]`)
+          if (o.erro) console.error('cadastro pelo comercial:', o.erro)
+          await mandarCadastro(o)
+        }
+      } catch (e) { console.error('cadastro pelo comercial: não deu para continuar (a Lia segue)', e) }
+      if (noCadastro) continue
       try {
         const r = await atenderComercial(depsCom(), { telefone: m.telefone, texto: m.texto, nomePerfil: m.nome ?? null })
         respostas.push(`comercial[${r.acao}]`)
@@ -569,6 +593,15 @@ Deno.serve(async (req) => {
         for (const b of bolhas) {
           const env = await enviarPor('evolution', { telefone: m.telefone, corpo: b, identificador: m.instancia, atraso })
           if (!env.ok) { console.error('comercial: a resposta não saiu:', env.erro); break }
+        }
+        // ela quer contratar: o cadastro começa agora, por aqui (a equipe já foi avisada pela Lia)
+        if (r.cadastro) {
+          try {
+            const o = await atenderOnboarding(depsOnb(), { telefone: m.telefone, texto: r.semente || 'Quero criar a minha conta na MIMO Agenda.', nomePerfil: m.nome ?? null }, { comercial: true, origem: 'cta' })
+            respostas.push(`comercial[cadastro começou:${o.acao}]`)
+            if (o.erro) console.error('cadastro pelo comercial:', o.erro)
+            await mandarCadastro(o)
+          } catch (e) { console.error('cadastro pelo comercial: não deu para começar', e) }
         }
       } catch (e) {
         console.error('comercial: não deu para atender', e)

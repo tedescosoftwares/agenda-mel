@@ -284,6 +284,14 @@ export default function ComercialGuia({ g }) {
                 <label>Número para encaminhar <span className="muted">(o contato direto da equipe; vazio: só o aviso)</span><input value={mascararTel(form.encaminhar_numero)} onChange={(e) => campo('encaminhar_numero', telCanon(e.target.value))} placeholder="(13) 99999-0000" inputMode="tel" maxLength={16} /></label>
                 <label>Número do suporte <span className="muted">(para quem já é cliente)</span><input value={mascararTel(form.suporte_numero)} onChange={(e) => campo('suporte_numero', telCanon(e.target.value))} placeholder="(13) 99999-0000" inputMode="tel" maxLength={16} data-teste="com-suporte" /></label>
               </div>
+              {/* 4.60 (migração 285): quem quer contratar segue no cadastro, na mesma conversa; desligado, só a equipe atende */}
+              <Chave checked={form.cadastro_pelo_whats !== false} teste="com-cadastro" onChange={async (v) => {
+                campo('cadastro_pelo_whats', v)
+                const { error } = await supabase.rpc('comercial_cadastro_pelo_whats', { ligado_: v })
+                if (error) { campo('cadastro_pelo_whats', !v); setAviso({ tipo: 'erro', texto: /schema cache|could not find the function/i.test(error.message ?? '') ? 'Falta a migração 285 no banco (bat, opção B).' : error.message }); return }
+                setDados((d) => (d ? { ...d, config: { ...d.config, cadastro_pelo_whats: v } } : d))
+                setAviso({ tipo: 'ok', texto: v ? 'Cadastro pelo WhatsApp ligado: quem quiser contratar segue na mesma conversa.' : 'Cadastro pelo WhatsApp desligado: a Lia chama a equipe e espera.' })
+              }}><b>Cadastro pelo WhatsApp</b> <span className="muted">(quando a pessoa quer contratar, o agente de cadastro assume na mesma conversa, faz as perguntas e manda o link para criar a senha; a equipe é avisada do mesmo jeito. Desligado, a Lia só chama a equipe. Vale na hora, sem precisar salvar.)</span></Chave>
               <label>Passando para a equipe <span className="muted">({'{horario}'} vira "de segunda a sexta, das 9h às 18h"; {'{encaminhar}'} vira a frase com o número, ou some)</span>
                 <textarea rows={3} value={form.msg_equipe ?? ''} onChange={(e) => campo('msg_equipe', e.target.value)} maxLength={1000} /></label>
               <label>Quem já é cliente pede suporte <span className="muted">({'{suporte}'} vira o link do número do suporte)</span>

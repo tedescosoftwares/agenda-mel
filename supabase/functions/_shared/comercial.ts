@@ -250,7 +250,10 @@ export async function atenderComercial(deps: Deps, e: Entrada, opcoes: { teste?:
   const bolhas: string[] = []
   const novas: Array<{ q: string; t: string; em: string }> = [{ q: 'lead', t: texto, em }]
   const pausa = Math.max(0, Math.min(30, Number(cfg.pausa_seg ?? 2) || 0))
-  const suporte = cfg.suporte_numero ? linkWhats(cfg.suporte_numero) : 'o nosso atendimento (a equipe te chama por aqui)'
+  const suporte = cfg.suporte_numero ? linkWhats(cfg.suporte_numero) : 'este mesmo número (é só dizer que é suporte)'
+  // 4.58: sem número de suporte configurado, o modelo ("fala com a gente em {suporte}") saía torto ("em o nosso
+  // atendimento"). Nesse caso vai um texto próprio: ela mesma anota e chama a equipe.
+  const SUPORTE_SEM_NUMERO = 'Vi aqui que você já usa a MIMO 💗 Esse número é o comercial, mas pode me contar o que precisa na sua agenda: eu anoto e chamo a equipe de suporte para falar com você por aqui.'
   const encaminhar = cfg.encaminhar_numero ? ` Se preferir, o contato direto da equipe é ${linkWhats(cfg.encaminhar_numero)}.` : ''
   const fill = (modelo: string, extra: Record<string, string | null | undefined> = {}) =>
     preencherTexto(modelo, { nome, salao: dados.guia?.nome || dados.salao || 'seu salão', cidade: dados.cidade || 'sua cidade', suporte, horario: horarioTexto(cfg), encaminhar, email: dados.email || '', link: dados.guia?.link || '', numeros: numerosTexto(dados.guia?.numeros), nome_lead: dados.nome ? `, ${dados.nome}` : '', ...extra })
@@ -320,7 +323,7 @@ export async function atenderComercial(deps: Deps, e: Entrada, opcoes: { teste?:
   if (ctx?.cliente && !dados.suporte_informado) {
     dados.suporte_informado = true
     situacao = 'cliente'
-    bolhas.push(fill(cfg.msg_suporte))
+    bolhas.push(cfg.suporte_numero ? fill(cfg.msg_suporte) : SUPORTE_SEM_NUMERO)
     return await guardar('suporte')
   }
 
@@ -375,7 +378,7 @@ export async function atenderComercial(deps: Deps, e: Entrada, opcoes: { teste?:
   if (li.eh_cliente && !dados.suporte_informado) {
     dados.suporte_informado = true
     situacao = 'cliente'
-    bolhas.push(fill(cfg.msg_suporte))
+    bolhas.push(cfg.suporte_numero ? fill(cfg.msg_suporte) : SUPORTE_SEM_NUMERO)
   }
   // quer começar, ou uma pessoa: a equipe
   let previaAviso: string | null = null

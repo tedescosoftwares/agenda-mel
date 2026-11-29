@@ -116,6 +116,14 @@ export function dentroDoHorario(cfg: Pick<Config, 'equipe_dias' | 'equipe_inicio
   const diaOk = cfg.equipe_dias === 'todos' ? true : cfg.equipe_dias === 'seg-sab' ? dia !== 'Sun' : !['Sat', 'Sun'].includes(dia)
   return diaOk && min >= hi * 60 + (mi || 0) && min < hf * 60 + (mf || 0)
 }
+// 4.59: quem atende sozinha não tem plano grátis, mas tem argumento: o plano de entrada cobre várias agendas pelo
+// mesmo valor (ela paga o preço de uma e já tem espaço para crescer) e o teste é grátis. A Lia vende isso.
+function notaDaAutonoma(p: Plano | undefined): string {
+  const quantas = Number(p?.inclusas ?? 0)
+  const plano = p ? `o ${p.nome} (${reais(p.base_cents)} por mês)` : 'o primeiro plano'
+  const cobre = quantas > 1 ? ` Esse mesmo valor cobre até ${quantas} profissionais com agenda: ela paga o preço de uma e já tem espaço para uma sócia, uma manicure ou uma auxiliar entrar depois sem pagar nada a mais.` : ''
+  return `QUEM ATENDE SOZINHA (autônoma): não existe plano grátis, não ofereça. O plano dela é ${plano}.${cobre} Venda esse ponto, e lembre dos 7 dias grátis para testar, sem cartão. Diga isso com naturalidade, sem repetir a frase pronta.`
+}
 // 3.78: sem a autônoma no cadastro, a Lia não oferece o plano grátis: quem atende sozinha entra como salão de 1 agenda
 export function planosTexto(planos: Plano[] | null | undefined): string {
   const lista = (planos ?? []).filter((p) => AUTONOMA_NO_CADASTRO || !(p.plano === 'autonoma' || !p.base_cents))
@@ -124,7 +132,7 @@ export function planosTexto(planos: Plano[] | null | undefined): string {
     if (p.plano === 'autonoma' || !p.base_cents) return `${p.nome}: grátis (uma agenda, para quem atende sozinha).`
     const extra = p.extra_cents ? `, mais ${reais(p.extra_cents)} por agenda ${p.ate ? `da ${p.inclusas + 1}ª à ${p.ate}ª` : `da ${p.inclusas + 1}ª em diante`}` : ''
     return `${p.nome}: ${reais(p.base_cents)} por mês até ${p.inclusas} agendas${extra}.`
-  }), ...(AUTONOMA_NO_CADASTRO ? [] : ['Por enquanto, todo cadastro é de salão: quem atende sozinha entra no primeiro plano, com 1 agenda. Não ofereça plano grátis.'])].join('\n')
+  }), ...(AUTONOMA_NO_CADASTRO ? [] : [notaDaAutonoma(lista[0])])].join('\n')
 }
 export const linkWhats = (numero: string | null | undefined, texto?: string) => {
   const d = so(numero)

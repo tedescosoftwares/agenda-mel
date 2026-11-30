@@ -16974,3 +16974,35 @@ html[data-tema="escuro"] .hd .ck-fundo { background:#0f0a12; }
 .hd-pessoa small { text-align:center; line-height:1.35; }
 
 .hd-ocup-meta { margin:0; color:var(--hd-ap); font-size:.74rem; }
+
+/* ---------- 4.61: o cadastro completo pela Plataforma, a montagem e a entrega ---------- */
+.plat-cadastro-escolhas { display: flex; flex-wrap: wrap; gap: 0.5rem 1.2rem; }
+.plat-cadastro-codigo { display: grid; gap: 0.45rem; padding: 0.75rem 0.85rem; border: 1px dashed var(--fio-forte, #d9d4dc); border-radius: 12px; font-size: 0.82rem; color: var(--texto-2); }
+.plat-cadastro-codigo.ok { border-style: solid; border-color: #b7e4cd; background: #f1fbf6; }
+.plat-cadastro-codigo strong { display: flex; align-items: center; gap: 0.35rem; color: var(--texto); font-size: 0.84rem; }
+.plat-cadastro-codigo-acoes { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+.plat-cadastro-codigo-acoes input { width: 7.5rem; font: inherit; font-size: 1rem; letter-spacing: 0.2em; text-align: center; font-variant-numeric: tabular-nums; border: 1px solid var(--fio-forte, #d9d4dc); border-radius: 10px; padding: 0.45rem 0.5rem; }
+.plat-cadastro-codigo-acoes input:focus { outline: 2px solid #ffd6e6; border-color: var(--rosa); }
+.plat-cadastro-feito { display: inline-flex; align-items: center; gap: 0.3rem; color: #0a7a52; font-weight: 600; }
+.plat-montar { display: flex; flex-direction: column; gap: 0.9rem; min-width: 0; }
+.plat-montar-topo { display: flex; flex-direction: column; gap: 0.5rem; }
+.plat-montar-topo > div { display: flex; flex-direction: column; gap: 0.1rem; }
+.plat-montar-topo strong { font-size: 1.2rem; }
+.plat-montar-abas { display: flex; flex-wrap: wrap; gap: 0.4rem; border-bottom: 1px solid var(--fio); padding-bottom: 0.6rem; }
+.plat-montar-abas a { display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.45rem 0.9rem; border-radius: 999px; border: 1px solid var(--fio); background: #fff; color: var(--texto-2); font-size: 0.86rem; font-weight: 500; text-decoration: none; }
+.plat-montar-abas a.on { background: var(--rosa); border-color: var(--rosa); color: #fff; }
+.plat-montar-abas a:focus-visible { outline: 2px solid var(--rosa); outline-offset: 2px; }
+.plat-montar-miolo.admin-content { padding: 0; margin: 0; min-height: 0; overflow: visible; background: none; }
+.plat-montar-atalhos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.45rem; }
+.plat-montar-atalhos a { display: flex; align-items: center; gap: 0.4rem; padding: 0.55rem 0.7rem; border: 1px solid var(--fio); border-radius: 10px; color: var(--texto); font-size: 0.85rem; font-weight: 500; text-decoration: none; background: #fff; }
+.plat-montar-atalhos a:hover { border-color: var(--rosa); color: var(--rosa); }
+.plat-entrega { display: flex; flex-direction: column; gap: 0.7rem; max-width: 520px; }
+.plat-entrega h3 { margin: 0; }
+.plat-entrega p { margin: 0; }
+.plat-entrega-check { display: flex; align-items: flex-start; gap: 0.5rem; font-size: 0.85rem; color: var(--texto-2); }
+.plat-entrega-check input { margin-top: 0.2rem; }
+.plat-entrega-ok { font-weight: 600; color: #0a7a52; }
+.plat-entrega-rotulo { font-size: 0.78rem; font-weight: 600; color: var(--texto-2); }
+.plat-entrega textarea { width: 100%; font: inherit; font-size: 0.85rem; line-height: 1.5; border: 1px solid var(--fio-forte, #d9d4dc); border-radius: 10px; padding: 0.6rem 0.7rem; resize: vertical; }
+.plat-entrega .btn { align-self: flex-start; }
+.plat-entrega .modal-acoes .btn { align-self: auto; }

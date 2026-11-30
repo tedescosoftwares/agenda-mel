@@ -56,7 +56,14 @@ const DESKTOP_NAV = [
   { to: '/admin/ajustes', label: 'Configurações', Icon: Settings2 },
 ]
 
-export default function AdminShell({ children, amplo = false, primeiroAcesso = false }) {
+// 4.61: dentro da Plataforma (montagem de um salão a pedido da cliente) as telas do painel ganham a moldura de lá
+export default function AdminShell(props) {
+  const { montando } = useAuth()
+  if (montando) { const Moldura = montando.Moldura; return <Moldura>{props.children}</Moldura> }
+  return <AdminShellDoPainel {...props} />
+}
+
+function AdminShellDoPainel({ children, amplo = false, primeiroAcesso = false }) {
   // só o miolo rola: ao trocar de página, volta para o topo dele
   const miolo = useRef(null)
   const { pathname } = useLocation()

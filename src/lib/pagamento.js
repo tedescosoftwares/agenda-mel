@@ -23,6 +23,10 @@ export async function chamar(nome, corpo) {
 
 // no demo as funções "dão certo" com dados fictícios
 function demoFuncao(nome, corpo) {
+  // 4.61: o cadastro feito pela Plataforma e a entrega da agenda
+  if (nome === 'plataforma-cadastrar') return Promise.resolve(corpo?.acao === 'entregar'
+    ? { ok: true, link_senha: 'https://mimo.com.vc/senha#demo', email: { para: 'ela@email.com', enviado: true }, whats: { enviado: false, numero: '5513991234567', texto: 'Oi, Camila! Aqui é a MIMO 💗 Criamos a agenda do Studio Mel: plano MIMO Pro (até 3 profissionais), com 7 dias grátis para começar. Crie a sua senha e entre por este link: https://mimo.com.vc/senha#demo' }, servicos: 6, profissionais: 3 }
+    : { ok: true, salao_id: 's1', nome: corpo?.nome_negocio ?? 'Salão novo', email_conferido: true })
   // o guia de salões: a IA do demo monta um texto dos dados e grava o rascunho (src/lib/demoGuia.js)
   if (nome === 'guia-gerar') return import('./demoGuia.js').then((m) => m.demoGuiaGerar(corpo))
   // o WhatsApp do guia (3.48): conectar, simular a Mel, reenviar (src/lib/demoGuiaWhats.js)

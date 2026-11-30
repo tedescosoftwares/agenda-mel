@@ -192,6 +192,11 @@ echo 'plataforma-promover (promover o salão do guia a salão com agenda)...'
 supabase functions deploy plataforma-promover --project-ref "$PROJECT_REF" >/dev/null
 verde '  no ar'
 
+# JWT normal: só a Plataforma logada; cria a conta e o salão a pedido da cliente e entrega o link de senha (4.61)
+echo 'plataforma-cadastrar (o cadastro completo feito pela Plataforma)...'
+supabase functions deploy plataforma-cadastrar --project-ref "$PROJECT_REF" >/dev/null
+verde '  no ar'
+
 # JWT normal: quem chama é a Plataforma logada ou o relógio com a chave de serviço
 # (segredos GSC_CONTA_SERVICO e GSC_PROPRIEDADE; o passo a passo está na 160)
 echo 'gsc-sincronizar (buscas do Google no guia)...'

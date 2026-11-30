@@ -6,7 +6,8 @@ import { AMBIENTE, ambienteDoPapel, urlDoAmbiente } from '../lib/ambiente'
 import { contaSocial, guardarContaErrada } from '../lib/oauth'
 import { conferirPush, soltarPush } from '../lib/push'
 
-const AuthContext = createContext(null)
+// exportado para a montagem da Plataforma (4.61), que mostra as telas do painel com o salão que ela está montando
+export const AuthContext = createContext(null)
 
 export function AuthProvider({ children }) {
   const [session, setSession] = useState(null)

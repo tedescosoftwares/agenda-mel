@@ -14,6 +14,8 @@ import { formatarCnpj, formatarCpf } from '../../lib/cnpj'
 import { linkDaProfissional } from '../../lib/endereco'
 import { chamar } from '../../lib/pagamento'
 import { situacaoDe, FORA_DO_AR, haQuanto } from '../../lib/instanciaWhats'
+import NovoCadastro from '../../components/plataforma/NovoCadastro'
+import { Scissors, Users as UsersLucide, Clock, Image as ImageIcon, Send, Copy } from 'lucide-react'
 
 // Salões e autônomas: a lista de unidades com tamanho e ações, o
 // checklist de implantação de quem ainda não começou, e o ranking do
@@ -30,7 +32,9 @@ export default function Saloes() {
   const [sel, setSel] = useState(() => new Set())
   const [apagar, setApagar] = useState(null)   // ids para a janela de apagar
   const [erro, setErro] = useState('')
-  const [novo, setNovo] = useState(q.get('novo') === '1' ? { nome: '', cidade: '', tipo: 'salao', email: '' } : null)
+  const [novo, setNovo] = useState(null)   // o cadastro curto, só a unidade (sem dona): para teste
+  const [cadastro, setCadastro] = useState(q.get('novo') === '1')   // 4.61: o cadastro completo, a pedido da cliente
+  const fecharCadastro = () => { setCadastro(false); if (q.get('novo')) { q.delete('novo'); setQ(q, { replace: true }) } }
   const [salvando, setSalvando] = useState(false)
 
   const carregar = () => supabase.rpc('plataforma_saloes').then(({ data, error }) => { if (error) setErro(error.message); setLista(data ?? []) })
@@ -84,8 +88,8 @@ export default function Saloes() {
   }
 
   return (
-    <Shell acao={{ rotulo: 'Novo cadastro', onClick: () => setNovo({ nome: '', cidade: '', tipo: 'salao', email: '' }) }}>
-      <Cabecalho titulo="Salões e autônomas" sub="Gerencie operações ativas, donos e status de cada unidade." direita={<span />} />
+    <Shell acao={{ rotulo: 'Novo cadastro', onClick: () => setCadastro(true) }}>
+      <Cabecalho titulo="Salões e autônomas" sub="Gerencie operações ativas, donos e status de cada unidade." direita={<button type="button" className="plat-link" onClick={() => setNovo({ nome: '', cidade: '', tipo: 'salao', email: '' })}>Criar só a unidade, sem dona</button>} />
       {erro && <div className="alert alert-error">{erro}</div>}
 
       <div className="plat-duas-colunas">
@@ -182,11 +186,12 @@ export default function Saloes() {
       </div>
 
       {apagar && <ApagarModal tipo="salao" ids={apagar} onFechar={() => setApagar(null)} onApagado={() => { setSel(new Set()); carregar() }} />}
+      {cadastro && <NovoCadastro onFechar={fecharCadastro} onCriado={(r) => { fecharCadastro(); navigate(`/plataforma/saloes/${r.salao_id}/montar/servicos`) }} />}
       {novo && (
         <Portal><div className="modal-fundo plat-modal-fundo" onClick={() => setNovo(null)}>
           <div className="modal-caixa plat-modal" onClick={(e) => e.stopPropagation()}>
-            <h3>Novo cadastro</h3>
-            <p className="muted">Cria a unidade já com código. Se a dona já tem conta no MIMO, coloca o e-mail dela e ela vira admin na hora; senão, deixa em branco e troca a dona depois.</p>
+            <h3>Só a unidade, sem dona</h3>
+            <p className="muted">Para teste. O cadastro de uma cliente de verdade é pelo botão Novo cadastro. Cria a unidade já com código. Se a dona já tem conta no MIMO, coloca o e-mail dela e ela vira admin na hora; senão, deixa em branco e troca a dona depois.</p>
             <div className="form">
               <div className="plat-chips">
                 <button className={'plat-chip' + (novo.tipo === 'salao' ? ' ativo' : '')} onClick={() => setNovo({ ...novo, tipo: 'salao' })}>Salão</button>
@@ -234,6 +239,7 @@ export function Salao() {
   const [aba, setAba] = useState(q.get('aba') || 'cadastro')
   const [novaDona, setNovaDona] = useState('')
   const [apagar, setApagar] = useState(false)
+  const [entrega, setEntrega] = useState(null)   // 4.61: a janela de entregar a agenda para a cliente
 
   const carregar = () => supabase.rpc('plataforma_salao', { salao: id }).then(({ data, error }) => { if (error) setErro(error.message); setD(data) })
   useEffect(() => { carregar() }, [id]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -293,6 +299,17 @@ export function Salao() {
             </Painel>
           </div>
           <aside className="plat-lado">
+            <Painel titulo="Montar a agenda por ela" sub={s.cadastro_plataforma?.entregue_em ? `Entregue em ${dataBr(s.cadastro_plataforma.entregue_em)}` : s.cadastro_plataforma ? 'Cadastro feito pela Plataforma · ainda não entregue' : 'Com as mesmas telas do painel dela'}>
+              <div className="plat-montar-atalhos" data-teste="montar-atalhos">
+                <Link to={`/plataforma/saloes/${id}/montar/servicos`}><Scissors size={15} aria-hidden="true" /> Serviços</Link>
+                <Link to={`/plataforma/saloes/${id}/montar/equipe`}><UsersLucide size={15} aria-hidden="true" /> Equipe</Link>
+                <Link to={`/plataforma/saloes/${id}/montar/horarios`}><Clock size={15} aria-hidden="true" /> Horários</Link>
+                <Link to={`/plataforma/saloes/${id}/montar/pagina`}><ImageIcon size={15} aria-hidden="true" /> Página e fotos</Link>
+              </div>
+              {s.cadastro_plataforma && s.cadastro_plataforma.email_conferido === false && <small className="muted plat-apagar-dica">O e-mail não foi confirmado por código: ele só fica provado quando ela abrir o link de criar a senha.</small>}
+              <button className="btn btn-primary btn-block" style={{ marginTop: '0.8rem' }} onClick={() => setEntrega({})} disabled={!d.dona?.email} data-teste="entregar-abrir"><Send size={15} aria-hidden="true" /> {s.cadastro_plataforma?.entregue_em ? 'Mandar o link de acesso de novo' : 'Entregar para a cliente'}</button>
+              <small className="muted plat-apagar-dica">{d.dona?.email ? 'Ela recebe por e-mail o link de criar a senha. O teste grátis começa a contar quando houver serviço e equipe.' : 'Defina a dona antes de entregar.'}</small>
+            </Painel>
             <Painel Icon={UsersIcon} titulo="Dona">
               <div className="plat-pessoa grande"><Iniciais nome={d.dona?.nome || '?'} /><div><strong>{d.dona?.nome || 'sem dona ainda'}</strong><small className="muted">{d.dona?.email || ''}{d.dona?.telefone ? ` · ${d.dona.telefone}` : ''}</small></div></div>
               <div className="form" style={{ marginTop: '0.8rem' }}>
@@ -313,8 +330,62 @@ export function Salao() {
           </aside>
         </div>
       )}
+      {entrega && <Entrega salaoId={id} nome={s.name} dona={d.dona} onFechar={() => { setEntrega(null); carregar() }} />}
       {apagar && <ApagarModal tipo="salao" ids={[id]} onFechar={() => setApagar(false)} onApagado={(r) => { if (Number(r?.apagados) > 0) setTimeout(() => navigate('/plataforma/saloes'), 1200) }} />}
     </Shell>
+  )
+}
+
+// 4.61: a entrega da agenda montada pela Plataforma. Conclui o cadastro, arma o teste grátis e manda o link de criar
+// a senha por e-mail; o texto para o WhatsApp volta pronto para copiar (ou vai pelo número da MIMO, se marcado).
+function Entrega({ salaoId, nome, dona, onFechar }) {
+  const [pelaMimo, setPelaMimo] = useState(false)
+  const [indo, setIndo] = useState(false)
+  const [r, setR] = useState(null)
+  const [erro, setErro] = useState('')
+  const [copiado, setCopiado] = useState('')
+  async function entregar() {
+    setIndo(true); setErro('')
+    try {
+      const x = await chamar('plataforma-cadastrar', { acao: 'entregar', salao: salaoId, enviar_whats: pelaMimo, base: window.location.origin })
+      if (!x?.ok) setErro(x?.motivo ?? 'Não deu para entregar.'); else setR(x)
+    } catch (e) { setErro(e?.message ?? 'Não deu para entregar.') } finally { setIndo(false) }
+  }
+  async function copiar(texto, qual) {
+    try { await navigator.clipboard.writeText(texto); setCopiado(qual); setTimeout(() => setCopiado(''), 1800) } catch { setErro('Não deu para copiar. Selecione o texto e copie à mão.') }
+  }
+  return (
+    <Portal><div className="modal-fundo plat-modal-fundo" onClick={() => !indo && onFechar()}>
+      <div className="modal-caixa plat-modal plat-entrega" onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" data-teste="entrega">
+        <h3>Entregar a agenda de {nome}</h3>
+        {!r ? (
+          <>
+            <p className="muted">{dona?.nome || 'A cliente'} recebe em <b>{dona?.email}</b> o link para criar a senha. O cadastro conta como concluído e o teste grátis de 7 dias começa quando a agenda tiver serviço e equipe.</p>
+            <label className="plat-entrega-check"><input type="checkbox" checked={pelaMimo} onChange={(e) => setPelaMimo(e.target.checked)} /> <span>Mandar também pelo WhatsApp da MIMO (se você já está falando com ela pelo seu número, deixe desmarcado e cole o texto na conversa)</span></label>
+            {erro && <div className="alert alert-error">{erro}</div>}
+            <div className="modal-acoes">
+              <button className="btn btn-ghost" onClick={onFechar} disabled={indo}>Cancelar</button>
+              <button className="btn btn-primary" onClick={entregar} disabled={indo} data-teste="entregar">{indo ? 'Entregando…' : 'Entregar'}</button>
+            </div>
+          </>
+        ) : (
+          <>
+            <p className="plat-entrega-ok">{r.email?.enviado ? `E-mail enviado para ${r.email.para}.` : 'O e-mail não entrou na fila: mande o link pelo WhatsApp.'}{r.whats?.enviado ? ' WhatsApp enviado pela MIMO.' : r.whats?.erro && pelaMimo ? ` O WhatsApp não foi: ${r.whats.erro}.` : ''}</p>
+            {r.aviso && <div className="alert alert-error">{r.aviso}</div>}
+            {Number(r.servicos) === 0 || Number(r.profissionais) === 0 ? <p className="muted">Atenção: a agenda está sem {Number(r.servicos) === 0 ? 'serviços' : 'equipe'}. O teste grátis só começa a contar quando houver os dois.</p> : null}
+            {r.whats?.texto && <>
+              <label className="plat-entrega-rotulo">Mensagem para colar no WhatsApp</label>
+              <textarea readOnly value={r.whats.texto} rows={5} data-teste="entrega-texto" />
+              <button className="btn btn-ghost" onClick={() => copiar(r.whats.texto, 'texto')}><Copy size={14} aria-hidden="true" /> {copiado === 'texto' ? 'Copiado' : 'Copiar a mensagem'}</button>
+            </>}
+            {r.link_senha && <button className="btn btn-ghost" onClick={() => copiar(r.link_senha, 'link')}><Copy size={14} aria-hidden="true" /> {copiado === 'link' ? 'Copiado' : 'Copiar só o link de criar a senha'}</button>}
+            <small className="muted">O link serve uma vez e vence em algumas horas. Se vencer, é só mandar de novo por aqui.</small>
+            {erro && <div className="alert alert-error">{erro}</div>}
+            <div className="modal-acoes"><button className="btn btn-primary" onClick={onFechar}>Fechar</button></div>
+          </>
+        )}
+      </div>
+    </div></Portal>
   )
 }
 

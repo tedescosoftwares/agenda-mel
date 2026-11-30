@@ -576,6 +576,10 @@ const RPC = {
   ],
   plataforma_series: () => Array.from({ length: 12 }, (_, i) => ({ fim: mais(-(7 * (11 - i))), atendimentos: [60, 72, 68, 80, 77, 90, 85, 96, 92, 101, 99, 108][i], faturamento_cents: [60, 72, 68, 80, 77, 90, 85, 96, 92, 101, 99, 108][i] * 7800, contas: [3, 5, 4, 6, 8, 7, 9, 10, 8, 12, 11, 13][i], vinculos: [2, 4, 4, 5, 7, 7, 8, 9, 9, 11, 10, 12][i], whats: [40, 48, 50, 61, 58, 70, 66, 75, 72, 80, 79, 88][i], faltas: [3, 2, 4, 2, 3, 1, 2, 3, 1, 2, 2, 1][i] })),
   plataforma_criar_salao: () => ({ ok: true, id: 's5', slug: 'novo-salao', codigo: 'NOV7Q2' }),
+  // 4.61: o cadastro completo pela Plataforma (no demo o código do e-mail é 123456)
+  plataforma_montar: () => ({ ok: true, montando: true }),
+  plataforma_codigo_enviar: () => ({ ok: true }),
+  plataforma_codigo_conferir: ({ codigo_ }) => (String(codigo_) === '123456' ? { ok: true } : { ok: false, motivo: 'O código não confere. Peça para ela ler de novo.' }),
   plataforma_confiabilidade: () => ({ dias: 30, concluidos: 318, concluidos_sozinhos: 120, faltas: 14, cancelamentos: 22, cancelamentos_tardios: 9, cancelamentos_da_casa: 5, remarcacoes: 31, sem_resposta: 3, contestacoes: 1, profissionais_atencao: [{ id: 'pr3', nome: 'Fernanda Lima', faltas: 6, taxa: 18, sem_resposta: 2 }], faltosas: [{ id: 'c2', nome: 'Carla Menezes', faltas: 3, salao: 'Studio Mel' }, { id: 'c4', nome: 'Beatriz Souza', faltas: 2, salao: 'Espaço Bela' }, { id: 'c5', nome: 'Renata Lima', faltas: 1, salao: 'Studio Mel' }] }),
   plataforma_resumo: () => ({ saloes: 3, autonomas: 5, profissionais: 14, clientes: 212, vinculos: 240, clientes_sem_vinculo: 4, atendimentos_mes: 318, agendados_futuro: 97, novas_contas_7d: 11, whats_hoje: { na_fila: 2, enviadas: 41, falharam: 1 }, emails: { na_fila: 0, enviados: 58, falharam: 2 } }),
   plataforma_modelos: () => [

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
-import { MESMO_HORARIO_LIGADO, regiaoSugerida, rotuloDaRegiao, situacaoDoHorario } from '../../lib/mesmoHorario'
-import { CalendarX2, CalendarCheck2 } from 'lucide-react'
+import { MESMO_HORARIO_LIGADO, regiaoSugerida, situacaoDoHorario } from '../../lib/mesmoHorario'
+import { CalendarX2 } from 'lucide-react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import ClienteShell from '../../components/ClienteShell'
 import CalendarioMes from '../../components/CalendarioMes'
@@ -331,8 +331,7 @@ export function AgendarHora() {
   }, [esc.prof, esc.data, esc.remarcar])
   const regiao = servico ? (servico.regiao ?? regiaoSugerida(servico.name, servico.categoria_nome)) : null
   const situacao = (h) => (meus?.horarios?.length && servico ? situacaoDoHorario(h, servico.duration_minutes, regiao, meus.horarios, meus.permite) : { tipo: 'livre' })
-  const cruzado = (slots ?? []).map(situacao).find((x) => x.tipo === 'cruza')
-  const junto = (slots ?? []).map(situacao).find((x) => x.tipo === 'junto')
+  const [tocou, setTocou] = useState(null)   // o horário riscado em que ela tocou: { hora, com }
 
   useEffect(() => {
     if (!esc.prof || !esc.data || !servico) return
@@ -356,25 +355,19 @@ export function AgendarHora() {
         </div>
       ) : (
         <>
-          {cruzado && (
+          {/* nada de convite: se pode ir junto, o horário aparece normal e pronto. O motivo só aparece quando ela toca
+              num horário que cruza com outro dela */}
+          {tocou && (
             <div className="mh-aviso cruza" role="status" data-teste="mh-cruza">
               <CalendarX2 size={18} aria-hidden="true" />
-              <span><strong>Você já tem {cruzado.com.servico} das {cruzado.com.inicio} às {cruzado.com.fim}{cruzado.com.profissional ? ` com ${cruzado.com.profissional.split(' ')[0]}` : ''}.</strong>
-                {meus.permite && rotuloDaRegiao(regiao) && rotuloDaRegiao(cruzado.com.regiao)
-                  ? ` Os dois são ${regiao === cruzado.com.regiao ? `de ${rotuloDaRegiao(regiao).toLowerCase()}` : 'na mesma parte do corpo'}, então não dá para fazer ao mesmo tempo. Escolha um horário antes ou depois.`
-                  : ' Os horários que cruzam com ele ficam riscados. Escolha um antes ou depois.'}</span>
-            </div>
-          )}
-          {!cruzado && junto && (
-            <div className="mh-aviso junto" role="status" data-teste="mh-junto">
-              <CalendarCheck2 size={18} aria-hidden="true" />
-              <span><strong>Pode marcar junto com {junto.com.servico} ({junto.com.inicio} às {junto.com.fim}).</strong> São em partes diferentes{rotuloDaRegiao(junto.com.regiao) && rotuloDaRegiao(regiao) ? ` (${rotuloDaRegiao(junto.com.regiao).toLowerCase()} e ${rotuloDaRegiao(regiao).toLowerCase()})` : ''} e este salão atende as duas ao mesmo tempo. Os horários com o ponto são os que coincidem.</span>
+              <span><strong>Às {tocou.hora} você já tem {tocou.com.servico}{tocou.com.profissional ? ` com ${tocou.com.profissional.split(' ')[0]}` : ''} ({tocou.com.inicio} às {tocou.com.fim}).</strong> Escolha um horário antes ou depois.</span>
             </div>
           )}
           <div className="slots-grid">
             {slots.map((h) => {
-              const sit = situacao(h).tipo
-              return <button key={h} type="button" disabled={sit === 'cruza'} className={(h === hora ? 'slot active' : 'slot') + (sit === 'cruza' ? ' slot-cruza' : sit === 'junto' ? ' slot-junto' : '')} onClick={() => setHora(h)} aria-label={sit === 'cruza' ? `${h}, cruza com outro horário seu` : sit === 'junto' ? `${h}, junto com outro horário seu` : undefined}>{h}</button>
+              const sit = situacao(h)
+              const cruza = sit.tipo === 'cruza'
+              return <button key={h} type="button" aria-disabled={cruza || undefined} className={(h === hora ? 'slot active' : 'slot') + (cruza ? ' slot-cruza' : '')} onClick={() => { if (cruza) { setTocou({ hora: h, com: sit.com }); return } setTocou(null); setHora(h) }} aria-label={cruza ? `${h}, você já tem outro horário` : undefined}>{h}</button>
             })}
           </div>
         </>

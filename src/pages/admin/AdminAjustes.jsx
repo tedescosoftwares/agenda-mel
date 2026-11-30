@@ -165,8 +165,8 @@ export default function AdminAjustes() {
           <div>
             <strong>Dois serviços no mesmo horário</strong>
             <small>{juntos
-              ? 'Ligado: a mesma cliente pode marcar dois serviços ao mesmo tempo quando são em partes diferentes do corpo (cabelo e pés, por exemplo), com profissionais diferentes. Dois de cabelo continuam sem cruzar.'
-              : 'Desligado: a mesma cliente nunca tem dois horários que se cruzam. Ligue se o seu salão atende, por exemplo, cabelo e pés ao mesmo tempo.'}</small>
+              ? 'Ligado: se a mesma cliente marcar dois serviços que se cruzam, o app aceita quando são em partes diferentes do corpo (cabelo e pés, por exemplo). Dois de cabelo continuam sem cruzar. A cliente não recebe aviso nenhum sobre isso.'
+              : 'Desligado: a mesma cliente nunca fica com dois horários que se cruzam. Ligue só se o seu salão atende, por exemplo, cabelo e pés ao mesmo tempo.'}</small>
           </div>
         </div>
       )}

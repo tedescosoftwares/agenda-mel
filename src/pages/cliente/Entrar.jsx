@@ -5,7 +5,7 @@ import { useAuth } from '../../context/AuthContext'
 import { useDialogo } from '../../context/DialogoContext'
 import LeitorQr from '../../components/LeitorQr'
 import { LogoMimo } from '../../components/icons'
-import { extrairCodigo } from '../../lib/convite'
+import { codigoDoQueLeu } from '../../lib/convite'
 import { ScanLine } from 'lucide-react'
 
 // A única tela de quem ainda não entrou em agenda nenhuma. Não tem
@@ -25,10 +25,14 @@ export default function Entrar() {
   const jaTem = (vinculos ?? []).length > 0
 
   const vincular = useCallback(async (bruto, jeito) => {
-    const codigo = extrairCodigo(bruto)
-    if (!codigo) { setErro('Isso não parece um código do MIMO: são seis letras, ou o link /v/…'); setModo('codigo'); return }
     setEnviando(true); setErro('')
+    // 4.72: aceita também o QR e o link novos, que são o endereço do salão ou da profissional
+    const achado = await codigoDoQueLeu(bruto)
+    if (!achado) { setEnviando(false); setErro('Isso não parece um QR ou link da MIMO. Tente de novo, ou digite as seis letras do código.'); setModo('codigo'); return }
+    const codigo = achado.codigo
     const { data, error } = await supabase.rpc('vincular', { codigo, jeito })
+    // leu o QR pela câmera: conta como leitura presencial (4.69)
+    if (jeito === 'qr' && !error && data?.ok) supabase.rpc('visita_qr_registrar', { codigo_: codigo }).then(() => {}, () => {})
     setEnviando(false)
     if (error) { setErro(error.message); setModo('codigo'); return }
     if (!data?.ok) { setErro(data?.motivo || 'não deu para entrar'); setModo('codigo'); return }

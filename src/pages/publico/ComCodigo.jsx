@@ -4,7 +4,7 @@ import LeitorQr from '../../components/LeitorQr'
 import { LogoMimo } from '../../components/icons'
 import RodapeSocial from '../../components/RodapeSocial'
 import { urlDoAmbiente } from '../../lib/ambiente'
-import { extrairCodigo } from '../../lib/convite'
+import { codigoDoQueLeu } from '../../lib/convite'
 import { ScanLine } from 'lucide-react'
 import BotaoGoogle, { OuLinha } from '../../components/BotaoGoogle'
 import { erroDoRetornoOAuth } from '../../lib/oauth'
@@ -24,10 +24,11 @@ export default function ComCodigo() {
   const [texto, setTexto] = useState('')
   const [erro, setErro] = useState(() => erroDoRetornoOAuth())
 
-  const seguir = useCallback((bruto) => {
-    const codigo = extrairCodigo(bruto)
-    if (!codigo) { setErro('Isso não parece um código do MIMO: são seis letras, ou o link /v/…'); setModo('codigo'); return }
-    navigate(`/v/${codigo}`)
+  const seguir = useCallback(async (bruto) => {
+    // 4.72: aceita também o QR e o link novos (o endereço do salão ou da profissional)
+    const achado = await codigoDoQueLeu(bruto)
+    if (!achado) { setErro('Isso não parece um QR ou link da MIMO. Tente de novo, ou digite as seis letras do código.'); setModo('codigo'); return }
+    navigate(`/v/${achado.codigo}${achado.viaQr ? '?via=qr' : ''}`)
   }, [navigate])
   const erroCamera = useCallback((m) => { setErro(m); setModo('codigo') }, [])
 

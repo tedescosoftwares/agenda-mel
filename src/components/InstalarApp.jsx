@@ -9,7 +9,7 @@ import '../instalar-app.css'
 // Não tem app na loja para isso: o site instalado abre num toque, em tela cheia, e (no iPhone) só
 // assim recebe notificação. Três peças: o cartão do topo, a linha da conta e a folha com o guia.
 // 3.93: também no computador (Chrome, Edge e Safari do Mac), e para o salão, não só para a equipe.
-// `para`: 'equipe' (profissional de um salão), 'salao' (painel do salão) ou 'pro' (autônoma).
+// `para`: 'equipe' (profissional de um salão), 'salao' (painel do salão), 'pro' (autônoma) ou 'cliente' (4.74).
 
 const NOME_APP = ehPro ? 'MIMO Pro' : 'MIMO'
 const ICONE_APP = ehPro ? '/pro-192.png' : '/pwa-192.png'
@@ -18,6 +18,7 @@ const AVISOS = {
   equipe: 'os recados do salão chegam na hora',
   salao: 'pedidos, cancelamentos e avisos chegam na hora',
   pro: 'pedidos, cancelamentos e avisos chegam na hora',
+  cliente: 'a confirmação e o lembrete do seu horário chegam na hora',
 }
 const avisosDe = (para) => AVISOS[para] ?? AVISOS.pro
 
@@ -66,18 +67,21 @@ export function ConviteInstalar({ para = 'salao', esperaTour = false }) {
   const [aberto, setAberto] = useState(false)
   const [guia, setGuia] = useState(false)
   // espera a tela assentar; não disputa com o tour do primeiro dia
+  // 4.74: para a cliente o convite é mais leve: "Agora não" vale por uma semana, e não a cada abertura
+  const cliente = para === 'cliente'
   useEffect(() => {
     if (conviteVisto()) return
+    if (cliente && cartaoDispensado()) return
     let tour = false
     if (esperaTour) { try { tour = localStorage.getItem('mimo-tour-painel-concluido') !== '1' } catch { /* segue */ } }
     if (tour) return
     const t = setTimeout(() => setAberto(true), 900)
     return () => clearTimeout(t)
-  }, [esperaTour])
+  }, [esperaTour, cliente])
   if (instalado) return null
   const ap = aparelho()
   const pc = !ap.celular
-  const fechar = () => { try { sessionStorage.setItem(CHAVE_CONVITE, '1') } catch { /* sem armazenamento */ } setAberto(false) }
+  const fechar = () => { try { sessionStorage.setItem(CHAVE_CONVITE, '1') } catch { /* sem armazenamento */ } if (cliente) dispensarCartao(); setAberto(false) }
   async function instalar() {
     if (direto) { if (await instalarDireto()) fechar(); return }
     fechar(); setGuia(true)
@@ -93,9 +97,13 @@ export function ConviteInstalar({ para = 'salao', esperaTour = false }) {
             <span className="ia-convite-sino"><BellRing size={15} /></span>
             <img src={ICONE_APP} alt="" width="72" height="72" />
           </div>
-          <h3 id="ia-convite-titulo">Você está usando a MIMO pelo navegador</h3>
+          <h3 id="ia-convite-titulo">{cliente ? (pc ? 'Instale a MIMO no computador' : 'Deixe a MIMO na tela de início') : 'Você está usando a MIMO pelo navegador'}</h3>
           <p className="ia-convite-sub">
-            {ap.ios
+            {cliente
+              ? (ap.ios
+                ? 'No iPhone, o lembrete do seu horário só chega pelo app instalado. E ela abre num toque, sem procurar o link do salão.'
+                : 'Instalada, ela avisa quando o salão confirma e lembra do seu horário, e abre num toque, sem procurar o link do salão.')
+              : ap.ios
               ? 'No iPhone, a notificação só chega pelo app instalado. Sem instalar, um pedido novo ou um cancelamento só aparece quando você abrir o site.'
               : 'Assim é fácil perder um pedido novo ou um cancelamento: fechou a aba, o aviso depende do navegador. Instalada, ela avisa na hora e abre num toque.'}
           </p>
@@ -105,7 +113,7 @@ export function ConviteInstalar({ para = 'salao', esperaTour = false }) {
             <li>{pc ? <Monitor size={17} /> : <Smartphone size={17} />} <span><strong>Leva 30 segundos</strong>não baixa nada da loja nem ocupa espaço</span></li>
           </ul>
           <button type="button" className="btn btn-primary btn-block ia-convite-ir" onClick={instalar}><Download size={18} /> {direto ? 'Instalar agora' : 'Instalar: ver como fazer'}</button>
-          <button type="button" className="ia-convite-depois" onClick={fechar}>Agora não, continuar no navegador</button>
+          <button type="button" className="ia-convite-depois" onClick={fechar}>{cliente ? 'Agora não' : 'Agora não, continuar no navegador'}</button>
         </div>
       </div>
     </Portal>

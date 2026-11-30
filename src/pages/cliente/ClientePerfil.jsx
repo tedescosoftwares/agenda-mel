@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useDialogo } from '../../context/DialogoContext'
 import { Link } from 'react-router-dom'
 import ClienteShell from '../../components/ClienteShell'
+import { LinhaInstalar } from '../../components/InstalarApp'
 import { supabase } from '../../lib/supabase'
 import { useAuth } from '../../context/AuthContext'
 import FotoUpload from '../../components/FotoUpload'
@@ -129,6 +130,9 @@ export default function ClientePerfil() {
       {erro && <div className="alert alert-error">{erro}</div>}
 
       {feito && <div className="alert alert-info">{feito}</div>}
+
+      {/* 4.74: instalar a MIMO neste aparelho (ou "App instalado") */}
+      <LinhaInstalar para="cliente" />
 
       <h3 className="secao-titulo">Meus dados</h3>
       <div className="card">

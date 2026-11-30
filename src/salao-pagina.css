@@ -448,3 +448,6 @@ html[data-tema="escuro"]:has(.salp-wrap), html[data-tema="escuro"]:has(.salp-wra
 .epc-codigo { font: inherit; font-size: 1.7rem !important; font-weight: 600 !important; letter-spacing: 0.35em; text-align: center; font-variant-numeric: tabular-nums; min-height: 62px !important; }
 .epc-voltar { align-self: flex-start; display: inline-flex; align-items: center; gap: 4px; border: none; background: none; color: var(--texto-2); font: inherit; font-size: 0.84rem; cursor: pointer; padding: 2px 0; }
 .salp-folha-botoes .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+.epc-passos { margin: 0; padding-left: 1.2rem; display: grid; gap: 6px; color: var(--texto-2); font-size: 0.92rem; line-height: 1.45; }
+.epc-passos strong { color: var(--texto); }
+.epc-zap { background: #1fa855 !important; border-color: #1fa855 !important; color: #fff !important; }

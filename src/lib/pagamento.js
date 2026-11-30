@@ -45,7 +45,12 @@ function demoFuncao(nome, corpo) {
     // 4.13: marcar sem cadastro. No demo, um número terminado em 0000 "já tem conta"
     if (corpo?.acao === 'visita') return String(corpo.telefone ?? '').replace(/\D/g, '').endsWith('0000') ? { ok: false, existe: true } : { ok: true, sessao: { access_token: 'demo', refresh_token: 'demo' }, nome: corpo.nome }
     // 4.79: o código pelo WhatsApp. No demo o código é 123456; número terminado em 0000 "já tem conta" e em 1111 "não enviou"
-    if (corpo?.acao === 'codigo_pedir') { const d = String(corpo.telefone ?? '').replace(/\D/g, ''); return { ok: true, enviado: !d.endsWith('1111'), existe: d.endsWith('0000'), para: '(13) •••••-' + d.slice(-4), chamar: '5513999990000' } }
+    if (corpo?.acao === 'codigo_pedir') {
+      const d = String(corpo.telefone ?? '').replace(/\D/g, ''); const base = { ok: true, existe: d.endsWith('0000'), para: '(13) •••••-' + d.slice(-4), chamar: '5513999990000' }
+      if (corpo.enviar === false) return { ...base, modo: 'cliente', enviado: false }
+      return d.endsWith('1111') ? { ...base, modo: 'direto', enviado: false, pode_pular: true } : { ...base, modo: 'direto', enviado: true }
+    }
+    if (corpo?.acao === 'codigo_pular') return { ok: true, nova: true, sem_conferir: true, sessao: { access_token: 'demo', refresh_token: 'demo' }, nome: String(corpo.nome ?? '').split(' ')[0] }
     if (corpo?.acao === 'codigo_entrar') {
       if (String(corpo.codigo) !== '123456') return Promise.reject(new Error('O código não confere. Confira os 6 números.'))
       const d = String(corpo.telefone ?? '').replace(/\D/g, '')

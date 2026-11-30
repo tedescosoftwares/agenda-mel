@@ -159,6 +159,14 @@ Deno.serve(async (req) => {
       const { data: lista } = await servico.rpc('codigo_canais_para_enviar')
       let canais = ((lista ?? []) as { instancia: string; numero: string | null }[]).slice(0, 3)
       if (!canais.length) { const { data: casa } = await servico.rpc('instancia_da_casa'); if (casa) canais = [{ instancia: String(casa), numero: null }] }
+      // 4.80 (migração 294): o caminho principal é ela chamar a MIMO (enviar: false). O banco guarda um código que
+      // ninguém conhece só para marcar o pedido; o código de verdade nasce no webhook, na resposta à mensagem dela.
+      // Sem número para chamar, cai no envio direto.
+      const paraChamar = canais.find((c) => c.numero)?.numero ?? null
+      if (corpo.enviar === false && paraChamar) {
+        await servico.rpc('acesso_codigo_guardar', { tel: numero, hash: await hashDoToken(`mimo-codigo:${tokenNovo(24)}`), canal_: null })
+        return json({ ok: true, modo: 'cliente', enviado: false, existe: Boolean(ja), para: telefoneEscondido(numero), chamar: paraChamar })
+      }
       const texto = `Seu código da MIMO: *${codigo}*\n\nEle vale por 10 minutos. Se não foi você que pediu, é só ignorar esta mensagem.`
       let saiu: { instancia: string; numero: string | null } | null = null
       for (const c of canais) {
@@ -170,7 +178,9 @@ Deno.serve(async (req) => {
       // guarda mesmo se não saiu: pelo plano B ela chama a MIMO e recebe este código na resposta
       await servico.rpc('acesso_codigo_guardar', { tel: numero, hash: await hashDoToken(`mimo-codigo:${codigo}`), canal_: saiu?.instancia ?? null })
       const chamar = (saiu?.numero ?? canais.find((c) => c.numero)?.numero) || null
-      return json({ ok: true, enviado: Boolean(saiu), existe: Boolean(ja), para: telefoneEscondido(numero), chamar })
+      // não saiu por nenhum número: a cliente nova ganha a saída de emergência por 15 minutos (codigo_pular)
+      if (!saiu) await servico.rpc('acesso_codigo_falhou', { tel: numero }).then(() => {}, () => {})
+      return json({ ok: true, modo: 'direto', enviado: Boolean(saiu), existe: Boolean(ja), para: telefoneEscondido(numero), chamar, pode_pular: !saiu && !ja })
     }
 
     if (acao === 'codigo_entrar') {
@@ -216,6 +226,27 @@ Deno.serve(async (req) => {
       const sessao = await sessaoDe(novo.user.id, senha)
       if (!sessao) return json({ erro: 'Não deu para continuar agora. Tente de novo em instantes.' }, 500)
       return json({ ok: true, nova: true, sessao, nome: primeiroNome(nome) })
+    }
+
+    // 4.80: a saída de emergência. Só vale quando o envio direto falhou em todos os números há menos de 15 minutos
+    // (o banco anotou), e só para cliente nova: a conta nasce com o número NÃO conferido, como no cadastro de antes.
+    if (acao === 'codigo_pular') {
+      const numero = numeroCompleto(corpo.telefone)
+      const nome = nomeDeVerdade(`${String(corpo.nome ?? '').trim()} ${String(corpo.sobrenome ?? '').trim()}`)
+      if (!numero || !nome) return json({ erro: 'Confira o nome, o sobrenome e o WhatsApp.' }, 400)
+      const { data: pode } = await servico.rpc('acesso_codigo_pode_pular', { tel: numero })
+      if (pode !== true) return json({ erro: 'Peça o código de novo: a confirmação voltou a funcionar.' }, 403)
+      const { data: p1 } = await servico.rpc('acesso_tentativa', { chave_: `visita:${numero}`, maximo: 3, minutos: 60 })
+      if (p1 === false) return json({ erro: 'Muitas tentativas com esse número. Espere um pouco.' }, 429)
+      const { data: ja } = await servico.rpc('cliente_pelo_telefone', { tel: numero })
+      if (ja) return json({ erro: 'Esse WhatsApp já tem conta. Entre com a senha, ou tente o código de novo em alguns minutos.', existe: true }, 409)
+      const senha = tokenNovo(40)
+      const { data: novo, error: e1 } = await servico.auth.admin.createUser({ email: emailDoWhatsapp(numero), password: senha, email_confirm: true, user_metadata: { full_name: nome, phone: telefoneBonito(numero), origem: 'site' } })
+      if (e1 || !novo?.user?.id) return json({ erro: 'Não deu para criar o seu acesso agora. Tente de novo em instantes.' }, 500)
+      await servico.rpc('cliente_da_visita', { conta: novo.user.id })
+      const sessao = await sessaoDe(novo.user.id, senha)
+      if (!sessao) return json({ erro: 'Não deu para continuar agora. Tente de novo em instantes.' }, 500)
+      return json({ ok: true, nova: true, sem_conferir: true, sessao, nome: primeiroNome(nome) })
     }
 
     // quem acabou de entrar pelo código escolhe criar uma senha (a outra escolha é não fazer nada: entra sempre pelo código)

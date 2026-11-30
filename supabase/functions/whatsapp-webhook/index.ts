@@ -570,7 +570,9 @@ Deno.serve(async (req) => {
           if (pode !== false) {
             const codigo = String(crypto.getRandomValues(new Uint32Array(1))[0] % 1000000).padStart(6, '0')
             await db.rpc('acesso_codigo_guardar', { tel: m.telefone, hash: await hashDoToken(`mimo-codigo:${codigo}`), canal_: m.instancia })
-            await enviarPor('evolution', { telefone: m.telefone, corpo: `Seu código da MIMO: *${codigo}*\n\nEle vale por 10 minutos. Volte para a tela onde você estava e digite os 6 números.`, identificador: m.instancia })
+            const env = await enviarPor('evolution', { telefone: m.telefone, corpo: `Seu código da MIMO: *${codigo}*\n\nEle vale por 10 minutos. Volte para a tela onde você estava e digite os 6 números.`, identificador: m.instancia }).catch((e) => ({ ok: false, erro: String(e) }))
+            if (env.ok) await db.rpc('codigo_canal_respondeu', { instancia_: m.instancia }).then(() => {}, () => {})
+            else await db.rpc('codigo_canal_resultado', { instancia_: m.instancia, deu_certo: false, erro_: String((env as { erro?: unknown }).erro ?? '') }).then(() => {}, () => {})
           }
           continue
         }

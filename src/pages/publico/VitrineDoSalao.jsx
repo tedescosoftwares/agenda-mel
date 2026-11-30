@@ -292,9 +292,9 @@ function MarcarSemCadastro({ salao, codigo, alvo, destino, onComConta, preferida
       <h2 id="salp-folha-titulo">O {salao.nome} está na MIMO</h2>
       <p>A MIMO é o app onde você marca horário no {salao.nome}, sem ligar e sem esperar resposta.</p>
       <ul className="salp-folha-lista">
-        <li><CalendarCheck size={20} /> <span>Você vê os horários livres e marca quando quiser</span></li>
+        <li><CalendarHeart size={20} /> <span>Você passa a ter acesso aos horários do {salao.nome}</span></li>
+        <li><CalendarCheck size={20} /> <span>Marca, remarca e cancela quando quiser</span></li>
         <li><BellRing size={20} /> <span>Recebe o lembrete antes do seu horário</span></li>
-        <li><CalendarHeart size={20} /> <span>Você entra na agenda do {salao.nome} na hora</span></li>
       </ul>
       <div className="salp-folha-botoes">
         <button type="button" className="btn btn-primary btn-block" onClick={() => setApresentou(true)} data-teste="salp-qr-continuar">Começar</button>
@@ -309,7 +309,7 @@ function MarcarSemCadastro({ salao, codigo, alvo, destino, onComConta, preferida
       <h2 id="salp-folha-titulo">{alvo.presenca ? (QR_APRESENTA_A_MIMO ? 'Só falta dizer quem é você' : `Bem-vinda ao ${salao.nome}`) : alvo.servico ? `Marcar ${alvo.servico.name}` : alvo.contato ? `Falar com o ${salao.nome}` : `Marcar no ${salao.nome}`}</h2>
       <p>{alvo.presenca
         ? (QR_APRESENTA_A_MIMO
-          ? `Sem senha. Com isso você entra na agenda do ${salao.nome} e já pode marcar.`
+          ? `Sem senha. Com isso você passa a ter acesso à agenda do ${salao.nome} e já pode marcar.`
           : 'Primeira vez por aqui? Diga quem é você. Leva dez segundos, sem senha, e o salão passa a te reconhecer nas próximas visitas e no WhatsApp.')
         : 'Sem criar conta e sem senha. Diga quem é você e já escolha o dia e o horário.'}</p>
       <div className="salp-folha-dupla">

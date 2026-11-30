@@ -4,6 +4,7 @@ import { formatDuracao, formatPreco } from '../lib/format'
 import { formatDataLonga } from '../lib/booking'
 import { useCategorias, agruparPorCategoria } from '../lib/categorias'
 import Portal from './Portal'
+import { useDialogo } from '../context/DialogoContext'
 import { formatarFone } from '../lib/fone'
 
 // Encaixe manual: a cliente ligou, apareceu na porta, ou simplesmente
@@ -11,6 +12,7 @@ import { formatarFone } from '../lib/fone'
 // 4.0: horaInicial: o horário livre que a pessoa tocou na Agenda ("Livre até 12:00 · Encaixar")
 export default function EncaixeModal({ professionalId, data, horaInicial = '', onFechar, onPronto }) {
   const [services, setServices] = useState(null) // null: carregando
+  const { confirmar } = useDialogo()
   const cats = useCategorias()
   const [servicoId, setServicoId] = useState('')
   const [hora, setHora] = useState(horaInicial || '')
@@ -48,6 +50,14 @@ export default function EncaixeModal({ professionalId, data, horaInicial = '', o
     }
 
     setSalvando(true)
+    // 4.73 (migração 292): a equipe pode marcar por cima de outro horário da mesma cliente, mas fica sabendo antes
+    if (telefone.trim()) {
+      const { data: outro } = await supabase.rpc('encaixe_cruza', { prof: professionalId, servico: servicoId, dia: data, inicio: hora, telefone: telefone.trim() }).then((r) => r, () => ({ data: null }))
+      if (outro?.inicio) {
+        const ok = await confirmar({ titulo: 'Ela já tem horário nesse intervalo', texto: `${nome.trim()} já tem ${outro.servico || 'um atendimento'} das ${outro.inicio} às ${outro.fim}${outro.profissional ? ` com ${outro.profissional.split(' ')[0]}` : ''}. Encaixar mesmo assim?`, ok: 'Encaixar mesmo assim' })
+        if (!ok) { setSalvando(false); return }
+      }
+    }
     const { error } = await supabase.rpc('encaixar_atendimento', {
       prof: professionalId,
       servico: servicoId,

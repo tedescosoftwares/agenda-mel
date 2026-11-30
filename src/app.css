@@ -17064,7 +17064,7 @@ html[data-tema="escuro"] .hd .ck-fundo { background:#0f0a12; }
 .lq-contagem { color: var(--texto-2); font-size: 0.82rem; }
 .lq-contagem b { color: var(--texto); font-variant-numeric: tabular-nums; }
 
-/* (em desenho) dois serviços no mesmo horário: o aviso e os horários que cruzam */
+/* 4.73: dois serviços no mesmo horário: o aviso e os horários que cruzam */
 .mh-aviso { display: flex; gap: 0.6rem; align-items: flex-start; padding: 0.8rem 0.9rem; border-radius: 14px; font-size: 0.86rem; line-height: 1.45; margin-bottom: 0.8rem; }
 .mh-aviso svg { flex: none; margin-top: 0.1rem; }
 .mh-aviso.cruza { background: #fff7e6; border: 1px solid #ffe2a8; color: #6b4a00; }
@@ -17075,3 +17075,6 @@ html[data-tema="escuro"] .hd .ck-fundo { background:#0f0a12; }
 .mh-chave { display: flex; align-items: flex-start; gap: 0.8rem; padding: 1rem 1.1rem; }
 .mh-chave > div { display: flex; flex-direction: column; gap: 0.2rem; flex: 1; min-width: 0; }
 .mh-chave small { color: var(--texto-2); font-size: 0.82rem; line-height: 1.4; }
+
+.mh-falta { margin-left: 0.5rem; font-size: 0.72rem; font-weight: 600; color: #8a5a00; background: #fff7e6; border: 1px solid #ffe2a8; border-radius: 999px; padding: 0.1rem 0.5rem; }
+.mh-partes-linha { flex-basis: 100%; }

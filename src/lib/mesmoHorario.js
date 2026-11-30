@@ -1,12 +1,14 @@
-// Dois serviços da mesma cliente no mesmo horário: quando pode (em desenho; migração a escrever depois da aprovação).
+// Dois serviços da mesma cliente no mesmo horário: quando pode (4.73, migração 292).
 //
 // Cada serviço é feito numa parte do corpo. A categoria dá o padrão (Cabelo é cabelo, Depilação é corpo) e o serviço
 // pode afinar (em Unhas, manicure é mãos e pedicure é pés). Dois horários da mesma cliente só podem se cruzar se o
 // salão permitir atendimento ao mesmo tempo E as partes forem diferentes. "Mais de uma" não cruza com nada.
 import { isDemo } from './supabase'
 
-// Ligada só na demonstração até as telas serem aprovadas: no ar, nada disto aparece.
-export const MESMO_HORARIO_LIGADO = isDemo
+// A chave geral. As telas ainda conferem se o banco já tem a migração 292 (a coluna existe), para o site novo não
+// quebrar se subir antes do banco.
+export const MESMO_HORARIO_LIGADO = true
+export { isDemo as MESMO_HORARIO_NO_DEMO }
 
 export const REGIOES = [
   { id: 'cabelo', rotulo: 'Cabelo' },

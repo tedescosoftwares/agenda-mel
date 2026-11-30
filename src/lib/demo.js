@@ -577,8 +577,11 @@ const RPC = {
   plataforma_series: () => Array.from({ length: 12 }, (_, i) => ({ fim: mais(-(7 * (11 - i))), atendimentos: [60, 72, 68, 80, 77, 90, 85, 96, 92, 101, 99, 108][i], faturamento_cents: [60, 72, 68, 80, 77, 90, 85, 96, 92, 101, 99, 108][i] * 7800, contas: [3, 5, 4, 6, 8, 7, 9, 10, 8, 12, 11, 13][i], vinculos: [2, 4, 4, 5, 7, 7, 8, 9, 9, 11, 10, 12][i], whats: [40, 48, 50, 61, 58, 70, 66, 75, 72, 80, 79, 88][i], faltas: [3, 2, 4, 2, 3, 1, 2, 3, 1, 2, 2, 1][i] })),
   plataforma_criar_salao: () => ({ ok: true, id: 's5', slug: 'novo-salao', codigo: 'NOV7Q2' }),
   // 4.61: o cadastro completo pela Plataforma (no demo o código do e-mail é 123456)
-  // (em desenho) o que a cliente já tem no dia: um corte das 14h às 15h. ?juntos=nao no demo desliga a chave do salão
-  meus_horarios_no_dia: () => ({ permite: !(typeof location !== 'undefined' && /juntos=nao/.test(location.search)), horarios: [{ inicio: '14:00', fim: '15:00', servico: 'Corte feminino', profissional: 'Ana Oliveira', regiao: 'cabelo' }] }),
+  // 4.73: o que a cliente já tem no dia. No demo é vazio; ?cruza=1 simula um corte das 14h às 15h, e &juntos=sim liga a chave do salão
+  meus_horarios_no_dia: () => (typeof location !== 'undefined' && /cruza=1/.test(location.search)
+    ? { permite: /juntos=sim/.test(location.search), horarios: [{ inicio: '14:00', fim: '15:00', servico: 'Corte feminino', profissional: 'Ana Oliveira', regiao: 'cabelo' }] }
+    : { permite: false, horarios: [] }),
+  encaixe_cruza: () => (typeof localStorage !== 'undefined' && localStorage.getItem('mimo-demo-cruza') === '1' ? { inicio: '14:00', fim: '15:00', servico: 'Corte feminino', profissional: 'Ana Oliveira' } : null),
   // 4.69: as leituras do QR do salão
   visita_qr_registrar: () => ({ ok: true, contou: true }),
   qr_do_salao: () => ({ novas_mes: 7, novas_total: 19, leituras_hoje: 3, leituras_mes: 42, de_clientes_mes: 31, sem_identificacao_mes: 11, origens: {}, ultima_leitura: {} }),

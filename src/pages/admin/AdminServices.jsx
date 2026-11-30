@@ -59,10 +59,18 @@ export default function AdminServices() {
   const catsTodas = useCategorias()
   const [catsExtra, setCatsExtra] = useState([])       // criadas/renomeadas nesta tela
   const [novaCat, setNovaCat] = useState('')
-  const [novaCatRegiao, setNovaCatRegiao] = useState('')   // a parte do corpo da categoria nova (em desenho)
+  const [novaCatRegiao, setNovaCatRegiao] = useState('')   // a parte do corpo da categoria nova
+  // 4.73: a parte de cada categoria. null = o banco ainda não tem a migração 292 (aí nada disto aparece nem é enviado)
+  const [regioes, setRegioes] = useState(null)
+  useEffect(() => {
+    if (!MESMO_HORARIO_LIGADO) return
+    supabase.from('categorias_de_servico').select('id, regiao').then(({ data, error }) => setRegioes(error ? null : Object.fromEntries((data ?? []).map((c) => [c.id, c.regiao ?? '']))), () => setRegioes(null))
+  }, [salao?.id])
+  const comPartes = MESMO_HORARIO_LIGADO && regioes !== null
+  const regiaoDaCategoria = (id) => (id && regioes ? regioes[id] || null : null)
   const [buscaPicker, setBuscaPicker] = useState('')
   const [gerindo, setGerindo] = useState(false)
-  const [catEdit, setCatEdit] = useState(null)         // { id, nome }
+  const [catEdit, setCatEdit] = useState(null)         // { id, nome, regiao }
   const [capas, setCapas] = useState({})               // categoria_id → url (087): a do salão, senão a padrão
   const [capasDoSalao, setCapasDoSalao] = useState({}) // só as que o salão subiu
   const [subindoCapa, setSubindoCapa] = useState('')
@@ -244,26 +252,28 @@ export default function AdminServices() {
 
   // cria a categoria do salão na hora: no escolhedor de categorias ou dentro do formulário do serviço
   async function criarCategoriaNome(nome, regiao) {
-    const { data, error } = await supabase.from('categorias_de_servico').insert({ salon_id: salao?.id, nome, ordem: 500, ...(MESMO_HORARIO_LIGADO && regiao ? { regiao } : {}) }).select('id, salon_id, nome, ordem').maybeSingle()
+    const { data, error } = await supabase.from('categorias_de_servico').insert({ salon_id: salao?.id, nome, ordem: 500, ...(comPartes && regiao ? { regiao } : {}) }).select('id, salon_id, nome, ordem').maybeSingle()
     if (error) { setError(error.message.includes('duplicate') ? 'Já existe uma categoria com esse nome.' : 'Não deu para criar a categoria: ' + error.message); return null }
     const criada = data ?? { id: crypto.randomUUID(), salon_id: salao?.id, nome, ordem: 500 }
     setCatsExtra((l) => [...l, criada])
+    if (comPartes && regiao) setRegioes((r) => ({ ...(r ?? {}), [criada.id]: regiao }))
     return criada
   }
   async function criarCategoria() {
     const nome = novaCat.trim()
     if (!nome) return
-    if (MESMO_HORARIO_LIGADO && !novaCatRegiao) { setError('Diga em que parte do corpo os serviços dessa categoria são feitos.'); return }
+    if (comPartes && !novaCatRegiao) { setError('Diga em que parte do corpo os serviços dessa categoria são feitos.'); return }
     const criada = await criarCategoriaNome(nome, novaCatRegiao)
     if (criada) { setForm((f) => ({ ...f, categoria_id: criada.id, regiao: novaCatRegiao || f.regiao })); setNovaCat(''); setNovaCatRegiao('') }
   }
   async function renomearCategoria() {
     const nome = catEdit?.nome?.trim()
     if (!catEdit || !nome) return
-    const { error } = await supabase.from('categorias_de_servico').update({ nome }).eq('id', catEdit.id)
+    const { error } = await supabase.from('categorias_de_servico').update({ nome, ...(comPartes && catEdit.regiao ? { regiao: catEdit.regiao } : {}) }).eq('id', catEdit.id)
     if (error) { setError(error.message.includes('duplicate') ? 'Já existe uma categoria com esse nome.' : error.message); return }
     const base = cats.find((c) => c.id === catEdit.id)
     setCatsExtra((l) => [...l.filter((c) => c.id !== catEdit.id), { ...base, nome }])
+    if (comPartes && catEdit.regiao) setRegioes((r) => ({ ...(r ?? {}), [catEdit.id]: catEdit.regiao }))
     setCatEdit(null)
   }
   async function apagarCategoria(c) {
@@ -390,7 +400,7 @@ export default function AdminServices() {
         is_combo: form.is_combo,
         combo_service_ids: form.is_combo ? comboIds : [],
         categoria_id: form.categoria_id || null,
-        ...(MESMO_HORARIO_LIGADO ? { regiao: form.regiao || regiaoSugerida(form.name, cats.find((c) => c.id === form.categoria_id)?.nome) || null } : {}),
+        ...(comPartes ? { regiao: form.is_combo ? 'varias' : (form.regiao || regiaoSugerida(form.name, cats.find((c) => c.id === form.categoria_id)?.nome) || regiaoDaCategoria(form.categoria_id) || null) } : {}),
         catalogo_item_id: form.catalogo_item_id || null,
       }
 
@@ -631,7 +641,7 @@ export default function AdminServices() {
             />
             <button type="button" className="btn btn-ghost btn-mini" onClick={criarCategoria} disabled={!novaCat.trim()}>+ Criar</button>
           </div>}
-          {MESMO_HORARIO_LIGADO && !(editing === 'new' && origem) && novaCat.trim() && (
+          {comPartes && !(editing === 'new' && origem) && novaCat.trim() && (
             <div className="mh-partes" data-teste="mh-cat-parte">
               <span className="mh-partes-rotulo">Em que parte do corpo os serviços de “{novaCat.trim()}” são feitos?</span>
               <div className="filtro-chips">
@@ -640,8 +650,8 @@ export default function AdminServices() {
               <small>Serve para o app saber o que a cliente pode fazer ao mesmo tempo: cabelo e pés combinam, dois de cabelo não.</small>
             </div>
           )}
-          {MESMO_HORARIO_LIGADO && !form.is_combo && (() => {
-            const palpite = regiaoSugerida(form.name, cats.find((c) => c.id === form.categoria_id)?.nome)
+          {comPartes && !form.is_combo && (() => {
+            const palpite = regiaoSugerida(form.name, cats.find((c) => c.id === form.categoria_id)?.nome) ?? regiaoDaCategoria(form.categoria_id)
             const atual = form.regiao || palpite || ''
             return (
               <div className="mh-partes" data-teste="mh-servico-parte">
@@ -866,11 +876,17 @@ export default function AdminServices() {
                         <input value={catEdit.nome} maxLength={40} onChange={(e) => setCatEdit({ ...catEdit, nome: e.target.value })} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); renomearCategoria() } }} autoFocus />
                         <button type="button" className="btn btn-primary btn-mini" onClick={renomearCategoria}>Salvar</button>
                         <button type="button" className="btn btn-ghost btn-mini" onClick={() => setCatEdit(null)}>Cancelar</button>
+                        {comPartes && (
+                          <span className="mh-partes mh-partes-linha" data-teste="mh-cat-editar">
+                            <span className="mh-partes-rotulo">Parte do corpo</span>
+                            <span className="filtro-chips">{REGIOES.map((r) => <button key={r.id} type="button" className={catEdit.regiao === r.id ? 'chip active' : 'chip'} onClick={() => setCatEdit({ ...catEdit, regiao: r.id })}>{r.rotulo}</button>)}</span>
+                          </span>
+                        )}
                       </>
                     ) : (
                       <>
-                        <span className="cat-gestao-nome">{c.nome} <span className="muted">{services.filter((s) => s.categoria_id === c.id).length}</span></span>
-                        <button type="button" className="btn btn-ghost btn-mini" onClick={() => setCatEdit({ id: c.id, nome: c.nome })}>Renomear</button>
+                        <span className="cat-gestao-nome">{c.nome} <span className="muted">{services.filter((s) => s.categoria_id === c.id).length}</span>{comPartes && !regioes[c.id] && <span className="mh-falta" data-teste="mh-falta">falta a parte do corpo</span>}</span>
+                        <button type="button" className="btn btn-ghost btn-mini" onClick={() => setCatEdit({ id: c.id, nome: c.nome, regiao: regioes?.[c.id] || '' })}>{comPartes && !regioes[c.id] ? 'Informar' : 'Renomear'}</button>
                         <button type="button" className="btn btn-ghost btn-mini perigo" onClick={() => apagarCategoria(c)}>Apagar</button>
                       </>
                     )}

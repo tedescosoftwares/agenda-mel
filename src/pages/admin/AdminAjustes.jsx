@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { MESMO_HORARIO_LIGADO } from '../../lib/mesmoHorario'
+import { MESMO_HORARIO_LIGADO, MESMO_HORARIO_NO_DEMO } from '../../lib/mesmoHorario'
 import { Link } from 'react-router-dom'
 import { Store, CreditCard, Wallet, Users, Sparkles, Clock, BadgePercent, Megaphone, MessageCircle, BarChart3, QrCode, ChevronRight, Monitor, HandCoins } from 'lucide-react'
 import AdminShell from '../../components/AdminShell'
@@ -27,7 +27,15 @@ const DIAS = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb']
 export default function AdminAjustes() {
   const { salao, saloes, trocarSalao, acesso, recarregarPerfil } = useAuth()
   const { confirmar } = useDialogo()
-  const [juntos, setJuntos] = useState(Boolean(salao?.servicos_juntos_ok))   // (em desenho) ainda não grava
+  // 4.73 (migração 292): a mesma cliente em dois serviços no mesmo horário. A chave só aparece com a coluna no banco.
+  const [juntos, setJuntos] = useState(Boolean(salao?.servicos_juntos_ok))
+  useEffect(() => { setJuntos(Boolean(salao?.servicos_juntos_ok)) }, [salao?.servicos_juntos_ok])
+  async function trocarJuntos(ligar) {
+    setJuntos(ligar)
+    const { error } = await supabase.from('salons').update({ servicos_juntos_ok: ligar }).eq('id', salao.id)
+    if (error) { setJuntos(!ligar); setErro(error.message); return }
+    recarregarPerfil?.()
+  }
   const [codigo, setCodigo] = useState(salao?.codigo ?? null)
   const [endereco, setEndereco] = useState(salao?.subdominio ?? null)   // o endereço próprio (2.80)
   const [qr, setQr] = useState(false)
@@ -158,10 +166,10 @@ export default function AdminAjustes() {
         <span className="icon-btn" aria-hidden="true"><ChevronRight size={18} /></span>
       </LinkSuporte>
 
-      {/* (em desenho) dois serviços da mesma cliente no mesmo horário */}
-      {MESMO_HORARIO_LIGADO && (
+      {/* 4.73: dois serviços da mesma cliente no mesmo horário */}
+      {MESMO_HORARIO_LIGADO && salao && (MESMO_HORARIO_NO_DEMO || 'servicos_juntos_ok' in salao) && (
         <div className="card mh-chave" data-teste="mh-chave">
-          <label className="switch"><input type="checkbox" checked={juntos} onChange={(e) => setJuntos(e.target.checked)} aria-label="Permitir dois serviços da mesma cliente no mesmo horário" /><span></span></label>
+          <label className="switch"><input type="checkbox" checked={juntos} onChange={(e) => trocarJuntos(e.target.checked)} aria-label="Permitir dois serviços da mesma cliente no mesmo horário" /><span></span></label>
           <div>
             <strong>Dois serviços no mesmo horário</strong>
             <small>{juntos

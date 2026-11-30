@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { CalendarCheck, BellRing, RefreshCw, Compass, X, LogIn, CalendarHeart, Moon, Sun } from 'lucide-react'
+import { CalendarCheck, BellRing, RefreshCw, Compass, X, LogIn, CalendarHeart, Moon, Sun, MapPin } from 'lucide-react'
 import PaginaSalao from '../../components/salao/PaginaSalao'
 import BotaoGoogle, { OuLinha } from '../../components/BotaoGoogle'
 import { MarcaIcon } from '../../components/icons'
@@ -25,8 +25,21 @@ const chavePref = (salao) => `mimo-preferida:${salao}`
 function lerPreferida(salao) { try { return localStorage.getItem(chavePref(salao)) || null } catch { return null } }
 function guardarPreferida(salao, id) { try { if (id) localStorage.setItem(chavePref(salao), id); else localStorage.removeItem(chavePref(salao)) } catch { /* sem storage: vale só nesta visita */ } }
 
+// 4.69: quem leu o QR do salão está lá dentro. A marca ?via=qr (posta pelo QR de Link e QR) vale enquanto a aba
+// estiver aberta, mesmo que ela navegue pela página.
+// DESLIGADA até a aprovação das telas: com false, o QR abre a página igual ao link comum.
+const ENTRADA_PELO_QR = false
+const chaveQr = (salao) => `mimo-via-qr:${salao}`
+function veioPeloQr(salao) {
+  if (!ENTRADA_PELO_QR) return false
+  try {
+    if (new URLSearchParams(window.location.search).get('via') === 'qr') { sessionStorage.setItem(chaveQr(salao), '1'); return true }
+    return sessionStorage.getItem(chaveQr(salao)) === '1'
+  } catch { return false }
+}
+
 export default function VitrineDoSalao({ r }) {
-  const { user, role, vinculos, recarregarVinculos } = useAuth()
+  const { user, role, vinculos, recarregarVinculos, profile } = useAuth()
   const cats = useCategorias()
   const salaoId = r.salao?.id ?? r.id
   const codigo = r.codigo
@@ -35,6 +48,8 @@ export default function VitrineDoSalao({ r }) {
   const sub = r.subdominio ?? r.salao?.subdominio ?? null
   const [pg, setPg] = useState(undefined)
   const [folha, setFolha] = useState(null)   // { alvo, destino }
+  const [viaQr] = useState(() => veioPeloQr(salaoId))
+  const jeito = viaQr ? 'qr' : 'link'
   // 4.49: a preferida também aqui. Com conta, grava na hora; sem conta, fica neste aparelho e segue junto quando ela
   // se identifica para marcar (o /visita grava no cadastro dela).
   const [prefLocal, setPrefLocal] = useState(() => lerPreferida(salaoId) ?? undefined) // undefined: não mexeu aqui; null: tirou
@@ -53,6 +68,17 @@ export default function VitrineDoSalao({ r }) {
     return () => { vivo = false }
   }, [salaoId])
   useEffect(() => { if (codigo) guardarConvite(codigo) }, [codigo])
+  // pelo QR: quem ainda não se identificou neste aparelho recebe o convite de entrada uma vez (dá para fechar e só
+  // olhar); quem já tem conta e ainda não é da casa entra na agenda do salão na hora, com a origem "qr"
+  const [convidou, setConvidou] = useState(false)
+  useEffect(() => {
+    if (!viaQr || convidou || !pg?.salao) return
+    if (!user) { setConvidou(true); setFolha({ alvo: { presenca: true }, destino: `/cliente/salao/${salaoId}` }); return }
+    if (role === 'cliente' && vinculos && codigo && !vinculos.some((v) => v.salao?.id === salaoId)) {
+      setConvidou(true)
+      supabase.rpc('vincular', { codigo, jeito: 'qr' }).then(() => recarregarVinculos?.(), () => {})
+    }
+  }, [viaQr, convidou, pg, user, role, vinculos, codigo, salaoId, recarregarVinculos])
   useEffect(() => {
     const s = pg?.salao
     if (s) document.title = foco ? `${r.nome}, no ${s.nome} | Agende pela MIMO` : `${s.nome}${s.cidade ? ` · ${s.cidade}` : ''} | Agende pela MIMO`
@@ -89,7 +115,7 @@ export default function VitrineDoSalao({ r }) {
       setIndo(true)
       try {
         const ja = (vinculos ?? []).some((v) => v.salao?.id === salaoId)
-        if (!ja && codigo) { await supabase.rpc('vincular', { codigo, jeito: 'link' }); await recarregarVinculos?.() }
+        if (!ja && codigo) { await supabase.rpc('vincular', { codigo, jeito }); await recarregarVinculos?.() }
         if (prefLocal && prefLocal !== pg?.preferida) await supabase.rpc('escolher_preferida', { salao: salaoId, prof: prefLocal })
       } catch { /* sem vínculo, o app pede o código */ }
       window.location.href = urlDoAmbiente('cliente', destino)
@@ -110,6 +136,15 @@ export default function VitrineDoSalao({ r }) {
             : <a className="salp-entrar" href={urlDoAmbiente('cliente', `/login?convite=${codigo}&depois=${encodeURIComponent(`/cliente/salao/${salaoId}`)}`)}>Entrar</a>}
         </span>
       </header>
+      {viaQr && (
+        <div className="salp-presenca" role="status" data-teste="salp-presenca">
+          <span className="salp-presenca-pino" aria-hidden="true"><MapPin size={18} /></span>
+          <span>
+            <strong>{conta && profile?.full_name ? `${profile.full_name.split(' ')[0]}, você está no ${s.nome}` : `Você está no ${s.nome}`}</strong>
+            <small>Este é o espaço do salão na MIMO. Veja os serviços, escolha a profissional e já deixe o próximo horário marcado.</small>
+          </span>
+        </div>
+      )}
       {r.saiu && <p className="salp-saiu">{r.saiu} não atende mais no {s.nome}. Veja quem faz esses serviços na equipe da casa.</p>}
       <PaginaSalao
         pg={preferida === pg.preferida ? pg : { ...pg, preferida }}
@@ -125,13 +160,13 @@ export default function VitrineDoSalao({ r }) {
         profUrl={(p) => (sub && p.slug ? urlDoEndereco(sub, `/profissionais/${p.slug}`) : null)}
       />
       {indo && <div className="salp-folha-fundo"><p className="salp-indo">Abrindo a agenda…</p></div>}
-      {folha && <EntrarParaMarcar salao={s} codigo={codigo} alvo={folha.alvo} destino={folha.destino} preferida={prefLocal ? { s: salaoId, p: prefLocal } : null} equipe={Boolean(user) && role !== 'cliente'} onFechar={() => setFolha(null)} />}
+      {folha && <EntrarParaMarcar jeito={jeito} salao={s} codigo={codigo} alvo={folha.alvo} destino={folha.destino} preferida={prefLocal ? { s: salaoId, p: prefLocal } : null} equipe={Boolean(user) && role !== 'cliente'} onFechar={() => setFolha(null)} />}
     </div>
   )
 }
 
 // a folha "entre para marcar": quem é o salão, o que ela ganha com a conta e os três jeitos de entrar
-function EntrarParaMarcar({ salao, codigo, alvo, destino, equipe, onFechar, preferida = null }) {
+function EntrarParaMarcar({ salao, codigo, alvo, destino, equipe, onFechar, preferida = null, jeito = 'link' }) {
   const [erro, setErro] = useState('')
   // 4.13: marcar sem criar conta (config_publica.agendar_sem_cadastro): nome, sobrenome e WhatsApp, e ela já vê os horários
   const semCadastro = useConfig().agendar_sem_cadastro === 'ligado' && !equipe
@@ -158,7 +193,7 @@ function EntrarParaMarcar({ salao, codigo, alvo, destino, equipe, onFechar, pref
           <span><strong>{salao.nome}</strong><small>{[salao.bairro, salao.cidade].filter(Boolean).join(', ') || 'agenda pela MIMO'}</small></span>
         </div>
         {semCadastro && !comConta ? (
-          <MarcarSemCadastro salao={salao} codigo={codigo} alvo={alvo} destino={destino} preferida={preferida} onComConta={() => setComConta(true)} />
+          <MarcarSemCadastro jeito={jeito} onFechar={onFechar} salao={salao} codigo={codigo} alvo={alvo} destino={destino} preferida={preferida} onComConta={() => setComConta(true)} />
         ) : (<>
         <h2 id="salp-folha-titulo">{titulo}</h2>
         <p>{sub}</p>
@@ -190,7 +225,7 @@ function EntrarParaMarcar({ salao, codigo, alvo, destino, equipe, onFechar, pref
 
 // 4.13: a folha de quem marca sem criar conta. Três campos e ela segue para os horários. Um número que já tem conta
 // não entra só por digitar: recebe o link no WhatsApp (ou usa a senha).
-function MarcarSemCadastro({ salao, codigo, alvo, destino, onComConta, preferida = null }) {
+function MarcarSemCadastro({ salao, codigo, alvo, destino, onComConta, preferida = null, jeito = 'link', onFechar }) {
   const [nome, setNome] = useState('')
   const [sobrenome, setSobrenome] = useState('')
   const [fone, setFone] = useState('')
@@ -210,7 +245,7 @@ function MarcarSemCadastro({ salao, codigo, alvo, destino, onComConta, preferida
       const r = await chamar('acesso', { acao: 'visita', nome: nome.trim(), sobrenome: sobrenome.trim(), telefone: fone })
       if (r?.existe) { setExiste(true); return }
       if (!r?.sessao) throw new Error('Não deu para continuar agora. Tente de novo.')
-      const h = new URLSearchParams({ a: r.sessao.access_token, r: r.sessao.refresh_token, c: codigo ?? '', d: destino, ...(preferida ? { s: preferida.s, p: preferida.p } : {}) })
+      const h = new URLSearchParams({ a: r.sessao.access_token, r: r.sessao.refresh_token, c: codigo ?? '', d: destino, ...(jeito === 'qr' ? { j: 'qr' } : {}), ...(preferida ? { s: preferida.s, p: preferida.p } : {}) })
       window.location.href = urlDoAmbiente('cliente', `/visita#${h}`)
     } catch (er) {
       setErro(er.message || 'Não deu para continuar agora. Tente de novo.')
@@ -242,19 +277,22 @@ function MarcarSemCadastro({ salao, codigo, alvo, destino, onComConta, preferida
 
   return (
     <form onSubmit={seguir} className="salp-folha-form" noValidate>
-      <h2 id="salp-folha-titulo">{alvo.servico ? `Marcar ${alvo.servico.name}` : alvo.contato ? `Falar com o ${salao.nome}` : `Marcar no ${salao.nome}`}</h2>
-      <p>Sem criar conta e sem senha. Diga quem é você e já escolha o dia e o horário.</p>
+      <h2 id="salp-folha-titulo">{alvo.presenca ? `Bem-vinda ao ${salao.nome}` : alvo.servico ? `Marcar ${alvo.servico.name}` : alvo.contato ? `Falar com o ${salao.nome}` : `Marcar no ${salao.nome}`}</h2>
+      <p>{alvo.presenca
+        ? 'Primeira vez por aqui? Diga quem é você. Leva dez segundos, sem senha, e o salão passa a te reconhecer nas próximas visitas e no WhatsApp.'
+        : 'Sem criar conta e sem senha. Diga quem é você e já escolha o dia e o horário.'}</p>
       <div className="salp-folha-dupla">
         <label>Nome<input value={nome} onChange={(e) => setNome(e.target.value)} autoComplete="given-name" autoFocus data-teste="salp-nome" /></label>
         <label>Sobrenome<input value={sobrenome} onChange={(e) => setSobrenome(e.target.value)} autoComplete="family-name" data-teste="salp-sobrenome" /></label>
       </div>
       <label>WhatsApp<input value={fone} onChange={(e) => setFone(formatarFone(e.target.value))} inputMode="tel" autoComplete="tel" placeholder="(13) 99999-1234" data-teste="salp-fone" />
-        <small>O salão confirma e lembra do horário por aqui.</small>
+        <small>{alvo.presenca ? 'É por ele que o salão te reconhece e lembra dos seus horários.' : 'O salão confirma e lembra do horário por aqui.'}</small>
       </label>
       {erro && <div className="alert alert-error">{erro}</div>}
       <div className="salp-folha-botoes">
-        <button type="submit" className="btn btn-primary btn-block" disabled={indo} data-teste="salp-seguir">{indo ? 'Abrindo…' : 'Ver horários livres'}</button>
+        <button type="submit" className="btn btn-primary btn-block" disabled={indo} data-teste="salp-seguir">{indo ? 'Abrindo…' : alvo.presenca ? 'Entrar no espaço do salão' : 'Ver horários livres'}</button>
         <button type="button" className="salp-folha-link" onClick={onComConta}>Já tenho conta</button>
+        {alvo.presenca && <button type="button" className="salp-folha-link" onClick={onFechar} data-teste="salp-so-olhar">Agora não, só quero olhar</button>}
       </div>
       <p className="salp-folha-pe">Ao continuar, você concorda com os <a href={urlDoAmbiente('cliente', '/termos')}>Termos</a> e a <a href={urlDoAmbiente('cliente', '/privacidade')}>Política de Privacidade</a>.</p>
     </form>

@@ -34,17 +34,18 @@ export default function AdminHours() {
       .then(({ data, error }) => {
         if (error) {
           setError('Erro ao carregar horários: ' + error.message)
-        } else if (data.length === 0) {
-          setError(
-            'Nenhum horário encontrado — rode o arquivo supabase/003_business_hours.sql no SQL Editor do Supabase.',
-          )
         } else {
+          // 4.64: o salão que ainda não definiu horário (cadastro feito pela Plataforma, antes do passo de horários)
+          // abre com uma semana padrão para ajustar e salvar, em vez de um erro
+          const tem = new Map(data.map((h) => [h.weekday, h]))
+          if (data.length === 0) setInfo('Este salão ainda não tem horário definido. Ajuste a semana abaixo e salve.')
           setHours(
-            data.map((h) => ({
-              ...h,
-              start_time: h.start_time.slice(0, 5),
-              end_time: h.end_time.slice(0, 5),
-            })),
+            [0, 1, 2, 3, 4, 5, 6].map((weekday) => {
+              const h = tem.get(weekday)
+              return h
+                ? { ...h, start_time: h.start_time.slice(0, 5), end_time: h.end_time.slice(0, 5) }
+                : { weekday, open: weekday !== 0, start_time: '09:00', end_time: '18:00' }
+            }),
           )
         }
         setLoading(false)
@@ -70,21 +71,15 @@ export default function AdminHours() {
     }
 
     setSaving(true)
-    for (const h of hours) {
-      const { error } = await supabase
-        .from('business_hours')
-        .update({
-          open: h.open,
-          start_time: h.start_time,
-          end_time: h.end_time,
-        })
-        .eq('salon_id', salao.id)
-        .eq('weekday', h.weekday)
-      if (error) {
-        setError('Erro ao salvar: ' + error.message)
-        setSaving(false)
-        return
-      }
+    // grava a semana inteira de uma vez (cria os dias que ainda não existem)
+    const { error } = await supabase.rpc('onboarding_horarios', {
+      salao: salao.id,
+      horarios: hours.map((h) => ({ weekday: h.weekday, open: h.open, start_time: h.start_time, end_time: h.end_time })),
+    })
+    if (error) {
+      setError('Erro ao salvar: ' + error.message)
+      setSaving(false)
+      return
     }
     setSaving(false)
     setInfo('Horários salvos.')

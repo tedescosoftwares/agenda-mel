@@ -14,7 +14,7 @@
 .ld .gd-folha .gi-ganhos li { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border-radius: 14px; background: #fdf6f9; font-size: 0.92rem; line-height: 1.35; color: var(--ld-ameixa, #3d0c4e); }
 .gi-ganhos li svg { flex: none; color: var(--ld-rosa, #ff2d7a); margin-top: 1px; }
 .gi-botoes { display: grid; gap: 10px; width: 100%; }
-.gi-botoes .ld-btn { width: 100%; justify-content: center; display: inline-flex; align-items: center; gap: 8px; text-align: center; }
+.gi-botoes .ld-btn { width: 100%; justify-content: center; display: inline-flex; align-items: center; gap: 8px; text-align: center; min-width: 0; white-space: normal; overflow-wrap: anywhere; }
 .gi-nota { display: block; text-align: center; margin-top: 12px; font-size: 0.78rem; color: var(--ld-cinza, #6b6f7a); }
 .gi-feito { display: grid; justify-items: center; text-align: center; padding-top: 6px; }
 .gi-feito .gd-folha-ok { margin-bottom: 14px; }

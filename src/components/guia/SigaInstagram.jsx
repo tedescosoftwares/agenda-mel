@@ -58,7 +58,7 @@ export function ConviteInstagram({ insta, salao, cidade, destino, onFechar, prev
               <InstagramIcon width={19} height={19} /> Seguir @{insta.handle}
             </a>
             <a className="ld-btn ld-fantasma" href={destino?.href ?? '#'} {...alvo(destino?.href ?? '')} data-evento="insta_direto" onClick={(e) => { naPrevia(e); fecharDepois() }}>
-              {ligar ? <Phone size={17} /> : <MessageCircle size={17} />} Agora não, {ligar ? 'ligar para' : 'chamar'} {nome}
+              {ligar ? <Phone size={17} /> : <MessageCircle size={17} />} Agora não, {ligar ? 'ligar para o salão' : 'chamar o salão'}
             </a>
           </div>
           <small className="gi-nota">{c.dias === 0 ? 'Leva 2 segundos 💗' : `Aparece uma vez só. Depois, o ${ligar ? 'telefone' : 'WhatsApp'} abre direto.`}</small>

@@ -41,6 +41,7 @@ export default function EntradaDaVisita() {
       try { await supabase.rpc('concluir_primeiro_acesso') } catch { /* cai na boas-vindas e segue de lá */ }
       // 4.69: quem leu o QR dentro do salão entra com a origem "qr"
       if (lido.c) { try { await supabase.rpc('vincular', { codigo: lido.c, jeito: lido.j === 'qr' ? 'qr' : 'link' }) } catch { /* sem vínculo, o app pede o código */ } }
+      if (lido.c && lido.j === 'qr') { try { await supabase.rpc('visita_qr_registrar', { codigo_: lido.c }) } catch { /* a leitura fica sem contar */ } }
       // 4.49: a preferida que ela marcou na página do salão antes de se identificar
       const uuid = /^[0-9a-f-]{36}$/i
       if (uuid.test(lido.s ?? '') && uuid.test(lido.p ?? '')) { try { await supabase.rpc('escolher_preferida', { salao: lido.s, prof: lido.p }) } catch { /* ela marca de novo no app */ } }

@@ -48,6 +48,8 @@ export default function AdminLink() {
   const [equipe, setEquipe] = useState(null)
   const [qrDe, setQrDe] = useState(null)   // a profissional com o QR aberto
   const telaQr = useRef(null)
+  const [qr, setQr] = useState(null)   // 4.69: as leituras do QR neste mês
+  useEffect(() => { if (salao?.id) supabase.rpc('qr_do_salao', { salao: salao.id }).then(({ data }) => setQr(data ?? null), () => {}) }, [salao?.id])
 
   useEffect(() => {
     if (!salao?.id) return
@@ -86,6 +88,7 @@ export default function AdminLink() {
               <a className="lq-url" href={url} target="_blank" rel="noreferrer" data-teste="lq-url">{semProtocolo(url)}</a>
               <Saidas url={url} titulo={salao?.name} mensagem={`Oi! Agende ${autonoma ? 'comigo' : `no ${salao?.name}`} por aqui: ${url}`} />
               <small className="muted">O QR abre este mesmo endereço. Deixe no balcão, no espelho ou mostre na tela do celular.</small>
+              {qr && <small className="lq-contagem" data-teste="lq-contagem"><b>{qr.leituras_mes}</b> {Number(qr.leituras_mes) === 1 ? 'leitura' : 'leituras'} neste mês · <b>{qr.novas_mes}</b> {Number(qr.novas_mes) === 1 ? 'cliente nova' : 'clientes novas'} pelo QR</small>}
             </div>
           </section>
         )}

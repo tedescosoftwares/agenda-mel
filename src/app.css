@@ -17055,3 +17055,11 @@ html[data-tema="escuro"] .hd .ck-fundo { background:#0f0a12; }
   .lq-prof-linha { flex-wrap: wrap; }
   .lq-prof-acoes { margin-left: auto; }
 }
+
+/* 4.69: as leituras do QR do salão, nos Números e na página Link e QR */
+.numeros-qr { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.3rem 1.1rem; padding: 0.9rem 1.1rem; text-decoration: none; color: var(--texto); margin-bottom: 1rem; }
+.numeros-qr strong { flex-basis: 100%; font-size: 0.95rem; }
+.numeros-qr b { font-size: 1.3rem; font-variant-numeric: tabular-nums; }
+.numeros-qr .muted { flex-basis: 100%; font-size: 0.8rem; }
+.lq-contagem { color: var(--texto-2); font-size: 0.82rem; }
+.lq-contagem b { color: var(--texto); font-variant-numeric: tabular-nums; }

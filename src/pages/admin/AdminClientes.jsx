@@ -9,16 +9,21 @@ import FichaCliente from '../../components/FichaCliente'
 // A carteira do salão (053): quem está vinculada, quem trouxe, por qual
 // serviço entrou e com quem faz hoje. A carteira é da casa — a
 // profissional que sai não leva ninguém, e isto é o que mostra isso.
+// por onde ela entrou na agenda do salão (vinculos.como)
+const COMO = { qr: 'pelo QR do salão', link: 'pelo link', codigo: 'pelo código', cadastro: 'no cadastro', vitrine: 'pela página', agendamento: 'ao agendar', encaixe: 'por encaixe', whatsapp: 'pelo WhatsApp' }
+
 export default function AdminClientes() {
   const { salao } = useAuth()
   const { confirmar } = useDialogo()
   const [clientes, setClientes] = useState([])
   const [busca, setBusca] = useState('')
+  const [qr, setQr] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
 
   useEffect(() => {
     if (!salao?.id) return
+    supabase.rpc('qr_do_salao', { salao: salao.id }).then(({ data }) => setQr(data ?? null), () => {})   // 4.69: a origem de cada uma
     supabase.rpc('clientes_do_salao', { salao: salao.id }).then(({ data, error: e }) => {
       if (e) setError('Erro ao carregar clientes: ' + e.message)
       else setClientes(data ?? [])
@@ -93,7 +98,9 @@ export default function AdminClientes() {
                 <FichaCliente atendimentos={c.atendimentos} faltas={c.faltas} cancelamentos={c.cancelamentos} tardios={c.cancelamentos_tardios} remarcacoes={c.remarcacoes} compacta />
                 <span className="muted cliente-meta cliente-origem">
                   entrou {formatData(String(c.entrou_em).slice(0, 10))}
-                  {c.trazida_por ? ` pela ${c.trazida_por.split(' ')[0]}${c.trazida_por_ativa ? '' : ' (ex-equipe)'}` : ' pelo código do salão'}
+                  {c.trazida_por ? ` pela ${c.trazida_por.split(' ')[0]}${c.trazida_por_ativa ? '' : ' (ex-equipe)'}` : ' pelo salão'}
+                  {COMO[qr?.origens?.[c.client_id]] ? ` · ${COMO[qr.origens[c.client_id]]}` : ''}
+                  {qr?.ultima_leitura?.[c.client_id] ? ` · leu o QR em ${formatData(qr.ultima_leitura[c.client_id])}` : ''}
                   {c.servico_de_entrada ? ` · ${c.servico_de_entrada}` : ''}
                   {c.com_quem ? ` · faz com ${c.com_quem.split(' ')[0]}` : ''}
                 </span>

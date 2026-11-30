@@ -27,8 +27,8 @@ function guardarPreferida(salao, id) { try { if (id) localStorage.setItem(chaveP
 
 // 4.69: quem leu o QR do salão está lá dentro. A marca ?via=qr (posta pelo QR de Link e QR) vale enquanto a aba
 // estiver aberta, mesmo que ela navegue pela página.
-// DESLIGADA até a aprovação das telas: com false, o QR abre a página igual ao link comum.
-const ENTRADA_PELO_QR = false
+// (a chave que segurou a entrada até as telas serem aprovadas; false faz o QR abrir igual ao link comum)
+const ENTRADA_PELO_QR = true
 const chaveQr = (salao) => `mimo-via-qr:${salao}`
 function veioPeloQr(salao) {
   if (!ENTRADA_PELO_QR) return false
@@ -71,6 +71,14 @@ export default function VitrineDoSalao({ r }) {
   // pelo QR: quem ainda não se identificou neste aparelho recebe o convite de entrada uma vez (dá para fechar e só
   // olhar); quem já tem conta e ainda não é da casa entra na agenda do salão na hora, com a origem "qr"
   const [convidou, setConvidou] = useState(false)
+  // 4.69 (migração 290): cada leitura conta uma vez por aba. Quem já é cliente conta na chegada; quem ainda não se
+  // identificou conta ao fechar o convite (se ela se identificar, a chegada no app conta como cliente, e não em dobro)
+  function contarLeitura() {
+    if (!viaQr || !codigo) return
+    try { if (sessionStorage.getItem(`mimo-qr-contado:${salaoId}`)) return; sessionStorage.setItem(`mimo-qr-contado:${salaoId}`, '1') } catch { /* conta mesmo assim */ }
+    supabase.rpc('visita_qr_registrar', { codigo_: codigo }).then(() => {}, () => {})
+  }
+  useEffect(() => { if (viaQr && pg?.salao && user && role === 'cliente') contarLeitura() }, [viaQr, pg, user, role]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (!viaQr || convidou || !pg?.salao) return
     if (!user) { setConvidou(true); setFolha({ alvo: { presenca: true }, destino: `/cliente/salao/${salaoId}` }); return }
@@ -160,7 +168,7 @@ export default function VitrineDoSalao({ r }) {
         profUrl={(p) => (sub && p.slug ? urlDoEndereco(sub, `/profissionais/${p.slug}`) : null)}
       />
       {indo && <div className="salp-folha-fundo"><p className="salp-indo">Abrindo a agenda…</p></div>}
-      {folha && <EntrarParaMarcar jeito={jeito} salao={s} codigo={codigo} alvo={folha.alvo} destino={folha.destino} preferida={prefLocal ? { s: salaoId, p: prefLocal } : null} equipe={Boolean(user) && role !== 'cliente'} onFechar={() => setFolha(null)} />}
+      {folha && <EntrarParaMarcar jeito={jeito} salao={s} codigo={codigo} alvo={folha.alvo} destino={folha.destino} preferida={prefLocal ? { s: salaoId, p: prefLocal } : null} equipe={Boolean(user) && role !== 'cliente'} onFechar={() => { if (folha.alvo?.presenca) contarLeitura(); setFolha(null) }} />}
     </div>
   )
 }

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
 import AdminShell from '../../components/AdminShell'
 import { supabase } from '../../lib/supabase'
 import { useAuth } from '../../context/AuthContext'
@@ -22,6 +23,8 @@ export default function AdminNumeros() {
   const [naFila, setNaFila] = useState(0)
 
   const salaoId = salao?.id
+  const [qr, setQr] = useState(null)
+  useEffect(() => { if (salaoId) supabase.rpc('qr_do_salao', { salao: salaoId }).then(({ data }) => setQr(data ?? null), () => {}) }, [salaoId])
 
   const buscar = useCallback(async () => {
     setLoading(true)
@@ -109,6 +112,16 @@ export default function AdminNumeros() {
             <span className="muted">na fila de espera</span>
           </div>
         </div>
+      )}
+
+      {/* 4.69 (migração 290): o QR do salão neste mês */}
+      {qr && (Number(qr.leituras_mes) > 0 || Number(qr.novas_total) > 0) && (
+        <Link to="/admin/link" className="card numeros-qr" data-teste="numeros-qr">
+          <strong>QR do salão neste mês</strong>
+          <span><b>{qr.leituras_mes}</b> {Number(qr.leituras_mes) === 1 ? 'leitura' : 'leituras'}</span>
+          <span><b>{qr.novas_mes}</b> {Number(qr.novas_mes) === 1 ? 'cliente nova' : 'clientes novas'} pelo QR</span>
+          <span className="muted">{qr.de_clientes_mes} de quem já é cliente · {qr.sem_identificacao_mes} sem se identificar</span>
+        </Link>
       )}
 
       {loading ? (

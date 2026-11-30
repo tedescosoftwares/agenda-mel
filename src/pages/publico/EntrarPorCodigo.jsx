@@ -6,6 +6,7 @@ import { LogoMimo } from '../../components/icons'
 import { extrairCodigo, guardarConvite, guardarDepois, tomarDepois } from '../../lib/convite'
 import { iniciais } from '../../lib/booking'
 import BotaoGoogle from '../../components/BotaoGoogle'
+import VitrineDoSalao from './VitrineDoSalao'
 import { erroDoRetornoOAuth, precisaCompletar } from '../../lib/oauth'
 
 // /v/ANA7K2 — o que está dentro do QR e o que vai no link do WhatsApp.
@@ -53,6 +54,9 @@ export default function EntrarPorCodigo({ codigo: codigoPronto, alvo: alvoPronto
   if (loading || alvo === undefined) return <div className="page-center"><p className="muted">Carregando…</p></div>
   // voltou do Google sem WhatsApp: o vínculo já nasceu (AuthContext); falta só o número
   if (user && precisaCompletar(user, profile)) return <Navigate to="/cliente/completar" replace />
+  // 4.69: o salão sem endereço próprio (nome.mimo.com.vc) também abre a página nova por aqui: quem leu o QR, e quem
+  // chega pelo link sem estar logada. A volta do Google e do login (com ?depois=) e os avisos de erro seguem no cartão.
+  if (!codigoPronto && alvo?.salao?.id && !depois && !erro && (q.get('via') === 'qr' || !user)) return <VitrineDoSalao r={alvo} />
 
   return (
     <div className="page-center login-bg">

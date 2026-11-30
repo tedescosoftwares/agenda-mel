@@ -12,8 +12,7 @@ import DadosDoCadastro from '../../components/plataforma/DadosDoCadastro'
 import { Scissors, Users, Clock, Image, ArrowLeft, ClipboardList } from 'lucide-react'
 
 // A montagem (4.61, migração 286): a Plataforma cadastra serviços, equipe, horários e fotos de um salão a pedido da
-// cliente, usando as MESMAS telas do painel dela. O banco dá uma licença de 12 h para agir como administradora só
-// deste salão (plataforma_montar); aqui as telas recebem o salão por um contexto próprio, com a moldura da Plataforma.
+// cliente, usando as MESMAS telas do painel dela. Desde a 289 a conta da Plataforma administra qualquer salão no banco; aqui as telas recebem o salão por um contexto próprio, com a moldura da Plataforma.
 
 const PARTES = [
   { k: 'dados', rotulo: 'Dados do cadastro', Icon: ClipboardList, Tela: DadosDoCadastro },
@@ -44,14 +43,10 @@ export default function MontarSalao() {
   useEffect(() => {
     let vivo = true
     setSalao(null); setErro('')
-    // 4.63 (migração 287): abre a licença e confere se o banco está mesmo deixando esta conta gravar neste salão
-    supabase.rpc('plataforma_montagem_abrir', { salao: id }).then(({ data, error }) => {
-      if (!vivo) return
-      if (error) { setErro(/plataforma_montagem_abrir|schema cache|does not exist/i.test(error.message) ? 'Falta aplicar a migração 287 no banco (opção B). Sem ela a montagem não grava.' : error.message); return }
-      console.info('[montagem]', data)   // o que o banco respondeu, para o suporte
-      if (!data?.ok) { setErro(`O banco não liberou a montagem deste salão, então nada seria salvo. Mande este texto para o suporte técnico: ${JSON.stringify({ nos_meus_saloes: data?.nos_meus_saloes, papel: data?.papel, ate: data?.ate, regras: data?.regras_de_servicos })}`); return }
-      carregar()
-    })
+    // 4.66 (migração 289): a Plataforma administra qualquer salão, sem licença por salão. A conferência fica só como
+    // diagnóstico no console, para o suporte; não segura a tela.
+    supabase.rpc('plataforma_montagem_abrir', { salao: id }).then(({ data, error }) => console.info('[montagem]', error?.message ?? data))
+    carregar().then(() => { if (!vivo) return })
     return () => { vivo = false }
   }, [id, carregar])
 

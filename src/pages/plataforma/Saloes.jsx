@@ -260,7 +260,7 @@ export function Salao() {
   const s = d?.salao ?? {}
   return (
     <Shell>
-      <Cabecalho titulo={s.name ?? 'Salão'} sub={d ? `${s.tipo === 'autonoma' ? 'Agenda autônoma' : 'Salão'} · código ${s.codigo}${s.city ? ` · ${s.city}` : ''}` : ''} direita={<Link to="/plataforma/saloes" className="plat-link">← Todas as unidades</Link>} />
+      <Cabecalho titulo={s.name ?? 'Salão'} sub={d ? `${s.tipo === 'autonoma' ? 'Agenda autônoma' : 'Salão'} · código ${s.codigo}${s.city ? ` · ${s.city}` : ''}` : ''} direita={<span className="plat-ficha-topo"><Link to={`/plataforma/saloes/${id}/montar/dados`} className="btn btn-primary" data-teste="ficha-montar"><Pencil size={15} aria-hidden="true" /> {s.cadastro_plataforma && !s.cadastro_plataforma.entregue_em ? 'Continuar o cadastro' : 'Editar cadastro e agenda'}</Link><Link to="/plataforma/saloes" className="plat-link">← Todas as unidades</Link></span>} />
       {erro && <div className="alert alert-error">{erro}</div>}
       {!d ? <Vazio>Carregando…</Vazio> : (
         <div className="plat-duas-colunas">
@@ -301,6 +301,7 @@ export function Salao() {
           <aside className="plat-lado">
             <Painel titulo="Montar a agenda por ela" sub={s.cadastro_plataforma?.entregue_em ? `Entregue em ${dataBr(s.cadastro_plataforma.entregue_em)}` : s.cadastro_plataforma ? 'Cadastro feito pela Plataforma · ainda não entregue' : 'Com as mesmas telas do painel dela'}>
               <div className="plat-montar-atalhos" data-teste="montar-atalhos">
+                <Link to={`/plataforma/saloes/${id}/montar/dados`} className="largo"><Pencil size={15} aria-hidden="true" /> Dados do cadastro</Link>
                 <Link to={`/plataforma/saloes/${id}/montar/servicos`}><Scissors size={15} aria-hidden="true" /> Serviços</Link>
                 <Link to={`/plataforma/saloes/${id}/montar/equipe`}><UsersLucide size={15} aria-hidden="true" /> Equipe</Link>
                 <Link to={`/plataforma/saloes/${id}/montar/horarios`}><Clock size={15} aria-hidden="true" /> Horários</Link>

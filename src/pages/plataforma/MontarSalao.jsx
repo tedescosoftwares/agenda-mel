@@ -8,13 +8,15 @@ import AdminServices from '../admin/AdminServices'
 import AdminProfissionais from '../admin/AdminProfissionais'
 import AdminHours from '../admin/AdminHours'
 import AdminSalao from '../admin/AdminSalao'
-import { Scissors, Users, Clock, Image, ArrowLeft } from 'lucide-react'
+import DadosDoCadastro from '../../components/plataforma/DadosDoCadastro'
+import { Scissors, Users, Clock, Image, ArrowLeft, ClipboardList } from 'lucide-react'
 
 // A montagem (4.61, migração 286): a Plataforma cadastra serviços, equipe, horários e fotos de um salão a pedido da
 // cliente, usando as MESMAS telas do painel dela. O banco dá uma licença de 12 h para agir como administradora só
 // deste salão (plataforma_montar); aqui as telas recebem o salão por um contexto próprio, com a moldura da Plataforma.
 
 const PARTES = [
+  { k: 'dados', rotulo: 'Dados do cadastro', Icon: ClipboardList, Tela: DadosDoCadastro },
   { k: 'servicos', rotulo: 'Serviços', Icon: Scissors, Tela: AdminServices },
   { k: 'equipe', rotulo: 'Equipe', Icon: Users, Tela: AdminProfissionais },
   { k: 'horarios', rotulo: 'Horários', Icon: Clock, Tela: AdminHours },

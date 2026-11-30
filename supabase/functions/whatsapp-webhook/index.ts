@@ -558,25 +558,33 @@ Deno.serve(async (req) => {
   })
 
   for (const m of mensagens) {
-    // 4.79 (migração 293): o plano B do código de entrada. O código não chegou e a cliente chamou a MIMO pelo botão
-    // da tela ("Quero meu código da MIMO"): se há código esperando para o número dela, a resposta é um código novo,
-    // e a mensagem não segue para a Mel, a Lia nem a assistente do salão.
-    if (m.telefone && m.instancia && /c[oó]digo/i.test(m.texto ?? '') && /mimo/i.test(m.texto ?? '') && (m.texto ?? '').length < 80) {
+    // 4.81 (migrações 293 a 295): o código de entrada. A cliente chamou a MIMO pelo botão da tela, e a mensagem pronta
+    // traz o pedido ("Quero meu código da MIMO. Pedido: K7Q2M"). Com um pedido válido para o número que escreveu, a
+    // resposta é o código; sem pedido na mensagem, nada acontece aqui e ela segue para o atendimento de sempre.
+    const pedidoDoCodigo = m.telefone && m.instancia && (m.texto ?? '').length < 120 && /mimo/i.test(m.texto ?? '') ? (m.texto ?? '').match(/pedido\W{0,3}([A-Za-z0-9]{5})\b/i)?.[1] ?? null : null
+    if (pedidoDoCodigo) {
       try {
         const { data: canal } = await db.rpc('codigo_canal_e', { instancia_: m.instancia })
-        const { data: esperando } = canal === true ? await db.rpc('acesso_codigo_pendente', { tel: m.telefone }) : { data: false }
-        if (esperando === true) {
-          const { data: pode } = await db.rpc('acesso_tentativa', { chave_: `codigo:${m.telefone}`, maximo: 6, minutos: 15 })
-          if (pode !== false) {
-            const codigo = String(crypto.getRandomValues(new Uint32Array(1))[0] % 1000000).padStart(6, '0')
-            await db.rpc('acesso_codigo_guardar', { tel: m.telefone, hash: await hashDoToken(`mimo-codigo:${codigo}`), canal_: m.instancia })
-            const env = await enviarPor('evolution', { telefone: m.telefone, corpo: `Seu código da MIMO: *${codigo}*\n\nEle vale por 10 minutos. Volte para a tela onde você estava e digite os 6 números.`, identificador: m.instancia }).catch((e) => ({ ok: false, erro: String(e) }))
-            if (env.ok) await db.rpc('codigo_canal_respondeu', { instancia_: m.instancia }).then(() => {}, () => {})
-            else await db.rpc('codigo_canal_resultado', { instancia_: m.instancia, deu_certo: false, erro_: String((env as { erro?: unknown }).erro ?? '') }).then(() => {}, () => {})
+        if (canal === true) {
+          const { data: vale } = await db.rpc('acesso_codigo_do_pedido', { pedido_: pedidoDoCodigo, tel: m.telefone })
+          const responder = (corpo: string) => enviarPor('evolution', { telefone: m.telefone, corpo, identificador: m.instancia }).catch((e) => ({ ok: false, erro: String(e) }))
+          if (vale === 'ok') {
+            const { data: pode } = await db.rpc('acesso_tentativa', { chave_: `codigo:${m.telefone}`, maximo: 6, minutos: 15 })
+            if (pode !== false) {
+              const codigo = String(crypto.getRandomValues(new Uint32Array(1))[0] % 1000000).padStart(6, '0')
+              await db.rpc('acesso_codigo_guardar', { tel: m.telefone, hash: await hashDoToken(`mimo-codigo:${codigo}`), canal_: m.instancia })
+              const env = await responder(`Seu código da MIMO: *${codigo}*\n\nEle vale por 10 minutos. Volte para a tela onde você estava e digite os 6 números.`)
+              if (env.ok) await db.rpc('codigo_canal_respondeu', { instancia_: m.instancia }).then(() => {}, () => {})
+              else await db.rpc('codigo_canal_resultado', { instancia_: m.instancia, deu_certo: false, erro_: String((env as { erro?: unknown }).erro ?? '') }).then(() => {}, () => {})
+            }
+          } else if (vale === 'outro_numero') {
+            await responder('Esse pedido foi feito com outro número de WhatsApp. Volte para a tela, confira o número que você digitou e toque em "Abrir o WhatsApp" de novo.')
+          } else {
+            await responder('Esse pedido não vale mais. Volte para a tela e toque em "Abrir o WhatsApp" de novo para receber um código novo.')
           }
           continue
         }
-      } catch (e) { console.error('codigo pelo plano B:', e) }
+      } catch (e) { console.error('codigo de entrada pelo pedido:', e) }
     }
     if (m.texto === VOTO_ILEGIVEL && !(guia && m.instancia && m.instancia === guia.instancia)) continue
     // 3.74: a instância comercial: a assistente de vendas, em bolhas com a pausa da Plataforma; nada passa para a Mel

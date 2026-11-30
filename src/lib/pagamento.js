@@ -47,7 +47,7 @@ function demoFuncao(nome, corpo) {
     // 4.79: o código pelo WhatsApp. No demo o código é 123456; número terminado em 0000 "já tem conta" e em 1111 "não enviou"
     if (corpo?.acao === 'codigo_pedir') {
       const d = String(corpo.telefone ?? '').replace(/\D/g, ''); const base = { ok: true, existe: d.endsWith('0000'), para: '(13) •••••-' + d.slice(-4), chamar: '5513999990000' }
-      if (corpo.enviar === false) return { ...base, modo: 'cliente', enviado: false }
+      if (corpo.enviar === false) return { ...base, modo: 'cliente', enviado: false, pedido: 'K7Q2M' }
       return d.endsWith('1111') ? { ...base, modo: 'direto', enviado: false, pode_pular: true } : { ...base, modo: 'direto', enviado: true }
     }
     if (corpo?.acao === 'codigo_pular') return { ok: true, nova: true, sem_conferir: true, sessao: { access_token: 'demo', refresh_token: 'demo' }, nome: String(corpo.nome ?? '').split(' ')[0] }

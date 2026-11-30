@@ -185,7 +185,8 @@ export default function EntrarPeloCodigo({ salao, codigo: codigoDoSalao, alvo, d
   )
 
   if (passo === 'codigo') {
-    const zap = pedido?.chamar ? `https://wa.me/${soNumeros(pedido.chamar)}?text=${encodeURIComponent(PEDIDO_DO_CODIGO)}` : null
+    // 4.81: a mensagem leva o pedido; sem ele o número da MIMO não sabe do que se trata e não manda código
+    const zap = pedido?.chamar && pedido?.pedido ? `https://wa.me/${soNumeros(pedido.chamar)}?text=${encodeURIComponent(`${PEDIDO_DO_CODIGO}. Pedido: ${pedido.pedido}`)}` : null
     const elaChama = pedido?.modo === 'cliente' && zap
     const naoSaiu = pedido?.modo === 'direto' && !pedido?.enviado
     return (
@@ -195,7 +196,7 @@ export default function EntrarPeloCodigo({ salao, codigo: codigoDoSalao, alvo, d
         {elaChama ? (
           <>
             <ol className="epc-passos">
-              <li>Toque no botão e <strong>envie a mensagem</strong> que já vem escrita.</li>
+              <li>Toque no botão e <strong>envie a mensagem</strong> que já vem escrita, sem apagar nada.</li>
               <li>A MIMO responde na hora com um <strong>código de 6 números</strong>.</li>
               <li>Volte aqui e digite o código.</li>
             </ol>

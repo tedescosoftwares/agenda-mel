@@ -165,7 +165,12 @@ Deno.serve(async (req) => {
       const paraChamar = canais.find((c) => c.numero)?.numero ?? null
       if (corpo.enviar === false && paraChamar) {
         await servico.rpc('acesso_codigo_guardar', { tel: numero, hash: await hashDoToken(`mimo-codigo:${tokenNovo(24)}`), canal_: null })
-        return json({ ok: true, modo: 'cliente', enviado: false, existe: Boolean(ja), para: telefoneEscondido(numero), chamar: paraChamar })
+        // 4.81 (migração 295): o pedido vai escrito na mensagem dela; é por ele que o número da MIMO sabe do que se trata
+        const letras = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
+        const pedido = Array.from(crypto.getRandomValues(new Uint8Array(5))).map((b) => letras[b % letras.length]).join('')
+        const { error: ep } = await servico.rpc('acesso_codigo_pedido', { tel: numero, pedido_: pedido })
+        if (ep) return json({ erro: 'Não deu para preparar a confirmação agora. Tente de novo em instantes.' }, 500)
+        return json({ ok: true, modo: 'cliente', enviado: false, existe: Boolean(ja), para: telefoneEscondido(numero), chamar: paraChamar, pedido })
       }
       const texto = `Seu código da MIMO: *${codigo}*\n\nEle vale por 10 minutos. Se não foi você que pediu, é só ignorar esta mensagem.`
       let saiu: { instancia: string; numero: string | null } | null = null

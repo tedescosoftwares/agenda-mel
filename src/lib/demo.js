@@ -578,6 +578,7 @@ const RPC = {
   plataforma_criar_salao: () => ({ ok: true, id: 's5', slug: 'novo-salao', codigo: 'NOV7Q2' }),
   // 4.61: o cadastro completo pela Plataforma (no demo o código do e-mail é 123456)
   plataforma_montar: () => ({ ok: true, montando: true }),
+  plataforma_montagem_abrir: () => ({ ok: true, nos_meus_saloes: true, papel: 'admin' }),
   plataforma_codigo_enviar: () => ({ ok: true }),
   plataforma_codigo_conferir: ({ codigo_ }) => (String(codigo_) === '123456' ? { ok: true } : { ok: false, motivo: 'O código não confere. Peça para ela ler de novo.' }),
   plataforma_confiabilidade: () => ({ dias: 30, concluidos: 318, concluidos_sozinhos: 120, faltas: 14, cancelamentos: 22, cancelamentos_tardios: 9, cancelamentos_da_casa: 5, remarcacoes: 31, sem_resposta: 3, contestacoes: 1, profissionais_atencao: [{ id: 'pr3', nome: 'Fernanda Lima', faltas: 6, taxa: 18, sem_resposta: 2 }], faltosas: [{ id: 'c2', nome: 'Carla Menezes', faltas: 3, salao: 'Studio Mel' }, { id: 'c4', nome: 'Beatriz Souza', faltas: 2, salao: 'Espaço Bela' }, { id: 'c5', nome: 'Renata Lima', faltas: 1, salao: 'Studio Mel' }] }),

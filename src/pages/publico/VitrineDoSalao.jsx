@@ -3,7 +3,7 @@ import { CalendarCheck, BellRing, RefreshCw, Compass, X, LogIn, CalendarHeart, M
 import PaginaSalao from '../../components/salao/PaginaSalao'
 import BotaoGoogle, { OuLinha } from '../../components/BotaoGoogle'
 import { MarcaIcon } from '../../components/icons'
-import { supabase } from '../../lib/supabase'
+import { supabase, isDemo } from '../../lib/supabase'
 import { useAuth } from '../../context/AuthContext'
 import { useCategorias } from '../../lib/categorias'
 import { guardarConvite } from '../../lib/convite'
@@ -29,6 +29,8 @@ function guardarPreferida(salao, id) { try { if (id) localStorage.setItem(chaveP
 // estiver aberta, mesmo que ela navegue pela página.
 // (a chave que segurou a entrada até as telas serem aprovadas; false faz o QR abrir igual ao link comum)
 const ENTRADA_PELO_QR = true
+// (em desenho) a apresentação da MIMO antes do cadastro de quem leu o QR: só na demonstração até ser aprovada
+const QR_APRESENTA_A_MIMO = isDemo
 const chaveQr = (salao) => `mimo-via-qr:${salao}`
 function veioPeloQr(salao) {
   if (!ENTRADA_PELO_QR) return false
@@ -242,6 +244,8 @@ function MarcarSemCadastro({ salao, codigo, alvo, destino, onComConta, preferida
   const [existe, setExiste] = useState(false)
   const [linkPedido, setLinkPedido] = useState('')
   const depois = encodeURIComponent(destino)
+  // (em desenho) quem leu o QR passa antes por uma apresentação curta da MIMO; o cadastro vem no segundo passo
+  const [apresentou, setApresentou] = useState(!(QR_APRESENTA_A_MIMO && alvo.presenca))
 
   async function seguir(e) {
     e.preventDefault()
@@ -283,11 +287,30 @@ function MarcarSemCadastro({ salao, codigo, alvo, destino, onComConta, preferida
     </>
   )
 
+  if (!apresentou) return (
+    <div className="salp-folha-form salp-qr-ola" data-teste="salp-qr-ola">
+      <h2 id="salp-folha-titulo">O {salao.nome} está na MIMO</h2>
+      <p>A MIMO é o app onde você marca horário no {salao.nome} e em outros salões, sem ligar e sem esperar resposta.</p>
+      <ul className="salp-folha-lista">
+        <li><CalendarCheck size={20} /> <span>Você vê os horários livres e marca quando quiser</span></li>
+        <li><BellRing size={20} /> <span>Recebe o lembrete antes do seu horário</span></li>
+        <li><CalendarHeart size={20} /> <span>O {salao.nome} já fica salvo na sua agenda</span></li>
+      </ul>
+      <div className="salp-folha-botoes">
+        <button type="button" className="btn btn-primary btn-block" onClick={() => setApresentou(true)} data-teste="salp-qr-continuar">Começar</button>
+        <button type="button" className="salp-folha-link" onClick={onFechar} data-teste="salp-so-olhar">Agora não, só quero olhar</button>
+      </div>
+      <p className="salp-folha-pe">Leva dez segundos e é grátis para você.</p>
+    </div>
+  )
+
   return (
     <form onSubmit={seguir} className="salp-folha-form" noValidate>
-      <h2 id="salp-folha-titulo">{alvo.presenca ? `Bem-vinda ao ${salao.nome}` : alvo.servico ? `Marcar ${alvo.servico.name}` : alvo.contato ? `Falar com o ${salao.nome}` : `Marcar no ${salao.nome}`}</h2>
+      <h2 id="salp-folha-titulo">{alvo.presenca ? (QR_APRESENTA_A_MIMO ? 'Só falta dizer quem é você' : `Bem-vinda ao ${salao.nome}`) : alvo.servico ? `Marcar ${alvo.servico.name}` : alvo.contato ? `Falar com o ${salao.nome}` : `Marcar no ${salao.nome}`}</h2>
       <p>{alvo.presenca
-        ? 'Primeira vez por aqui? Diga quem é você. Leva dez segundos, sem senha, e o salão passa a te reconhecer nas próximas visitas e no WhatsApp.'
+        ? (QR_APRESENTA_A_MIMO
+          ? `Sem senha. Com isso você passa a seguir a agenda do ${salao.nome} e já pode marcar.`
+          : 'Primeira vez por aqui? Diga quem é você. Leva dez segundos, sem senha, e o salão passa a te reconhecer nas próximas visitas e no WhatsApp.')
         : 'Sem criar conta e sem senha. Diga quem é você e já escolha o dia e o horário.'}</p>
       <div className="salp-folha-dupla">
         <label>Nome<input value={nome} onChange={(e) => setNome(e.target.value)} autoComplete="given-name" autoFocus data-teste="salp-nome" /></label>
@@ -298,9 +321,9 @@ function MarcarSemCadastro({ salao, codigo, alvo, destino, onComConta, preferida
       </label>
       {erro && <div className="alert alert-error">{erro}</div>}
       <div className="salp-folha-botoes">
-        <button type="submit" className="btn btn-primary btn-block" disabled={indo} data-teste="salp-seguir">{indo ? 'Abrindo…' : alvo.presenca ? 'Entrar no espaço do salão' : 'Ver horários livres'}</button>
+        <button type="submit" className="btn btn-primary btn-block" disabled={indo} data-teste="salp-seguir">{indo ? 'Abrindo…' : alvo.presenca ? (QR_APRESENTA_A_MIMO ? 'Entrar na MIMO' : 'Entrar no espaço do salão') : 'Ver horários livres'}</button>
         <button type="button" className="salp-folha-link" onClick={onComConta}>Já tenho conta</button>
-        {alvo.presenca && <button type="button" className="salp-folha-link" onClick={onFechar} data-teste="salp-so-olhar">Agora não, só quero olhar</button>}
+        {alvo.presenca && !QR_APRESENTA_A_MIMO && <button type="button" className="salp-folha-link" onClick={onFechar} data-teste="salp-so-olhar">Agora não, só quero olhar</button>}
       </div>
       <p className="salp-folha-pe">Ao continuar, você concorda com os <a href={urlDoAmbiente('cliente', '/termos')}>Termos</a> e a <a href={urlDoAmbiente('cliente', '/privacidade')}>Política de Privacidade</a>.</p>
     </form>

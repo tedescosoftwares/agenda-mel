@@ -3,7 +3,7 @@ import { CalendarCheck, BellRing, RefreshCw, Compass, X, LogIn, CalendarHeart, M
 import PaginaSalao from '../../components/salao/PaginaSalao'
 import BotaoGoogle, { OuLinha } from '../../components/BotaoGoogle'
 import { MarcaIcon } from '../../components/icons'
-import { supabase, isDemo } from '../../lib/supabase'
+import { supabase } from '../../lib/supabase'
 import { useAuth } from '../../context/AuthContext'
 import { useCategorias } from '../../lib/categorias'
 import { guardarConvite } from '../../lib/convite'
@@ -29,8 +29,8 @@ function guardarPreferida(salao, id) { try { if (id) localStorage.setItem(chaveP
 // estiver aberta, mesmo que ela navegue pela página.
 // (a chave que segurou a entrada até as telas serem aprovadas; false faz o QR abrir igual ao link comum)
 const ENTRADA_PELO_QR = true
-// (em desenho) a apresentação da MIMO antes do cadastro de quem leu o QR: só na demonstração até ser aprovada
-const QR_APRESENTA_A_MIMO = isDemo
+// 4.76: a apresentação da MIMO antes do cadastro de quem leu o QR
+const QR_APRESENTA_A_MIMO = true
 const chaveQr = (salao) => `mimo-via-qr:${salao}`
 function veioPeloQr(salao) {
   if (!ENTRADA_PELO_QR) return false
@@ -244,7 +244,7 @@ function MarcarSemCadastro({ salao, codigo, alvo, destino, onComConta, preferida
   const [existe, setExiste] = useState(false)
   const [linkPedido, setLinkPedido] = useState('')
   const depois = encodeURIComponent(destino)
-  // (em desenho) quem leu o QR passa antes por uma apresentação curta da MIMO; o cadastro vem no segundo passo
+  // quem leu o QR passa antes por uma apresentação curta da MIMO; o cadastro vem no segundo passo
   const [apresentou, setApresentou] = useState(!(QR_APRESENTA_A_MIMO && alvo.presenca))
 
   async function seguir(e) {
@@ -290,7 +290,7 @@ function MarcarSemCadastro({ salao, codigo, alvo, destino, onComConta, preferida
   if (!apresentou) return (
     <div className="salp-folha-form salp-qr-ola" data-teste="salp-qr-ola">
       <h2 id="salp-folha-titulo">O {salao.nome} está na MIMO</h2>
-      <p>A MIMO é o app onde você marca horário no {salao.nome} e em outros salões, sem ligar e sem esperar resposta.</p>
+      <p>A MIMO é o app onde você marca horário no {salao.nome}, sem ligar e sem esperar resposta.</p>
       <ul className="salp-folha-lista">
         <li><CalendarCheck size={20} /> <span>Você vê os horários livres e marca quando quiser</span></li>
         <li><BellRing size={20} /> <span>Recebe o lembrete antes do seu horário</span></li>

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { MESMO_HORARIO_LIGADO } from '../../lib/mesmoHorario'
 import { Link } from 'react-router-dom'
 import { Store, CreditCard, Wallet, Users, Sparkles, Clock, BadgePercent, Megaphone, MessageCircle, BarChart3, QrCode, ChevronRight, Monitor, HandCoins } from 'lucide-react'
 import AdminShell from '../../components/AdminShell'
@@ -26,6 +27,7 @@ const DIAS = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb']
 export default function AdminAjustes() {
   const { salao, saloes, trocarSalao, acesso, recarregarPerfil } = useAuth()
   const { confirmar } = useDialogo()
+  const [juntos, setJuntos] = useState(Boolean(salao?.servicos_juntos_ok))   // (em desenho) ainda não grava
   const [codigo, setCodigo] = useState(salao?.codigo ?? null)
   const [endereco, setEndereco] = useState(salao?.subdominio ?? null)   // o endereço próprio (2.80)
   const [qr, setQr] = useState(false)
@@ -155,6 +157,19 @@ export default function AdminAjustes() {
         </div>
         <span className="icon-btn" aria-hidden="true"><ChevronRight size={18} /></span>
       </LinkSuporte>
+
+      {/* (em desenho) dois serviços da mesma cliente no mesmo horário */}
+      {MESMO_HORARIO_LIGADO && (
+        <div className="card mh-chave" data-teste="mh-chave">
+          <label className="switch"><input type="checkbox" checked={juntos} onChange={(e) => setJuntos(e.target.checked)} aria-label="Permitir dois serviços da mesma cliente no mesmo horário" /><span></span></label>
+          <div>
+            <strong>Dois serviços no mesmo horário</strong>
+            <small>{juntos
+              ? 'Ligado: a mesma cliente pode marcar dois serviços ao mesmo tempo quando são em partes diferentes do corpo (cabelo e pés, por exemplo), com profissionais diferentes. Dois de cabelo continuam sem cruzar.'
+              : 'Desligado: a mesma cliente nunca tem dois horários que se cruzam. Ligue se o seu salão atende, por exemplo, cabelo e pés ao mesmo tempo.'}</small>
+          </div>
+        </div>
+      )}
 
       {/* o código do balcão, compacto */}
       <div className="card aj-codigo">

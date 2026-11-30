@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { MESMO_HORARIO_LIGADO, REGIOES, regiaoSugerida } from '../../lib/mesmoHorario'
 import { useDialogo } from '../../context/DialogoContext'
 import AdminShell from '../../components/AdminShell'
 import { supabase } from '../../lib/supabase'
@@ -23,6 +24,7 @@ const FORM_VAZIO = {
   a_partir: false,   // 3.80: "a partir de" (varia com o cabelo)
   is_combo: false,
   categoria_id: '',   // vazio = o app chuta pelo nome
+  regiao: '',         // a parte do corpo (em desenho): vazio = o palpite pelo nome e pela categoria
   catalogo_item_id: '',   // o item do catálogo (2.91); vazio = serviço personalizado
 }
 const NOVA = '__nova__'
@@ -57,6 +59,7 @@ export default function AdminServices() {
   const catsTodas = useCategorias()
   const [catsExtra, setCatsExtra] = useState([])       // criadas/renomeadas nesta tela
   const [novaCat, setNovaCat] = useState('')
+  const [novaCatRegiao, setNovaCatRegiao] = useState('')   // a parte do corpo da categoria nova (em desenho)
   const [buscaPicker, setBuscaPicker] = useState('')
   const [gerindo, setGerindo] = useState(false)
   const [catEdit, setCatEdit] = useState(null)         // { id, nome }
@@ -217,6 +220,7 @@ export default function AdminServices() {
       a_partir: Boolean(service.a_partir),
       is_combo: Boolean(service.is_combo),
       categoria_id: service.categoria_id ?? '',
+      regiao: service.regiao ?? '',
       catalogo_item_id: service.catalogo_item_id ?? '',
     })
     setOrigem(service.catalogo_item_id ? (catalogo?.porId.get(service.catalogo_item_id)?.caminho ?? null) : null)
@@ -239,8 +243,8 @@ export default function AdminServices() {
   }
 
   // cria a categoria do salão na hora: no escolhedor de categorias ou dentro do formulário do serviço
-  async function criarCategoriaNome(nome) {
-    const { data, error } = await supabase.from('categorias_de_servico').insert({ salon_id: salao?.id, nome, ordem: 500 }).select('id, salon_id, nome, ordem').maybeSingle()
+  async function criarCategoriaNome(nome, regiao) {
+    const { data, error } = await supabase.from('categorias_de_servico').insert({ salon_id: salao?.id, nome, ordem: 500, ...(MESMO_HORARIO_LIGADO && regiao ? { regiao } : {}) }).select('id, salon_id, nome, ordem').maybeSingle()
     if (error) { setError(error.message.includes('duplicate') ? 'Já existe uma categoria com esse nome.' : 'Não deu para criar a categoria: ' + error.message); return null }
     const criada = data ?? { id: crypto.randomUUID(), salon_id: salao?.id, nome, ordem: 500 }
     setCatsExtra((l) => [...l, criada])
@@ -249,8 +253,9 @@ export default function AdminServices() {
   async function criarCategoria() {
     const nome = novaCat.trim()
     if (!nome) return
-    const criada = await criarCategoriaNome(nome)
-    if (criada) { setForm((f) => ({ ...f, categoria_id: criada.id })); setNovaCat('') }
+    if (MESMO_HORARIO_LIGADO && !novaCatRegiao) { setError('Diga em que parte do corpo os serviços dessa categoria são feitos.'); return }
+    const criada = await criarCategoriaNome(nome, novaCatRegiao)
+    if (criada) { setForm((f) => ({ ...f, categoria_id: criada.id, regiao: novaCatRegiao || f.regiao })); setNovaCat(''); setNovaCatRegiao('') }
   }
   async function renomearCategoria() {
     const nome = catEdit?.nome?.trim()
@@ -385,6 +390,7 @@ export default function AdminServices() {
         is_combo: form.is_combo,
         combo_service_ids: form.is_combo ? comboIds : [],
         categoria_id: form.categoria_id || null,
+        ...(MESMO_HORARIO_LIGADO ? { regiao: form.regiao || regiaoSugerida(form.name, cats.find((c) => c.id === form.categoria_id)?.nome) || null } : {}),
         catalogo_item_id: form.catalogo_item_id || null,
       }
 
@@ -625,6 +631,28 @@ export default function AdminServices() {
             />
             <button type="button" className="btn btn-ghost btn-mini" onClick={criarCategoria} disabled={!novaCat.trim()}>+ Criar</button>
           </div>}
+          {MESMO_HORARIO_LIGADO && !(editing === 'new' && origem) && novaCat.trim() && (
+            <div className="mh-partes" data-teste="mh-cat-parte">
+              <span className="mh-partes-rotulo">Em que parte do corpo os serviços de “{novaCat.trim()}” são feitos?</span>
+              <div className="filtro-chips">
+                {REGIOES.map((r) => <button key={r.id} type="button" className={novaCatRegiao === r.id ? 'chip active' : 'chip'} onClick={() => setNovaCatRegiao(r.id)}>{r.rotulo}</button>)}
+              </div>
+              <small>Serve para o app saber o que a cliente pode fazer ao mesmo tempo: cabelo e pés combinam, dois de cabelo não.</small>
+            </div>
+          )}
+          {MESMO_HORARIO_LIGADO && !form.is_combo && (() => {
+            const palpite = regiaoSugerida(form.name, cats.find((c) => c.id === form.categoria_id)?.nome)
+            const atual = form.regiao || palpite || ''
+            return (
+              <div className="mh-partes" data-teste="mh-servico-parte">
+                <span className="mh-partes-rotulo">Parte do corpo deste serviço</span>
+                <div className="filtro-chips">
+                  {REGIOES.map((r) => <button key={r.id} type="button" className={atual === r.id ? 'chip active' : 'chip'} onClick={() => setForm((f) => ({ ...f, regiao: r.id }))}>{r.rotulo}</button>)}
+                </div>
+                <small>{form.regiao ? 'Você escolheu esta parte.' : palpite ? 'Sugerido pelo nome e pela categoria. Troque se for diferente.' : 'Escolha uma: sem isso, este serviço nunca vai junto com outro.'}</small>
+              </div>
+            )
+          })()}
 
           {!form.is_combo ? (
             <div className="combo-toggle">

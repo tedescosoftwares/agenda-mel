@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
+import { MESMO_HORARIO_LIGADO, regiaoSugerida, rotuloDaRegiao, situacaoDoHorario } from '../../lib/mesmoHorario'
+import { CalendarX2, CalendarCheck2 } from 'lucide-react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import ClienteShell from '../../components/ClienteShell'
 import CalendarioMes from '../../components/CalendarioMes'
@@ -321,6 +323,16 @@ export function AgendarHora() {
   const { servico } = useContexto(esc.prof, esc.servico)
   const [slots, setSlots] = useState(null)
   const [hora, setHora] = useState(esc.hora)
+  // o que ela já tem marcado neste dia, para não deixar cruzar (ou avisar que pode ir junto)
+  const [meus, setMeus] = useState(null)   // { permite, horarios: [{ inicio, fim, servico, profissional, regiao }] }
+  useEffect(() => {
+    if (!MESMO_HORARIO_LIGADO || !esc.prof || !esc.data) return
+    supabase.rpc('meus_horarios_no_dia', { prof: esc.prof, dia: esc.data, menos: esc.remarcar ?? null }).then(({ data }) => setMeus(data ?? null), () => setMeus(null))
+  }, [esc.prof, esc.data, esc.remarcar])
+  const regiao = servico ? (servico.regiao ?? regiaoSugerida(servico.name, servico.categoria_nome)) : null
+  const situacao = (h) => (meus?.horarios?.length && servico ? situacaoDoHorario(h, servico.duration_minutes, regiao, meus.horarios, meus.permite) : { tipo: 'livre' })
+  const cruzado = (slots ?? []).map(situacao).find((x) => x.tipo === 'cruza')
+  const junto = (slots ?? []).map(situacao).find((x) => x.tipo === 'junto')
 
   useEffect(() => {
     if (!esc.prof || !esc.data || !servico) return
@@ -343,11 +355,29 @@ export function AgendarHora() {
           <Link to={comQuery('/cliente/agendamento/data', esc)} className="btn btn-ghost">Escolher outro dia</Link>
         </div>
       ) : (
-        <div className="slots-grid">
-          {slots.map((h) => (
-            <button key={h} type="button" className={h === hora ? 'slot active' : 'slot'} onClick={() => setHora(h)}>{h}</button>
-          ))}
-        </div>
+        <>
+          {cruzado && (
+            <div className="mh-aviso cruza" role="status" data-teste="mh-cruza">
+              <CalendarX2 size={18} aria-hidden="true" />
+              <span><strong>Você já tem {cruzado.com.servico} das {cruzado.com.inicio} às {cruzado.com.fim}{cruzado.com.profissional ? ` com ${cruzado.com.profissional.split(' ')[0]}` : ''}.</strong>
+                {meus.permite && rotuloDaRegiao(regiao) && rotuloDaRegiao(cruzado.com.regiao)
+                  ? ` Os dois são ${regiao === cruzado.com.regiao ? `de ${rotuloDaRegiao(regiao).toLowerCase()}` : 'na mesma parte do corpo'}, então não dá para fazer ao mesmo tempo. Escolha um horário antes ou depois.`
+                  : ' Os horários que cruzam com ele ficam riscados. Escolha um antes ou depois.'}</span>
+            </div>
+          )}
+          {!cruzado && junto && (
+            <div className="mh-aviso junto" role="status" data-teste="mh-junto">
+              <CalendarCheck2 size={18} aria-hidden="true" />
+              <span><strong>Pode marcar junto com {junto.com.servico} ({junto.com.inicio} às {junto.com.fim}).</strong> São em partes diferentes{rotuloDaRegiao(junto.com.regiao) && rotuloDaRegiao(regiao) ? ` (${rotuloDaRegiao(junto.com.regiao).toLowerCase()} e ${rotuloDaRegiao(regiao).toLowerCase()})` : ''} e este salão atende as duas ao mesmo tempo. Os horários com o ponto são os que coincidem.</span>
+            </div>
+          )}
+          <div className="slots-grid">
+            {slots.map((h) => {
+              const sit = situacao(h).tipo
+              return <button key={h} type="button" disabled={sit === 'cruza'} className={(h === hora ? 'slot active' : 'slot') + (sit === 'cruza' ? ' slot-cruza' : sit === 'junto' ? ' slot-junto' : '')} onClick={() => setHora(h)} aria-label={sit === 'cruza' ? `${h}, cruza com outro horário seu` : sit === 'junto' ? `${h}, junto com outro horário seu` : undefined}>{h}</button>
+            })}
+          </div>
+        </>
       )}
 
       {servico && (

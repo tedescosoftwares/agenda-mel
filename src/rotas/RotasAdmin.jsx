@@ -19,6 +19,7 @@ import AdminRecados from '../pages/admin/AdminRecados'
 import AdminAjustes from '../pages/admin/AdminAjustes'
 import AdminBancada from '../pages/admin/AdminBancada'
 import AdminSalao from '../pages/admin/AdminSalao'
+import AdminLink from '../pages/admin/AdminLink'
 import Configurar from '../pages/admin/Configurar'
 import AdminAssinatura from '../pages/admin/AdminAssinatura'
 import AdminPromocoes from '../pages/admin/AdminPromocoes'
@@ -32,7 +33,7 @@ import { PIX_LIGADO } from '../lib/pixLigado'
 
 // 4.51 (migração 279): a recepção só abre agenda, clientes, comanda (PDV), fechar o dia e ajuda; o resto volta para a
 // agenda. As mudanças que ela não pode fazer também são barradas no banco.
-const DA_RECEPCAO = ['/admin/agenda', '/admin/clientes', '/admin/pdv', '/admin/fechar-dia', '/admin/guia']
+const DA_RECEPCAO = ['/admin/agenda', '/admin/clientes', '/admin/pdv', '/admin/fechar-dia', '/admin/guia', '/admin/link']
 export const recepcaoPode = (caminho) => DA_RECEPCAO.some((r) => caminho === r || caminho.startsWith(r + '/'))
 function SoParaQuemPode({ children }) {
   const { papelNoSalao } = useAuth()
@@ -63,6 +64,7 @@ export default function RotasAdmin() {
       <Route path="ajustes" element={<A><AdminAjustes /></A>} />
       {import.meta.env.DEV && <Route path="bancada" element={<A><AdminBancada /></A>} />}
       <Route path="salao" element={<A><AdminSalao /></A>} />
+      <Route path="link" element={<A><AdminLink /></A>} />
       <Route path="configurar" element={<A><Configurar para="admin" /></A>} />
       <Route path="assinatura" element={<A><AdminAssinatura /></A>} />
       <Route path="promocoes" element={<A><AdminPromocoes /></A>} />

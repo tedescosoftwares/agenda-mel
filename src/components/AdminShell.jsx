@@ -33,7 +33,7 @@ const TABS = [
 const MENU = [
   { to: '/admin/equipe', label: 'Equipe', Icon: UserPlus },
   { to: '/admin/servicos', label: 'Serviços', Icon: Scissors },
-  { to: '/admin/salao', label: 'Link e QR', Icon: QrCode },
+  { to: '/admin/link', label: 'Link e QR', Icon: QrCode },
   { to: '/admin/whatsapp', label: 'WhatsApp', Icon: MessageCircle },
   ...(PIX_LIGADO ? [{ to: '/admin/receber', label: 'Financeiro', Icon: WalletCards }] : []),
   { to: '/admin/promocoes', label: 'Marketing', Icon: Megaphone },
@@ -74,7 +74,7 @@ function AdminShellDoPainel({ children, amplo = false, primeiroAcesso = false })
   const { salao, acesso, profile, saloes, trocarSalao, papelNoSalao } = useAuth()
   // 4.51: a recepção vê só o que é dela (agenda, clientes, comanda, fechar o dia e ajuda)
   const recepcao = papelNoSalao === 'recepcao'
-  const daRecepcao = (m) => ['/admin/agenda', '/admin/clientes', '/admin/guia'].includes(m.to)
+  const daRecepcao = (m) => ['/admin/agenda', '/admin/clientes', '/admin/guia', '/admin/link'].includes(m.to)
   // 4.31: a "Minha agenda" saiu do menu; a dona que atende já tem a coluna dela na Agenda
   const nav = recepcao ? [...DESKTOP_NAV.filter(daRecepcao), { to: '/admin/fechar-dia', label: 'Fechar o dia', Icon: Clock }] : DESKTOP_NAV
   const navigate = useNavigate()

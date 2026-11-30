@@ -81,12 +81,6 @@ export default function AdminAjustes() {
     return () => { vivo = false }
   }, [salao?.id])
 
-  async function novoCodigo() {
-    const ok = await confirmar({ titulo: 'Gerar um código novo para o salão?', texto: 'O QR do balcão e o link antigos deixam de funcionar. Quem já entrou continua.', ok: 'Gerar novo' })
-    if (!ok) return
-    const { data, error } = await supabase.rpc('novo_codigo_do_salao', { salao: salao.id })
-    if (error) setErro(error.message); else setCodigo(data)
-  }
   async function copiarLink() {
     try { await navigator.clipboard.writeText(linkSalao); setErro('') } catch { setErro('Não deu para copiar. Toque em "QR e link" e copie por lá.') }
   }
@@ -178,7 +172,7 @@ export default function AdminAjustes() {
         </div>
         {qr && (
           <div className="aj-codigo-qr">
-            <CodigoQr codigo={cod} nome={salao?.name} onNovo={salao ? novoCodigo : undefined} link={linkSalao}
+            <CodigoQr codigo={cod} nome={salao?.name} link={linkSalao}
               mensagem={`Entra na agenda do ${salao?.name ?? 'salão'} pelo MIMO: ${linkSalao}\nOu digita o código ${cod} no app.`} />
             <p className="muted aj-codigo-dica">Imprima e deixe no balcão. Quem entra por aqui vê todas as profissionais da casa. Cada profissional tem o código dela em Meu link, e a cliente que entra por ele fica registrada como trazida por ela.</p>
           </div>

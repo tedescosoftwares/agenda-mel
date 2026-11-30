@@ -118,7 +118,7 @@ export default function EnderecoProprio({ salao, acesso, endereco, onMudou }) {
       <div className="ep-acoes">
         <button type="button" className="btn btn-ghost btn-mini" onClick={copiar}>{copiado ? 'Copiado!' : 'Copiar link'}</button>
         <button type="button" className={'btn btn-mini ' + (qr ? 'btn-ghost' : 'btn-primary')} onClick={() => setQr((v) => !v)}>{qr ? 'Fechar o QR' : 'QR e link'}</button>
-        {!bloqueado && <button type="button" className="btn btn-ghost btn-mini" onClick={() => { setEditando(true); setNome(atual) }}>Trocar</button>}
+        {/* 4.67: o endereço escolhido no cadastro não troca mais pelo painel (link e QR impressos morreriam) */}
       </div>
       {qr && (
         <div className="aj-codigo-qr">

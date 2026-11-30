@@ -4,6 +4,7 @@ import { ScanLine, ChevronLeft, Compass } from 'lucide-react'
 import SinoAvisos from './SinoAvisos'
 import AvaliarConvite from './AvaliarConvite'
 import CienciaGate from './CienciaGate'
+import { ConviteInstalar } from './InstalarApp'
 import { HomeIcon, CalendarioCheckIcon, BellIcon, PessoaIcon, LogoMimo } from './icons'
 import { useNotificacoes } from '../context/NotificacoesContext'
 
@@ -89,6 +90,9 @@ export default function ClienteShell({ children, titulo, voltar, semTopo = false
       )}
 
       <CienciaGate />
+      {/* 4.75: o convite de instalar aparece na primeira tela em que ela chega (quem leu o QR e se identificou cai na
+          página do salão, não na Home). Não interrompe quem está no meio de marcar ou pagar. */}
+      {!/^\/cliente\/(agendamento|pagamento|comanda|completar)/.test(pathname) && <ConviteInstalar para="cliente" />}
       <main className="content" ref={miolo}>
         <div className="miolo">
           {!semTopo && !NO_FLUXO.test(pathname) && <AvaliarConvite />}

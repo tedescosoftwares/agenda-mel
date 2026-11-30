@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import ClienteShell from '../../components/ClienteShell'
-import { ConviteInstalar } from '../../components/InstalarApp'
 import AvisosNovos from '../../components/AvisosNovos'
 import LigarAvisos from '../../components/LigarAvisos'
 import ProximosHorarios from '../../components/ProximosHorarios'
@@ -115,8 +114,6 @@ export default function ClienteHome() {
 
   return (
     <ClienteShell>
-      {/* 4.74: o convite de instalar, no passo a passo do aparelho dela; some no app instalado e por uma semana no "Agora não" */}
-      <ConviteInstalar para="cliente" />
       <div className="cl-saudacao">
         <h2>Olá, {nome}!</h2>
         <p className="muted">Como podemos te ajudar hoje?</p>

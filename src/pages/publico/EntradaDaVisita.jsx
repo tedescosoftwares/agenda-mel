@@ -19,7 +19,7 @@ export default function EntradaDaVisita() {
   const [erro, setErro] = useState('')
   const [lido] = useState(() => {
     const h = new URLSearchParams(window.location.hash.replace(/^#/, ''))
-    return { a: h.get('a'), r: h.get('r'), c: h.get('c'), d: h.get('d'), s: h.get('s'), p: h.get('p'), j: h.get('j') }
+    return { a: h.get('a'), r: h.get('r'), c: h.get('c'), d: h.get('d'), s: h.get('s'), p: h.get('p'), j: h.get('j'), n: h.get('n') }
   })
 
   useEffect(() => {
@@ -51,6 +51,8 @@ export default function EntradaDaVisita() {
       await agora.current.recarregarPerfil?.()
       await agora.current.recarregarVinculos?.()
       if (!vivo) return
+      // 4.79: a cliente que acabou de criar o acesso é recebida com boas-vindas na página do salão
+      if (lido.n === '1') { try { sessionStorage.setItem('mimo-bem-vinda', '1') } catch { /* sem boas-vindas */ } }
       if (destino) tomarDepois()   // vai direto: a Home não precisa mais levar
       navigate(destino ?? '/cliente/home', { replace: true })
     })()

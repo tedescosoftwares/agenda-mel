@@ -44,6 +44,17 @@ function demoFuncao(nome, corpo) {
     if (corpo?.acao === 'ver') return String(corpo.token ?? '').startsWith('usado') ? Promise.reject(new Error('Esse link já foi usado. Para entrar de novo, peça outro em Entrar › Receber link no WhatsApp.')) : { ok: true, nome: 'Ana', telefone: '(13) •••••-1234' }
     // 4.13: marcar sem cadastro. No demo, um número terminado em 0000 "já tem conta"
     if (corpo?.acao === 'visita') return String(corpo.telefone ?? '').replace(/\D/g, '').endsWith('0000') ? { ok: false, existe: true } : { ok: true, sessao: { access_token: 'demo', refresh_token: 'demo' }, nome: corpo.nome }
+    // 4.79: o código pelo WhatsApp. No demo o código é 123456; número terminado em 0000 "já tem conta" e em 1111 "não enviou"
+    if (corpo?.acao === 'codigo_pedir') { const d = String(corpo.telefone ?? '').replace(/\D/g, ''); return { ok: true, enviado: !d.endsWith('1111'), existe: d.endsWith('0000'), para: '(13) •••••-' + d.slice(-4), chamar: '5513999990000' } }
+    if (corpo?.acao === 'codigo_entrar') {
+      if (String(corpo.codigo) !== '123456') return Promise.reject(new Error('O código não confere. Confira os 6 números.'))
+      const d = String(corpo.telefone ?? '').replace(/\D/g, '')
+      if (d.endsWith('0000')) return { ok: true, nova: false, sessao: { access_token: 'demo', refresh_token: 'demo' }, nome: 'Juliana' }
+      if (!corpo.nome) return { ok: false, sem_conta: true }
+      return { ok: true, nova: true, sessao: { access_token: 'demo', refresh_token: 'demo' }, nome: String(corpo.nome).split(' ')[0] }
+    }
+    if (corpo?.acao === 'senha_definir') return { ok: true }
+    if (corpo?.acao === 'entrar') return { ok: true, sessao: { access_token: 'demo', refresh_token: 'demo' } }
     if (corpo?.acao === 'convite_whats') return { ok: true, telefone: '(13) 99999-0005' }
     if (corpo?.acao === 'convite_criar') return { ok: true, sessao: null }
     if (corpo?.acao === 'painel_criar') return { ok: true, sessao: null }

@@ -274,7 +274,7 @@ const TABELAS = {
 }
 
 const HORAS = [0, 1, 2, 3, 4, 5, 6].map((weekday) => ({ weekday, open: weekday > 0, start_time: '09:00:00', end_time: weekday === 6 ? '14:00:00' : '18:00:00' }))
-const CONFIG_PUBLICA_DEMO = { instagram: 'mimo.com.vc', agendar_sem_cadastro: 'ligado' }   // 3.99.1: o @ e o convite do Instagram do guia (Plataforma › Guia › Instagram)
+const CONFIG_PUBLICA_DEMO = { instagram: 'mimo.com.vc', agendar_sem_cadastro: 'ligado', entrar_por_codigo: 'ligado' }   // 3.99.1: o @ e o convite do Instagram do guia (Plataforma › Guia › Instagram)
 let demoAvisaProfissional = true   // 3.98.3: "depois que a casa confirmar" (só enquanto a página vive)
 const RPC = {
   // o guia de salões: guia_pagina, guia_cidade, guia_cidades, guia_publicadas, guia_registrar_interesse,
@@ -582,6 +582,13 @@ const RPC = {
     ? { permite: /juntos=sim/.test(location.search), horarios: [{ inicio: '14:00', fim: '15:00', servico: 'Corte feminino', profissional: 'Ana Oliveira', regiao: 'cabelo' }] }
     : { permite: false, horarios: [] }),
   encaixe_cruza: () => (typeof localStorage !== 'undefined' && localStorage.getItem('mimo-demo-cruza') === '1' ? { inicio: '14:00', fim: '15:00', servico: 'Corte feminino', profissional: 'Ana Oliveira' } : null),
+  // 4.79: os números que mandam o código de entrada
+  codigo_canais_listar: () => ({ ligado: true, casa: 'mimo-casa', codigos_24h: 37, canais: [
+    { id: 'cc1', instancia: 'mimo-codigo-1', numero: '5513999990001', rotulo: 'Chip 1', ativo: true, enviados: 212, falhas_seguidas: 0 },
+    { id: 'cc2', instancia: 'mimo-codigo-2', numero: '5513999990002', rotulo: 'Chip 2', ativo: true, enviados: 198, falhas_seguidas: 4, ultimo_erro: 'instância desconectada' },
+  ] }),
+  codigo_canal_salvar: () => ({ ok: true }),
+  codigo_canal_apagar: () => ({ ok: true }),
   // 4.69: as leituras do QR do salão
   visita_qr_registrar: () => ({ ok: true, contou: true }),
   qr_do_salao: () => ({ novas_mes: 7, novas_total: 19, leituras_hoje: 3, leituras_mes: 42, de_clientes_mes: 31, sem_identificacao_mes: 11, origens: {}, ultima_leitura: {} }),

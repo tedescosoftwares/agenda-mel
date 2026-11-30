@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import ClienteShell from '../../components/ClienteShell'
+import { useAuth } from '../../context/AuthContext'
 import PaginaSalao from '../../components/salao/PaginaSalao'
 import { supabase } from '../../lib/supabase'
 import { useCategorias } from '../../lib/categorias'
@@ -9,6 +10,9 @@ import { useCategorias } from '../../lib/categorias'
 // direto: o serviço leva ao fluxo de marcar (com a preferida, quando ela faz), a profissional ao perfil dela,
 // o WhatsApp abre a conversa e a estrela escolhe a preferida.
 export default function ClienteSalao() {
+  // 4.79: quem acabou de criar o acesso (pelo código do WhatsApp) chega aqui com as boas-vindas, uma vez
+  const { profile } = useAuth()
+  const [bemVinda, setBemVinda] = useState(() => { try { const v = sessionStorage.getItem('mimo-bem-vinda') === '1'; if (v) sessionStorage.removeItem('mimo-bem-vinda'); return v } catch { return false } })
   const { id } = useParams()
   const navigate = useNavigate()
   const cats = useCategorias()
@@ -48,6 +52,13 @@ export default function ClienteSalao() {
 
   return (
     <ClienteShell titulo={s.nome} voltar={voltar}>
+      {bemVinda && (
+        <div className="cli-bem-vinda" role="status" data-teste="cli-bem-vinda">
+          <span><strong>Boas-vindas à MIMO{profile?.full_name ? `, ${profile.full_name.split(' ')[0]}` : ''}!</strong>
+            <small>Este é o {s.nome}. Escolha um serviço para ver os horários livres e marcar.</small></span>
+          <button type="button" onClick={() => setBemVinda(false)} aria-label="Fechar">×</button>
+        </div>
+      )}
       <PaginaSalao
         pg={pg}
         cats={cats}

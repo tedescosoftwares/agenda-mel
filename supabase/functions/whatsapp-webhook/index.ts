@@ -13,6 +13,7 @@
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import { enviarPor } from '../_shared/canais.ts'
+import { hashDoToken } from '../_shared/acesso.ts'
 import { classificar } from '../_shared/ia.ts'
 import { conversar, registroDaConversa } from '../_shared/agente.ts'
 import { atenderGuia, iaDe, avisoDemora, cutucadaSalao, resgatarCliente, textoOcioso, VOTO_ILEGIVEL, type Deps as DepsGuia, type Pedido } from '../_shared/guia_whats.ts'
@@ -557,6 +558,24 @@ Deno.serve(async (req) => {
   })
 
   for (const m of mensagens) {
+    // 4.79 (migração 293): o plano B do código de entrada. O código não chegou e a cliente chamou a MIMO pelo botão
+    // da tela ("Quero meu código da MIMO"): se há código esperando para o número dela, a resposta é um código novo,
+    // e a mensagem não segue para a Mel, a Lia nem a assistente do salão.
+    if (m.telefone && m.instancia && /c[oó]digo/i.test(m.texto ?? '') && /mimo/i.test(m.texto ?? '') && (m.texto ?? '').length < 80) {
+      try {
+        const { data: canal } = await db.rpc('codigo_canal_e', { instancia_: m.instancia })
+        const { data: esperando } = canal === true ? await db.rpc('acesso_codigo_pendente', { tel: m.telefone }) : { data: false }
+        if (esperando === true) {
+          const { data: pode } = await db.rpc('acesso_tentativa', { chave_: `codigo:${m.telefone}`, maximo: 6, minutos: 15 })
+          if (pode !== false) {
+            const codigo = String(crypto.getRandomValues(new Uint32Array(1))[0] % 1000000).padStart(6, '0')
+            await db.rpc('acesso_codigo_guardar', { tel: m.telefone, hash: await hashDoToken(`mimo-codigo:${codigo}`), canal_: m.instancia })
+            await enviarPor('evolution', { telefone: m.telefone, corpo: `Seu código da MIMO: *${codigo}*\n\nEle vale por 10 minutos. Volte para a tela onde você estava e digite os 6 números.`, identificador: m.instancia })
+          }
+          continue
+        }
+      } catch (e) { console.error('codigo pelo plano B:', e) }
+    }
     if (m.texto === VOTO_ILEGIVEL && !(guia && m.instancia && m.instancia === guia.instancia)) continue
     // 3.74: a instância comercial: a assistente de vendas, em bolhas com a pausa da Plataforma; nada passa para a Mel
     if (comercial && m.instancia && m.instancia === comercial.instancia) {

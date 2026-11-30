@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { CalendarCheck, BellRing, RefreshCw, Compass, X, LogIn, CalendarHeart, Moon, Sun, MapPin } from 'lucide-react'
 import PaginaSalao from '../../components/salao/PaginaSalao'
 import BotaoGoogle, { OuLinha } from '../../components/BotaoGoogle'
+import EntrarPeloCodigo from '../../components/EntrarPeloCodigo'
 import { MarcaIcon } from '../../components/icons'
 import { supabase } from '../../lib/supabase'
 import { useAuth } from '../../context/AuthContext'
@@ -179,7 +180,10 @@ export default function VitrineDoSalao({ r }) {
 function EntrarParaMarcar({ salao, codigo, alvo, destino, equipe, onFechar, preferida = null, jeito = 'link' }) {
   const [erro, setErro] = useState('')
   // 4.13: marcar sem criar conta (config_publica.agendar_sem_cadastro): nome, sobrenome e WhatsApp, e ela já vê os horários
-  const semCadastro = useConfig().agendar_sem_cadastro === 'ligado' && !equipe
+  const cfg = useConfig()
+  const semCadastro = cfg.agendar_sem_cadastro === 'ligado' && !equipe
+  // 4.79 (migração 293): com a chave ligada, toda cliente sem conta entra pelo código do WhatsApp
+  const porCodigo = cfg.entrar_por_codigo === 'ligado' && !equipe
   const [comConta, setComConta] = useState(false)   // "já tenho conta": mostra os jeitos de entrar
   useEffect(() => {
     const esc = (e) => { if (e.key === 'Escape') onFechar() }
@@ -202,7 +206,9 @@ function EntrarParaMarcar({ salao, codigo, alvo, destino, equipe, onFechar, pref
           <span className="sal-logo">{salao.logo_url ? <img src={salao.logo_url} alt="" /> : iniciais(salao.nome)}</span>
           <span><strong>{salao.nome}</strong><small>{[salao.bairro, salao.cidade].filter(Boolean).join(', ') || 'agenda pela MIMO'}</small></span>
         </div>
-        {semCadastro && !comConta ? (
+        {porCodigo ? (
+          <EntrarPeloCodigo salao={salao} codigo={codigo} alvo={alvo} destino={destino} preferida={preferida} jeito={jeito} onFechar={onFechar} />
+        ) : semCadastro && !comConta ? (
           <MarcarSemCadastro jeito={jeito} onFechar={onFechar} salao={salao} codigo={codigo} alvo={alvo} destino={destino} preferida={preferida} onComConta={() => setComConta(true)} />
         ) : (<>
         <h2 id="salp-folha-titulo">{titulo}</h2>

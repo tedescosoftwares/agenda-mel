@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import Shell from '../../components/plataforma/Shell'
+import CodigoDeEntrada from '../../components/plataforma/CodigoDeEntrada'
 import { Cabecalho, Painel, Pilula, Vazio } from '../../components/plataforma/Pecas'
 import { supabase } from '../../lib/supabase'
 import { useDialogo } from '../../context/DialogoContext'
@@ -85,6 +86,7 @@ export default function Configuracoes() {
           <label className="cfg-chave"><input type="checkbox" checked={semCadastro} onChange={(e) => mudarSemCadastro(e.target.checked)} /> <span>{semCadastro ? 'Ligado: não pede conta nem senha' : 'Desligado: pede criar conta ou entrar'}</span></label>
           <p className="muted cfg-nota">O número não é conferido na hora. Quem já tem conta com aquele WhatsApp entra pelo link que vai para o WhatsApp dela, ou pela senha. Vale em poucos minutos para quem já está com o site aberto.</p>
         </Painel>
+        <CodigoDeEntrada />
         <Painel Icon={EngrenagemIcon} titulo="Versão">
           <div className="dado-linha"><span className="muted">App</span><strong>v{VERSAO}</strong></div>
           <div className="dado-linha"><span className="muted">Entrega</span><strong className="plat-normal">{ENTREGA}</strong></div>

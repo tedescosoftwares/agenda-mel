@@ -58,6 +58,34 @@ export function CartaoInstalar({ para = 'pro' }) {
   )
 }
 
+// 4.79: o segundo convite da cliente, na tela de "horário marcado": o motivo certo na hora certa. Não olha o "Agora não"
+// da semana (é outro momento); some no app instalado.
+export function LembreteInstalar() {
+  const { instalado, direto } = useInstalacao()
+  const [guia, setGuia] = useState(false)
+  const [fora, setFora] = useState(false)
+  if (instalado || fora) return null
+  const ap = aparelho()
+  return (
+    <>
+      <div className="card ia-cartao ia-lembrete" data-teste="ia-lembrete">
+        <img src={ICONE_APP} alt="" className="ia-cartao-icone" width="48" height="48" />
+        <div className="ia-cartao-texto">
+          <strong>Instale a MIMO para não perder este horário</strong>
+          <span>{ap.ios ? 'No iPhone, o lembrete só chega pelo app instalado. ' : 'Instalada, ela te lembra antes do horário e avisa quando o salão confirmar. '}Leva 30 segundos e não baixa nada da loja.</span>
+          <div className="ia-cartao-botoes">
+            {direto
+              ? <button type="button" className="btn btn-primary btn-mini" onClick={() => instalarDireto()}><Download size={15} /> Instalar</button>
+              : <button type="button" className="btn btn-primary btn-mini" onClick={() => setGuia(true)}>Ver como instalar</button>}
+            <button type="button" className="btn btn-ghost btn-mini" onClick={() => setFora(true)}>Agora não</button>
+          </div>
+        </div>
+      </div>
+      {guia && <GuiaInstalar para="cliente" fechar={() => setGuia(false)} />}
+    </>
+  )
+}
+
 // 4.33: o convite que abre a cada entrada no painel enquanto a MIMO estiver só no navegador.
 // Uma vez por abertura (a aba guarda que já mostrou); "Agora não" fecha só desta vez.
 const CHAVE_CONVITE = 'mimo-convite-instalar-visto'

@@ -443,3 +443,8 @@ html[data-tema="escuro"]:has(.salp-wrap), html[data-tema="escuro"]:has(.salp-wra
   .salp-presenca { max-width: 1120px; margin: 14px auto 0; padding: 14px 16px; border-radius: 16px; }
 }
 @media (min-width: 960px) and (max-width: 1160px) { .salp-presenca { margin-left: 20px; margin-right: 20px; } }
+
+/* 4.79: a entrada pelo código do WhatsApp */
+.epc-codigo { font: inherit; font-size: 1.7rem !important; font-weight: 600 !important; letter-spacing: 0.35em; text-align: center; font-variant-numeric: tabular-nums; min-height: 62px !important; }
+.epc-voltar { align-self: flex-start; display: inline-flex; align-items: center; gap: 4px; border: none; background: none; color: var(--texto-2); font: inherit; font-size: 0.84rem; cursor: pointer; padding: 2px 0; }
+.salp-folha-botoes .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }

@@ -484,7 +484,21 @@ export default function AdminServices() {
     })
     if (!ok) return
     const { error } = await supabase.from('services').delete().eq('id', service.id)
-    if (error) {
+    // 4.93: serviço que já teve agendamento não pode ser apagado (o histórico da cliente aponta para ele). Em vez do erro
+    // do banco, oferece desativar: ele some para as clientes e os horários já marcados continuam como estão.
+    if (error && (error.code === '23503' || /foreign key|violates/i.test(error.message ?? ''))) {
+      const desativar = await confirmar({
+        titulo: 'Esse serviço já tem agendamentos',
+        texto: `"${service.name}" aparece no histórico de clientes, por isso não dá para excluir. Dá para desativar: ele some da lista das clientes e ninguém marca mais, e os horários já marcados continuam como estão.`,
+        ok: service.active ? 'Desativar o serviço' : 'Entendi', cancelar: service.active ? 'Deixar como está' : 'Fechar',
+      })
+      if (desativar && service.active) {
+        const { error: e2 } = await supabase.from('services').update({ active: false }).eq('id', service.id)
+        if (e2) { setError('Não deu para desativar: ' + e2.message); return }
+        cancelEdit()
+        fetchServices()
+      }
+    } else if (error) {
       setError('Erro ao excluir: ' + error.message)
     } else {
       await limparImagensRemovidas(service.images, [])

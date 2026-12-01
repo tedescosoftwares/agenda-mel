@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowRight, Bot, CalendarCheck, BellRing, MessageCircle, PlugZap } from 'lucide-react'
+import { ArrowRight, Bot, CalendarCheck, BellRing, MessageCircle, PlugZap, CheckCheck } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { chamar } from '../lib/pagamento'
 
@@ -9,9 +9,9 @@ import { chamar } from '../lib/pagamento'
 //   sem número     o salão nunca conectou o WhatsApp: o cartão grande, que explica o que ele ganha
 //   desconectado   o número caiu (a Evolution não responde "open"): reconectar
 //   desligada      o número está conectado, mas a assistente está desligada
-// Com tudo no ar, não aparece nada.
+//   ok             5.6.1: tudo no ar: uma linha calma lembrando que o WhatsApp está conectado e a assistente atendendo
 export default function ConviteWhatsapp({ salaoId }) {
-  const [estado, setEstado] = useState(null)   // 'sem' | 'caiu' | 'desligada' | null
+  const [estado, setEstado] = useState(null)   // 'sem' | 'caiu' | 'desligada' | 'ok' | null
   const [numero, setNumero] = useState('')
 
   useEffect(() => {
@@ -26,7 +26,7 @@ export default function ConviteWhatsapp({ salaoId }) {
         let conferido = null
         try { const e = await chamar('assistente', { acao: 'estado', salao: salaoId }); conferido = e?.estado ?? null } catch { /* sem conferir */ }
         if (!vivo) return
-        setEstado(conferido && conferido !== 'open' ? 'caiu' : data.ligada ? null : 'desligada')
+        setEstado(conferido && conferido !== 'open' ? 'caiu' : data.ligada ? 'ok' : 'desligada')
       } catch { /* sem o cartão */ }
     })()
     return () => { vivo = false }
@@ -47,6 +47,17 @@ export default function ConviteWhatsapp({ salaoId }) {
       <Link to="/admin/whatsapp" className="btn btn-primary btn-block cw-botao">Conectar o WhatsApp agora <ArrowRight size={16} /></Link>
       <small className="cw-nota">Leva uns 2 minutos. Você continua vendo e respondendo tudo pelo celular.</small>
     </section>
+  )
+
+  if (estado === 'ok') return (
+    <Link to="/admin/whatsapp" className="cw cw-linha cw-ok" data-teste="convite-whatsapp">
+      <span className="cw-linha-icone"><CheckCheck size={20} /></span>
+      <span className="cw-linha-txt">
+        <strong>WhatsApp do salão conectado</strong>
+        <small>{numero ? `${numero} · a` : 'A'} assistente está atendendo as clientes. Mantenha o celular do salão com internet para ele não desconectar.</small>
+      </span>
+      <span className="cw-linha-acao">Ver <ArrowRight size={14} /></span>
+    </Link>
   )
 
   const caiu = estado === 'caiu'

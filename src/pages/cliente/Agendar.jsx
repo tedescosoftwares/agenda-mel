@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { LembreteInstalar } from '../../components/InstalarApp'
+import { LembreteInstalar, ConviteInstalar } from '../../components/InstalarApp'
 import { MESMO_HORARIO_LIGADO, regiaoSugerida, situacaoDoHorario } from '../../lib/mesmoHorario'
 import { CalendarX2 } from 'lucide-react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
@@ -747,6 +747,8 @@ export function AgendarSucesso() {
         )}
         {/* 4.79: quem ainda usa pelo navegador é convidada de novo, agora com o motivo: o lembrete deste horário */}
         <LembreteInstalar />
+        {/* 4.85: e o convite inteiro, a cada horário marcado, enquanto não instalar */}
+        <ConviteInstalar para="cliente" momento="agendou" />
         {appt ? <Link to={`/cliente/agendamento/${appt.id}`} className="btn btn-primary btn-block">Ver este agendamento</Link>
               : <Link to="/cliente/meus-agendamentos" className="btn btn-primary btn-block">Ver meus agendamentos</Link>}
         <Link to="/cliente/home" className="btn btn-ghost btn-block">Voltar ao início</Link>

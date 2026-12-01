@@ -90,44 +90,110 @@ export function LembreteInstalar() {
 // Uma vez por abertura (a aba guarda que já mostrou); "Agora não" fecha só desta vez.
 const CHAVE_CONVITE = 'mimo-convite-instalar-visto'
 const conviteVisto = () => { try { return sessionStorage.getItem(CHAVE_CONVITE) === '1' } catch { return false } }
-export function ConviteInstalar({ para = 'salao', esperaTour = false }) {
+// 4.85: para a cliente o convite passou a ser firme. Abre a cada entrada (uma vez por abertura do app, e de novo depois de
+// sair da conta e entrar), sem o "Agora não" de uma semana; não fecha tocando fora. Na primeira vez explica as vantagens e
+// o "continuar sem instalar" demora alguns segundos para aparecer. `momento="agendou"`: o mesmo convite ao fim de cada
+// agendamento, com o motivo do lembrete. No app instalado não aparece nunca.
+const CHAVE_JA_PEDI = 'mimo-instalar-ja-pedi'
+const jaPedi = () => { try { return localStorage.getItem(CHAVE_JA_PEDI) === '1' } catch { return true } }
+export function ConviteInstalar({ para = 'salao', esperaTour = false, momento = 'entrada' }) {
   const { instalado, direto } = useInstalacao()
   const [aberto, setAberto] = useState(false)
   const [guia, setGuia] = useState(false)
   // espera a tela assentar; não disputa com o tour do primeiro dia
   // 4.74: para a cliente o convite é mais leve: "Agora não" vale por uma semana, e não a cada abertura
   const cliente = para === 'cliente'
+  const agendou = momento === 'agendou'
+  const [primeira] = useState(() => cliente && !agendou && !jaPedi())
+  const [podePular, setPodePular] = useState(!primeira)
   useEffect(() => {
-    if (conviteVisto()) return
-    if (cliente && cartaoDispensado()) return
+    if (!aberto || podePular) return
+    const t = setTimeout(() => setPodePular(true), 4000)
+    return () => clearTimeout(t)
+  }, [aberto, podePular])
+  useEffect(() => {
+    if (!agendou && conviteVisto()) return
     let tour = false
     if (esperaTour) { try { tour = localStorage.getItem('mimo-tour-painel-concluido') !== '1' } catch { /* segue */ } }
     if (tour) return
     const t = setTimeout(() => setAberto(true), 900)
     return () => clearTimeout(t)
-  }, [esperaTour, cliente])
+  }, [esperaTour, agendou])
   if (instalado) return null
   const ap = aparelho()
   const pc = !ap.celular
-  const fechar = () => { try { sessionStorage.setItem(CHAVE_CONVITE, '1') } catch { /* sem armazenamento */ } if (cliente) dispensarCartao(); setAberto(false) }
+  const fechar = () => { try { sessionStorage.setItem(CHAVE_CONVITE, '1') } catch { /* sem armazenamento */ } if (cliente) { try { localStorage.setItem(CHAVE_JA_PEDI, '1') } catch { /* sem armazenamento */ } } setAberto(false) }
   async function instalar() {
     if (direto) { if (await instalarDireto()) fechar(); return }
     fechar(); setGuia(true)
   }
   if (guia) return <GuiaInstalar para={para} fechar={() => setGuia(false)} />
   if (!aberto) return null
+  // 4.85: o convite da cliente: capa colorida, as vantagens e o passo a passo do aparelho dela já na mesma tela
+  if (cliente) {
+    const onde = ap.ios ? 'iPhone' : ap.android ? 'Android' : 'computador'
+    const passos = (ap.ios ? passosIphone(ap) : ap.android ? passosAndroid(ap) : passosPc(ap.navegadorPc === 'edge' || ap.navegadorPc === 'safari' ? ap.navegadorPc : 'chrome')).slice(0, 3)
+    return (
+      <Portal>
+        <div className="ia-fundo" data-teste="ia-convite">
+          <div className="ia-folha ia-cv" role="dialog" aria-modal="true" aria-labelledby="ia-convite-titulo">
+            <div className="ia-cv-capa">
+              <img src={ICONE_APP} alt="" width="76" height="76" />
+              <h3 id="ia-convite-titulo">{agendou ? 'Horário marcado! Agora instale a MIMO' : primeira ? 'Falta um passo: instale a MIMO' : 'Instale a MIMO no seu ' + (pc ? 'computador' : 'celular')}</h3>
+              <p>{agendou
+                ? (ap.ios ? 'No iPhone, o lembrete deste horário só chega pelo app instalado.' : 'Instalada, ela te lembra antes deste horário e avisa se o salão mudar alguma coisa.')
+                : (ap.ios ? 'No iPhone, o lembrete do seu horário só chega pelo app instalado.' : 'É de graça, leva 30 segundos e não baixa nada da loja.')}</p>
+            </div>
+            <ul className="ia-cv-vantagens">
+              <li><BellRing size={18} /><strong>Lembrete do seu horário</strong></li>
+              <li><Zap size={18} /><strong>{pc ? 'Abre num clique' : 'Abre num toque'}</strong></li>
+              <li>{pc ? <Monitor size={18} /> : <Smartphone size={18} />}<strong>De graça, sem loja</strong></li>
+            </ul>
+            {ap.embutido && (
+              <div className="ia-aviso atencao"><Share size={18} /><span>Você abriu por dentro de outro app (Instagram ou Facebook). Para instalar, toque nos três pontinhos e escolha <strong>Abrir no navegador</strong>.</span></div>
+            )}
+            {direto ? (
+              <>
+                <button type="button" className="btn btn-primary btn-block ia-convite-ir" onClick={instalar} data-teste="ia-convite-instalar"><Download size={18} /> Instalar agora</button>
+                <p className="ia-cv-dica">Um toque aqui e depois em <strong>Instalar</strong> na janelinha que o {onde === 'computador' ? 'navegador' : 'celular'} abrir. O ícone da MIMO aparece {pc ? 'no seu computador' : 'na tela inicial'}.</p>
+              </>
+            ) : (
+              <div className="ia-cv-como" data-teste="ia-convite-passos">
+                <strong className="ia-cv-como-titulo">Como instalar no seu {onde}</strong>
+                <ol className="ia-passos">
+                  {passos.map((p, i) => (
+                    <li key={i} className="ia-passo">
+                      <span className="ia-passo-n">{i + 1}</span>
+                      <span className="ia-passo-texto"><strong>{p.titulo}</strong>{i === 0 && <span>{ap.ios ? (ap.iosOutroNavegador ? 'no alto, ao lado do endereço' : 'o quadradinho com a seta, na barra do Safari') : ap.android ? (ap.samsung ? 'as três linhas, na barra de baixo' : 'no canto de cima do navegador') : 'no fim da barra de endereço'}</span>}</span>
+                      <span className="ia-passo-botao" aria-hidden="true">{p.botao}</span>
+                    </li>
+                  ))}
+                </ol>
+                <p className="ia-cv-dica">Pronto: o ícone da MIMO aparece {pc ? 'no seu computador' : 'na tela de início'}. <button type="button" className="ia-cv-mais" onClick={() => { fechar(); setGuia(true) }}>Ver com mais detalhe</button></p>
+              </div>
+            )}
+            {podePular
+              ? <button type="button" className="ia-convite-depois" onClick={fechar} data-teste="ia-convite-depois">Continuar sem instalar</button>
+              : <span className="ia-convite-depois ia-convite-espera" aria-hidden="true">&nbsp;</span>}
+          </div>
+        </div>
+      </Portal>
+    )
+  }
   return (
     <Portal>
-      <div className="ia-fundo" onClick={fechar}>
+      <div className="ia-fundo" onClick={fechar} data-teste="ia-convite">
         <div className="ia-folha ia-convite" role="dialog" aria-modal="true" aria-labelledby="ia-convite-titulo" onClick={(e) => e.stopPropagation()}>
           <span className="ia-pegador" aria-hidden="true" />
           <div className="ia-convite-topo">
             <span className="ia-convite-sino"><BellRing size={15} /></span>
             <img src={ICONE_APP} alt="" width="72" height="72" />
           </div>
-          <h3 id="ia-convite-titulo">{cliente ? (pc ? 'Instale a MIMO no computador' : 'Deixe a MIMO na tela de início') : 'Você está usando a MIMO pelo navegador'}</h3>
+          <h3 id="ia-convite-titulo">{agendou ? 'Horário marcado. Agora instale a MIMO' : primeira ? 'Antes de continuar, instale a MIMO' : cliente ? (pc ? 'Instale a MIMO no computador' : 'Instale a MIMO no seu celular') : 'Você está usando a MIMO pelo navegador'}</h3>
           <p className="ia-convite-sub">
-            {cliente
+            {agendou
+              ? (ap.ios ? 'No iPhone, o lembrete deste horário só chega pelo app instalado. Sem instalar, você depende de lembrar sozinha.' : 'Instalada, ela te lembra antes deste horário e avisa quando o salão confirmar ou precisar mudar alguma coisa.')
+              : cliente
               ? (ap.ios
                 ? 'No iPhone, o lembrete do seu horário só chega pelo app instalado. E ela abre num toque, sem procurar o link do salão.'
                 : 'Instalada, ela avisa quando o salão confirma e lembra do seu horário, e abre num toque, sem procurar o link do salão.')
@@ -141,7 +207,9 @@ export function ConviteInstalar({ para = 'salao', esperaTour = false }) {
             <li>{pc ? <Monitor size={17} /> : <Smartphone size={17} />} <span><strong>Leva 30 segundos</strong>não baixa nada da loja nem ocupa espaço</span></li>
           </ul>
           <button type="button" className="btn btn-primary btn-block ia-convite-ir" onClick={instalar}><Download size={18} /> {direto ? 'Instalar agora' : 'Instalar: ver como fazer'}</button>
-          <button type="button" className="ia-convite-depois" onClick={fechar}>{cliente ? 'Agora não' : 'Agora não, continuar no navegador'}</button>
+          {podePular
+            ? <button type="button" className="ia-convite-depois" onClick={fechar} data-teste="ia-convite-depois">{cliente ? 'Continuar sem instalar' : 'Agora não, continuar no navegador'}</button>
+            : <span className="ia-convite-depois ia-convite-espera" aria-hidden="true">&nbsp;</span>}
         </div>
       </div>
     </Portal>

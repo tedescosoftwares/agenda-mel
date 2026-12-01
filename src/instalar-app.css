@@ -107,3 +107,29 @@
 .ia-convite-lista strong { font-size: 0.92rem; font-weight: 600; color: #1d1323; }
 .ia-convite-ir { margin-top: 1rem; min-height: 52px; font-size: 1rem; display: flex; align-items: center; justify-content: center; gap: 0.5rem; }
 .ia-convite-depois { display: block; width: 100%; margin-top: 0.5rem; padding: 0.7rem; border: 0; background: none; font: inherit; font-size: 0.86rem; color: #766b7c; cursor: pointer; }
+
+/* 4.85: o lugar do "continuar sem instalar" enquanto ele ainda não apareceu */
+.ia-convite-espera { cursor: default; visibility: hidden; }
+
+/* 4.85: o convite da cliente (capa colorida + vantagens + passo a passo do aparelho) */
+.ia-cv { padding: 0 0 calc(0.6rem + env(safe-area-inset-bottom)); }
+.ia-cv > *:not(.ia-cv-capa) { margin-left: 1.15rem; margin-right: 1.15rem; }
+.ia-cv-capa { text-align: center; color: #fff; padding: 1.3rem 1.3rem 1.2rem; background: radial-gradient(120% 90% at 85% 0%, #ff8fb8 0%, rgba(255, 143, 184, 0) 60%), linear-gradient(150deg, #ff2d7a 0%, #c81e8a 55%, #7a1fa0 100%); border-radius: 24px 24px 28px 28px; }
+.ia-cv-capa img { display: block; margin: 0 auto; width: 64px; height: 64px; border-radius: 18px; border: 3px solid rgba(255, 255, 255, 0.9); box-shadow: 0 14px 30px rgba(60, 8, 60, 0.35); animation: ia-cv-pulo 2.4s ease-in-out infinite; }
+.ia-cv-capa h3 { margin: 0.8rem 0 0.3rem; font-size: 1.25rem; line-height: 1.2; letter-spacing: -0.01em; color: #fff; }
+.ia-cv-capa p { margin: 0 auto; max-width: 24rem; font-size: 0.92rem; line-height: 1.45; color: rgba(255, 255, 255, 0.92); }
+@keyframes ia-cv-pulo { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
+@media (prefers-reduced-motion: reduce) { .ia-cv-capa img { animation: none; } }
+.ia-cv-vantagens { list-style: none; padding: 0; margin-top: 0.9rem; margin-bottom: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.5rem; }
+.ia-cv-vantagens li { display: flex; flex-direction: column; align-items: center; gap: 0.35rem; text-align: center; padding: 0.6rem 0.3rem; border-radius: 14px; background: #fff1f6; }
+.ia-cv-vantagens svg { flex: none; color: #e0206c; }
+.ia-cv-vantagens strong { font-size: 0.76rem; font-weight: 600; line-height: 1.25; color: #1d1323; }
+.ia-cv-mais { border: 0; background: none; padding: 0; font: inherit; color: #e0206c; font-weight: 600; cursor: pointer; }
+.ia-cv-como .ia-passo { padding: 0.5rem 0; }
+.ia-cv-como { margin-top: 0.9rem; padding: 0.8rem 0.9rem 0.1rem; border-radius: 18px; background: #faf7fb; border: 1px solid #efe8f2; }
+.ia-cv-como-titulo { display: block; font-size: 0.98rem; color: #1d1323; }
+.ia-cv-como .ia-passos { margin-top: 0.3rem; }
+.ia-cv-como .ia-passo-botao { background: #fff; }
+.ia-cv-dica { font-size: 0.82rem; line-height: 1.45; color: #766b7c; margin-top: 0.6rem; margin-bottom: 0.6rem; }
+.ia-cv .ia-convite-ir { width: auto; margin-top: 1.1rem; }
+.ia-cv .ia-convite-depois { width: calc(100% - 2.3rem); display: block; margin-top: 0.2rem; text-align: center; }

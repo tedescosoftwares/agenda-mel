@@ -255,6 +255,8 @@ export function AuthProvider({ children }) {
   }, [session?.user?.id, profile?.role])
 
   async function signOut() {
+    // 4.85: o convite de instalar volta a abrir na próxima entrada
+    try { sessionStorage.removeItem('mimo-convite-instalar-visto') } catch { /* sem armazenamento */ }
     // 4.17: o aparelho para de receber os avisos desta conta (com limite de tempo: sair não espera a rede)
     await Promise.race([soltarPush(), new Promise((r) => setTimeout(r, 2500))])
     await supabase.auth.signOut()

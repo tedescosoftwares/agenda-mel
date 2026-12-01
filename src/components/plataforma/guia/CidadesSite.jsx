@@ -5,7 +5,8 @@ import { Painel, Vazio } from '../Pecas'
 import { Kpi } from './HistoricoSite'
 import { faltaMigracao } from './AoVivoPecas'
 import { baixarPlanilha, hojeNoNome } from '../../../lib/planilha'
-import { CalendarRange, LoaderCircle, MapPinned, Search, Hourglass, Timer, MousePointerClick, ChevronDown, Info, Download } from 'lucide-react'
+import { linkWhatsDoTel, ehCelular, soDigitosTel } from '../../../lib/guia'
+import { CalendarRange, LoaderCircle, MapPinned, Search, Hourglass, Timer, MousePointerClick, ChevronDown, Info, Download, MessageCircle, Phone } from 'lucide-react'
 
 // As cidades do guia no Google (4.5, migração 260): para cada cidade com salão no ar, quando ela foi ao ar, quando começou
 // a aparecer nas buscas do Google (Search Console), quando chegou a primeira visita pelo Google e, no período, as aparições,
@@ -279,12 +280,23 @@ function SaloesDaCidade({ c, dias }) {
         <>
           <div className="pv-cid-saloes-rolo">
             <table className="plat-tabela pv-cid-saloes-tab">
-              <thead><tr><th>#</th><th>Salão</th><th className="pg-gsc-num">Visitas</th><th className="pg-gsc-num">Pelo Google</th><th className="pg-gsc-num">Contatos</th><th className="pg-gsc-num">Aparições</th><th className="pg-gsc-num">Cliques</th><th className="pg-gsc-num">Posição</th></tr></thead>
+              <thead><tr><th>#</th><th>Salão</th><th>Contato</th><th className="pg-gsc-num">Visitas</th><th className="pg-gsc-num">Pelo Google</th><th className="pg-gsc-num">Contatos</th><th className="pg-gsc-num">Aparições</th><th className="pg-gsc-num">Cliques</th><th className="pg-gsc-num">Posição</th></tr></thead>
               <tbody>
                 {mostra.map((s, i) => (
                   <tr key={s.id} data-teste="cid-salao">
                     <td className="muted">{i + 1}</td>
-                    <td><a href={`/saloes/${c.cidade_slug}/${s.slug}`} target="_blank" rel="noreferrer"><strong>{s.nome}</strong></a>{s.bairro ? <small className="muted"> · {s.bairro}</small> : null}</td>
+                    <td><a href={`/saloes/${c.cidade_slug}/${s.slug}`} target="_blank" rel="noreferrer"><strong>{s.nome}</strong></a>{s.bairro ? <small className="muted"> · {s.bairro}</small> : null}{s.na_mimo ? <small className="pv-cid-saloes-mimo"> já na MIMO</small> : null}</td>
+                    <td className="pv-cid-saloes-contato" data-teste="cid-salao-contato">{(() => {
+                      // 4.90 (migração 299): o contato do salão na própria linha
+                      const zap = s.whatsapp || (ehCelular(s.telefone) ? s.telefone : null)
+                      const fone = s.telefone || s.whatsapp
+                      if (!fone && !s.instagram) return <span className="muted">{'telefone' in s ? 'sem contato' : '—'}</span>
+                      return (<>
+                        {fone && <a href={`tel:+55${soDigitosTel(fone).replace(/^55(?=\d{10,11}$)/, '')}`} title="Ligar"><Phone size={13} aria-hidden="true" /> {fone}</a>}
+                        {zap && <a className="pg-zap" href={linkWhatsDoTel(zap, `Oi! Aqui é da MIMO, o guia de salões onde o ${s.nome} aparece. Posso falar com a pessoa responsável?`)} target="_blank" rel="noopener noreferrer" aria-label={`Chamar ${s.nome} no WhatsApp`} title="Chamar no WhatsApp"><MessageCircle size={14} /></a>}
+                        {s.instagram && <small className="muted">@{String(s.instagram).replace(/^@/, '')}</small>}
+                      </>)
+                    })()}</td>
                     <td className="pg-gsc-num">{formatar(s.visitas)}</td>
                     <td className="pg-gsc-num">{formatar(s.visitas_google)}</td>
                     <td className="pg-gsc-num">{formatar(s.contatos)}</td>

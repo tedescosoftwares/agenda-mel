@@ -17106,7 +17106,7 @@ html[data-tema="escuro"] .hd .ck-fundo { background:#0f0a12; }
 .pv-cid-saloes-topo { display: flex; align-items: center; justify-content: space-between; gap: 0.8rem; flex-wrap: wrap; margin-bottom: 0.6rem; }
 .pv-cid-saloes-topo select { font: inherit; font-size: 0.84rem; border: 1px solid var(--fio-forte, #d9d4dc); border-radius: 10px; padding: 0.35rem 0.6rem; background: #fff; }
 .pv-cid-saloes-rolo { overflow-x: auto; }
-.pv-cid-saloes-tab { min-width: 640px; }
+.pv-cid-saloes-tab { min-width: 820px; }
 .pv-cid-saloes-tab a { color: inherit; text-decoration: none; }
 .pv-cid-saloes-tab a:hover { text-decoration: underline; }
 .pv-cid-saloes-nota { font-size: 0.8rem; margin: 0.6rem 0 0; }
@@ -17116,3 +17116,10 @@ html[data-tema="escuro"] .hd .ck-fundo { background:#0f0a12; }
 .pg-direita-dupla { display: inline-flex; align-items: center; gap: 1rem; flex-wrap: wrap; justify-content: flex-end; }
 .pv-cid-saloes-acoes { display: inline-flex; align-items: center; gap: 0.9rem; flex-wrap: wrap; }
 .pv-cid-saloes-acoes .plat-link { display: inline-flex; align-items: center; gap: 0.3rem; }
+
+/* 4.90: o contato do salão na linha */
+.pv-cid-saloes-contato { white-space: nowrap; font-size: 0.84rem; }
+.pv-cid-saloes-contato a:first-child { display: inline-flex; align-items: center; gap: 0.3rem; color: inherit; }
+.pv-cid-saloes-contato .pg-zap { margin-left: 0.5rem; vertical-align: middle; }
+.pv-cid-saloes-contato small { display: block; }
+.pv-cid-saloes-mimo { margin-left: 0.4rem; color: #1a8f5c; font-weight: 600; }

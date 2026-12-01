@@ -164,8 +164,3 @@
   .ia-cv-dica { display: none; }
   .ia-cv-como { padding-bottom: 0.3rem; }
 }
-
-/* 4.87: o mesmo convite no MIMO Pro (salão e profissional), na cor do ícone dele */
-.ia-cv-pro .ia-cv-capa { background: radial-gradient(120% 90% at 85% 0%, #b46ad0 0%, rgba(180, 106, 208, 0) 60%), linear-gradient(150deg, #7a1fa0 0%, #4a1466 60%, #2a0b37 100%); }
-.ia-cv-pro .ia-cv-vantagens li { background: #f6eefa; }
-.ia-cv-pro .ia-cv-vantagens svg, .ia-cv-pro .ia-cv-mais { color: #7a1fa0; }

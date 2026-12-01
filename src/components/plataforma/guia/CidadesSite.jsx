@@ -4,7 +4,8 @@ import { formatar, n0 } from '../../../lib/guiaMetricas'
 import { Painel, Vazio } from '../Pecas'
 import { Kpi } from './HistoricoSite'
 import { faltaMigracao } from './AoVivoPecas'
-import { CalendarRange, LoaderCircle, MapPinned, Search, Hourglass, Timer, MousePointerClick, ChevronDown, Info } from 'lucide-react'
+import { baixarPlanilha, hojeNoNome } from '../../../lib/planilha'
+import { CalendarRange, LoaderCircle, MapPinned, Search, Hourglass, Timer, MousePointerClick, ChevronDown, Info, Download } from 'lucide-react'
 
 // As cidades do guia no Google (4.5, migração 260): para cada cidade com salão no ar, quando ela foi ao ar, quando começou
 // a aparecer nas buscas do Google (Search Console), quando chegou a primeira visita pelo Google e, no período, as aparições,
@@ -247,12 +248,33 @@ function SaloesDaCidade({ c, dias }) {
   }, [c.cidade_slug, dias])
   const lista = useMemo(() => [...(r?.saloes ?? [])].sort((a, b) => (b[ordem] - a[ordem]) || (b.visitas - a.visitas) || (b.aparicoes - a.aparicoes) || String(a.nome).localeCompare(String(b.nome))), [r, ordem])
   const mostra = todos ? lista : lista.slice(0, 10)
+  // 4.89 (migração 298): a planilha de contatos de TODOS os salões publicados da cidade, para ligar
+  const [exportando, setExportando] = useState(false)
+  const [avisoExp, setAvisoExp] = useState('')
+  async function exportar() {
+    setExportando(true); setAvisoExp('')
+    const { data, error } = await supabase.rpc('guia_contatos_da_cidade', { cidade_: c.cidade_slug, dias_: dias })
+    setExportando(false)
+    if (error) { setAvisoExp(/guia_contatos_da_cidade|schema cache|could not find/i.test(error.message) ? 'Falta aplicar a migração 298 no banco (opção B) para exportar.' : error.message); return }
+    const n = baixarPlanilha(`saloes-${c.cidade_slug}-${hojeNoNome()}`, [
+      ['Salão', (x) => x.nome], ['Categoria', (x) => x.categoria ?? ''], ['Telefone', (x) => x.telefone ?? ''], ['WhatsApp', (x) => x.whatsapp ?? ''],
+      ['Instagram', (x) => String(x.instagram ?? '').replace(/^@/, '')], ['Site', (x) => x.site ?? ''], ['Bairro', (x) => x.bairro ?? ''], ['Endereço', (x) => x.endereco ?? ''],
+      ['Cidade', (x) => x.cidade ?? ''], ['UF', (x) => x.uf ?? ''], ['Já na MIMO', (x) => (x.na_mimo ? 'sim' : 'não')],
+      [`Visitas (${dias} dias)`, (x) => x.visitas], ['Contatos', (x) => x.contatos], ['Aparições no Google', (x) => x.aparicoes], ['Cliques no Google', (x) => x.cliques], ['Pedidos de agenda', (x) => x.pedidos],
+      ['Página', (x) => `https://mimo.com.vc/saloes/${c.cidade_slug}/${x.slug}`],
+    ], data ?? [])
+    setAvisoExp(`Planilha baixada: ${formatar(n)} ${n === 1 ? 'salão' : 'salões'} de ${c.cidade}.`)
+  }
   return (
     <div className="pv-cid-saloes" data-teste="cid-saloes">
       <div className="pv-cid-saloes-topo">
         <strong>Os salões de {c.cidade}</strong>
-        <select value={ordem} onChange={(e) => setOrdem(e.target.value)} aria-label="Ordenar os salões">{ORDENS_SALAO.map(([k, t]) => <option key={k} value={k}>{t}</option>)}</select>
+        <span className="pv-cid-saloes-acoes">
+          <button type="button" className="plat-link" onClick={exportar} disabled={exportando} data-teste="cid-exportar"><Download size={14} /> {exportando ? 'Montando a planilha…' : `Exportar contatos (${formatar(c.no_ar)})`}</button>
+          <select value={ordem} onChange={(e) => setOrdem(e.target.value)} aria-label="Ordenar os salões">{ORDENS_SALAO.map(([k, t]) => <option key={k} value={k}>{t}</option>)}</select>
+        </span>
       </div>
+      {avisoExp && <p className="muted pv-cid-saloes-nota" data-teste="cid-exportar-aviso">{avisoExp}</p>}
       {erro ? <div className="alert alert-info">{erro}</div> : r === null ? <p className="muted">Lendo os salões…</p> : lista.length === 0 ? <p className="muted">Nenhum salão desta cidade apareceu no Google nem foi visitado neste período.</p> : (
         <>
           <div className="pv-cid-saloes-rolo">

@@ -4,7 +4,8 @@ import { supabase } from '../../../lib/supabase'
 import { Painel, Pilula, Vazio, haQuanto } from '../Pecas'
 import { rotaDoLugar, linkWhatsDoTel, soDigitosTel, ehCelular } from '../../../lib/guia'
 import { urlDoAmbiente } from '../../../lib/ambiente'
-import { Inbox, Trophy, MessageCircle, ExternalLink, Check, Undo2, Ban, BadgeCheck, Mail, MailCheck, MailWarning, Clock, Images, Link2 } from 'lucide-react'
+import { baixarPlanilha, hojeNoNome, dataHora } from '../../../lib/planilha'
+import { Download, Inbox, Trophy, MessageCircle, ExternalLink, Check, Undo2, Ban, BadgeCheck, Mail, MailCheck, MailWarning, Clock, Images, Link2 } from 'lucide-react'
 import '../../../guia-dono.css'
 
 // Quem tocou nos botões das páginas: "Quero marcar aqui pelo app" (gente
@@ -91,7 +92,7 @@ export default function Interesses({ g }) {
   }
 
   // o ranking de venda: quem mais tem gente querendo marcar pela MIMO
-  const ranking = useMemo(() => {
+  const rankingTodo = useMemo(() => {
     const m = new Map()
     for (const i of g.interesses) {
       if (i.tipo !== 'quero_marcar') continue
@@ -101,8 +102,9 @@ export default function Interesses({ g }) {
       if (!r.ultimo || i.criado_em > r.ultimo) r.ultimo = i.criado_em
       m.set(i.lugar_id, r)
     }
-    return [...m.values()].sort((a, b) => b.total - a.total || String(b.ultimo).localeCompare(String(a.ultimo))).slice(0, 8)
+    return [...m.values()].sort((a, b) => b.total - a.total || String(b.ultimo).localeCompare(String(a.ultimo)))
   }, [g.interesses])
+  const ranking = useMemo(() => rankingTodo.slice(0, 8), [rankingTodo])
 
   // os pedidos de baixo: sem a reivindicação, que tem a lista dela
   const contagem = useMemo(() => {
@@ -136,11 +138,31 @@ export default function Interesses({ g }) {
     g.avisar({ texto: `Link das fotos copiado (vale até ${data.expira ? new Date(data.expira).toLocaleDateString('pt-BR') : '30 dias'}). Mande pelo WhatsApp: ${data.url}` })
   }
 
+  // 4.89: as três listas saem em planilha, do jeito que estão filtradas na tela, para ligar
+  const doSalao = [
+    ['Salão', (x) => x.l?.nome ?? ''], ['Cidade', (x) => x.l?.cidade ?? ''], ['Bairro', (x) => x.l?.bairro ?? ''],
+    ['Telefone do salão', (x) => x.l?.telefone ?? ''], ['WhatsApp do salão', (x) => x.l?.whatsapp ?? ''], ['Já na MIMO', (x) => (x.l?.salon_id ? 'sim' : 'não')],
+  ]
+  const exportar = (nome, colunas, linhas) => { const n = baixarPlanilha(`${nome}-${hojeNoNome()}`, colunas, linhas); g.avisar(`Planilha baixada: ${n} ${n === 1 ? 'linha' : 'linhas'}.`) }
+  const exportarReivs = () => exportar('reivindicacoes', [
+    ['Status', (x) => ROTULO_STATUS[statusDe(x.i)]], ['Quem', (x) => x.i.nome ?? ''], ['Ligação', (x) => LIGACAO[x.i.ligacao] ?? x.i.ligacao ?? ''],
+    ['WhatsApp de quem pediu', (x) => x.i.contato ?? ''], ['E-mail', (x) => x.i.email ?? ''], ...doSalao,
+    ['Mensagem', (x) => x.i.mensagem ?? ''], ['Pedido em', (x) => dataHora(x.i.criado_em)],
+  ], listaReiv.map((i) => ({ i, l: achar(i.lugar_id) })))
+  const exportarPedidos = () => exportar('pedidos-do-guia', [
+    ['Pedido', (x) => TIPO[x.i.tipo] ?? x.i.tipo], ['Situação', (x) => (x.i.atendido_em ? 'atendido' : 'aberto')], ['Quem', (x) => x.i.nome ?? ''], ['Contato de quem pediu', (x) => x.i.contato ?? ''],
+    ...doSalao, ['Mensagem', (x) => x.i.mensagem ?? ''], ['Pedido em', (x) => dataHora(x.i.criado_em)],
+  ], lista.map((i) => ({ i, l: achar(i.lugar_id) })))
+  const exportarRanking = () => exportar('saloes-mais-pedidos', [
+    ...doSalao, ['Pedidos de agenda', (x) => x.r.total], ['Pedidos novos', (x) => x.r.novos], ['Último pedido', (x) => dataHora(x.r.ultimo)],
+  ], rankingTodo.map((r) => ({ r, l: achar(r.lugar_id) })))
+  const BotaoExportar = ({ onClick, quantos }) => quantos > 0 ? <button type="button" className="plat-link pg-exportar" onClick={onClick} data-teste="pg-exportar"><Download size={14} /> Exportar ({quantos})</button> : null
+
   if (g.carregando) return <Painel Icon={Inbox} titulo="Interesses"><Vazio>Carregando…</Vazio></Painel>
 
   return (
     <div className="pg-interesses">
-      <Painel Icon={BadgeCheck} titulo="Reivindicações" sub="Quem disse que responde por um salão do guia. A pessoa já recebeu a confirmação por e-mail, que promete contato em até 3 dias úteis.">
+      <Painel Icon={BadgeCheck} titulo="Reivindicações" sub="Quem disse que responde por um salão do guia. A pessoa já recebeu a confirmação por e-mail, que promete contato em até 3 dias úteis." direita={<BotaoExportar onClick={exportarReivs} quantos={listaReiv.length} />}>
         {reivs.length === 0 ? <Vazio>Nenhuma reivindicação ainda. Elas chegam pelo “É o seu salão?” das páginas.</Vazio> : (
           <>
             <div className="pg-chips" role="group" aria-label="Filtrar reivindicações">
@@ -196,7 +218,7 @@ export default function Interesses({ g }) {
         )}
       </Painel>
 
-      <Painel Icon={Trophy} titulo="Mais pedidos de agenda" sub="Salões com mais gente pedindo para marcar pela MIMO. É a lista de venda: comece por cima.">
+      <Painel Icon={Trophy} titulo="Mais pedidos de agenda" sub="Salões com mais gente pedindo para marcar pela MIMO. É a lista de venda: comece por cima." direita={<BotaoExportar onClick={exportarRanking} quantos={rankingTodo.length} />}>
         {ranking.length === 0 ? <Vazio>Ninguém pediu ainda. Os pedidos aparecem quando alguém toca em “Quero marcar aqui pelo app” numa página.</Vazio> : (
           <ol className="pg-ranking">
             {ranking.map((r, n) => {
@@ -219,7 +241,7 @@ export default function Interesses({ g }) {
         )}
       </Painel>
 
-      <Painel Icon={Inbox} titulo="Pedidos" sub="Pedidos para marcar, correções e remoções que chegaram pelas páginas do guia." direita={<label className="pg-check"><input type="checkbox" checked={soAbertos} onChange={(e) => setSoAbertos(e.target.checked)} /> <span>Só abertos</span></label>}>
+      <Painel Icon={Inbox} titulo="Pedidos" sub="Pedidos para marcar, correções e remoções que chegaram pelas páginas do guia." direita={<span className="pg-direita-dupla"><label className="pg-check"><input type="checkbox" checked={soAbertos} onChange={(e) => setSoAbertos(e.target.checked)} /> <span>Só abertos</span></label><BotaoExportar onClick={exportarPedidos} quantos={lista.length} /></span>}>
         <div className="pg-chips">
           {[['', 'Todos'], ...Object.entries(TIPO).filter(([id]) => id !== 'sou_dono')].map(([id, r]) => <button key={id} type="button" className={'plat-chip' + (tipo === id ? ' ativo' : '')} onClick={() => setTipo(id)}>{r} · {contagem[id] ?? 0}</button>)}
         </div>

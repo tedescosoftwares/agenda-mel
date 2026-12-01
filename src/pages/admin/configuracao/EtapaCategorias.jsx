@@ -13,7 +13,7 @@ export default function EtapaCategorias({ s, gravarQuieto, setErro, autonoma, on
   useEffect(() => { if (primeira.current) { primeira.current = false; return } gravarQuieto?.({ categorias_escolhidas: escolhidas }) }, [escolhidas]) // eslint-disable-line react-hooks/exhaustive-deps
   const carregar = useCallback(async () => {
     const [ct, sv] = await Promise.all([
-      supabase.from('categorias_de_servico').select('id, salon_id, nome, ordem, slug, descricao, ativa, imagem_url').or(`salon_id.eq.${s.id},salon_id.is.null`).order('ordem'),
+      supabase.from('categorias_de_servico').select('*').or(`salon_id.eq.${s.id},salon_id.is.null`).order('ordem'),
       supabase.from('services').select('categoria_id').eq('salon_id', s.id).eq('active', true),
     ])
     const lista = ct.data ?? []
@@ -34,12 +34,6 @@ export default function EtapaCategorias({ s, gravarQuieto, setErro, autonoma, on
     onEstado({ podeContinuar: n > 0, rodape: n === 0 ? 'Escolha pelo menos uma categoria' : sel + suas, aviso: nSel === 0, motivo: { titulo: 'Escolha ao menos uma categoria', texto: 'Marque as áreas em que você oferece serviços: cabelo, unhas, cílios… É a partir delas que eu sugiro os serviços e organizo a sua página. Dá para mudar depois.' } })
   }, [nSel, nMinhas]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  async function criar(nome) {
-    if (catsTodas.some((c) => c.nome.toLowerCase() === nome.toLowerCase())) return
-    const { data, error } = await supabase.from('categorias_de_servico').insert({ salon_id: s.id, nome, ordem: 500 }).select('id, salon_id, nome, ordem').maybeSingle()
-    if (error) { setErro(error.message); return }
-    setCatsTodas((x) => [...x, data ?? { id: crypto.randomUUID(), salon_id: s.id, nome, ordem: 500 }])
-  }
   async function tirar(c) {
     const { error } = await supabase.from('categorias_de_servico').delete().eq('id', c.id)
     if (error) { setErro('Essa categoria tem serviço: tire os serviços dela primeiro.'); return }
@@ -51,7 +45,7 @@ export default function EtapaCategorias({ s, gravarQuieto, setErro, autonoma, on
         <h2>O que você oferece?</h2>
         <p>Escolha tudo que faz parte do seu {autonoma ? 'trabalho' : 'espaço'}. Depois eu te ajudo a montar os serviços.</p>
       </header>
-      <EscolhaDeCategorias categorias={catsTodas} escolhidas={escolhidas} onAlternar={(id) => setEscolhidas((x) => (x.includes(id) ? x.filter((y) => y !== id) : [...x, id]))} minhas={minhas} onCriar={criar} onTirar={tirar} contagens={contagens} galeria />
+      <EscolhaDeCategorias categorias={catsTodas} escolhidas={escolhidas} onAlternar={(id) => setEscolhidas((x) => (x.includes(id) ? x.filter((y) => y !== id) : [...x, id]))} minhas={minhas} onTirar={tirar} contagens={contagens} galeria gerir={{ salaoId: s.id, aoCriar: (c) => setCatsTodas((x) => [...x, c]), aoEditar: (c) => setCatsTodas((x) => x.map((y) => (y.id === c.id ? { ...y, ...c } : y))) }} />
     </section>
   )
 }

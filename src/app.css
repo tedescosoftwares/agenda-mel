@@ -17195,3 +17195,5 @@ html[data-tema="escuro"] .hd .ck-fundo { background:#0f0a12; }
 .ncat-capa-atual + .ncat-capa-subir { padding: 0.6rem 0.8rem; flex-direction: row; justify-content: center; gap: 0.5rem; }
 .ncat-capa-atual + .ncat-capa-subir small { display: none; }
 .cardapio-abrir { display: inline-flex; align-items: center; gap: 0.35rem; }
+
+.escolha-cats-galeria .escolha-cats-suas { margin: 1.4rem 0 0; }

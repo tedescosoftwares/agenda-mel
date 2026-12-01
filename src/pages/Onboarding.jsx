@@ -1802,7 +1802,7 @@ function PassoCategorias({ s, seguir, voltar, salvando, setErro, autonoma, grava
   useEffect(() => { if (primeiraEscolha.current) { primeiraEscolha.current = false; return } gravarQuieto?.({ categorias_escolhidas: escolhidas }) }, [escolhidas]) // eslint-disable-line react-hooks/exhaustive-deps
   const carregar = useCallback(async () => {
     const [ct, sv] = await Promise.all([
-      supabase.from('categorias_de_servico').select('id, salon_id, nome, ordem, slug, descricao, ativa').or(`salon_id.eq.${s.id},salon_id.is.null`).order('ordem'),
+      supabase.from('categorias_de_servico').select('*').or(`salon_id.eq.${s.id},salon_id.is.null`).order('ordem'),
       supabase.from('services').select('categoria_id').eq('salon_id', s.id).eq('active', true),
     ])
     setCatsTodas(ct.data ?? [])
@@ -1812,12 +1812,6 @@ function PassoCategorias({ s, seguir, voltar, salvando, setErro, autonoma, grava
   useEffect(() => { carregar() }, [carregar])
   const minhas = catsTodas.filter((c) => c.salon_id === s.id)
   useRoteiro([escolhidas.length > 0 || minhas.length > 0])
-  async function criar(nome) {
-    if (catsTodas.some((c) => c.nome.toLowerCase() === nome.toLowerCase())) return
-    const { data, error } = await supabase.from('categorias_de_servico').insert({ salon_id: s.id, nome, ordem: 500 }).select('id, salon_id, nome, ordem').maybeSingle()
-    if (error) { setErro(error.message); return }
-    setCatsTodas((x) => [...x, data ?? { id: crypto.randomUUID(), salon_id: s.id, nome, ordem: 500 }])
-  }
   async function tirar(c) {
     const { error } = await supabase.from('categorias_de_servico').delete().eq('id', c.id)
     if (error) { setErro('Essa categoria tem serviço: tire os serviços dela primeiro.'); return }
@@ -1830,7 +1824,7 @@ function PassoCategorias({ s, seguir, voltar, salvando, setErro, autonoma, grava
         <div><h1 className="ob-titulo">{autonoma ? 'O que você faz?' : 'O que o salão oferece?'}</h1><p className="ob-sub">Marque as áreas do seu trabalho. É daqui que saem as sugestões de serviço e as seções da sua página. Dá para mudar quando quiser.</p></div>
       </div>
       <div className="ob-card ob-card-escolha">
-        <EscolhaDeCategorias categorias={catsTodas} escolhidas={escolhidas} onAlternar={(id) => setEscolhidas((x) => (x.includes(id) ? x.filter((y) => y !== id) : [...x, id]))} minhas={minhas} onCriar={criar} onTirar={tirar} contagens={contagens} />
+        <EscolhaDeCategorias categorias={catsTodas} escolhidas={escolhidas} onAlternar={(id) => setEscolhidas((x) => (x.includes(id) ? x.filter((y) => y !== id) : [...x, id]))} minhas={minhas} onTirar={tirar} contagens={contagens} gerir={{ salaoId: s.id, aoCriar: (c) => setCatsTodas((x) => [...x, c]), aoEditar: (c) => setCatsTodas((x) => x.map((y) => (y.id === c.id ? { ...y, ...c } : y))) }} />
       </div>
       <Rodape voltar={voltar} avancar={() => seguir({})} salvando={salvando} primeiro={primeiro} rotulo={n ? 'Continuar para os serviços' : 'Continuar sem escolher'} />
     </>

@@ -200,7 +200,8 @@ function AdminShellDoPainel({ children, amplo = false, primeiroAcesso = false })
 
       <nav className="bottom-nav">
         <div className="bottom-nav-inner">
-          {abas.map((t) =>
+          {/* 4.99: o "+" de Novo horário só no Início; nas outras telas (Equipe, Serviços) ele confundia com "adicionar" da própria tela */}
+          {abas.filter((t) => t !== null || pathname === '/admin' || pathname === '/admin/').map((t) =>
             t === null ? (
               <button key="novo" type="button" className="nav-item nav-novo" onClick={() => navigate('/admin/agenda?encaixe=1')}>
                 <span className="nav-novo-bola"><Plus size={24} strokeWidth={2.2} /></span>

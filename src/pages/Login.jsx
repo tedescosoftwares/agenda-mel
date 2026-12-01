@@ -267,7 +267,8 @@ export default function Login({ ambiente = AMBIENTE }) {
         {porNumero && (
           <div className="login-whats">
             <p className="login-ou"><span>primeiro acesso ou esqueceu a senha?</span></p>
-            <button type="button" className="btn btn-ghost btn-block login-whats-btn" onClick={pedirLink} disabled={enviando}><MessageCircle size={17} /> Receber link no WhatsApp</button>
+            <Link to="/entrar-codigo" className="btn btn-ghost btn-block login-whats-btn" data-teste="login-por-codigo"><MessageCircle size={17} /> Entrar com código no WhatsApp</Link>
+            <button type="button" className="link-ver" onClick={pedirLink} disabled={enviando}>Prefiro criar uma senha: receber link no WhatsApp</button>
           </div>
         )}
 

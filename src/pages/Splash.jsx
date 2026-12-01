@@ -6,6 +6,7 @@ import { AMBIENTE, ehPro, ambienteDoPapel } from '../lib/ambiente'
 import AmbienteErrado from '../components/AmbienteErrado'
 import { LogoMimo } from '../components/icons'
 import Landing from './publico/Landing'
+import { entrarComPasse } from '../lib/passe'
 
 // A abertura: marca, respiro, e vai. Fica na tela o tempo de o app
 // descobrir quem está logado — nem um segundo a mais. Splash que segura
@@ -29,6 +30,9 @@ export default function Splash() {
         // landing (abaixo) — a não ser que tenha chegado por um convite.
         if (ehPro) navigate('/pro/entrar', { replace: true })
         else if (new URLSearchParams(window.location.search).has('indique')) navigate('/entrar', { replace: true })
+        // 4.91: o app instalado sem ninguém logado ficava parado aqui para sempre. Primeiro tenta o passe da instalação
+        // (migração 300: leva a sessão do navegador para o app); sem passe válido, vai para a entrada pelo código.
+        else if (naApp) entrarComPasse().then((entrou) => { if (!entrou) navigate('/entrar-codigo', { replace: true }) })
         return
       }
       // logada no ambiente errado? a tela de aviso cuida (abaixo)

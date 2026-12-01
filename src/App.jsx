@@ -35,6 +35,7 @@ const PaginaProfissional = pegar("PaginaProfissional");
 const Convite = pegar("Convite");
 const EntrarPorCodigo = pegar("EntrarPorCodigo");
 const ComCodigo = pegar("ComCodigo");
+const EntrarComCodigo = pegar("EntrarComCodigo");
 const ConviteEquipe = pegar("ConviteEquipe");
 const AtivarAcesso = pegar("AtivarAcesso");
 const AtivarPainel = pegar("AtivarPainel");
@@ -142,6 +143,8 @@ export default function App() {
             <Route path="/email-confirmado" element={<EmailConfirmado />} />
             <Route path="/onboarding" element={<ProtectedRoute permitirSemVinculo permitirOnboarding permitirPrimeiroAcesso><RedeDeProtecao><Onboarding /></RedeDeProtecao></ProtectedRoute>} />
             <Route path="/entrar" element={<ComCodigo />} />
+            {/* 4.91: entrar com o código do WhatsApp, sem ser pela página de um salão (a porta do app instalado) */}
+            <Route path="/entrar-codigo" element={<EntrarComCodigo />} />
             <Route path="/cadastro" element={<CadastroCliente />} />
             <Route path="/termos" element={<Termos />} />
             <Route path="/termos/cliente" element={<PaginaLegal tipo="cliente" />} />

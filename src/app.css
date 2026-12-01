@@ -17123,3 +17123,7 @@ html[data-tema="escuro"] .hd .ck-fundo { background:#0f0a12; }
 .pv-cid-saloes-contato .pg-zap { margin-left: 0.5rem; vertical-align: middle; }
 .pv-cid-saloes-contato small { display: block; }
 .pv-cid-saloes-mimo { margin-left: 0.4rem; color: #1a8f5c; font-weight: 600; }
+
+/* 4.91: o campo do código na entrada do app (igual ao da página do salão) */
+.ec-codigo { font: inherit; font-size: 1.7rem !important; font-weight: 600 !important; letter-spacing: 0.35em; text-align: center; font-variant-numeric: tabular-nums; min-height: 62px !important; }
+.login-card .link-ver { display: inline-flex; align-items: center; gap: 0.3rem; align-self: center; }

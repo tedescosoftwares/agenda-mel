@@ -3,6 +3,7 @@ import { Share, SquarePlus, Check, EllipsisVertical, Ellipsis, Menu, Download, C
 import { ehPro } from '../lib/ambiente'
 import { aparelho, estaInstalado, podeInstalarDireto, instalarDireto, ouvirInstalacao, cartaoDispensado, dispensarCartao } from '../lib/instalar'
 import Portal from './Portal'
+import { prepararPasse } from '../lib/passe'
 import '../instalar-app.css'
 
 // 3.90: ensinar a instalar a MIMO (PWA), com o passo a passo do aparelho de quem está usando.
@@ -106,6 +107,8 @@ export function ConviteInstalar({ para = 'salao', esperaTour = false, momento = 
   const agendou = momento === 'agendou'
   const [primeira] = useState(() => cliente && !agendou && !jaPedi())
   const [podePular, setPodePular] = useState(!primeira)
+  // 4.91: no iPhone, o convite aberto já deixa o passe pronto para a instalação levar a sessão junto
+  useEffect(() => { if (cliente && (aberto || guia)) prepararPasse() }, [cliente, aberto, guia])
   useEffect(() => {
     if (!aberto || podePular) return
     const t = setTimeout(() => setPodePular(true), 4000)

@@ -10,6 +10,7 @@ export { default as PaginaProfissional } from '../pages/publico/PaginaProfission
 export { default as Convite } from '../pages/publico/Convite'
 export { default as EntrarPorCodigo } from '../pages/publico/EntrarPorCodigo'
 export { default as ComCodigo } from '../pages/publico/ComCodigo'
+export { default as EntrarComCodigo } from '../pages/publico/EntrarComCodigo'
 export { default as ConviteEquipe } from '../pages/publico/ConviteEquipe'
 export { default as AtivarAcesso } from '../pages/publico/AtivarAcesso'
 export { default as AtivarPainel } from '../pages/publico/AtivarPainel'

@@ -283,6 +283,43 @@ Deno.serve(async (req) => {
       return json({ ok: true })
     }
 
+    // 4.91 (migração 300): o passe de instalação. Quem está logada no navegador pede um passe; o app instalado
+    // (que no iPhone não enxerga a sessão do Safari) troca o passe pela sessão na primeira abertura. Uso único, 7 dias.
+    if (acao === 'passe_criar') {
+      const anon = createClient(URL_SUPABASE, CHAVE_ANON, { auth: { persistSession: false, autoRefreshToken: false } })
+      const { data: u } = await anon.auth.getUser(String(corpo.access_token ?? ''))
+      const conta = u?.user?.id
+      if (!conta) return json({ erro: 'Entre na conta primeiro.' }, 401)
+      const { data: pode } = await servico.rpc('acesso_tentativa', { chave_: `passe:${conta}`, maximo: 12, minutos: 60 })
+      if (pode === false) return json({ ok: false })
+      const { data: pf } = await servico.from('profiles').select('role').eq('id', conta).maybeSingle()
+      if (pf?.role !== 'cliente') return json({ ok: false })
+      const passe = tokenNovo(40)
+      const { error } = await servico.rpc('acesso_passe_guardar', { conta_: conta, hash_: await hashDoToken('mimo-passe:' + passe) })
+      if (error) { console.error('acesso passe_criar:', error.message); return json({ ok: false }) }
+      return json({ ok: true, passe })
+    }
+    if (acao === 'passe_entrar') {
+      const passe = String(corpo.passe ?? '')
+      if (passe.length < 30 || passe.length > 80) return json({ ok: false })
+      const { data: pode } = await servico.rpc('acesso_tentativa', { chave_: 'passe:entrar', maximo: 600, minutos: 60 })
+      if (pode === false) return json({ ok: false })
+      const { data: conta } = await servico.rpc('acesso_passe_usar', { hash_: await hashDoToken('mimo-passe:' + passe) })
+      if (!conta) return json({ ok: false })
+      const { data: u } = await servico.auth.admin.getUserById(String(conta))
+      const email = u?.user?.email
+      if (!email) return json({ ok: false })
+      const { data: l, error: el } = await servico.auth.admin.generateLink({ type: 'magiclink', email })
+      const th = l?.properties?.hashed_token
+      if (el || !th) return json({ ok: false })
+      const anon = createClient(URL_SUPABASE, CHAVE_ANON, { auth: { persistSession: false, autoRefreshToken: false } })
+      let v = await anon.auth.verifyOtp({ token_hash: th, type: 'magiclink' })
+      if (v.error || !v.data?.session) v = await anon.auth.verifyOtp({ token_hash: th, type: 'email' })
+      const se = v.data?.session
+      if (!se) return json({ ok: false })
+      return json({ ok: true, sessao: { access_token: se.access_token, refresh_token: se.refresh_token } })
+    }
+
     if (acao === 'entrar') {
       const numero = numeroCompleto(corpo.telefone)
       const senha = String(corpo.senha ?? '')

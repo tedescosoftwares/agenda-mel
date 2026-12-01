@@ -59,6 +59,9 @@ function demoFuncao(nome, corpo) {
       return { ok: true, nova: true, sessao: { access_token: 'demo', refresh_token: 'demo' }, nome: String(corpo.nome).split(' ')[0] }
     }
     if (corpo?.acao === 'senha_definir') return { ok: true }
+    // 4.91: o passe de instalação
+    if (corpo?.acao === 'passe_criar') return { ok: true, passe: 'DEMOpasse234567892345678923456789234567' }
+    if (corpo?.acao === 'passe_entrar') return { ok: false }
     if (corpo?.acao === 'entrar') return { ok: true, sessao: { access_token: 'demo', refresh_token: 'demo' } }
     if (corpo?.acao === 'convite_whats') return { ok: true, telefone: '(13) 99999-0005' }
     if (corpo?.acao === 'convite_criar') return { ok: true, sessao: null }

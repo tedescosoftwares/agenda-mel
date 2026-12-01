@@ -2,30 +2,31 @@
 --
 -- O WhatsApp é único no cadastro inteiro (067). Para testar, a equipe da MIMO tem poucos números próprios, que já
 -- são donos de salão ou profissionais, e todo teste de cliente nova batia em "esse WhatsApp já tem conta".
--- Os números listados em telefones_de_teste (cadastrados na Plataforma, não no código) ficam fora da regra:
+-- Os números listados em telefones_que_repetem (cadastrados na Plataforma, não no código) ficam fora da regra:
 -- podem ter quantas contas forem precisas. Para todo o resto do mundo nada muda.
+-- (A tabela telefones_de_teste já existe desde a 070 e é outra coisa: para onde vai o "Testar no meu WhatsApp".)
 --
---   telefones_de_teste       a lista (a chave normalizada do número)
+--   telefones_que_repetem     a lista (a chave normalizada do número)
 --   profiles.de_teste        marcado sozinho, por gatilho, em toda conta com um desses números
 --   o índice de unicidade    passa a valer só para quem não é de teste
 --   quem acha a conta pelo número   com várias contas num número de teste: a senha entra na mais antiga (a de
 --                            verdade: dona ou profissional); o cadastro de cliente pelo site sempre cria uma nova.
 
-create table if not exists public.telefones_de_teste (
+create table if not exists public.telefones_que_repetem (
   chave text primary key,
   telefone text not null,
   rotulo text,
   criado_em timestamptz not null default now()
 );
-alter table public.telefones_de_teste enable row level security;
-revoke all on public.telefones_de_teste from anon, authenticated;
+alter table public.telefones_que_repetem enable row level security;
+revoke all on public.telefones_que_repetem from anon, authenticated;
 
 create or replace function public.telefone_e_de_teste(tel text)
 returns boolean
 language sql
 stable
 security definer set search_path = public
-as $$ select exists (select 1 from public.telefones_de_teste t where t.chave = public.telefone_chave(tel)); $$;
+as $$ select exists (select 1 from public.telefones_que_repetem t where t.chave = public.telefone_chave(tel)); $$;
 revoke execute on function public.telefone_e_de_teste(text) from public, anon;
 grant execute on function public.telefone_e_de_teste(text) to authenticated;
 
@@ -59,7 +60,7 @@ as $$
 begin
   if not public.eh_plataforma() then raise exception 'só a Plataforma'; end if;
   return coalesce((select jsonb_agg(jsonb_build_object('chave', t.chave, 'telefone', t.telefone, 'rotulo', t.rotulo,
-      'contas', (select count(*) from public.profiles p where p.phone_chave = t.chave)) order by t.criado_em) from public.telefones_de_teste t), '[]'::jsonb);
+      'contas', (select count(*) from public.profiles p where p.phone_chave = t.chave)) order by t.criado_em) from public.telefones_que_repetem t), '[]'::jsonb);
 end;
 $$;
 revoke execute on function public.telefones_de_teste_listar() from public, anon;
@@ -74,10 +75,10 @@ declare ch text := public.telefone_chave(telefone_);
 begin
   if not public.eh_plataforma() then raise exception 'só a Plataforma'; end if;
   if ch is null then return jsonb_build_object('ok', false, 'motivo', 'Confere o número: DDD e 9 dígitos.'); end if;
-  if (select count(*) from public.telefones_de_teste) >= 10 and not exists (select 1 from public.telefones_de_teste where chave = ch) then
+  if (select count(*) from public.telefones_que_repetem) >= 10 and not exists (select 1 from public.telefones_que_repetem where chave = ch) then
     return jsonb_build_object('ok', false, 'motivo', 'São no máximo 10 números de teste.');
   end if;
-  insert into public.telefones_de_teste (chave, telefone, rotulo) values (ch, regexp_replace(telefone_, '\D', '', 'g'), nullif(btrim(rotulo_), ''))
+  insert into public.telefones_que_repetem (chave, telefone, rotulo) values (ch, regexp_replace(telefone_, '\D', '', 'g'), nullif(btrim(rotulo_), ''))
   on conflict (chave) do update set rotulo = excluded.rotulo;
   update public.profiles set de_teste = true where phone_chave = ch and not de_teste;
   return jsonb_build_object('ok', true);
@@ -97,7 +98,7 @@ begin
   if not public.eh_plataforma() then raise exception 'só a Plataforma'; end if;
   select count(*) into n from public.profiles where phone_chave = chave_;
   if n > 1 then return jsonb_build_object('ok', false, 'motivo', format('Esse número tem %s contas. Apague as contas de teste em Pessoas até sobrar uma, e aí tire o número da lista.', n)); end if;
-  delete from public.telefones_de_teste where chave = chave_;
+  delete from public.telefones_que_repetem where chave = chave_;
   update public.profiles set de_teste = false where phone_chave = chave_;
   return jsonb_build_object('ok', true);
 end;

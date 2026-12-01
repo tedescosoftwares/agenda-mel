@@ -60,6 +60,7 @@ export default function AdminServices() {
   // categorias (082): as da plataforma e as do salão
   const catsTodas = useCategorias()
   const [catsExtra, setCatsExtra] = useState([])       // criadas/renomeadas nesta tela
+  const [catEmEdicao, setCatEmEdicao] = useState(null)        // 4.96: a categoria do salão aberta para editar
   const [novaCatAberta, setNovaCatAberta] = useState(false)   // 4.95: o modal de criar categoria (nome, subcategoria, parte do corpo, capa)
   const comSub = catsTodas.some((c) => 'pai_id' in c)          // o banco já tem a migração 301
   // 4.73: a parte de cada categoria. null = o banco ainda não tem a migração 292 (aí nada disto aparece nem é enviado)
@@ -253,14 +254,6 @@ export default function AdminServices() {
   }
 
   // cria a categoria do salão na hora: no escolhedor de categorias ou dentro do formulário do serviço
-  async function criarCategoriaNome(nome, regiao) {
-    const { data, error } = await supabase.from('categorias_de_servico').insert({ salon_id: salao?.id, nome, ordem: 500, ...(comPartes && regiao ? { regiao } : {}) }).select('id, salon_id, nome, ordem').maybeSingle()
-    if (error) { setError(error.message.includes('duplicate') ? 'Já existe uma categoria com esse nome.' : 'Não deu para criar a categoria: ' + error.message); return null }
-    const criada = data ?? { id: crypto.randomUUID(), salon_id: salao?.id, nome, ordem: 500 }
-    setCatsExtra((l) => [...l, criada])
-    if (comPartes && regiao) setRegioes((r) => ({ ...(r ?? {}), [criada.id]: regiao }))
-    return criada
-  }
   // a categoria criada no modal entra na lista, vira a categoria do serviço aberto e a capa já aparece
   function categoriaCriada({ cat, regiao, capas: novas, aviso }) {
     setCatsExtra((l) => [...l, cat])
@@ -271,6 +264,14 @@ export default function AdminServices() {
       if (editing === 'new' && !quemMexido) setQuem(quemPorCategoria(cat.id))
     }
     setNovaCatAberta(false)
+    setError(aviso || '')
+  }
+  // a categoria editada no modal: nome, onde fica, parte do corpo e capa
+  function categoriaEditada({ cat, regiao, capas: novas, aviso }) {
+    setCatsExtra((l) => [...l.filter((c) => c.id !== cat.id), cat])
+    if (comPartes && regiao) setRegioes((r) => ({ ...(r ?? {}), [cat.id]: regiao }))
+    if (novas) { setCapasDoSalao((m) => ({ ...m, [cat.id]: novas })); if (novas.length) setCapas((m) => ({ ...m, [cat.id]: novas })) }
+    setCatEmEdicao(null)
     setError(aviso || '')
   }
   async function renomearCategoria() {
@@ -529,7 +530,7 @@ export default function AdminServices() {
         </div>
         {editing === null && <div className="page-head-acoes">
           {candidatosCombo.length >= 2 && <button type="button" className="btn btn-ghost cardapio-abrir" onClick={startCombo}><Layers size={15} /> Montar combo</button>}
-          <button type="button" className="btn btn-primary cardapio-abrir" onClick={startNew}>+ Adicionar serviço</button>
+          <button type="button" className="btn btn-primary cardapio-abrir" onClick={startNew} data-teste="novo-servico"><Plus size={16} aria-hidden="true" /> Cadastrar novo serviço</button>
         </div>}
       </div>
 
@@ -564,12 +565,12 @@ export default function AdminServices() {
           <div className="card modal-caixa cardapio-caixa" onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-label="Suas categorias">
             <div className="cardapio">
               <header className="cardapio-topo">
-                <div className="cardapio-titulos"><h3>Suas categorias</h3><p>As áreas do seu trabalho. Elas organizam seus serviços, as sugestões e a página do salão.</p></div>
+                <div className="cardapio-titulos"><h3>Suas categorias</h3><p>As áreas do seu trabalho. Marque as que você atende, crie as suas e edite nome, foto de capa e onde cada uma fica.</p></div>
                 <button type="button" className="modal-fechar" onClick={() => { setEscolhendoCats(false); setAvisoCats(false) }} aria-label="Fechar">×</button>
               </header>
               {avisoCats && <p className="svc-cats-aviso"><Lock size={14} /> Antes de cadastrar um serviço, marque pelo menos uma categoria: é nela que o serviço vai morar e de onde vêm as sugestões.</p>}
               <div className="cardapio-corpo">
-                <EscolhaDeCategorias categorias={catsVivas} escolhidas={escolhidas} onAlternar={alternarCategoria} minhas={catsVivas.filter((c) => c.salon_id === salao?.id)} onCriar={criarCategoriaNome} onTirar={apagarCategoria} contagens={contagens} />
+                <EscolhaDeCategorias categorias={catsVivas} escolhidas={escolhidas} onAlternar={alternarCategoria} minhas={catsVivas.filter((c) => c.salon_id === salao?.id)} onTirar={apagarCategoria} contagens={contagens} onNova={() => setNovaCatAberta(true)} onEditar={setCatEmEdicao} capas={capasDoSalao} />
               </div>
               <footer className="cardapio-rodape"><button type="button" className="btn btn-primary cardapio-seguir" onClick={() => { setEscolhendoCats(false); if (avisoCats && !semCategoria) { setAvisoCats(false); startNew() } else setAvisoCats(false) }}>{avisoCats ? 'Pronto, cadastrar serviço' : 'Pronto'}</button></footer>
             </div>
@@ -577,6 +578,7 @@ export default function AdminServices() {
         </div></Portal>
       )}
 
+      {catEmEdicao && <NovaCategoria key={catEmEdicao.id} categoria={catEmEdicao} capasAtuais={capasDoSalao[catEmEdicao.id] ?? []} salaoId={salao?.id} cats={cats} comPartes={comPartes} regiaoDaCategoria={regiaoDaCategoria} comSub={comSub} onFechar={() => setCatEmEdicao(null)} onEditada={categoriaEditada} />}
       {novaCatAberta && <NovaCategoria salaoId={salao?.id} cats={cats} comPartes={comPartes} regiaoDaCategoria={regiaoDaCategoria} comSub={comSub} onFechar={() => setNovaCatAberta(false)} onCriada={categoriaCriada} />}
       {editing === 'escolher' && (
         <Portal><div className="modal-fundo" onClick={cancelEdit}>
@@ -798,7 +800,7 @@ export default function AdminServices() {
       ) : services.length === 0 ? (
         <div className="card empty-state">
           <p>Nenhum serviço cadastrado ainda.</p>
-          <p className="muted">Toque em “Adicionar serviço”: a MIMO sugere o que você oferece e você só ajusta nome, duração e preço.</p>
+          <p className="muted">Toque em “Cadastrar novo serviço”: a MIMO sugere o que você oferece e você só ajusta nome, duração e preço.</p>
         </div>
       ) : (
         <div className="service-list">
@@ -939,11 +941,6 @@ export default function AdminServices() {
         </section>
       )}
 
-      {editing === null && (
-        <button className="fab" onClick={startNew} aria-label="Novo serviço">
-          +
-        </button>
-      )}
     </AdminShell>
   )
 }

@@ -17173,3 +17173,25 @@ html[data-tema="escuro"] .hd .ck-fundo { background:#0f0a12; }
 .ncat-capa-previa button { position: absolute; top: 0.4rem; right: 0.4rem; width: 28px; height: 28px; border-radius: 50%; border: 0; background: rgba(29, 19, 35, 0.72); color: #fff; display: grid; place-items: center; cursor: pointer; }
 .ncat-acoes { display: flex; justify-content: flex-end; gap: 0.6rem; margin-top: 0.2rem; }
 @media (max-width: 520px) { .ncat-onde { grid-template-columns: 1fr; } .ncat-acoes .btn { flex: 1; } }
+
+/* 4.96: as categorias do salão na tela de escolher categorias, e a capa atual no editar */
+.escolha-cats-suas { margin: 0.4rem 0 1.3rem; padding: 1rem; border: 1px solid var(--fio, #ece8ee); border-radius: 18px; background: #fcfafd; }
+.escolha-cats-rotulo { display: block; font-size: 1rem; margin-bottom: 0.7rem; }
+.escolha-cats-suas-topo { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; flex-wrap: wrap; margin-bottom: 0.8rem; }
+.escolha-cats-suas-topo > div { display: flex; flex-direction: column; gap: 0.15rem; flex: 1 1 16rem; }
+.escolha-cats-suas-topo strong { font-size: 1rem; }
+.escolha-cats-suas-topo span { font-size: 0.84rem; }
+.escolha-cats-suas-topo .btn { display: inline-flex; align-items: center; gap: 0.35rem; white-space: nowrap; }
+.escolha-cats-suas-lista { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.5rem; }
+.escolha-cats-suas-lista li { display: flex; align-items: center; gap: 0.75rem; padding: 0.5rem 0.6rem 0.5rem 0.5rem; border: 1px solid var(--fio, #ece8ee); border-radius: 14px; background: #fff; }
+.escolha-cats-suas-lista img { width: 84px; height: 44px; object-fit: cover; border-radius: 9px; flex: none; background: #f3f0f5; }
+.escolha-cats-suas-txt { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+.escolha-cats-suas-txt strong { font-size: 0.94rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.escolha-cats-suas-txt small { font-size: 0.78rem; color: var(--texto-2); display: inline-flex; align-items: center; gap: 0.2rem; flex-wrap: wrap; }
+.escolha-cats-suas-lista .btn { display: inline-flex; align-items: center; gap: 0.3rem; white-space: nowrap; }
+.escolha-cats-suas-apagar { border: 0; background: none; color: var(--texto-2); cursor: pointer; padding: 0.4rem; display: grid; border-radius: 8px; }
+.escolha-cats-suas-apagar:hover { color: var(--carmim, #c2185b); background: #fdeef2; }
+.ncat-capa-atual em { position: absolute; left: 0.5rem; bottom: 0.5rem; background: rgba(29, 19, 35, 0.72); color: #fff; font-style: normal; font-size: 0.72rem; padding: 0.15rem 0.5rem; border-radius: 99px; }
+.ncat-capa-atual + .ncat-capa-subir { padding: 0.6rem 0.8rem; flex-direction: row; justify-content: center; gap: 0.5rem; }
+.ncat-capa-atual + .ncat-capa-subir small { display: none; }
+.cardapio-abrir { display: inline-flex; align-items: center; gap: 0.35rem; }

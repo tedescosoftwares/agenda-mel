@@ -594,7 +594,7 @@ const RPC = {
     { ficha_id: null, client_id: 'c1', nome: 'Juliana Prado', telefone: '(13) 99812-0021', tem_conta: true, sem_whatsapp: false },
     { ficha_id: 'f2', client_id: null, nome: 'Dona Lourdes Alves', telefone: null, tem_conta: false, sem_whatsapp: true },
   ].filter((c) => !busca || c.nome.toLowerCase().includes(String(busca).toLowerCase()) || String(c.telefone ?? '').includes(String(busca).replace(/\D/g, '') || '#')),
-  salao_cliente_cadastrar: ({ nome_, sobrenome_, telefone_, sem_whatsapp_ }) => ({ ok: true, ja_existia: false, ficha_id: 'f9', client_id: null, nome: `${nome_} ${sobrenome_}`, telefone: sem_whatsapp_ ? null : String(telefone_ ?? '').replace(/\D/g, ''), sem_whatsapp: Boolean(sem_whatsapp_) }),
+  salao_cliente_cadastrar: ({ nome_, sobrenome_, telefone_, sem_whatsapp_ }) => ({ ok: true, ja_existia: false, ficha_id: 'f9', client_id: null, nome: `${nome_} ${sobrenome_}`, telefone: sem_whatsapp_ ? null : String(telefone_ ?? '').replace(/\D/g, ''), sem_whatsapp: Boolean(sem_whatsapp_), usa_mimo: !sem_whatsapp_ && String(telefone_ ?? '').replace(/\D/g, '').endsWith('0002') }),
   encaixar_cliente: ({ ficha }) => ({ ok: true, appointment_id: 'ap-novo', aviso: ficha === 'f2' ? 'sem_numero' : 'mimo' }),
   salao_clientes_sem_conta: () => [
     { ficha_id: 'f1', nome: 'Carla Souza', telefone: '13999990003', sem_whatsapp: false, cadastrada_em: new Date().toISOString(), atendimentos: 0, marcados: 1, ultima_visita: null, proximo: new Date(Date.now() + 2 * 86400e3).toISOString().slice(0, 10) },

@@ -145,7 +145,7 @@ export default function EncaixeModal({ professionalId, data, horaInicial = '', o
     const recado = {
       salao: `Horário marcado. ${primeiro} vai receber no WhatsApp, pelo número do salão, o horário e o convite para entrar na MIMO.`,
       mimo: `Horário marcado. ${primeiro} vai receber no WhatsApp, pelo número da MIMO, o horário e o convite para entrar na MIMO.`,
-      tem_conta: `Horário marcado. ${primeiro} já tem conta na MIMO e vê o horário no app dela.`,
+      tem_conta: `Horário marcado. ${primeiro} já usa a MIMO: recebe o aviso deste horário e vê no app dela.`,
       sem_numero: `Horário marcado. ${primeiro} está sem WhatsApp no cadastro: ela não recebe nenhum aviso deste horário.`,
       sem_canal: `Horário marcado, mas a mensagem para ${primeiro} não saiu: o WhatsApp do salão está desligado. Avise você mesma.`,
     }[r?.aviso]
@@ -225,8 +225,8 @@ export default function EncaixeModal({ professionalId, data, horaInicial = '', o
               <p>
                 {cliente.sem_whatsapp || !cliente.telefone
                   ? 'Ela está sem WhatsApp no cadastro, então não vai receber nenhuma comunicação do salão.'
-                  : cliente.client_id
-                  ? 'Ela já tem conta na MIMO e vai ver este horário no app dela.'
+                  : cliente.client_id || cliente.usa_mimo
+                  ? 'Ela já usa a MIMO. Vai receber só o aviso deste horário, sem convite de cadastro, e nada muda no acesso dela.'
                   : 'Assim que você marcar o horário, ela recebe uma mensagem no WhatsApp com o horário e o convite para entrar na MIMO.'}
               </p>
               <p className="muted">Endereço, aniversário, e-mail e observações dela podem ser preenchidos e vistos na aba Clientes.</p>

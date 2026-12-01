@@ -3,6 +3,8 @@ import { Link, Navigate, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { supabase } from '../lib/supabase'
 import { useNotificacoes } from '../context/NotificacoesContext'
+import LimparAvisos from '../components/LimparAvisos'
+import { X } from 'lucide-react'
 import { homeDoPapel } from '../lib/roles'
 import { lerTema, aplicarTema } from '../lib/tema'
 
@@ -25,7 +27,7 @@ const TOM = {
 
 export default function Avisos() {
   const { role, profile, recarregarPerfil } = useAuth()
-  const { avisos, naoLidos, loading, marcarTodosLidos } = useNotificacoes()
+  const { avisos, naoLidos, loading, marcarTodosLidos, apagarAviso } = useNotificacoes()
   const navigate = useNavigate()
   // 4.27: quem vem do painel do salão (a dona) continua no tema que escolheu lá
   const doPainel = role === 'admin'
@@ -85,9 +87,10 @@ export default function Avisos() {
           </div>
         ) : (
           <div className="aviso-list">
+            <LimparAvisos className="limpar-avisos-topo" />
             {avisos.map((a) => (
+              <div key={a.id} className="aviso-linha">
               <button
-                key={a.id}
                 className={a.read_at ? 'card aviso-row lido' : 'card aviso-row'}
                 onClick={() => a.action_url && navigate(a.action_url)}
               >
@@ -99,6 +102,8 @@ export default function Avisos() {
                 </span>
                 {!a.read_at && <span className="aviso-ponto" aria-hidden="true" />}
               </button>
+              <button type="button" className="aviso-apagar" onClick={() => apagarAviso(a.id)} aria-label={`Apagar o aviso: ${a.title}`} title="Apagar" data-teste="apagar-aviso"><X size={15} /></button>
+              </div>
             ))}
           </div>
         )}

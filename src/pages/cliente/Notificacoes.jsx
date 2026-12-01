@@ -2,6 +2,7 @@ import { useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import ClienteShell from '../../components/ClienteShell'
 import { useNotificacoes } from '../../context/NotificacoesContext'
+import LimparAvisos from '../../components/LimparAvisos'
 import { ICONE_AVISO as ICONE, destinoDoAviso, relativo } from '../../lib/avisos'
 import { ChevronRight } from 'lucide-react'
 
@@ -24,6 +25,7 @@ export default function Notificacoes() {
         <div className="card empty-state"><p>Nenhum aviso por enquanto.</p></div>
       ) : (
         <div className="cliente-list">
+          <LimparAvisos className="limpar-avisos-topo" />
           {avisos.map((a) => {
             const para = destinoDoAviso(a, 'cliente')
             return (

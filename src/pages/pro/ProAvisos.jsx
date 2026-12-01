@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import ProShell from '../../components/ProShell'
 import { useNotificacoes } from '../../context/NotificacoesContext'
+import LimparAvisos from '../../components/LimparAvisos'
 import { ICONE_AVISO, relativo } from '../../lib/avisos'
 import { useDaEquipe } from '../../lib/meuSalao'
 import LigarAvisos from '../../components/LigarAvisos'
@@ -43,6 +44,7 @@ export default function ProAvisos() {
           <h2>Avisos</h2>
           <p className="muted">{equipe ? 'Recados do salão e o que muda na sua agenda' : 'O que muda na sua agenda e os recados'}</p>
         </div>
+        <LimparAvisos />
       </div>
 
       <LigarAvisos texto="Recados do salão, horários novos e cancelamentos chegam na hora, mesmo com o app fechado." />

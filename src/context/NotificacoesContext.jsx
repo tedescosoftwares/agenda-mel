@@ -12,7 +12,11 @@ import { useAuth } from './AuthContext'
 const NotificacoesContext = createContext(null)
 
 export function NotificacoesProvider({ children }) {
-  const { user } = useAuth()
+  const { user, role, salao, mestre } = useAuth()
+  // 5.5 (migração 307): no painel do salão a caixa mostra os avisos DESTE salão (e os que não são de salão nenhum).
+  // Quem administra dois salões não vê mais, no painel de um, os horários do outro. No modo master, só os deste salão.
+  const salaoDaCaixa = role === 'admin' && salao?.id ? salao.id : null
+  const soDoSalao = Boolean(mestre)
   const [avisos, setAvisos] = useState([])
   const [loading, setLoading] = useState(false)
   // o último aviso que chegou com o app aberto: vira o banner do topo
@@ -24,15 +28,20 @@ export function NotificacoesProvider({ children }) {
       return
     }
     const agora = new Date().toISOString()
-    const { data } = await supabase
+    const base = () => supabase
       .from('notifications')
       .select('*')
       .or(`expires_at.is.null,expires_at.gt.${agora}`)
       .order('created_at', { ascending: false })
       .limit(50)
-    setAvisos(data ?? [])
+    let r = salaoDaCaixa
+      ? await (soDoSalao ? base().eq('salon_id', salaoDaCaixa) : base().or(`salon_id.is.null,salon_id.eq.${salaoDaCaixa}`))
+      : await base()
+    // banco sem a 307 (a coluna ainda não existe): a caixa de antes
+    if (r.error && salaoDaCaixa) r = await base()
+    setAvisos(r.data ?? [])
     setLoading(false)
-  }, [user])
+  }, [user, salaoDaCaixa, soDoSalao])
 
   useEffect(() => {
     if (!isSupabaseConfigured || !user) {
@@ -47,6 +56,8 @@ export function NotificacoesProvider({ children }) {
     // (sem o .then o supabase-js não dispara a chamada)
     supabase.rpc('avancar_ofertas_expiradas').then(() => {})
     supabase.rpc('enviar_lembretes').then(() => {})
+    // 5.5: some com os avisos lidos de mais de 30 dias (e com qualquer um de mais de 120)
+    supabase.rpc('avisos_faxina').then(() => {}, () => {})
 
     // avisos entram na tela sem precisar recarregar
     const canal = supabase
@@ -106,7 +117,24 @@ export function NotificacoesProvider({ children }) {
     await supabase.rpc('marcar_avisos_lidos')
   }
 
-  const value = { avisos, naoLidos, loading, carregar, marcarTodosLidos, marcarLido, novo, dispensarNovo: () => setNovo(null) }
+  // 5.5: apagar de verdade. Devolve um texto de erro, ou vazio quando deu certo.
+  async function limparTodos() {
+    const antes = avisos
+    setAvisos([])
+    const { error } = await supabase.rpc('limpar_avisos', { salao: salaoDaCaixa, so_lidos: false })
+    if (error) { setAvisos(antes); return /limpar_avisos|schema cache|could not find/i.test(error.message) ? 'Falta aplicar a migração 307 no banco para limpar os avisos.' : error.message }
+    carregar()
+    return ''
+  }
+  async function apagarAviso(id) {
+    const antes = avisos
+    setAvisos((prev) => prev.filter((a) => a.id !== id))
+    const { error } = await supabase.rpc('apagar_aviso', { aviso: id })
+    if (error) { setAvisos(antes); return /apagar_aviso|schema cache|could not find/i.test(error.message) ? 'Falta aplicar a migração 307 no banco para apagar avisos.' : error.message }
+    return ''
+  }
+
+  const value = { avisos, naoLidos, loading, carregar, marcarTodosLidos, marcarLido, novo, dispensarNovo: () => setNovo(null), limparTodos, apagarAviso }
 
   return (
     <NotificacoesContext.Provider value={value}>

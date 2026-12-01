@@ -17250,3 +17250,14 @@ html[data-tema="escuro"] .hd .ck-fundo { background:#0f0a12; }
 .ficha-salao-rua { display: grid; grid-template-columns: 1fr 6.5rem; gap: 0.6rem; }
 .ficha-salao-cidade { grid-template-columns: 1fr 4.5rem; }
 @media (max-width: 480px) { .ficha-salao-dois { grid-template-columns: 1fr; } }
+
+/* 5.5: limpar e apagar avisos */
+.limpar-avisos { display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; }
+.limpar-avisos .btn { display: inline-flex; align-items: center; gap: 0.3rem; }
+.limpar-avisos-topo { justify-content: flex-end; margin-bottom: 0.2rem; }
+.limpar-avisos-erro { font-size: 0.8rem; color: var(--carmim, #c2185b); }
+.aviso-linha { position: relative; display: flex; }
+.aviso-linha > .aviso-row { flex: 1; min-width: 0; padding-right: 2.6rem; }
+.aviso-apagar { position: absolute; top: 50%; right: 0.5rem; transform: translateY(-50%); width: 30px; height: 30px; border-radius: 50%; border: 0; background: transparent; color: var(--texto-2); display: grid; place-items: center; cursor: pointer; }
+.aviso-apagar:hover { background: #fdeef2; color: var(--carmim, #c2185b); }
+.aviso-linha .aviso-ponto { margin-right: 1.6rem; }

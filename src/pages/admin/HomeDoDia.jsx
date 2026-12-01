@@ -58,8 +58,8 @@ export default function HomeDoDia({ salao, nomePessoa, saudacao, logoSalao, inic
   ].filter(Boolean)
 
   const acoes = [
-    { para: '/admin/link', Icone: QrCode, rotulo: 'Link e QR' },
     { para: '/admin/agenda?encaixe=1', Icone: Plus, rotulo: 'Novo horário', principal: true },
+    { para: '/admin/link', Icone: QrCode, rotulo: 'Link e QR' },
     { para: '/admin/agenda', Icone: CalendarDays, rotulo: 'Agenda', selo: pendentes },
     { para: '/admin/equipe', Icone: UserPlus, rotulo: 'Equipe' },
     { para: '/admin/servicos', Icone: Scissors, rotulo: 'Serviços' },

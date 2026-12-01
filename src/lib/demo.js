@@ -588,6 +588,22 @@ const RPC = {
     { id: 'cc1', instancia: 'mimo-codigo-1', numero: '5513999990001', rotulo: 'Chip 1', ativo: true, enviados: 212, falhas_seguidas: 0 },
     { id: 'cc2', instancia: 'mimo-codigo-2', numero: '5513999990002', rotulo: 'Chip 2', ativo: true, enviados: 198, falhas_seguidas: 4, ultimo_erro: 'instância desconectada' },
   ] }),
+  // 5.0: a cliente do salão no encaixe (migração 302)
+  salao_clientes_buscar: ({ busca }) => [
+    { ficha_id: 'f1', client_id: null, nome: 'Carla Souza', telefone: '13999990003', tem_conta: false, sem_whatsapp: false },
+    { ficha_id: null, client_id: 'c1', nome: 'Juliana Prado', telefone: '(13) 99812-0021', tem_conta: true, sem_whatsapp: false },
+    { ficha_id: 'f2', client_id: null, nome: 'Dona Lourdes Alves', telefone: null, tem_conta: false, sem_whatsapp: true },
+  ].filter((c) => !busca || c.nome.toLowerCase().includes(String(busca).toLowerCase()) || String(c.telefone ?? '').includes(String(busca).replace(/\D/g, '') || '#')),
+  salao_cliente_cadastrar: ({ nome_, sobrenome_, telefone_, sem_whatsapp_ }) => ({ ok: true, ja_existia: false, ficha_id: 'f9', client_id: null, nome: `${nome_} ${sobrenome_}`, telefone: sem_whatsapp_ ? null : String(telefone_ ?? '').replace(/\D/g, ''), sem_whatsapp: Boolean(sem_whatsapp_) }),
+  encaixar_cliente: ({ ficha }) => ({ ok: true, appointment_id: 'ap-novo', aviso: ficha === 'f2' ? 'sem_numero' : 'mimo' }),
+  salao_clientes_sem_conta: () => [
+    { ficha_id: 'f1', nome: 'Carla Souza', telefone: '13999990003', sem_whatsapp: false, cadastrada_em: new Date().toISOString(), atendimentos: 0, marcados: 1, ultima_visita: null, proximo: new Date(Date.now() + 2 * 86400e3).toISOString().slice(0, 10) },
+    { ficha_id: 'f2', nome: 'Dona Lourdes Alves', telefone: null, sem_whatsapp: true, cadastrada_em: new Date(Date.now() - 9 * 86400e3).toISOString(), atendimentos: 2, marcados: 2, ultima_visita: new Date(Date.now() - 3 * 86400e3).toISOString().slice(0, 10), proximo: null },
+  ],
+  salao_cliente_ficha: ({ ficha }) => (ficha === 'f2'
+    ? { ficha_id: 'f2', nome: 'Dona Lourdes', sobrenome: 'Alves', telefone: null, tem_conta: false, bairro: 'Centro', cidade: 'Santos', uf: 'SP', observacoes: 'Prefere horário de manhã.' }
+    : { ficha_id: ficha ?? null, nome: 'Carla', sobrenome: 'Souza', telefone: '13999990003', tem_conta: !ficha }),
+  salao_cliente_salvar: () => ({ ok: true, ficha_id: 'f1' }),
   // 4.83: os números de teste (podem ter mais de uma conta)
   telefones_de_teste_listar: () => [{ chave: '1399990001', telefone: '13999990001', rotulo: 'Celular da equipe', contas: 3 }, { chave: '1399990002', telefone: '13999990002', rotulo: null, contas: 1 }],
   telefone_de_teste_salvar: () => ({ ok: true }),

@@ -89,6 +89,9 @@ export default function AdminAgenda() {
   const [recarga, setRecarga] = useState(0)
   const [escolhendo, setEscolhendo] = useState(null) // { dia?, hora? }: encaixe com quem?
   const [encaixe, setEncaixe] = useState(null)    // { prof, hora, dia? }
+  // 5.0: quando o encaixe ainda vai perguntar com quem, a cliente vem primeiro: { depois: o que abrir em seguida } e a cliente escolhida
+  const [paraQuem, setParaQuem] = useState(null)
+  const [clienteDoEncaixe, setClienteDoEncaixe] = useState(undefined)   // undefined: ainda não perguntou; null: banco sem a 302
   const [abertoSemana, setAbertoSemana] = useState(null)      // o horário aberto (Semana e Profissional)
   const [remarcandoSemana, setRemarcandoSemana] = useState(null)
   const [tour, setTour] = useState(false)
@@ -194,7 +197,8 @@ export default function AdminAgenda() {
   function encaixar({ dia: d, hora } = {}) {
     if (profDela) { setEncaixe({ prof: profDela.id, hora: hora ?? '', dia: d }); return }
     if (lista.length === 1) { setEncaixe({ prof: lista[0].id, hora: hora ?? '', dia: d }); return }
-    setEscolhendo({ dia: d, hora })
+    if (lista.length === 0) { setEscolhendo({ dia: d, hora }); return }
+    setClienteDoEncaixe(undefined); setParaQuem({ depois: { dia: d, hora } })
   }
   const novoEncaixe = () => (!largo && filtro ? setEncaixe({ prof: filtro, hora: '' }) : encaixar())
   // o "Encaixe" da barra de baixo (e o atalho do Início) chegam aqui como ?encaixe=1
@@ -324,16 +328,16 @@ export default function AdminAgenda() {
               )
             ) : (
               <AgendaLista dia={dia} agenda={agendaDoDia} profs={lista} filtro={filtro} onFiltro={setFiltro} jornada={jornada} bloqueios={bloqueios} semana={contagem}
-                onTrocarDia={irPara} onEncaixar={({ prof, hora, livres }) => (prof ? setEncaixe({ prof, hora }) : setEscolhendo({ hora, so: livres }))} onMudou={recarregar} />
+                onTrocarDia={irPara} onEncaixar={({ prof, hora, livres }) => { if (prof) { setEncaixe({ prof, hora }); return } setClienteDoEncaixe(undefined); setParaQuem({ depois: { hora, so: livres } }) }} onMudou={recarregar} />
             )}
           </>
         )}
       </div>
 
       {escolhendo && (
-        <div className="modal-fundo" onClick={() => setEscolhendo(null)}>
+        <div className="modal-fundo" onClick={() => { setEscolhendo(null); setClienteDoEncaixe(undefined) }}>
           <div className="modal-caixa encaixe-quem" role="dialog" aria-modal="true" aria-labelledby="encaixe-quem-titulo" onClick={(e) => e.stopPropagation()}>
-            <button type="button" className="modal-fechar" onClick={() => setEscolhendo(null)} aria-label="Fechar">×</button>
+            <button type="button" className="modal-fechar" onClick={() => { setEscolhendo(null); setClienteDoEncaixe(undefined) }} aria-label="Fechar">×</button>
             <h3 id="encaixe-quem-titulo">{escolhendo.dia ? `Encaixe ${escolhendo.dia === hoje ? 'hoje' : `na ${DIAS_LONGOS[new Date(escolhendo.dia + 'T12:00:00').getDay()]}, ${new Date(escolhendo.dia + 'T12:00:00').getDate()}`}${escolhendo.hora ? ` às ${escolhendo.hora}` : ''}: com quem?` : escolhendo.hora ? `Encaixe às ${escolhendo.hora}: com quem?` : 'Novo encaixe com quem?'}</h3>
             {lista.length === 0
               ? <><p className="muted">Ainda não há profissional na equipe. Cadastre a primeira (pode ser você) para encaixar um horário.</p><Link className="btn btn-primary btn-block" to="/admin/equipe">Cadastrar profissional</Link></>
@@ -355,13 +359,20 @@ export default function AdminAgenda() {
         </div>
       )}
 
+      {paraQuem && (
+        <EncaixeModal soCliente salaoId={salao?.id} data={paraQuem.depois.dia ?? dia} horaInicial={paraQuem.depois.hora ?? ''}
+          onFechar={() => setParaQuem(null)}
+          onCliente={(c) => { setClienteDoEncaixe(c ?? null); setEscolhendo(paraQuem.depois); setParaQuem(null) }} />
+      )}
       {encaixe && (
         <EncaixeModal
+          key={encaixe.prof + (clienteDoEncaixe?.ficha_id ?? clienteDoEncaixe?.client_id ?? '')}
           professionalId={encaixe.prof}
           data={encaixe.dia ?? dia}
           horaInicial={encaixe.hora}
-          onFechar={() => setEncaixe(null)}
-          onPronto={() => { setEncaixe(null); recarregar() }}
+          clienteInicial={clienteDoEncaixe ?? null}
+          onFechar={() => { setEncaixe(null); setClienteDoEncaixe(undefined) }}
+          onPronto={() => { setEncaixe(null); setClienteDoEncaixe(undefined); recarregar() }}
         />
       )}
       {abertoSemana && <FolhaDoHorario a={abertoSemana} dia={abertoSemana.date} profs={lista} completo salaoId={salao?.id} onFechar={() => setAbertoSemana(null)} onRemarcar={setRemarcandoSemana} onMudou={recarregar} />}

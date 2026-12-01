@@ -5,6 +5,9 @@ import { SearchIcon } from '../../components/icons'
 import { useAuth } from '../../context/AuthContext'
 import { useDialogo } from '../../context/DialogoContext'
 import FichaCliente from '../../components/FichaCliente'
+import FichaDoSalao from '../../components/FichaDoSalao'
+import { formatarFone } from '../../lib/fone'
+import { Pencil, BellOff } from 'lucide-react'
 
 // A carteira do salão (053): quem está vinculada, quem trouxe, por qual
 // serviço entrou e com quem faz hoje. A carteira é da casa — a
@@ -20,6 +23,14 @@ export default function AdminClientes() {
   const [qr, setQr] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+  // 5.0 (migração 302): as clientes que o salão cadastrou (encaixe) e ainda não têm conta, e a ficha de cada uma neste salão
+  const [semConta, setSemConta] = useState([])
+  const [ficha, setFicha] = useState(null)   // { ficha_id } ou { client_id }
+  const [recarga, setRecarga] = useState(0)
+  useEffect(() => {
+    if (!salao?.id) return
+    supabase.rpc('salao_clientes_sem_conta', { salao: salao.id }).then(({ data, error: e }) => setSemConta(e ? [] : data ?? []), () => setSemConta([]))
+  }, [salao?.id, recarga])
 
   useEffect(() => {
     if (!salao?.id) return
@@ -29,7 +40,7 @@ export default function AdminClientes() {
       else setClientes(data ?? [])
       setLoading(false)
     })
-  }, [salao?.id])
+  }, [salao?.id, recarga])
 
   async function desvincular(c) {
     const ok = await confirmar({ titulo: `Desvincular ${c.nome.split(' ')[0]}?`, texto: 'Ela deixa de ver a agenda do salão. O histórico de atendimentos fica.', ok: 'Desvincular', perigo: true })
@@ -46,6 +57,12 @@ export default function AdminClientes() {
       (c.nome || '').toLowerCase().includes(q) || (c.trazida_por || '').toLowerCase().includes(q),
     )
   }, [clientes, busca])
+  const semContaFiltradas = useMemo(() => {
+    const q = busca.trim().toLowerCase(); const d = busca.replace(/\D/g, '')
+    if (!q) return semConta
+    return semConta.filter((c) => (c.nome || '').toLowerCase().includes(q) || (d.length >= 3 && String(c.telefone ?? '').includes(d)))
+  }, [semConta, busca])
+  const foneBonito = (t) => (t ? formatarFone(String(t).replace(/\D/g, '').replace(/^55(?=\d{10,11}$)/, '')) : '')
 
   return (
     <AdminShell>
@@ -55,6 +72,7 @@ export default function AdminClientes() {
           <p className="muted">
             {clientes.length}{' '}
             {clientes.length === 1 ? 'cliente na agenda' : 'clientes na agenda'}
+            {semConta.length > 0 ? ` · ${semConta.length} ${semConta.length === 1 ? 'cadastrada pelo salão, ainda sem conta' : 'cadastradas pelo salão, ainda sem conta'}` : ''}
           </p>
         </div>
       </div>
@@ -73,7 +91,7 @@ export default function AdminClientes() {
 
       {loading ? (
         <p className="muted">Carregando…</p>
-      ) : filtradas.length === 0 ? (
+      ) : filtradas.length === 0 && semContaFiltradas.length === 0 ? (
         <div className="card empty-state">
           <p>{busca ? 'Nenhuma cliente encontrada.' : 'Nenhuma cliente ainda.'}</p>
           <p className="muted">
@@ -105,11 +123,32 @@ export default function AdminClientes() {
                   {c.com_quem ? ` · faz com ${c.com_quem.split(' ')[0]}` : ''}
                 </span>
               </div>
-              <button className="btn-mini btn-mini-nao" onClick={() => desvincular(c)} aria-label={`Desvincular ${c.nome}`}>Desvincular</button>
+              <span className="cliente-acoes">
+                <button className="btn-mini" onClick={() => setFicha({ client_id: c.client_id })} aria-label={`Ficha de ${c.nome}`} data-teste="cli-ficha"><Pencil size={13} /> Ficha</button>
+                <button className="btn-mini btn-mini-nao" onClick={() => desvincular(c)} aria-label={`Desvincular ${c.nome}`}>Desvincular</button>
+              </span>
+            </div>
+          ))}
+          {semContaFiltradas.length > 0 && <h3 className="cliente-secao">Cadastradas pelo salão, ainda sem conta na MIMO</h3>}
+          {semContaFiltradas.map((c) => (
+            <div key={c.ficha_id} className="card cliente-row cliente-row-vinculo" data-teste="cli-sem-conta">
+              <div className="avatar-iniciais">{iniciais(c.nome)}</div>
+              <div className="cliente-info">
+                <span className="cliente-nome"><span className="nome-txt">{c.nome}</span></span>
+                <span className="muted cliente-meta">
+                  {c.telefone ? foneBonito(c.telefone) : <><BellOff size={12} aria-hidden="true" /> sem WhatsApp: não recebe avisos</>}
+                  {' · '}
+                  {c.ultima_visita ? `última visita ${formatData(c.ultima_visita)}` : c.proximo ? `próximo horário ${formatData(c.proximo)}` : 'nunca veio'}
+                  {c.atendimentos ? ` · ${c.atendimentos} ${c.atendimentos === 1 ? 'atendimento' : 'atendimentos'}` : ''}
+                </span>
+                <span className="muted cliente-meta cliente-origem">cadastrada em {formatData(String(c.cadastrada_em).slice(0, 10))} por encaixe{c.telefone ? ' · convidada a entrar na MIMO pelo WhatsApp' : ''}</span>
+              </div>
+              <span className="cliente-acoes"><button className="btn-mini" onClick={() => setFicha({ ficha_id: c.ficha_id })} aria-label={`Ficha de ${c.nome}`} data-teste="cli-ficha"><Pencil size={13} /> Ficha</button></span>
             </div>
           ))}
         </div>
       )}
+      {ficha && <FichaDoSalao salaoId={salao.id} salaoNome={salao.name} alvo={ficha} onFechar={() => setFicha(null)} onSalva={() => { setFicha(null); setRecarga((x) => x + 1) }} />}
     </AdminShell>
   )
 }

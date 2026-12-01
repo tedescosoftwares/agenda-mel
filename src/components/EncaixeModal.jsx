@@ -5,12 +5,19 @@ import { formatDataLonga } from '../lib/booking'
 import { useCategorias, agruparPorCategoria } from '../lib/categorias'
 import Portal from './Portal'
 import { useDialogo } from '../context/DialogoContext'
-import { formatarFone } from '../lib/fone'
+import { formatarFone, foneValido } from '../lib/fone'
+import { UserCheck, UserPlus, Search, ArrowLeft, MessageCircle, BellOff, Check } from 'lucide-react'
 
 // Encaixe manual: a cliente ligou, apareceu na porta, ou simplesmente
 // não usa o app. O horário entra na agenda do mesmo jeito.
 // 4.0: horaInicial: o horário livre que a pessoa tocou na Agenda ("Livre até 12:00 · Encaixar")
-export default function EncaixeModal({ professionalId, data, horaInicial = '', onFechar, onPronto }) {
+// 5.0 (migração 302): todo encaixe é para uma cliente do salão. Primeiro a pergunta: cliente já cadastrada (busca nas
+// clientes do salão) ou nova cliente (nome, sobrenome e WhatsApp; dá para marcar "sem WhatsApp", com o aviso de que ela
+// não recebe comunicação nenhuma). Depois o serviço e o horário, como antes. A cliente nova sem conta recebe uma
+// mensagem com o horário e o convite para entrar na MIMO. Num banco sem a 302, vale o formulário antigo (nome solto).
+// 5.0: `soCliente` (com `salaoId`): só a etapa "para quem é", antes de a agenda do salão perguntar com qual profissional;
+// devolve a cliente em onCliente. `clienteInicial`: a cliente já escolhida nessa etapa (o modal abre direto no horário).
+export default function EncaixeModal({ professionalId, data, horaInicial = '', onFechar, onPronto, salaoId: salaoDado = null, soCliente = false, onCliente, clienteInicial = null, onTrocarCliente }) {
   const [services, setServices] = useState(null) // null: carregando
   const { confirmar } = useDialogo()
   const cats = useCategorias()
@@ -20,8 +27,52 @@ export default function EncaixeModal({ professionalId, data, horaInicial = '', o
   const [telefone, setTelefone] = useState('')
   const [salvando, setSalvando] = useState(false)
   const [error, setError] = useState('')
+  // 5.0: para quem é. passo: 'quem' | 'buscar' | 'nova' | 'cadastrada' | 'horario'. legado: o banco não tem a 302
+  const { avisar } = useDialogo()
+  const [salaoId, setSalaoId] = useState(salaoDado)
+  const [legado, setLegado] = useState(false)   // clienteInicial nulo vindo da etapa só da cliente também cai aqui
+  const [passo, setPassoCru] = useState(clienteInicial ? 'horario' : 'quem')
+  const [cliente, setCliente] = useState(clienteInicial)
+  // na etapa só da cliente, "seguir para o horário" entrega a cliente a quem abriu
+  const setPasso = (p, c) => { if (p === 'horario' && soCliente) { onCliente?.(c ?? cliente); return } setPassoCru(p) }   // { ficha_id, client_id, nome, telefone, tem_conta, sem_whatsapp, nova }
+  const [busca, setBusca] = useState('')
+  const [achadas, setAchadas] = useState(null)
+  const [sobrenome, setSobrenome] = useState('')
+  const [semZap, setSemZap] = useState(false)
+  useEffect(() => {
+    if (salaoDado || !professionalId) return
+    supabase.from('professionals').select('salon_id').eq('id', professionalId).maybeSingle().then(({ data }) => setSalaoId(data?.salon_id ?? null), () => {})
+  }, [professionalId, salaoDado])
+  // a busca das clientes do salão (com um respiro entre as teclas)
+  useEffect(() => {
+    if (passo !== 'buscar' || !salaoId) return
+    let vivo = true
+    const t = setTimeout(() => {
+      supabase.rpc('salao_clientes_buscar', { salao: salaoId, busca }).then(({ data, error: e }) => {
+        if (!vivo) return
+        if (e) { if (/salao_clientes_buscar|schema cache|could not find/i.test(e.message)) { if (soCliente) { onCliente?.(null); return } setLegado(true); setPassoCru('horario') } else setError(e.message); return }
+        setAchadas(data ?? [])
+      })
+    }, busca ? 250 : 0)
+    return () => { vivo = false; clearTimeout(t) }
+  }, [passo, salaoId, busca])
+
+  async function cadastrarNova(e) {
+    e.preventDefault()
+    setError('')
+    if (nome.trim().length < 2 || sobrenome.trim().length < 2) { setError('Digite o nome e o sobrenome da cliente.'); return }
+    if (!semZap && !foneValido(telefone)) { setError('Confira o WhatsApp: DDD e número. Se ela não tem ou não quis informar, marque a opção de baixo.'); return }
+    setSalvando(true)
+    const { data, error: er } = await supabase.rpc('salao_cliente_cadastrar', { salao: salaoId, nome_: nome.trim(), sobrenome_: sobrenome.trim(), telefone_: semZap ? null : telefone, sem_whatsapp_: semZap })
+    setSalvando(false)
+    if (er) { if (/salao_cliente_cadastrar|schema cache|could not find/i.test(er.message)) { if (soCliente) { onCliente?.(null); return } setLegado(true); setPassoCru('horario') } else setError(er.message); return }
+    if (data?.ok === false) { setError(data.motivo); return }
+    setCliente({ ...data, nova: !data.ja_existia })
+    setPasso('cadastrada')
+  }
 
   useEffect(() => {
+    if (!professionalId) return
     supabase
       .from('professional_services')
       .select('services (id, name, duration_minutes, price, active, categoria_id)')
@@ -44,6 +95,7 @@ export default function EncaixeModal({ professionalId, data, horaInicial = '', o
     e.preventDefault()
     setError('')
 
+    if (!legado) return salvarParaCliente()
     if (!servicoId || !hora || !nome.trim()) {
       setError('Preencha o serviço, o horário e o nome.')
       return
@@ -75,6 +127,117 @@ export default function EncaixeModal({ professionalId, data, horaInicial = '', o
     onPronto?.()
   }
 
+  // 5.0: o encaixe para a cliente escolhida, e o recado de como ela fica sabendo
+  async function salvarParaCliente() {
+    if (!servicoId || !hora || !cliente) { setError('Escolha o serviço e o horário.'); return }
+    setSalvando(true)
+    if (cliente.telefone) {
+      const { data: outro } = await supabase.rpc('encaixe_cruza', { prof: professionalId, servico: servicoId, dia: data, inicio: hora, telefone: cliente.telefone }).then((r) => r, () => ({ data: null }))
+      if (outro?.inicio) {
+        const ok = await confirmar({ titulo: 'Ela já tem horário nesse intervalo', texto: `${cliente.nome} já tem ${outro.servico || 'um atendimento'} das ${outro.inicio} às ${outro.fim}${outro.profissional ? ` com ${outro.profissional.split(' ')[0]}` : ''}. Encaixar assim mesmo?`, ok: 'Encaixar assim mesmo', cancelar: 'Voltar' })
+        if (!ok) { setSalvando(false); return }
+      }
+    }
+    const { data: r, error: er } = await supabase.rpc('encaixar_cliente', { prof: professionalId, servico: servicoId, dia: data, inicio: hora, ficha: cliente.ficha_id ?? null, cliente: cliente.ficha_id ? null : cliente.client_id })
+    setSalvando(false)
+    if (er) { setError(er.message); return }
+    const primeiro = String(cliente.nome).split(' ')[0]
+    const recado = {
+      salao: `Horário marcado. ${primeiro} vai receber no WhatsApp, pelo número do salão, o horário e o convite para entrar na MIMO.`,
+      mimo: `Horário marcado. ${primeiro} vai receber no WhatsApp, pelo número da MIMO, o horário e o convite para entrar na MIMO.`,
+      tem_conta: `Horário marcado. ${primeiro} já tem conta na MIMO e vê o horário no app dela.`,
+      sem_numero: `Horário marcado. ${primeiro} está sem WhatsApp no cadastro: ela não recebe nenhum aviso deste horário.`,
+      sem_canal: `Horário marcado, mas a mensagem para ${primeiro} não saiu: o WhatsApp do salão está desligado. Avise você mesma.`,
+    }[r?.aviso]
+    onPronto?.()
+    if (recado) avisar({ titulo: r.aviso === 'sem_canal' ? 'A mensagem não saiu' : 'Encaixe feito', texto: recado.replace(/^Horário marcado[.,] ?(mas )?/, '').replace(/^./, (c) => c.toUpperCase()) })
+  }
+  const primeiroNome = cliente ? String(cliente.nome).split(' ')[0] : ''
+
+  // ---- 5.0: os passos de "para quem é" (antes do serviço e do horário) ----
+  if (!legado && passo !== 'horario') {
+    return (
+      <Portal><div className="modal-fundo" onClick={onFechar}>
+        <div className="card modal-caixa enc-quem" onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" data-teste="enc-quem">
+          <button className="modal-fechar" onClick={onFechar} aria-label="Fechar">×</button>
+          <h3>Encaixar atendimento</h3>
+          <p className="muted modal-resumo">{formatDataLonga(data)}{horaInicial ? ` · ${horaInicial}` : ''}</p>
+
+          {passo === 'quem' && (
+            <div className="enc-escolha">
+              <strong className="enc-pergunta">Para quem é o encaixe?</strong>
+              <button type="button" className="enc-opcao" onClick={() => { setError(''); setPasso('buscar') }} data-teste="enc-ja">
+                <span className="enc-opcao-icone"><UserCheck size={22} /></span>
+                <span><strong>Cliente já cadastrada</strong><small>Procure pelo nome ou pelo WhatsApp entre as clientes do salão.</small></span>
+              </button>
+              <button type="button" className="enc-opcao" onClick={() => { setError(''); setNome(''); setTelefone(''); setPasso('nova') }} data-teste="enc-nova">
+                <span className="enc-opcao-icone"><UserPlus size={22} /></span>
+                <span><strong>Nova cliente</strong><small>Nome, sobrenome e WhatsApp. Ela entra na lista de clientes do salão.</small></span>
+              </button>
+            </div>
+          )}
+
+          {passo === 'buscar' && (
+            <div className="enc-buscar" data-teste="enc-buscar">
+              <button type="button" className="enc-voltar" onClick={() => setPasso('quem')}><ArrowLeft size={15} /> Voltar</button>
+              <label className="enc-busca"><Search size={16} aria-hidden="true" /><input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Nome ou WhatsApp da cliente" autoFocus data-teste="enc-busca" /></label>
+              {error && <div className="alert alert-error">{error}</div>}
+              {achadas === null ? <p className="muted">Procurando…</p> : achadas.length === 0 ? (
+                <div className="enc-vazio"><p className="muted">{busca ? 'Nenhuma cliente com esse nome ou número.' : 'O salão ainda não tem clientes cadastradas.'}</p><button type="button" className="btn btn-primary btn-mini" onClick={() => { setNome(/\d/.test(busca) ? '' : busca); setTelefone(/\d{8}/.test(busca) ? formatarFone(busca) : ''); setPasso('nova') }}><UserPlus size={15} /> Cadastrar nova cliente</button></div>
+              ) : (
+                <ul className="enc-lista">
+                  {achadas.map((c) => (
+                    <li key={c.ficha_id ?? c.client_id}>
+                      <button type="button" onClick={() => { const escolhida = { ...c, nova: false }; setCliente(escolhida); setError(''); setPasso('horario', escolhida) }} data-teste="enc-cliente">
+                        <span><strong>{c.nome}</strong><small>{c.telefone ? formatarFone(String(c.telefone).replace(/^55(?=\d{10,11}$)/, '')) : 'sem WhatsApp'}{c.tem_conta ? ' · tem conta na MIMO' : ''}</small></span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          )}
+
+          {passo === 'nova' && (
+            <form className="form enc-nova" onSubmit={cadastrarNova} noValidate data-teste="enc-form-nova">
+              <button type="button" className="enc-voltar" onClick={() => setPasso('quem')}><ArrowLeft size={15} /> Voltar</button>
+              <div className="enc-dois">
+                <label>Nome<input value={nome} onChange={(e) => setNome(e.target.value)} placeholder="Ex.: Carla" autoFocus autoComplete="off" data-teste="enc-nome" /></label>
+                <label>Sobrenome<input value={sobrenome} onChange={(e) => setSobrenome(e.target.value)} placeholder="Ex.: Souza" autoComplete="off" data-teste="enc-sobrenome" /></label>
+              </div>
+              {!semZap && <label>WhatsApp<input type="tel" value={telefone} inputMode="numeric" onChange={(e) => setTelefone(formatarFone(e.target.value))} placeholder="(13) 99999-9999" autoComplete="off" data-teste="enc-fone" /></label>}
+              <label className="enc-sem-zap"><input type="checkbox" checked={semZap} onChange={(e) => setSemZap(e.target.checked)} data-teste="enc-sem-zap" /> <span>Ela não tem WhatsApp ou não quis informar</span></label>
+              {semZap
+                ? <div className="alert alert-error enc-aviso-zap" data-teste="enc-aviso-sem-zap"><BellOff size={16} aria-hidden="true" /><span><strong>Sem o WhatsApp, essa cliente não vai receber nenhuma comunicação do salão:</strong> nem a confirmação deste horário, nem lembrete, nem aviso de mudança. Dá para acrescentar o número depois, em Clientes.</span></div>
+                : <p className="muted campo-dica"><MessageCircle size={13} aria-hidden="true" /> Ela vai receber uma mensagem no WhatsApp com o horário e o convite para entrar na MIMO.</p>}
+              {error && <div className="alert alert-error" data-teste="enc-erro">{error}</div>}
+              <div className="form-actions">
+                <button type="button" className="btn btn-ghost" onClick={onFechar}>Cancelar</button>
+                <button type="submit" className="btn btn-primary" disabled={salvando || !salaoId} data-teste="enc-cadastrar">{salvando ? 'Cadastrando…' : 'Cadastrar e continuar'}</button>
+              </div>
+            </form>
+          )}
+
+          {passo === 'cadastrada' && cliente && (
+            <div className="enc-cadastrada" data-teste="enc-cadastrada">
+              <span className="enc-ok"><Check size={22} strokeWidth={3} /></span>
+              <strong>{cliente.nova ? `${cliente.nome} foi cadastrada` : `${cliente.nome} já era cliente do salão`}</strong>
+              <p>
+                {cliente.sem_whatsapp || !cliente.telefone
+                  ? 'Ela está sem WhatsApp no cadastro, então não vai receber nenhuma comunicação do salão.'
+                  : cliente.client_id
+                  ? 'Ela já tem conta na MIMO e vai ver este horário no app dela.'
+                  : 'Assim que você marcar o horário, ela recebe uma mensagem no WhatsApp com o horário e o convite para entrar na MIMO.'}
+              </p>
+              <p className="muted">Endereço, aniversário, e-mail e observações dela podem ser preenchidos e vistos na aba Clientes.</p>
+              <button type="button" className="btn btn-primary btn-block" onClick={() => { setError(''); setPasso('horario') }} data-teste="enc-seguir">Continuar para o horário</button>
+            </div>
+          )}
+        </div>
+      </div></Portal>
+    )
+  }
+
   return (
     <Portal><div className="modal-fundo" onClick={onFechar}>
       <div className="card modal-caixa" onClick={(e) => e.stopPropagation()} role="dialog">
@@ -85,6 +248,12 @@ export default function EncaixeModal({ professionalId, data, horaInicial = '', o
         <h3>Encaixar atendimento</h3>
         <p className="muted modal-resumo">{formatDataLonga(data)}</p>
 
+        {!legado && cliente && (
+          <div className="enc-para" data-teste="enc-para">
+            <span><small>Para</small><strong>{cliente.nome}</strong></span>
+            <button type="button" className="plat-link" onClick={() => { setError(''); if (onTrocarCliente) onTrocarCliente(); else setPasso('quem') }}>Trocar</button>
+          </div>
+        )}
         <form className="form" onSubmit={salvar}>
           {!carregando && lista.length === 0 && (
             <div className="alert alert-info">Esta profissional ainda não tem serviço ligado a ela. Em Equipe, abra a ficha dela e marque os serviços que ela faz; depois o encaixe funciona.</div>
@@ -126,7 +295,7 @@ export default function EncaixeModal({ professionalId, data, horaInicial = '', o
             )}
           </label>
 
-          <label>
+          {legado && <label>
             Nome da cliente
             <input
               type="text"
@@ -135,9 +304,9 @@ export default function EncaixeModal({ professionalId, data, horaInicial = '', o
               placeholder="Como você anota na agenda"
               required
             />
-          </label>
+          </label>}
 
-          <label>
+          {legado && <label>
             WhatsApp (opcional)
             <input
               type="tel"
@@ -146,7 +315,7 @@ export default function EncaixeModal({ professionalId, data, horaInicial = '', o
               onChange={(e) => setTelefone(formatarFone(e.target.value))}
               placeholder="(13) 99999-9999"
             />
-          </label>
+          </label>}
 
           {error && <div className="alert alert-error">{error}</div>}
 
@@ -160,7 +329,7 @@ export default function EncaixeModal({ professionalId, data, horaInicial = '', o
               Cancelar
             </button>
             <button type="submit" className="btn btn-primary" disabled={salvando}>
-              {salvando ? 'Encaixando…' : 'Encaixar'}
+              {salvando ? 'Encaixando…' : primeiroNome ? `Encaixar ${primeiroNome}` : 'Encaixar'}
             </button>
           </div>
         </form>

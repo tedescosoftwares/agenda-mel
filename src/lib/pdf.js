@@ -1,101 +1,111 @@
-// 4.92: exportar em PDF de verdade (arquivo .pdf baixado), com uma ficha por salão para ligar. Usa a pdf-lib, que só é
-// carregada quando alguém pede o PDF. As fontes padrão do PDF cobrem os acentos do português; o que elas não têm
-// (emoji, símbolos) sai do texto antes de desenhar, senão a biblioteca recusa a linha.
-const A4 = [595.28, 841.89]
-const MARGEM = 40
-const ROSA = [0.878, 0.125, 0.424], TINTA = [0.114, 0.075, 0.137], CINZA = [0.463, 0.42, 0.486], FIO = [0.886, 0.859, 0.902], VERDE = [0.102, 0.561, 0.361]
+// O PDF do contrato (101), montado no aparelho com o pdf-lib: A4, fonte
+// Helvetica (que cobre o português), quebra de linha e de página, rodapé
+// com numeração e o começo do hash. O pdf-lib só é baixado quando um
+// contrato é gerado.
 
-// só o que a fonte padrão sabe desenhar (Latin-1 mais alguns sinais comuns)
-const limpo = (v) => String(v ?? '').replace(/[‘’]/g, "'").replace(/[“”]/g, '"').replace(/[–—]/g, '-').replace(/…/g, '...').replace(/[^\x20-\x7E\xA0-\xFF]/g, '').replace(/\s+/g, ' ').trim()
+const A4 = { w: 595.28, h: 841.89 }
+const M = { x: 56, topo: 60, pe: 64 }
 
-export async function baixarPdfDeSaloes({ nomeDoArquivo, titulo, sub, saloes, dias, paginaDe }) {
+// o que a fonte padrão não tem vira parecido (os padrões são montados
+// por código para não depender de caracteres invisíveis no fonte)
+const C = (n) => String.fromCharCode(n)
+const HIFENS = new RegExp('[' + C(0x2010) + '-' + C(0x2012) + ']', 'g')
+const ESPACOS = new RegExp('[' + C(0x00a0) + C(0x2028) + C(0x2029) + ']', 'g')
+const PERMITIDOS = new RegExp('[^' + C(0x20) + '-' + C(0x7e) + C(0xa0) + '-' + C(0xff) + C(0x2013) + C(0x2014) + C(0x2018) + C(0x2019) + C(0x201c) + C(0x201d) + C(0x2022) + C(0x2026) + C(0x20ac) + ']', 'g')
+function limpar(t) {
+  return String(t ?? '').replace(HIFENS, '-').replace(ESPACOS, ' ').replace(PERMITIDOS, '?')
+}
+
+export async function sha256Hex(bytes) {
+  const h = await crypto.subtle.digest('SHA-256', bytes)
+  return [...new Uint8Array(h)].map((b) => b.toString(16).padStart(2, '0')).join('')
+}
+
+export async function gerarPdfContrato(blocos, { rodape = 'MIMO · contrato de parceria' } = {}) {
   const { PDFDocument, StandardFonts, rgb } = await import('pdf-lib')
   const doc = await PDFDocument.create()
+  doc.setTitle('Contrato de parceria')
+  doc.setProducer('MIMO')
   const normal = await doc.embedFont(StandardFonts.Helvetica)
-  const forte = await doc.embedFont(StandardFonts.HelveticaBold)
-  const cor = (c) => rgb(c[0], c[1], c[2])
-  const largura = A4[0] - MARGEM * 2
-  let pg, y
-  const quebrar = (texto, fonte, tam, max) => {
-    const linhas = []; let atual = ''
-    for (const p of limpo(texto).split(' ')) {
-      const tenta = atual ? atual + ' ' + p : p
-      if (fonte.widthOfTextAtSize(tenta, tam) <= max || !atual) atual = tenta
-      else { linhas.push(atual); atual = p }
+  const negrito = await doc.embedFont(StandardFonts.HelveticaBold)
+  const cinza = rgb(0.42, 0.44, 0.5), preto = rgb(0.12, 0.13, 0.15)
+
+  let pagina = doc.addPage([A4.w, A4.h])
+  let y = A4.h - M.topo
+  const largura = A4.w - 2 * M.x
+
+  function novaPagina() { pagina = doc.addPage([A4.w, A4.h]); y = A4.h - M.topo }
+  function garante(alt) { if (y - alt < M.pe) novaPagina() }
+  function quebrar(texto, fonte, tam, maxw) {
+    const linhas = []
+    for (const paragrafo of limpar(texto).split('\n')) {
+      let atual = ''
+      for (const palavra of paragrafo.split(' ')) {
+        const tent = atual ? atual + ' ' + palavra : palavra
+        if (fonte.widthOfTextAtSize(tent, tam) <= maxw) atual = tent
+        else { if (atual) linhas.push(atual); atual = palavra }
+      }
+      linhas.push(atual)
     }
-    if (atual) linhas.push(atual)
     return linhas
   }
-  const novaPagina = (primeira) => {
-    pg = doc.addPage(A4); y = A4[1] - MARGEM
-    if (primeira) {
-      pg.drawText(limpo(titulo), { x: MARGEM, y: y - 16, size: 18, font: forte, color: cor(TINTA) })
-      pg.drawText('MIMO', { x: A4[0] - MARGEM - forte.widthOfTextAtSize('MIMO', 13), y: y - 14, size: 13, font: forte, color: cor(ROSA) })
-      pg.drawText(limpo(sub), { x: MARGEM, y: y - 32, size: 9.5, font: normal, color: cor(CINZA) })
-      pg.drawLine({ start: { x: MARGEM, y: y - 42 }, end: { x: A4[0] - MARGEM, y: y - 42 }, thickness: 1.5, color: cor(ROSA) })
-      y -= 58
+  function texto(t, { fonte = normal, tam = 10.5, cor = preto, alinhar = 'esq', x = M.x, maxw = largura, entre = 1.38, depois = 6, recuo = 0 } = {}) {
+    const linhas = quebrar(t, fonte, tam, maxw - recuo)
+    const alt = tam * entre
+    for (const [i, l] of linhas.entries()) {
+      garante(alt)
+      const w = fonte.widthOfTextAtSize(l, tam)
+      const px = alinhar === 'centro' ? x + (maxw - w) / 2 : x + (i === 0 ? 0 : recuo)
+      pagina.drawText(l, { x: px, y: y - tam, size: tam, font: fonte, color: cor })
+      y -= alt
     }
+    y -= depois
   }
-  novaPagina(true)
 
-  saloes.forEach((s, i) => {
-    const insta = s.instagram ? '@' + String(s.instagram).replace(/^@/, '') : ''
-    const onde = [s.categoria, s.bairro, [s.cidade, s.uf].filter(Boolean).join(' / ')].filter(Boolean).join(' · ').replace(/·/g, '-')
-    const campos = [['Telefone', s.telefone], ['WhatsApp', s.whatsapp], ['Instagram', insta], ['Site', s.site]].filter(([, v]) => v)
-    const longos = [['Endereço', s.endereco], ['Página', paginaDe?.(s)]].filter(([, v]) => v).map(([r, v]) => [r, quebrar(v, forte, 9.5, largura - 24 - 62)])
-    const mov = quebrar(`Últimos ${dias} dias: ${s.visitas} visitas - ${s.contatos} toques de contato - ${s.aparicoes} aparições e ${s.cliques} cliques no Google${Number(s.pedidos) > 0 ? ` - ${s.pedidos} pedido(s) de agenda` : ''}`, normal, 8.5, largura - 24)
-    const linhasDeCampos = Math.max(1, Math.ceil(campos.length / 2))
-    const altura = 14 + 16 + 13 + linhasDeCampos * 14 + longos.reduce((a, [, l]) => a + l.length * 12 + 2, 0) + 6 + mov.length * 11 + 6 + 14 + 16 + 10
-    if (y - altura < MARGEM) novaPagina(false)
-    const topo = y
-    pg.drawRectangle({ x: MARGEM, y: topo - altura, width: largura, height: altura, borderColor: cor(FIO), borderWidth: 1, color: rgb(1, 1, 1) })
-    let cy = topo - 22
-    const nome = quebrar(s.nome, forte, 12.5, largura - 24 - 110)[0] ?? ''
-    pg.drawText(nome, { x: MARGEM + 12, y: cy, size: 12.5, font: forte, color: cor(TINTA) })
-    if (s.na_mimo) pg.drawText('já na MIMO', { x: MARGEM + 18 + forte.widthOfTextAtSize(nome, 12.5), y: cy + 1, size: 8.5, font: forte, color: cor(VERDE) })
-    const num = String(i + 1)
-    pg.drawText(num, { x: A4[0] - MARGEM - 12 - normal.widthOfTextAtSize(num, 9), y: cy + 1, size: 9, font: normal, color: cor(CINZA) })
-    cy -= 14
-    if (onde) pg.drawText(quebrar(onde, normal, 9, largura - 24)[0] ?? '', { x: MARGEM + 12, y: cy, size: 9, font: normal, color: cor(CINZA) })
-    cy -= 16
-    const par = (rotulo, valor, x, yy) => {
-      pg.drawText(rotulo, { x, y: yy, size: 9.5, font: normal, color: cor(CINZA) })
-      pg.drawText(limpo(valor), { x: x + 62, y: yy, size: 9.5, font: forte, color: cor(TINTA) })
+  for (const b of blocos) {
+    if (b.t === 'titulo') { texto(b.x, { fonte: negrito, tam: 16, alinhar: 'centro', depois: 4 }); continue }
+    if (b.t === 'sub') { texto(b.x, { tam: 9.5, cor: cinza, alinhar: 'centro', depois: 16 }); continue }
+    if (b.t === 'h') { garante(40); y -= 4; texto(b.x, { fonte: negrito, tam: 11.5, depois: 5 }); continue }
+    if (b.t === 'p') { texto(b.x); continue }
+    if (b.t === 'lista') {
+      for (const item of b.itens) {
+        garante(30)
+        pagina.drawText('•', { x: M.x + 6, y: y - 10.5, size: 10.5, font: normal, color: preto })
+        texto(item, { x: M.x + 18, maxw: largura - 18, depois: 3 })
+      }
+      y -= 4
+      continue
     }
-    if (campos.length === 0) { pg.drawText('sem contato cadastrado', { x: MARGEM + 12, y: cy, size: 9.5, font: normal, color: cor(CINZA) }); cy -= 14 }
-    else for (let k = 0; k < campos.length; k += 2) {
-      par(campos[k][0], quebrar(campos[k][1], forte, 9.5, largura / 2 - 80)[0] ?? '', MARGEM + 12, cy)
-      if (campos[k + 1]) par(campos[k + 1][0], quebrar(campos[k + 1][1], forte, 9.5, largura / 2 - 80)[0] ?? '', MARGEM + 12 + largura / 2, cy)
-      cy -= 14
+    if (b.t === 'assinaturas') {
+      garante(150)
+      y -= 26
+      const col = (largura - 24) / 2
+      for (let i = 0; i < b.partes.length; i += 2) {
+        garante(64)
+        for (const k of [0, 1]) {
+          const parte = b.partes[i + k]
+          if (!parte) continue
+          const x = M.x + k * (col + 24)
+          pagina.drawLine({ start: { x, y: y - 22 }, end: { x: x + col, y: y - 22 }, thickness: 0.8, color: preto })
+          pagina.drawText(limpar(parte.rotulo), { x, y: y - 34, size: 8, font: negrito, color: cinza })
+          pagina.drawText(limpar(parte.nome).slice(0, 60), { x, y: y - 46, size: 9.5, font: normal, color: preto })
+          pagina.drawText(limpar(parte.sub).slice(0, 70), { x, y: y - 57, size: 8, font: normal, color: cinza })
+        }
+        y -= 84
+      }
+      continue
     }
-    for (const [rotulo, linhas] of longos) {
-      pg.drawText(rotulo, { x: MARGEM + 12, y: cy, size: 9.5, font: normal, color: cor(CINZA) })
-      for (const l of linhas) { pg.drawText(l, { x: MARGEM + 12 + 62, y: cy, size: 9.5, font: forte, color: cor(TINTA) }); cy -= 12 }
-      cy -= 2
-    }
-    cy -= 2
-    pg.drawLine({ start: { x: MARGEM + 12, y: cy + 6 }, end: { x: A4[0] - MARGEM - 12, y: cy + 6 }, thickness: 0.6, color: cor(FIO), dashArray: [3, 3] })
-    cy -= 6
-    for (const l of mov) { pg.drawText(l, { x: MARGEM + 12, y: cy, size: 8.5, font: normal, color: cor(CINZA) }); cy -= 11 }
-    cy -= 8
-    let cx = MARGEM + 12
-    for (const t of ['Liguei', 'Atendeu', 'Tem interesse', 'Ligar de novo', 'Sem interesse']) {
-      pg.drawRectangle({ x: cx, y: cy - 1, width: 8, height: 8, borderColor: cor(CINZA), borderWidth: 0.8 })
-      pg.drawText(t, { x: cx + 12, y: cy, size: 8.5, font: normal, color: cor(CINZA) })
-      cx += 12 + normal.widthOfTextAtSize(t, 8.5) + 16
-    }
-    cy -= 16
-    pg.drawLine({ start: { x: MARGEM + 12, y: cy }, end: { x: A4[0] - MARGEM - 12, y: cy }, thickness: 0.6, color: cor(FIO) })
-    y = topo - altura - 9
-  })
+    if (b.t === 'nota') { texto(b.x, { tam: 8.5, cor: cinza }); continue }
+  }
+
+  // rodapé em todas as páginas
   const paginas = doc.getPages()
-  paginas.forEach((p, i) => { const t = `${i + 1} de ${paginas.length}`; p.drawText(t, { x: A4[0] - MARGEM - normal.widthOfTextAtSize(t, 8), y: 22, size: 8, font: normal, color: cor(CINZA) }) })
+  paginas.forEach((pg, i) => {
+    const t = `${limpar(rodape)} · página ${i + 1} de ${paginas.length}`
+    pg.drawText(t, { x: M.x, y: 30, size: 7.5, font: normal, color: cinza })
+  })
 
   const bytes = await doc.save()
-  const url = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }))
-  const a = document.createElement('a')
-  a.href = url; a.download = `${nomeDoArquivo}.pdf`
-  document.body.appendChild(a); a.click(); a.remove()
-  setTimeout(() => URL.revokeObjectURL(url), 2000)
-  return { fichas: saloes.length, paginas: paginas.length }
+  const hash = await sha256Hex(bytes)
+  return { bytes, hash, paginas: paginas.length }
 }

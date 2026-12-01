@@ -5,7 +5,7 @@ import { Painel, Vazio } from '../Pecas'
 import { Kpi } from './HistoricoSite'
 import { faltaMigracao } from './AoVivoPecas'
 import { baixarPlanilha, hojeNoNome } from '../../../lib/planilha'
-import { baixarPdfDeSaloes } from '../../../lib/pdf'
+import { baixarPdfDeSaloes } from '../../../lib/pdfSaloes'
 import { linkWhatsDoTel, ehCelular, soDigitosTel } from '../../../lib/guia'
 import { CalendarRange, LoaderCircle, MapPinned, Search, Hourglass, Timer, MousePointerClick, ChevronDown, Info, Download, MessageCircle, Phone, FileText } from 'lucide-react'
 

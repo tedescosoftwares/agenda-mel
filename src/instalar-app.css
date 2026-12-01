@@ -133,3 +133,34 @@
 .ia-cv-dica { font-size: 0.82rem; line-height: 1.45; color: #766b7c; margin-top: 0.6rem; margin-bottom: 0.6rem; }
 .ia-cv .ia-convite-ir { width: auto; margin-top: 1.1rem; }
 .ia-cv .ia-convite-depois { width: calc(100% - 2.3rem); display: block; margin-top: 0.2rem; text-align: center; }
+
+/* 4.86: o convite da cliente cabe sem rolar nos iPhones pequenos: capa deitada (ícone ao lado do título) e respiros
+   menores quando a tela é baixa; nas muito baixas, saem os três blocos de vantagem (a capa já diz o motivo). */
+@media (max-height: 720px) {
+  .ia-cv { padding-bottom: calc(0.2rem + env(safe-area-inset-bottom)); }
+  .ia-cv-capa { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 0.85rem; align-items: center; text-align: left; padding: 0.95rem 1.1rem; border-radius: 24px 24px 22px 22px; }
+  .ia-cv-capa img { grid-row: 1 / span 2; width: 54px; height: 54px; border-radius: 15px; margin: 0; }
+  .ia-cv-capa h3 { margin: 0 0 0.15rem; font-size: 1.08rem; }
+  .ia-cv-capa p { margin: 0; font-size: 0.82rem; line-height: 1.35; }
+  .ia-cv-vantagens { margin-top: 0.6rem; gap: 0.4rem; }
+  .ia-cv-vantagens li { padding: 0.45rem 0.25rem; gap: 0.2rem; border-radius: 12px; }
+  .ia-cv-vantagens svg { width: 16px; height: 16px; }
+  .ia-cv-vantagens strong { font-size: 0.72rem; }
+  .ia-cv-como { margin-top: 0.6rem; padding: 0.65rem 0.8rem 0; border-radius: 16px; }
+  .ia-cv-como-titulo { font-size: 0.92rem; }
+  .ia-cv-como .ia-passos { margin-top: 0.15rem; }
+  .ia-cv-como .ia-passo { padding: 0.38rem 0; gap: 0.6rem; }
+  .ia-cv-como .ia-passo-texto strong { font-size: 0.88rem; }
+  .ia-cv-como .ia-passo-texto span { font-size: 0.76rem; line-height: 1.3; }
+  .ia-cv-como .ia-passo-botao { min-width: 36px; height: 36px; }
+  .ia-cv-dica { font-size: 0.78rem; margin-top: 0.4rem; margin-bottom: 0.5rem; }
+  .ia-cv .ia-convite-ir { margin-top: 0.7rem; min-height: 48px; }
+  .ia-cv .ia-convite-depois { margin-top: 0; padding: 0.55rem; }
+}
+@media (max-height: 520px) {
+  .ia-cv-vantagens { display: none; }
+}
+@media (max-height: 500px) {
+  .ia-cv-dica { display: none; }
+  .ia-cv-como { padding-bottom: 0.3rem; }
+}

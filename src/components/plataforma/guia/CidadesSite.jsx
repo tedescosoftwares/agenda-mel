@@ -5,8 +5,9 @@ import { Painel, Vazio } from '../Pecas'
 import { Kpi } from './HistoricoSite'
 import { faltaMigracao } from './AoVivoPecas'
 import { baixarPlanilha, hojeNoNome } from '../../../lib/planilha'
+import { baixarPdfDeSaloes } from '../../../lib/pdf'
 import { linkWhatsDoTel, ehCelular, soDigitosTel } from '../../../lib/guia'
-import { CalendarRange, LoaderCircle, MapPinned, Search, Hourglass, Timer, MousePointerClick, ChevronDown, Info, Download, MessageCircle, Phone } from 'lucide-react'
+import { CalendarRange, LoaderCircle, MapPinned, Search, Hourglass, Timer, MousePointerClick, ChevronDown, Info, Download, MessageCircle, Phone, FileText } from 'lucide-react'
 
 // As cidades do guia no Google (4.5, migração 260): para cada cidade com salão no ar, quando ela foi ao ar, quando começou
 // a aparecer nas buscas do Google (Search Console), quando chegou a primeira visita pelo Google e, no período, as aparições,
@@ -247,16 +248,45 @@ function SaloesDaCidade({ c, dias }) {
     })
     return () => { vivo = false }
   }, [c.cidade_slug, dias])
+  useEffect(() => { setContatos(null) }, [c.cidade_slug, dias])
   const lista = useMemo(() => [...(r?.saloes ?? [])].sort((a, b) => (b[ordem] - a[ordem]) || (b.visitas - a.visitas) || (b.aparicoes - a.aparicoes) || String(a.nome).localeCompare(String(b.nome))), [r, ordem])
   const mostra = todos ? lista : lista.slice(0, 10)
   // 4.89 (migração 298): a planilha de contatos de TODOS os salões publicados da cidade, para ligar
   const [exportando, setExportando] = useState(false)
   const [avisoExp, setAvisoExp] = useState('')
-  async function exportar() {
+  // lê os contatos da cidade (uma vez só por abertura: a planilha e o PDF usam a mesma leitura)
+  const [contatos, setContatos] = useState(null)
+  async function lerContatos() {
+    if (contatos) return contatos
     setExportando(true); setAvisoExp('')
     const { data, error } = await supabase.rpc('guia_contatos_da_cidade', { cidade_: c.cidade_slug, dias_: dias })
     setExportando(false)
-    if (error) { setAvisoExp(/guia_contatos_da_cidade|schema cache|could not find/i.test(error.message) ? 'Falta aplicar a migração 298 no banco (opção B) para exportar.' : error.message); return }
+    if (error) { setAvisoExp(/guia_contatos_da_cidade|schema cache|could not find/i.test(error.message) ? 'Falta aplicar a migração 298 no banco (opção B) para exportar.' : error.message); return null }
+    setContatos(data ?? [])
+    return data ?? []
+  }
+  // 4.92: o PDF: uma ficha por salão, com espaço para anotar a ligação. `quais`: 'todos' ou 'com_contato'
+  async function exportarPdf() {
+    const todos = await lerContatos()
+    if (!todos) return
+    const lista = soComContato ? todos.filter((x) => x.telefone || x.whatsapp) : todos
+    if (lista.length === 0) { setAvisoExp('Nenhum salão com telefone ou WhatsApp nesta cidade.'); return }
+    setExportando(true)
+    try {
+      const r = await baixarPdfDeSaloes({
+        nomeDoArquivo: `saloes-${c.cidade_slug}-${hojeNoNome()}`,
+        titulo: `Salões de ${c.cidade}`,
+        sub: `${formatar(lista.length)} ${lista.length === 1 ? 'salão' : 'salões'}${soComContato ? ' com telefone ou WhatsApp' : ''}, do mais para o menos acessado. Gerado em ${new Date().toLocaleDateString('pt-BR')}.`,
+        saloes: lista, dias, paginaDe: (x) => `mimo.com.vc/saloes/${c.cidade_slug}/${x.slug}`,
+      })
+      setAvisoExp(`PDF baixado: ${formatar(r.fichas)} ${r.fichas === 1 ? 'ficha' : 'fichas'} em ${formatar(r.paginas)} ${r.paginas === 1 ? 'página' : 'páginas'}.`)
+    } catch (e) { setAvisoExp('Não deu para montar o PDF: ' + (e?.message ?? 'erro')) }
+    setExportando(false)
+  }
+  const [soComContato, setSoComContato] = useState(true)
+  async function exportar() {
+    const data = await lerContatos()
+    if (!data) return
     const n = baixarPlanilha(`saloes-${c.cidade_slug}-${hojeNoNome()}`, [
       ['Salão', (x) => x.nome], ['Categoria', (x) => x.categoria ?? ''], ['Telefone', (x) => x.telefone ?? ''], ['WhatsApp', (x) => x.whatsapp ?? ''],
       ['Instagram', (x) => String(x.instagram ?? '').replace(/^@/, '')], ['Site', (x) => x.site ?? ''], ['Bairro', (x) => x.bairro ?? ''], ['Endereço', (x) => x.endereco ?? ''],
@@ -271,7 +301,9 @@ function SaloesDaCidade({ c, dias }) {
       <div className="pv-cid-saloes-topo">
         <strong>Os salões de {c.cidade}</strong>
         <span className="pv-cid-saloes-acoes">
-          <button type="button" className="plat-link" onClick={exportar} disabled={exportando} data-teste="cid-exportar"><Download size={14} /> {exportando ? 'Montando a planilha…' : `Exportar contatos (${formatar(c.no_ar)})`}</button>
+          <label className="pv-cid-saloes-so"><input type="checkbox" checked={soComContato} onChange={(e) => setSoComContato(e.target.checked)} /> PDF só de quem tem telefone</label>
+          <button type="button" className="plat-link" onClick={exportarPdf} disabled={exportando} data-teste="cid-pdf"><FileText size={14} /> PDF</button>
+          <button type="button" className="plat-link" onClick={exportar} disabled={exportando} data-teste="cid-exportar"><Download size={14} /> {exportando ? 'Lendo os salões…' : `Planilha (${formatar(c.no_ar)})`}</button>
           <select value={ordem} onChange={(e) => setOrdem(e.target.value)} aria-label="Ordenar os salões">{ORDENS_SALAO.map(([k, t]) => <option key={k} value={k}>{t}</option>)}</select>
         </span>
       </div>

@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
-import { Send, Inbox, Bell, CalendarCheck, CalendarX, CalendarPlus, Bot, HandHelping, Heart, RotateCcw, Sparkles, FastForward, MessageCircle, ChevronDown, MessageCircleOff } from 'lucide-react'
+import { Send, Inbox, Bell, CalendarCheck, CalendarX, CalendarPlus, Bot, HandHelping, Heart, RotateCcw, Sparkles, FastForward, MessageCircle, ChevronDown, MessageCircleOff, ShieldCheck, Eye } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { useDialogo } from '../context/DialogoContext'
+import { useAuth } from '../context/AuthContext'
 
 // 3.96: a aba Mensagens da área WhatsApp do salão. O que saiu (lembretes, confirmações, respostas da assistente) e o
 // que chegou das clientes, com o que aconteceu, em palavras da dona. O lado técnico (canal, relógio, a fila crua, o
@@ -73,6 +74,9 @@ function Vazio({ Icone, titulo, texto }) {
 }
 
 export default function MensagensDoSalao({ salaoId }) {
+  // 5.7 (migração 308): o salão vê só o que o sistema tratou; a Plataforma (inclusive no modo master) vê tudo
+  const { mestre, role } = useAuth()
+  const vendoTudo = Boolean(mestre) || role === 'plataforma'
   const [enviadas, setEnviadas] = useState(null)
   const [recebidas, setRecebidas] = useState(null)
   const [aberta, setAberta] = useState(null)
@@ -152,10 +156,13 @@ export default function MensagensDoSalao({ salaoId }) {
       <section className="card asx-secao ms-secao">
         <header className="asx-cab">
           <span className="asx-ico"><Inbox size={18} /></span>
-          <div className="asx-cab-txt"><h3>O que chegou</h3><p>O que as clientes escreveram e o que aconteceu com cada mensagem.</p></div>
+          <div className="asx-cab-txt"><h3>O que chegou</h3><p>{vendoTudo ? 'O que as clientes escreveram e o que aconteceu com cada mensagem.' : 'As mensagens que a assistente e o sistema atenderam, e o que aconteceu com cada uma.'}</p></div>
         </header>
+        {vendoTudo
+          ? <p className="ms-privado ms-privado-plat" data-teste="ms-privado"><Eye size={15} aria-hidden="true" /><span><strong>Visão da Plataforma:</strong> você está vendo tudo o que chegou neste número. O salão vê só o que a assistente e o sistema atenderam.</span></p>
+          : <p className="ms-privado" data-teste="ms-privado"><ShieldCheck size={15} aria-hidden="true" /><span><strong>Aqui aparecem só as conversas atendidas pela assistente</strong> e as respostas a lembretes e confirmações. As outras conversas do seu WhatsApp não são mostradas.</span></p>}
         {recebidas == null ? <p className="muted ms-carregando">Carregando…</p> : recebidas.length === 0 ? (
-          <Vazio Icone={Inbox} titulo="Nada chegou ainda" texto="Quando uma cliente escrever no WhatsApp do salão, a mensagem aparece aqui." />
+          <Vazio Icone={Inbox} titulo="Nada chegou ainda" texto={vendoTudo ? 'Quando uma cliente escrever no WhatsApp do salão, a mensagem aparece aqui.' : 'Quando a assistente atender uma cliente, ou uma cliente responder a um lembrete, a mensagem aparece aqui.'} />
         ) : (
           <ul className="ms-lista ms-chegou">
             {recebidas.map((l, i) => {

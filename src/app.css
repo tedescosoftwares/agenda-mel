@@ -17288,3 +17288,11 @@ html[data-tema="escuro"] .cw-linha-txt strong { color:#bdebd9; } html[data-tema=
 html[data-tema="escuro"] .cw-linha.cw-alerta { background:#2b1712; border-color:#5a2a20; }
 html[data-tema="escuro"] .cw-alerta .cw-linha-txt strong { color:#ffc9bd; } html[data-tema="escuro"] .cw-alerta .cw-linha-txt small { color:#e0b0a6; } html[data-tema="escuro"] .cw-alerta .cw-linha-acao { color:#ff9c88; }
 .cli-nova { display:inline-flex; align-items:center; gap:7px; white-space:nowrap; }
+
+/* 5.7: o aviso fixo de privacidade em WhatsApp › Mensagens */
+.ms-privado { display:flex; gap:9px; align-items:flex-start; margin:0 0 12px; padding:11px 13px; border-radius:13px; background:#eefaf5; border:1px solid #bfe6d6; color:#2f5a4c; font-size:.8rem; line-height:1.45; }
+.ms-privado svg { flex:none; margin-top:2px; color:#128c6a; }
+.ms-privado strong { color:#0c4a39; font-weight:600; }
+.ms-privado-plat { background:#f4effb; border-color:#dccdf1; color:#4d3a68; } .ms-privado-plat svg { color:#6b3fa0; } .ms-privado-plat strong { color:#3b2557; }
+html[data-tema="escuro"] .ms-privado { background:#12261f; border-color:#22493b; color:#9fc4b6; } html[data-tema="escuro"] .ms-privado strong { color:#bdebd9; }
+html[data-tema="escuro"] .ms-privado-plat { background:#221a2e; border-color:#3d2d55; color:#c3b3da; } html[data-tema="escuro"] .ms-privado-plat strong { color:#e3d6f5; }

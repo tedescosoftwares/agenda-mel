@@ -587,6 +587,10 @@ const RPC = {
     { id: 'cc1', instancia: 'mimo-codigo-1', numero: '5513999990001', rotulo: 'Chip 1', ativo: true, enviados: 212, falhas_seguidas: 0 },
     { id: 'cc2', instancia: 'mimo-codigo-2', numero: '5513999990002', rotulo: 'Chip 2', ativo: true, enviados: 198, falhas_seguidas: 4, ultimo_erro: 'instância desconectada' },
   ] }),
+  // 4.83: os números de teste (podem ter mais de uma conta)
+  telefones_de_teste_listar: () => [{ chave: '1399990001', telefone: '13999990001', rotulo: 'Celular da equipe', contas: 3 }, { chave: '1399990002', telefone: '13999990002', rotulo: null, contas: 1 }],
+  telefone_de_teste_salvar: () => ({ ok: true }),
+  telefone_de_teste_apagar: () => ({ ok: false, motivo: 'Esse número tem 3 contas. Apague as contas de teste em Pessoas até sobrar uma, e aí tire o número da lista.' }),
   codigo_canal_salvar: () => ({ ok: true }),
   codigo_canal_apagar: () => ({ ok: true }),
   // 4.69: as leituras do QR do salão

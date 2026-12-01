@@ -7,6 +7,7 @@ import { UsersIcon, TeamIcon, LinkIcon, EngrenagemIcon, ConviteIcon, GraficoIcon
 import { Store, Link2, Trash2 } from 'lucide-react'
 import FichaCliente from '../../components/FichaCliente'
 import ApagarModal from '../../components/plataforma/ApagarModal'
+import NumerosDeTeste from '../../components/plataforma/NumerosDeTeste'
 
 const PAPEL = { cliente: 'cliente', profissional: 'profissional', admin: 'admin', plataforma: 'plataforma' }
 const POR_PAGINA = 8
@@ -126,6 +127,7 @@ export default function Pessoas() {
           <Painel Icon={GraficoIcon} titulo="Distribuição por perfil">
             <ul className="plat-distribuicao">{dist.map((d) => <li key={d.k}><span>{d.r}</span><strong>{d.n}</strong><i className="plat-barra"><b className={d.c} style={{ width: `${Math.round((d.n / total) * 100)}%` }} /></i><small className="muted">{Math.round((d.n / total) * 100)}%</small></li>)}</ul>
           </Painel>
+          <NumerosDeTeste />
         </aside>
       </div>
       {apagar && <ApagarModal tipo="pessoa" ids={apagar} onFechar={() => setApagar(null)} onApagado={() => { setSel(new Set()); setRecarga((x) => x + 1) }} />}

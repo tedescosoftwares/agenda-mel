@@ -44,6 +44,12 @@ function json(corpo: unknown, status = 200) {
 
 const servico = createClient(URL_SUPABASE, CHAVE_SERVICO, { auth: { persistSession: false } })
 const primeiroNome = (n: unknown) => String(n ?? '').trim().split(' ')[0] || null
+// 4.83 (migração 296): os números de teste da Plataforma podem ter várias contas. Para eles o cadastro de cliente
+// sempre cria uma conta nova (com um e-mail de entrada próprio, porque o do WhatsApp é um só por número).
+async function numeroDeTeste(numero: string): Promise<boolean> {
+  try { const { data } = await servico.rpc('telefone_e_de_teste', { tel: numero }); return data === true } catch { return false }
+}
+const emailDeEntrada = (numero: string, teste: boolean) => (teste ? emailDoWhatsapp(numero).replace('@', `.t${tokenNovo(6).toLowerCase()}@`) : emailDoWhatsapp(numero))
 const LINK_RUIM: Record<string, string> = {
   usado: 'Esse link já foi usado. Para entrar de novo, peça outro em Entrar › Receber link no WhatsApp.',
   expirado: 'Esse link expirou. Peça outro em Entrar › Receber link no WhatsApp.',
@@ -126,13 +132,14 @@ Deno.serve(async (req) => {
       if (!numero) return json({ erro: 'Confira o WhatsApp: DDD e número (ex.: 13 99999-1234).' }, 400)
       const { data: p1 } = await servico.rpc('acesso_tentativa', { chave_: `visita:${numero}`, maximo: 3, minutos: 60 })
       if (p1 === false) return json({ erro: 'Muitas tentativas com esse número. Espere um pouco ou entre com a sua conta.' }, 429)
-      const { data: ja } = await servico.rpc('cliente_pelo_telefone', { tel: numero })
+      const teste = await numeroDeTeste(numero)
+      const { data: ja } = teste ? { data: null } : await servico.rpc('cliente_pelo_telefone', { tel: numero })
       if (ja) return json({ ok: false, existe: true })
       const { data: p2 } = await servico.rpc('acesso_tentativa', { chave_: 'visita:todas', maximo: 150, minutos: 60 })
       if (p2 === false) return json({ erro: 'Muita gente marcando agora. Crie sua conta ou tente de novo em alguns minutos.', cheio: true }, 429)
       // a senha é sorteada aqui e ninguém fica com ela: serve só para abrir esta sessão. Ela cria a dela depois, pelo link.
       const senha = tokenNovo(40)
-      const email = emailDoWhatsapp(numero)
+      const email = emailDeEntrada(numero, teste)
       const { data: novo, error: e1 } = await servico.auth.admin.createUser({ email, password: senha, email_confirm: true, user_metadata: { full_name: nome, phone: telefoneBonito(numero), origem: 'site' } })
       if (e1 || !novo?.user?.id) {
         if (/already|registered|exists|duplicate/i.test(e1?.message ?? '')) return json({ ok: false, existe: true })
@@ -154,7 +161,7 @@ Deno.serve(async (req) => {
       if (p1 === false) return json({ erro: 'Você já pediu o código algumas vezes. Espere uns minutos e tente de novo.' }, 429)
       const { data: p2 } = await servico.rpc('acesso_tentativa', { chave_: 'codigo:todas', maximo: 400, minutos: 60 })
       if (p2 === false) return json({ erro: 'Muita gente entrando agora. Tente de novo em alguns minutos.', cheio: true }, 429)
-      const { data: ja } = await servico.rpc('cliente_pelo_telefone', { tel: numero })
+      const { data: ja } = (await numeroDeTeste(numero)) ? { data: null } : await servico.rpc('cliente_pelo_telefone', { tel: numero })
       const codigo = String(crypto.getRandomValues(new Uint32Array(1))[0] % 1000000).padStart(6, '0')
       const { data: lista } = await servico.rpc('codigo_canais_para_enviar')
       let canais = ((lista ?? []) as { instancia: string; numero: string | null }[]).slice(0, 3)
@@ -193,9 +200,16 @@ Deno.serve(async (req) => {
       const codigo = String(corpo.codigo ?? '').replace(/\D/g, '')
       if (!numero || codigo.length !== 6) return json({ erro: 'Digite os 6 números do código.' }, 400)
       const hash = await hashDoToken(`mimo-codigo:${codigo}`)
-      let { data: conta } = await servico.rpc('conta_para_entrar', { tel: numero })
-      if (!conta) conta = (await servico.rpc('conta_para_link', { tel: numero })).data ?? null
       const nome = nomeDeVerdade(`${String(corpo.nome ?? '').trim()} ${String(corpo.sobrenome ?? '').trim()}`)
+      const teste = await numeroDeTeste(numero)
+      let conta: unknown = null
+      if (teste) {
+        // número de teste: com nome é sempre cadastro novo; sem nome ("já tenho conta") entra na conta de cliente mais nova
+        if (!nome) conta = (await servico.rpc('conta_de_teste_cliente', { tel: numero })).data ?? null
+      } else {
+        conta = (await servico.rpc('conta_para_entrar', { tel: numero })).data ?? null
+        if (!conta) conta = (await servico.rpc('conta_para_link', { tel: numero })).data ?? null
+      }
       // sem conta e sem nome (veio pelo "já tenho conta"): confere sem gastar o código e pede o cadastro
       const { data: res } = await servico.rpc('acesso_codigo_conferir', { tel: numero, hash, consumir: Boolean(conta || nome) })
       if (res !== 'ok') {
@@ -221,7 +235,7 @@ Deno.serve(async (req) => {
       }
       // cliente nova: a conta nasce com o número já conferido; a senha sorteada não fica com ninguém
       const senha = tokenNovo(40)
-      const { data: novo, error: e1 } = await servico.auth.admin.createUser({ email: emailDoWhatsapp(numero), password: senha, email_confirm: true, user_metadata: { full_name: nome, phone: telefoneBonito(numero), origem: 'site' } })
+      const { data: novo, error: e1 } = await servico.auth.admin.createUser({ email: emailDeEntrada(numero, teste), password: senha, email_confirm: true, user_metadata: { full_name: nome, phone: telefoneBonito(numero), origem: 'site' } })
       if (e1 || !novo?.user?.id) {
         console.error('acesso codigo_entrar: não criou a conta:', e1?.message)
         return json({ erro: 'Não deu para criar o seu acesso agora. Tente de novo em instantes.' }, 500)
@@ -243,10 +257,11 @@ Deno.serve(async (req) => {
       if (pode !== true) return json({ erro: 'Peça o código de novo: a confirmação voltou a funcionar.' }, 403)
       const { data: p1 } = await servico.rpc('acesso_tentativa', { chave_: `visita:${numero}`, maximo: 3, minutos: 60 })
       if (p1 === false) return json({ erro: 'Muitas tentativas com esse número. Espere um pouco.' }, 429)
-      const { data: ja } = await servico.rpc('cliente_pelo_telefone', { tel: numero })
+      const testeP = await numeroDeTeste(numero)
+      const { data: ja } = testeP ? { data: null } : await servico.rpc('cliente_pelo_telefone', { tel: numero })
       if (ja) return json({ erro: 'Esse WhatsApp já tem conta. Entre com a senha, ou tente o código de novo em alguns minutos.', existe: true }, 409)
       const senha = tokenNovo(40)
-      const { data: novo, error: e1 } = await servico.auth.admin.createUser({ email: emailDoWhatsapp(numero), password: senha, email_confirm: true, user_metadata: { full_name: nome, phone: telefoneBonito(numero), origem: 'site' } })
+      const { data: novo, error: e1 } = await servico.auth.admin.createUser({ email: emailDeEntrada(numero, testeP), password: senha, email_confirm: true, user_metadata: { full_name: nome, phone: telefoneBonito(numero), origem: 'site' } })
       if (e1 || !novo?.user?.id) return json({ erro: 'Não deu para criar o seu acesso agora. Tente de novo em instantes.' }, 500)
       await servico.rpc('cliente_da_visita', { conta: novo.user.id })
       const sessao = await sessaoDe(novo.user.id, senha)

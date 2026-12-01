@@ -4,6 +4,10 @@
 #
 #   ./publicar-site.sh          puxa o código, builda e põe no ar
 #   ./publicar-site.sh --so-build   sem git pull (código já está aqui)
+#   ./publicar-site.sh --rapido     só o APP (4.98): monta o app e as páginas do site, e NÃO regenera o guia de salões
+#                                   (as páginas dele que estão no ar ficam; os arquivos do app anterior também, porque
+#                                   elas apontam para eles). Pula o Caddy. A rodada da hora (republicar-se-mudou.sh)
+#                                   regenera o guia com o app novo. Para mudança no guia ou no Caddyfile, use sem --rapido.
 #
 # O que faz, em ordem:
 #   1. garante Node 22 (instala pelo NodeSource se não tiver)
@@ -21,6 +25,14 @@ set -euo pipefail
 cd "$(dirname "$0")"
 AQUI=$(pwd)
 RAIZ=$(cd .. && pwd)
+# 4.98: as opções podem vir juntas e em qualquer ordem
+RAPIDO=0; SO_BUILD=0
+for arg in "$@"; do
+  case "$arg" in
+    --rapido) RAPIDO=1 ;;
+    --so-build) SO_BUILD=1 ;;
+  esac
+done
 
 verde()   { printf '\033[1;32m%s\033[0m\n' "$*"; }
 amarelo() { printf '\033[1;33m%s\033[0m\n' "$*"; }
@@ -123,7 +135,7 @@ if [ "${LIVRE_MB:-0}" -lt 1024 ]; then
   amarelo "  ATENÇÃO: só ${LIVRE_MB} MB livres no disco. O build precisa de folga; veja ./crescer-disco.sh ou limpe (docker system prune, npm cache clean --force)."
 fi
 cd "$RAIZ"
-if [ "${1:-}" != '--so-build' ]; then
+if [ "$SO_BUILD" != 1 ]; then
   git pull --ff-only
 fi
 # 4.41: o npm ci apaga e reinstala o node_modules inteiro (é o passo mais lento numa máquina pequena). Ele só roda
@@ -145,7 +157,9 @@ if command -v flock >/dev/null; then
   flock -n 9 || { echo '  a regeneração da hora está rodando: esperando ela terminar…'; flock -w 900 9; } || amarelo '  uma regeneração passou de 15 minutos; sigo com o build assim mesmo'
 fi
 # 3.41: o build também é uma publicação: atende o "Publicar agora" que estiver esperando e fica registrado no banco
-PEDIDO=$(node scripts/registrar-publicacao.mjs inicio || true)
+# 4.98: a publicação rápida não mexe no conteúdo do guia, então não atende o "Publicar agora" nem se registra como
+# publicação de conteúdo: o carimbo do conteúdo some com o build e a rodada da hora regenera o guia com o app novo
+if [ "$RAPIDO" = 1 ]; then PEDIDO=''; else PEDIDO=$(node scripts/registrar-publicacao.mjs inicio || true); fi
 campo() { printf '%s\n' "$PEDIDO" | sed -n "s/^$1=//p" | head -1; }
 PEDIDO_ID=$(campo id); [ "$PEDIDO_ID" = '-' ] && PEDIDO_ID=''
 INICIO_PUB=$(campo agora); [ "$INICIO_PUB" = '-' ] && INICIO_PUB=''
@@ -153,6 +167,7 @@ VERSAO_PUB=$(campo versao); [ "$VERSAO_PUB" = '-' ] && VERSAO_PUB=''
 # 3.75: as URLs do sitemap, no índice com as partes (sitemaps/) ou no arquivo único de antes
 contar_urls() { cat "$1/sitemap.xml" "$1"/sitemaps/*.xml 2>/dev/null | grep -o '<url>' | wc -l | tr -d ' '; }
 registrar_pub() { # $1 = 1 (feito) ou 0 (falhou); $2 = resumo
+  [ "$RAPIDO" = 1 ] && return 0
   local urls; urls=$(contar_urls dist)
   local r; r=$(node scripts/registrar-publicacao.mjs fim --ok "$1" --id "${PEDIDO_ID:--}" --origem manual --inicio "${INICIO_PUB:--}" \
     --versao "${VERSAO_PUB:--}" --urls "${urls:--}" --resumo "$2" || true)
@@ -169,6 +184,17 @@ rm -rf "$GUIA_ANTERIOR"; mkdir -p "$GUIA_ANTERIOR/dados"
 [ -f dist/sitemap.xml ] && cp dist/sitemap.xml "$GUIA_ANTERIOR/sitemap.xml"
 [ -d dist/sitemaps ] && cp -r dist/sitemaps "$GUIA_ANTERIOR/sitemaps" # 3.75: as partes do índice
 export GUIA_ANTERIOR
+# 4.98 (rápida): as páginas do guia que ficam no ar apontam para os arquivos do app ANTERIOR (dist/assets, com o hash no
+# nome). O vite apaga a pasta no build; uma cópia por hard link (não gasta disco) guarda os antigos, e eles voltam depois
+# do build ao lado dos novos. A publicação completa não faz isto: ela reescreve o guia inteiro com o app novo.
+if [ "$RAPIDO" = 1 ]; then
+  export SEM_GUIA=1
+  if [ -d dist/assets ]; then cp -al dist/assets "$GUIA_ANTERIOR/assets" 2>/dev/null || cp -a dist/assets "$GUIA_ANTERIOR/assets"; fi
+fi
+devolver_assets() {
+  [ "$RAPIDO" = 1 ] && [ -d "$GUIA_ANTERIOR/assets" ] && [ -d dist/assets ] && cp -an "$GUIA_ANTERIOR/assets/." dist/assets/ 2>/dev/null
+  true
+}
 # o build falhou: o guia volta para o dist do jeito que estava
 devolver_guia() {
   [ -d "$GUIA_ANTERIOR/saloes" ] && [ ! -d dist/saloes ] && mkdir -p dist && mv "$GUIA_ANTERIOR/saloes" dist/saloes
@@ -183,10 +209,11 @@ LOG_BUILD=/tmp/mimo-build.log
 # 4.41: os dois passos do "npm run build" rodam separados só para medir cada um (o app e as páginas do guia)
 T0=$SECONDS; T_APP=0
 construir() { npx --no-install vite build && T_APP=$((SECONDS - T0)) && echo "  app montado em ${T_APP}s; gerando as páginas e o guia de salões…" >&3 && node scripts/paginas-estaticas.mjs; }
-echo '  montando o app…'
+if [ "$RAPIDO" = 1 ]; then echo '  publicação RÁPIDA: montando só o app (o guia de salões fica como está no ar)…'; else echo '  montando o app…'; fi
 exec 3>&1
 if ! construir > "$LOG_BUILD" 2>&1; then
   devolver_guia
+  devolver_assets
   registrar_pub 0 'o build falhou'
   echo; tail -40 "$LOG_BUILD"; echo
   vermelho "O build falhou. Acima, o fim do log; o log inteiro está em $LOG_BUILD"
@@ -194,6 +221,8 @@ if ! construir > "$LOG_BUILD" 2>&1; then
   exit 1
 fi
 T_BUILD=$((SECONDS - T0)); T_PAGINAS=$((T_BUILD - T_APP))
+devolver_assets
+if [ "$RAPIDO" = 1 ] && [ -d "$GUIA_ANTERIOR/saloes" ] && [ ! -d dist/saloes ]; then devolver_guia; fi
 tail -3 "$LOG_BUILD"
 # o que o guia disse no build (cidades, salões, cache, lista de reserva, fora da rodada)
 grep -E 'guia-fonte:|guia: |guia de salões|ATENÇÃO' "$LOG_BUILD" | sed 's/^/  /' || true
@@ -208,7 +237,8 @@ fi
 [ -f dist/sitemap.xml ] && [ -f dist/_home.html ] || { vermelho 'Sem as páginas estáticas (dist/sitemap.xml, dist/_home.html). Rode: node scripts/paginas-estaticas.mjs'; exit 1; }
 verde "  SEO: $(contar_urls dist) URLs no sitemap ($(ls dist/sitemaps 2>/dev/null | wc -l | tr -d ' ') arquivo(s) em sitemaps/), páginas estáticas no lugar"
 # o carimbo do conteúdo, para a rodada da hora não regenerar de novo o que o build acabou de gerar
-[ -n "$VERSAO_PUB" ] && printf '%s' "$VERSAO_PUB" > dist/.conteudo-versao
+[ "$RAPIDO" != 1 ] && [ -n "$VERSAO_PUB" ] && printf '%s' "$VERSAO_PUB" > dist/.conteudo-versao
+[ "$RAPIDO" = 1 ] && amarelo '  rápida: o guia de salões não foi regenerado. As páginas dele seguem no ar com o app anterior até a rodada da hora (ou a opção 2).'
 # Bing na hora (IndexNow, 3.21): o build apagou o dist e, com ele, o arquivo da chave que o Bing confere
 # (dist/<chave>.txt). A chave é regravada agora, para ir na foto logo abaixo; o aviso sai depois da troca (3.75),
 # quando as páginas já estão no ar
@@ -258,6 +288,9 @@ cd "$AQUI"
 # 5. Caddy --------------------------------------------------------------------
 azul '== 5/6  Caddy =='
 T0=$SECONDS
+if [ "$RAPIDO" = 1 ]; then
+  verde '  rápida: o Caddy não muda (para mudança no Caddyfile, use a publicação completa)'
+else
 # o Caddy daqui é o oficial + plugin de DNS da Cloudflare (caddy/Dockerfile,
 # 2.80). A primeira compilação demora uns minutos; depois fica em cache.
 echo '  conferindo o Caddy (a primeira vez compila e demora uns minutos)…'
@@ -293,6 +326,8 @@ fi
 docker compose exec -T caddy caddy reload --config /etc/caddy/Caddyfile >/dev/null 2>&1 \
   && verde '  caddy no ar (configuração relida)' \
   || amarelo '  caddy no ar, mas não consegui reler a configuração: docker compose logs caddy --tail 30'
+
+fi
 
 # 6. Conferir ----------------------------------------------------------------
 T_CADDY=$((SECONDS - T0))
@@ -343,7 +378,9 @@ esac
 # 3.77: o WhatsApp. A Evolution passa a guardar as mensagens (é o que deixa ela ler o voto das enquetes da Mel) e os
 # relógios ficam ligados: o da Mel (avisos, cutucadas e o resgate da cliente, a cada 5 min) e a limpeza de 90 dias.
 azul '== WhatsApp: a Evolution e os relógios da Mel =='
-if docker ps --format '{{.Names}}' | grep -qx evolution; then
+if [ "$RAPIDO" = 1 ]; then
+  verde '  rápida: sem mexer na Evolution nem nos relógios'
+elif docker ps --format '{{.Names}}' | grep -qx evolution; then
   if docker inspect evolution --format '{{range .Config.Env}}{{println .}}{{end}}' 2>/dev/null | grep -qx 'DATABASE_SAVE_DATA_NEW_MESSAGE=true'; then
     verde '  a Evolution guarda as mensagens (o voto das enquetes volta)'
   else
@@ -355,7 +392,7 @@ if docker ps --format '{{.Names}}' | grep -qx evolution; then
 else
   amarelo '  a Evolution não está rodando aqui: docker compose up -d evolution'
 fi
-if command -v crontab >/dev/null; then
+if [ "$RAPIDO" != 1 ] && command -v crontab >/dev/null; then
   if crontab -l 2>/dev/null | grep -q 'cutucar-ociosas.sh'; then verde '  relógio da Mel no cron (a cada 5 min)'
   else "$AQUI/cutucar-ociosas.sh" --cron >/dev/null 2>&1 \
          && verde '  relógio da Mel ligado: a cada 5 min (avisos, cutucadas e o resgate da cliente)' \

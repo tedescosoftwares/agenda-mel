@@ -95,7 +95,8 @@ echo.
 echo %D%  o que vamos fazer?%X%
 echo.
 echo    %B%%L%1%X%  abrir o terminal          %D%(cai em %PROJETO%/evolution)%X%
-echo    %B%%L%2%X%  PUBLICAR O SITE           %D%(git pull + banco + build + caddy)%X%
+echo    %B%%L%2%X%  PUBLICAR O SITE           %D%(completo: git pull + banco + app + guia + caddy)%X%
+echo    %B%%L%A%X%  publicar so o APP         %D%(rapido: sem regenerar o guia de saloes)%X%
 echo    %B%%L%3%X%  status dos containers     %D%(docker compose ps)%X%
 echo    %B%%L%4%X%  logs do site (caddy)      %D%(ao vivo, Ctrl+C sai)%X%
 echo    %B%%L%5%X%  logs da Evolution         %D%(ao vivo, Ctrl+C sai)%X%
@@ -115,6 +116,7 @@ set /p "OP=%L% > %X%"
 
 if "%OP%"=="1" goto shell
 if "%OP%"=="2" goto publicar
+if /i "%OP%"=="A" goto publicarapp
 if "%OP%"=="3" goto status
 if "%OP%"=="4" goto logsite
 if "%OP%"=="5" goto logsevo
@@ -137,6 +139,30 @@ exit /b 1
 echo.
 echo %D%  conectando... (a sessao fica viva ate voce fechar)%X%
 %SSH% "cd %PROJETO%/evolution && exec bash -l"
+goto fim
+
+:publicarapp
+echo.
+echo  %A%[!] Isto vai atualizar o APP no ar (agenda, painel, plataforma).%X%
+echo      O guia de saloes NAO e regenerado agora: as paginas dele ficam como estao
+echo      e a rodada da hora as refaz com o app novo. Mudou o guia ou o Caddyfile? Use a %L%2%X%.
+echo      branch: %L%%BRANCH%%X%
+echo.
+set /p "OK=%A%  digite SIM para confirmar: %X%"
+if /i not "%OK%"=="SIM" (
+  echo  %D%cancelado%X%
+  goto fim
+)
+echo.
+%SSH% "cd %PROJETO% && git checkout -q %BRANCH% && git pull --ff-only origin %BRANCH% && ./supabase/aplicar.sh --se-configurado && cd evolution && ./publicar-site.sh --rapido"
+if errorlevel 1 (
+  echo.
+  echo  %R%[X] a publicacao rapida falhou. Leia o erro acima.%X%
+  echo      A versao anterior continua no ar. A opcao %L%2%X% faz a publicacao completa.
+) else (
+  echo.
+  echo  %P%[ok]%X% app no ar em %L%%SITE%%X%
+)
 goto fim
 
 :publicar

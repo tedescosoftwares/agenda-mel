@@ -215,6 +215,9 @@ if (URL && CHAVE && !globalThis.process.env.VITE_DEMO) {
   // Num banco ainda sem a 171, a função antiga, de uma vez. Sem rede e sem cache, segue sem o guia, e o que já
   // está no ar (páginas e sitemap) fica como está.
   try {
+    // 4.98: a publicação rápida (publicar-site.sh --rapido, SEM_GUIA=1) não lê nem reescreve o guia: as páginas dele
+    // que estão no ar ficam como estão, com as URLs no sitemap, pelo mesmo caminho de quando o banco não entrega o guia
+    if (globalThis.process.env.SEM_GUIA === '1') throw new Error('pulado de propósito na publicação rápida')
     let guia
     try {
       guia = await carregarGuia({ url: URL, chave: CHAVE, cacheDir: path.resolve('.cache/guia'), refazer: REFAZER, chaveGerador: globalThis.process.env.GUIA_CHAVE_GERADOR || '', log: (m) => console.log(`paginas-estaticas: ${m}`) })

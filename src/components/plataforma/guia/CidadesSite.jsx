@@ -221,7 +221,66 @@ function Detalhe({ c, dados, ateAparecer, ateVisita, desdeOComeco }) {
           <li key={titulo} className={quando ? '' : 'falta'}><span>{titulo}</span><b>{quando ? diaBonito(quando) : '—'}</b>{sub && <small>{sub}</small>}</li>
         ))}
       </ul>
+      <SaloesDaCidade c={c} dias={dados.dias} />
       <a className="plat-link" href={`/saloes/${c.cidade_slug}`} target="_blank" rel="noreferrer">Abrir a página da cidade</a>
+    </div>
+  )
+}
+
+// 4.84 (migração 297): os salões da cidade aberta, do mais para o menos acessado (ou buscado). Lê site_saloes_da_cidade()
+// só quando a cidade é aberta. Aparições, cliques e posição vêm do Search Console (página do salão); visitas e contatos, do site.
+const ORDENS_SALAO = [['visitas', 'Mais acessados'], ['aparicoes', 'Mais aparecem no Google'], ['cliques', 'Mais clicados no Google'], ['contatos', 'Mais contatos']]
+function SaloesDaCidade({ c, dias }) {
+  const [r, setR] = useState(null)
+  const [erro, setErro] = useState('')
+  const [ordem, setOrdem] = useState('visitas')
+  const [todos, setTodos] = useState(false)
+  useEffect(() => {
+    let vivo = true
+    setR(null); setErro('')
+    supabase.rpc('site_saloes_da_cidade', { cidade_: c.cidade_slug, dias_: dias }).then(({ data, error }) => {
+      if (!vivo) return
+      if (error) setErro(/site_saloes_da_cidade|schema cache|could not find/i.test(error.message) ? 'Falta aplicar a migração 297 no banco (opção B) para ver os salões.' : error.message)
+      else setR(data ?? { saloes: [] })
+    })
+    return () => { vivo = false }
+  }, [c.cidade_slug, dias])
+  const lista = useMemo(() => [...(r?.saloes ?? [])].sort((a, b) => (b[ordem] - a[ordem]) || (b.visitas - a.visitas) || (b.aparicoes - a.aparicoes) || String(a.nome).localeCompare(String(b.nome))), [r, ordem])
+  const mostra = todos ? lista : lista.slice(0, 10)
+  return (
+    <div className="pv-cid-saloes" data-teste="cid-saloes">
+      <div className="pv-cid-saloes-topo">
+        <strong>Os salões de {c.cidade}</strong>
+        <select value={ordem} onChange={(e) => setOrdem(e.target.value)} aria-label="Ordenar os salões">{ORDENS_SALAO.map(([k, t]) => <option key={k} value={k}>{t}</option>)}</select>
+      </div>
+      {erro ? <div className="alert alert-info">{erro}</div> : r === null ? <p className="muted">Lendo os salões…</p> : lista.length === 0 ? <p className="muted">Nenhum salão desta cidade apareceu no Google nem foi visitado neste período.</p> : (
+        <>
+          <div className="pv-cid-saloes-rolo">
+            <table className="plat-tabela pv-cid-saloes-tab">
+              <thead><tr><th>#</th><th>Salão</th><th className="pg-gsc-num">Visitas</th><th className="pg-gsc-num">Pelo Google</th><th className="pg-gsc-num">Contatos</th><th className="pg-gsc-num">Aparições</th><th className="pg-gsc-num">Cliques</th><th className="pg-gsc-num">Posição</th></tr></thead>
+              <tbody>
+                {mostra.map((s, i) => (
+                  <tr key={s.id} data-teste="cid-salao">
+                    <td className="muted">{i + 1}</td>
+                    <td><a href={`/saloes/${c.cidade_slug}/${s.slug}`} target="_blank" rel="noreferrer"><strong>{s.nome}</strong></a>{s.bairro ? <small className="muted"> · {s.bairro}</small> : null}</td>
+                    <td className="pg-gsc-num">{formatar(s.visitas)}</td>
+                    <td className="pg-gsc-num">{formatar(s.visitas_google)}</td>
+                    <td className="pg-gsc-num">{formatar(s.contatos)}</td>
+                    <td className="pg-gsc-num">{formatar(s.aparicoes)}</td>
+                    <td className="pg-gsc-num">{formatar(s.cliques)}</td>
+                    <td className="pg-gsc-num">{s.posicao != null ? String(s.posicao).replace('.', ',') : '—'}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <p className="muted pv-cid-saloes-nota">
+            {r.com_movimento > lista.length ? `Os ${formatar(lista.length)} com mais movimento, de ${formatar(r.com_movimento)} salões que apareceram ou foram visitados` : `${formatar(lista.length)} ${lista.length === 1 ? 'salão apareceu ou foi visitado' : 'salões apareceram ou foram visitados'}`}
+            {` de ${formatar(c.no_ar)} no ar. Contatos são toques em WhatsApp, Ligar, Como chegar, Instagram e afins. Posição é a média no Google (1 é o primeiro resultado).`}
+            {lista.length > 10 && <> <button type="button" className="plat-link" onClick={() => setTodos((x) => !x)}>{todos ? 'Mostrar só os 10 primeiros' : `Ver os ${formatar(lista.length)}`}</button></>}
+          </p>
+        </>
+      )}
     </div>
   )
 }

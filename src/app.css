@@ -17131,3 +17131,9 @@ html[data-tema="escuro"] .hd .ck-fundo { background:#0f0a12; }
 /* 4.92 */
 .pv-cid-saloes-so { display: inline-flex; align-items: center; gap: 0.35rem; font-size: 0.8rem; color: var(--texto-2); cursor: pointer; }
 .pv-cid-saloes-so input { accent-color: var(--rosa); margin: 0; }
+
+/* 4.94: a faixa do modo master (a Plataforma dentro do painel de um salão) */
+.mestre-faixa { position: sticky; top: 0; z-index: 60; display: flex; align-items: center; justify-content: center; gap: 0.9rem; flex-wrap: wrap; padding: 0.45rem 1rem; background: #1d1323; color: #fff; font-size: 0.84rem; text-align: center; }
+.mestre-faixa strong { color: #ffd166; font-weight: 700; }
+.mestre-faixa button { border: 1px solid rgba(255, 255, 255, 0.5); background: transparent; color: #fff; font: inherit; font-size: 0.8rem; font-weight: 600; padding: 0.25rem 0.7rem; border-radius: 999px; cursor: pointer; }
+.mestre-faixa button:hover { background: rgba(255, 255, 255, 0.14); }

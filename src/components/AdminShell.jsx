@@ -71,7 +71,7 @@ function AdminShellDoPainel({ children, amplo = false, primeiroAcesso = false })
   // 4.21: o tema do painel (claro ou escuro) vale enquanto o painel está aberto
   const [tema, setTema] = useState(lerTema)
   useEffect(() => { aplicarTema(lerTema()); const parar = ouvirTema(setTema); return () => { parar(); aplicarTema('claro') } }, [])
-  const { salao, acesso, profile, saloes, trocarSalao, papelNoSalao } = useAuth()
+  const { salao, acesso, profile, saloes, trocarSalao, papelNoSalao, mestre } = useAuth()
   // 4.51: a recepção vê só o que é dela (agenda, clientes, comanda, fechar o dia e ajuda)
   const recepcao = papelNoSalao === 'recepcao'
   const daRecepcao = (m) => ['/admin/agenda', '/admin/clientes', '/admin/guia', '/admin/link'].includes(m.to)
@@ -156,7 +156,13 @@ function AdminShellDoPainel({ children, amplo = false, primeiroAcesso = false })
         </div>
       </aside>
 
-      {!primeiroAcesso && <ConviteInstalar para="salao" esperaTour />}
+      {!primeiroAcesso && !mestre && <ConviteInstalar para="salao" esperaTour />}
+      {mestre && (
+        <div className="mestre-faixa" role="status" data-teste="mestre-faixa">
+          <span><strong>Modo master</strong> · você está no painel de <strong>{salao?.name ?? 'um salão'}</strong> como equipe da MIMO. O que salvar aqui vale para o salão.</span>
+          <button type="button" onClick={mestre.sair}>Voltar à Plataforma</button>
+        </div>
+      )}
       <div className={primeiroAcesso ? 'admin-first-workspace' : 'admin-shell-workspace'}>
       {!recepcao && <FaixaDoTeste />}
       <header className={'topbar topbar-admin' + (primeiroAcesso ? ' topbar-admin-primeiro' : '')}>

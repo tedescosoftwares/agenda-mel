@@ -15,7 +15,8 @@ import { linkDaProfissional } from '../../lib/endereco'
 import { chamar } from '../../lib/pagamento'
 import { situacaoDe, FORA_DO_AR, haQuanto } from '../../lib/instanciaWhats'
 import NovoCadastro from '../../components/plataforma/NovoCadastro'
-import { Scissors, Users as UsersLucide, Clock, Image as ImageIcon, Send, Copy } from 'lucide-react'
+import { Scissors, Users as UsersLucide, Clock, Image as ImageIcon, Send, Copy, LogIn } from 'lucide-react'
+import { urlDoAmbiente } from '../../lib/ambiente'
 
 // Salões e autônomas: a lista de unidades com tamanho e ações, o
 // checklist de implantação de quem ainda não começou, e o ranking do
@@ -260,7 +261,7 @@ export function Salao() {
   const s = d?.salao ?? {}
   return (
     <Shell>
-      <Cabecalho titulo={s.name ?? 'Salão'} sub={d ? `${s.tipo === 'autonoma' ? 'Agenda autônoma' : 'Salão'} · código ${s.codigo}${s.city ? ` · ${s.city}` : ''}` : ''} direita={<span className="plat-ficha-topo"><Link to={`/plataforma/saloes/${id}/montar/dados`} className="btn btn-primary" data-teste="ficha-montar"><Pencil size={15} aria-hidden="true" /> {s.cadastro_plataforma && !s.cadastro_plataforma.entregue_em ? 'Continuar o cadastro' : 'Editar cadastro e agenda'}</Link><Link to="/plataforma/saloes" className="plat-link">← Todas as unidades</Link></span>} />
+      <Cabecalho titulo={s.name ?? 'Salão'} sub={d ? `${s.tipo === 'autonoma' ? 'Agenda autônoma' : 'Salão'} · código ${s.codigo}${s.city ? ` · ${s.city}` : ''}` : ''} direita={<span className="plat-ficha-topo"><a href={urlDoAmbiente('pro', `/admin?mestre=${id}`)} target="_blank" rel="noopener" className="btn btn-secondary" data-teste="ficha-mestre" title="Abre numa aba nova o painel deste salão, igual ao que a dona vê"><LogIn size={15} aria-hidden="true" /> Entrar no painel</a><Link to={`/plataforma/saloes/${id}/montar/dados`} className="btn btn-primary" data-teste="ficha-montar"><Pencil size={15} aria-hidden="true" /> {s.cadastro_plataforma && !s.cadastro_plataforma.entregue_em ? 'Continuar o cadastro' : 'Editar cadastro e agenda'}</Link><Link to="/plataforma/saloes" className="plat-link">← Todas as unidades</Link></span>} />
       {erro && <div className="alert alert-error">{erro}</div>}
       {!d ? <Vazio>Carregando…</Vazio> : (
         <div className="plat-duas-colunas">

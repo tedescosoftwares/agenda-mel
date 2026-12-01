@@ -6,6 +6,26 @@ import { AMBIENTE, ambienteDoPapel, urlDoAmbiente } from '../lib/ambiente'
 import { contaSocial, guardarContaErrada } from '../lib/oauth'
 import { conferirPush, soltarPush } from '../lib/push'
 
+// 4.94: o modo master. A equipe da MIMO (conta da Plataforma) abre o painel de um salão numa aba própria, com
+// /admin?mestre=<id do salão>. A aba guarda o salão (sessionStorage: vale só para ela) e este contexto passa a
+// responder como a dona daquele salão: mesmas telas, mesmos menus. Só vale para quem é da Plataforma de verdade
+// (o perfil vem do banco), e quem autoriza cada gravação é o banco (289: a Plataforma administra qualquer salão).
+const CHAVE_MESTRE = 'mimo-mestre-salao'
+function lerMestre() {
+  if (typeof window === 'undefined') return null
+  try {
+    const u = new URL(window.location.href)
+    const id = u.searchParams.get('mestre')
+    if (id && /^[\w-]{1,40}$/.test(id)) {
+      sessionStorage.setItem(CHAVE_MESTRE, id)
+      u.searchParams.delete('mestre')
+      window.history.replaceState(null, '', u.pathname + (u.search || '') + u.hash)
+    }
+    return sessionStorage.getItem(CHAVE_MESTRE)
+  } catch { return null }
+}
+const MESTRE = lerMestre()
+
 // exportado para a montagem da Plataforma (4.61), que mostra as telas do painel com o salão que ela está montando
 export const AuthContext = createContext(null)
 
@@ -23,6 +43,7 @@ export function AuthProvider({ children }) {
   const [acesso, setAcesso] = useState(null)   // teste grátis / modo leitura do salão em que ela está (126)
   const [erroRede, setErroRede] = useState('')
   const [loading, setLoading] = useState(isSupabaseConfigured)
+  const [mestreAtivo, setMestreAtivo] = useState(false)   // 4.94: a Plataforma dentro do painel de um salão
 
   useEffect(() => {
     if (!isSupabaseConfigured) return
@@ -72,7 +93,21 @@ export function AuthProvider({ children }) {
         return
       }
       setProfile(perfil)
-      if (perfil?.role === 'admin' || perfil?.role === 'profissional') { await carregarNegocio(session.user.id); if (cancelled) return } else setNegocio(null)
+      // 4.94: modo master. Abre a licença do salão (meus_saloes, migração 286/287) e carrega o salão no lugar do "meu".
+      let emMestre = false
+      if (perfil?.role === 'plataforma' && MESTRE) {
+        await supabase.rpc('plataforma_montagem_abrir', { salao: MESTRE })
+        const { data: s } = await supabase.from('salons').select('*').eq('id', MESTRE).maybeSingle()
+        if (cancelled) return
+        if (s) {
+          emMestre = true
+          setSaloes([s]); setSalao(s); setNegocio(s); setPapeis({}); setProfessional(null)
+          await carregarAcesso(s.id)
+          if (cancelled) return
+        }
+      }
+      setMestreAtivo(emMestre)
+      if (perfil?.role === 'admin' || perfil?.role === 'profissional') { await carregarNegocio(session.user.id); if (cancelled) return } else if (!emMestre) setNegocio(null)
 
       // admin: carrega os salões que ela administra. Com mais de um, vale o
       // que ela escolheu por último neste aparelho (Ajustes › Trocar de salão);
@@ -100,7 +135,7 @@ export function AuthProvider({ children }) {
           if (cancelled) return
           setProfessional(ficha && ficha.situacao !== 'inativa' ? ficha : null)
         } else setProfessional(null)
-      } else {
+      } else if (!emMestre) {
         setSaloes([])
         setSalao(null)
       }
@@ -166,7 +201,7 @@ export function AuthProvider({ children }) {
       .eq('id', session.user.id)
       .maybeSingle()
     if (data) setProfile(data)
-    await carregarNegocio(session.user.id)
+    if (!mestreAtivo) await carregarNegocio(session.user.id)
     // 4.9: quem acabou de ativar o convite (ou de salvar a página do salão) não precisa recarregar a tela
     let ficha = professional
     if (data?.role === 'profissional') {
@@ -174,9 +209,9 @@ export function AuthProvider({ children }) {
       ficha = r.data ?? null
       setProfessional(ficha)
     }
-    if (data?.role === 'admin' && salao?.id) {
+    if ((data?.role === 'admin' || mestreAtivo) && salao?.id) {
       const r = await supabase.from('salons').select('*').eq('id', salao.id).maybeSingle()
-      if (r.data) { setSalao(r.data); setSaloes((l) => l.map((x) => (x.id === r.data.id ? r.data : x))) }
+      if (r.data) { if (mestreAtivo) setNegocio(r.data); setSalao(r.data); setSaloes((l) => l.map((x) => (x.id === r.data.id ? r.data : x))) }
     }
     await carregarAcesso(salao?.id ?? ficha?.salon_id)
   }
@@ -274,6 +309,12 @@ export function AuthProvider({ children }) {
     carregarAcesso(alvo.id)
   }
 
+  function sairDoMestre() {
+    const id = salao?.id
+    try { sessionStorage.removeItem(CHAVE_MESTRE) } catch { /* sem armazenamento */ }
+    window.location.href = id ? `/plataforma/saloes/${id}` : '/plataforma/saloes'
+  }
+
   const value = {
     session,
     user: session?.user ?? null,
@@ -282,9 +323,11 @@ export function AuthProvider({ children }) {
     salao,
     saloes,
     // 'dona' | 'admin' | 'recepcao' no salão aberto
-    papelNoSalao: salao ? (salao.owner_id === session?.user?.id ? 'dona' : papeis[salao.id] ?? 'admin') : null,
+    papelNoSalao: salao ? (mestreAtivo || salao.owner_id === session?.user?.id ? 'dona' : papeis[salao.id] ?? 'admin') : null,
+    // 4.94: preenchido quando a Plataforma está dentro do painel de um salão
+    mestre: mestreAtivo ? { salao: salao?.id ?? null, sair: sairDoMestre } : null,
     negocio,
-    recarregarNegocio: () => (session?.user ? carregarNegocio(session.user.id) : Promise.resolve(null)),
+    recarregarNegocio: () => (mestreAtivo ? recarregarPerfil().then(() => salao) : session?.user ? carregarNegocio(session.user.id) : Promise.resolve(null)),
     trocarSalao,
     vinculos,
     erroRede,
@@ -293,7 +336,7 @@ export function AuthProvider({ children }) {
     acesso,
     recarregarAcesso: () => carregarAcesso(salao?.id ?? professional?.salon_id),
     recarregarProfessional,
-    role: profile?.role ?? null,
+    role: mestreAtivo ? 'admin' : profile?.role ?? null,
     loading,
     signIn,
     signUp,

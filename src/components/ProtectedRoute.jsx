@@ -10,7 +10,7 @@ import { precisaCompletar } from '../lib/oauth'
 // permitirSemVinculo: a tela "Entrar numa agenda" é a única que uma
 // cliente sem vínculo pode ver. Todas as outras mandam para lá.
 export default function ProtectedRoute({ children, requireRole, permitirSemVinculo = false, permitirPrimeiroAcesso = false, permitirOnboarding = false, permitirSemTelefone = false }) {
-  const { user, role, loading, vinculos, profile, erroRede, recarregarVinculos, salao, negocio, professional, acesso } = useAuth()
+  const { user, role, loading, vinculos, profile, erroRede, recarregarVinculos, salao, negocio, professional, acesso, mestre } = useAuth()
   const { pathname } = useLocation()
 
   if (loading) {
@@ -34,7 +34,7 @@ export default function ProtectedRoute({ children, requireRole, permitirSemVincu
 
   // a primeira entrada explica as permissões e recolhe o aceite (064);
   // a plataforma é painel de PC e não passa por ela
-  if (!permitirPrimeiroAcesso && profile && !profile.primeiro_acesso_em && role !== 'plataforma') {
+  if (!permitirPrimeiroAcesso && profile && !profile.primeiro_acesso_em && role !== 'plataforma' && !mestre) {
     return <Navigate to="/bem-vinda" replace />
   }
 
@@ -49,7 +49,8 @@ export default function ProtectedRoute({ children, requireRole, permitirSemVincu
   // voltam para a tela de ativação até escolher teste ou confirmar pagamento.
   // (o /onboarding fica de fora: é lá que a animação roda e a ativação aparece;
   //  derrubar a página no meio cortava a animação em 2 s e mandava pra Configurar)
-  if (role === 'admin' && acesso?.ativacao_pendente && pathname !== '/admin/configurar' && !pathname.startsWith('/onboarding')) {
+  // (4.94: a Plataforma em modo master não fica presa na ativação: ela precisa ver o painel)
+  if (role === 'admin' && !mestre && acesso?.ativacao_pendente && pathname !== '/admin/configurar' && !pathname.startsWith('/onboarding')) {
     return <Navigate to="/admin/configurar?etapa=ativacao" replace />
   }
 

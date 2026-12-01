@@ -1,17 +1,39 @@
 // Categorias de serviço: o que não depende de tela (agrupar, nome, busca,
 // capa padrão). A web (src/lib/categorias.js) e o app importam daqui.
 
-// [{ id, nome, ordem, itens }] na ordem das categorias; "Outros" por último
+// [{ id, nome, ordem, itens, subDe }] na ordem das categorias; "Outros" por último.
+// Subcategoria (pai_id, migração 301): o serviço entra no grupo da categoria mãe. `itens` traz primeiro os que estão
+// direto na mãe e depois os de cada subcategoria, juntos; `subDe[id do serviço]` é o nome da subcategoria dele.
 export function agruparPorCategoria(servicos, cats) {
   const porId = new Map(cats.map((c) => [c.id, c]))
   const grupos = new Map()
   for (const s of servicos ?? []) {
-    const c = s?.categoria_id ? porId.get(s.categoria_id) : null
+    const dele = s?.categoria_id ? porId.get(s.categoria_id) : null
+    const mae = dele?.pai_id ? porId.get(dele.pai_id) : null
+    const c = mae ?? dele
     const chave = c ? c.id : ''
-    if (!grupos.has(chave)) grupos.set(chave, { id: chave, nome: c ? c.nome : 'Outros', ordem: c ? c.ordem : 999, itens: [] })
-    grupos.get(chave).itens.push(s)
+    if (!grupos.has(chave)) grupos.set(chave, { id: chave, nome: c ? c.nome : 'Outros', ordem: c ? c.ordem : 999, itens: [], subDe: {} })
+    const g = grupos.get(chave)
+    g.itens.push(s)
+    if (mae) g.subDe[s.id] = dele.nome
+  }
+  for (const g of grupos.values()) {
+    if (!Object.keys(g.subDe).length) continue
+    const peso = (s) => (g.subDe[s.id] ? 1 : 0)
+    g.itens = g.itens.map((s, i) => [s, i]).sort((a, b) => peso(a[0]) - peso(b[0]) || String(g.subDe[a[0].id] ?? '').localeCompare(String(g.subDe[b[0].id] ?? '')) || a[1] - b[1]).map(([s]) => s)
   }
   return [...grupos.values()].sort((a, b) => a.ordem - b.ordem || a.nome.localeCompare(b.nome))
+}
+
+// a categoria principal de uma categoria (ela mesma, se não for subcategoria)
+export function categoriaMae(cats, id) {
+  const c = cats.find((x) => x.id === id)
+  return c?.pai_id ? cats.find((x) => x.id === c.pai_id) ?? c : c ?? null
+}
+// "Cabelo › Loiras" para subcategoria; só o nome para as outras
+export function nomeComMae(cats, c) {
+  const mae = c?.pai_id ? cats.find((x) => x.id === c.pai_id) : null
+  return mae ? `${mae.nome} › ${c.nome}` : c?.nome ?? ''
 }
 
 export function nomeDaCategoria(cats, id) {

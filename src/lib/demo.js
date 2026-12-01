@@ -259,7 +259,8 @@ const TABELAS = {
   client_favorites: [{ client_id: 'c1', professional_id: 'pr1' }, { client_id: 'c1', professional_id: 'pr3' }],
   reviews: [],
   appointment_services: [{ id: 'as1', appointment_id: 'ap3', name: 'Manicure', price_cents: 3500, preco_cheio_cents: 3500, duration_minutes: 45, ordem: 1 }, { id: 'as2', appointment_id: 'ap3', name: 'Esmaltação em gel', price_cents: 7500, preco_cheio_cents: 7500, duration_minutes: 60, ordem: 2 }],
-  categorias_de_servico: DEMO_VAZIO ? CATS.filter((c) => !c.salon_id) : CATS,   // vazio: sem categoria sua ainda
+  categorias_de_servico: (DEMO_VAZIO ? CATS.filter((c) => !c.salon_id) : CATS).map((c) => ({ pai_id: null, ...c })),   // 4.95: pai_id (subcategoria)
+  //    // vazio: sem categoria sua ainda
   capas_de_categoria: [],
   profissional_preferida: [{ client_id: 'c1', salon_id: SALAO, professional_id: 'pr1' }],
   promocoes: promocoes.map((p) => ({ ...p, aprovacao: p.aprovacao ?? 'aprovada', services: servicos.find((s) => s.id === p.service_id) ? { name: servicos.find((s) => s.id === p.service_id).name } : null, salons: p.salon_id ? { name: 'Studio Mel' } : null, professionals: p.professional_id ? { name: profissionais.find((x) => x.id === p.professional_id)?.name } : null })),

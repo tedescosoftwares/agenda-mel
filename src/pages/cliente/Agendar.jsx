@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useState, Fragment } from 'react'
 import { LembreteInstalar, ConviteInstalar } from '../../components/InstalarApp'
 import { MESMO_HORARIO_LIGADO, regiaoSugerida, situacaoDoHorario } from '../../lib/mesmoHorario'
 import { CalendarX2 } from 'lucide-react'
@@ -218,11 +218,13 @@ export function AgendarServicos() {
       <section key={g.id || 'outros'} className="cat-grupo">
         {grupos.length > 1 && <h3 className="cat-titulo">{g.nome}</h3>}
       <div className="cliente-list">
-        {g.itens.map((s) => {
+        {g.itens.map((s, i) => {
           const marcado = sel.includes(s.id)
+          // 4.95: o nome da subcategoria em cima do primeiro serviço dela
+          const sub = g.subDe?.[s.id] ?? ''
+          const antes = i > 0 ? g.subDe?.[g.itens[i - 1].id] ?? '' : null
           return (
-            <div
-              key={s.id}
+            <Fragment key={s.id}>{sub !== antes && (sub || i > 0) ? <h4 className="cat-titulo cat-sub">{sub || 'Outros'}</h4> : null}<div
               role="link"
               tabIndex={0}
               className={'card servico-linha escolhivel multi' + (marcado ? ' ativo' : '')}
@@ -245,7 +247,7 @@ export function AgendarServicos() {
                 aria-pressed={marcado}
                 aria-label={marcado ? `Tirar ${s.name}` : `Adicionar ${s.name}`}
               >{marcado ? <Check size={16} /> : <Plus size={16} />}</button>
-            </div>
+            </div></Fragment>
           )
         })}
       </div>

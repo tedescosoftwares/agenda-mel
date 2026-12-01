@@ -5,11 +5,13 @@ import AdminShell from '../../components/AdminShell'
 import { supabase } from '../../lib/supabase'
 import { useAuth } from '../../context/AuthContext'
 import { ChevronIcon, SparkleIcon } from '../../components/icons'
-import { Star, Plus, LayoutGrid, Lock, Layers, Clock } from 'lucide-react'
+import { Star, Plus, LayoutGrid, Lock, Layers, Clock, FolderPlus, ImagePlus } from 'lucide-react'
 import { formatPreco, formatDuracao, labelDuracao } from '../../lib/format'
 import { useCategorias, categoriasDoSalao, agruparPorCategoria, bate, capaPadrao, temCategoria } from '../../lib/categorias'
 import { ajustarCriativo } from '../../lib/imagem'
 import Portal from '../../components/Portal'
+import NovaCategoria from '../../components/NovaCategoria'
+import { nomeComMae } from '../../lib/categorias'
 import CadastroDeServico, { MelFala, useFalaDaMel } from '../../components/CadastroDeServico'
 import APartirOpcao from '../../components/APartirOpcao'
 import EscolhaDeCategorias, { ImagemCategoria, tonsDaCategoria } from '../../components/EscolhaDeCategorias'
@@ -58,8 +60,8 @@ export default function AdminServices() {
   // categorias (082): as da plataforma e as do salão
   const catsTodas = useCategorias()
   const [catsExtra, setCatsExtra] = useState([])       // criadas/renomeadas nesta tela
-  const [novaCat, setNovaCat] = useState('')
-  const [novaCatRegiao, setNovaCatRegiao] = useState('')   // a parte do corpo da categoria nova
+  const [novaCatAberta, setNovaCatAberta] = useState(false)   // 4.95: o modal de criar categoria (nome, subcategoria, parte do corpo, capa)
+  const comSub = catsTodas.some((c) => 'pai_id' in c)          // o banco já tem a migração 301
   // 4.73: a parte de cada categoria. null = o banco ainda não tem a migração 292 (aí nada disto aparece nem é enviado)
   const [regioes, setRegioes] = useState(null)
   useEffect(() => {
@@ -259,12 +261,17 @@ export default function AdminServices() {
     if (comPartes && regiao) setRegioes((r) => ({ ...(r ?? {}), [criada.id]: regiao }))
     return criada
   }
-  async function criarCategoria() {
-    const nome = novaCat.trim()
-    if (!nome) return
-    if (comPartes && !novaCatRegiao) { setError('Diga em que parte do corpo os serviços dessa categoria são feitos.'); return }
-    const criada = await criarCategoriaNome(nome, novaCatRegiao)
-    if (criada) { setForm((f) => ({ ...f, categoria_id: criada.id, regiao: novaCatRegiao || f.regiao })); setNovaCat(''); setNovaCatRegiao('') }
+  // a categoria criada no modal entra na lista, vira a categoria do serviço aberto e a capa já aparece
+  function categoriaCriada({ cat, regiao, capas: novas, aviso }) {
+    setCatsExtra((l) => [...l, cat])
+    if (comPartes && regiao) setRegioes((r) => ({ ...(r ?? {}), [cat.id]: regiao }))
+    if (novas?.length) { setCapasDoSalao((m) => ({ ...m, [cat.id]: novas })); setCapas((m) => ({ ...m, [cat.id]: novas })) }
+    if (editing !== null && editing !== 'escolher') {
+      setForm((f) => ({ ...f, categoria_id: cat.id, regiao: regiao || f.regiao }))
+      if (editing === 'new' && !quemMexido) setQuem(quemPorCategoria(cat.id))
+    }
+    setNovaCatAberta(false)
+    setError(aviso || '')
   }
   async function renomearCategoria() {
     const nome = catEdit?.nome?.trim()
@@ -570,6 +577,7 @@ export default function AdminServices() {
         </div></Portal>
       )}
 
+      {novaCatAberta && <NovaCategoria salaoId={salao?.id} cats={cats} comPartes={comPartes} regiaoDaCategoria={regiaoDaCategoria} comSub={comSub} onFechar={() => setNovaCatAberta(false)} onCriada={categoriaCriada} />}
       {editing === 'escolher' && (
         <Portal><div className="modal-fundo" onClick={cancelEdit}>
           <div className="card modal-caixa cardapio-caixa" onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-label="Adicionar serviço">
@@ -618,6 +626,40 @@ export default function AdminServices() {
             />
           </label>
 
+          <div className="img-field">
+            <span className="img-field-label">
+              <ImagePlus size={15} aria-hidden="true" /> Fotos do serviço ({imagens.length}/{MAX_IMAGENS})
+            </span>
+            <p className="muted salao-dica">Fotos do resultado deste serviço: o antes e depois, o acabamento, o detalhe. A primeira aparece na lista; as outras, na página do serviço. Fotos do espaço ficam em Página do salão.</p>
+            <div className="img-thumbs">
+              {imagens.map((img, i) => (
+                <div key={img.url ?? img.preview} className="img-thumb">
+                  <img src={img.url ?? img.preview} alt={`Foto ${i + 1}`} />
+                  <button
+                    type="button"
+                    className="img-remove"
+                    onClick={() => removeImagem(i)}
+                    aria-label="Remover foto"
+                  >
+                    ×
+                  </button>
+                </div>
+              ))}
+              {imagens.length < MAX_IMAGENS && (
+                <label className="img-add">
+                  +
+                  <input
+                    type="file"
+                    accept="image/*"
+                    multiple
+                    onChange={handleAddImagens}
+                    hidden
+                  />
+                </label>
+              )}
+            </div>
+          </div>
+
           {!(editing === 'new' && origem) && <label>
             Categoria
             <select
@@ -626,10 +668,16 @@ export default function AdminServices() {
             >
               <option value="">Deixar o app escolher pelo nome</option>
               {cats.map((c) => (
-                <option key={c.id} value={c.id}>{c.nome}{c.salon_id ? ' · do salão' : ''}</option>
+                <option key={c.id} value={c.id}>{nomeComMae(cats, c)}{c.salon_id ? ' · do salão' : ''}</option>
               ))}
             </select>
           </label>}
+          {!(editing === 'new' && origem) && (
+            <div className="cat-criar-linha">
+              <button type="button" className="btn btn-ghost btn-mini" onClick={() => setNovaCatAberta(true)} data-teste="abrir-nova-categoria"><FolderPlus size={15} aria-hidden="true" /> Criar categoria ou subcategoria</button>
+              <small className="muted">Não achou a sua? Crie com nome, foto de capa e, se quiser, dentro de outra categoria.</small>
+            </div>
+          )}
           <div className="campo-quem-faz">
             <span className="campo-quem-faz-rotulo">Quem faz</span>
             {profs.length === 0 ? (
@@ -645,25 +693,6 @@ export default function AdminServices() {
             {profs.length > 0 && quem.length === 0 && <span className="campo-dica campo-dica-alerta">Sem ninguém marcado, o serviço fica só aqui: não entra na categoria nem no marcar da cliente.</span>}
             {profs.length > 1 && editing === 'new' && quem.length > 0 && !quemMexido && <span className="campo-dica">Pré-marcadas pelas categorias que cada uma atende. Ajuste se for diferente.</span>}
           </div>
-          {!(editing === 'new' && origem) && <div className="cat-nova">
-            <input
-              value={novaCat}
-              onChange={(e) => setNovaCat(e.target.value)}
-              placeholder="Nova categoria do salão (ex.: Noivas)"
-              maxLength={40}
-              onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); criarCategoria() } }}
-            />
-            <button type="button" className="btn btn-ghost btn-mini" onClick={criarCategoria} disabled={!novaCat.trim()}>+ Criar</button>
-          </div>}
-          {comPartes && !(editing === 'new' && origem) && novaCat.trim() && (
-            <div className="mh-partes" data-teste="mh-cat-parte">
-              <span className="mh-partes-rotulo">Em que parte do corpo os serviços de “{novaCat.trim()}” são feitos?</span>
-              <div className="filtro-chips">
-                {REGIOES.map((r) => <button key={r.id} type="button" className={novaCatRegiao === r.id ? 'chip active' : 'chip'} onClick={() => setNovaCatRegiao(r.id)}>{r.rotulo}</button>)}
-              </div>
-              <small>Serve para o app saber o que a cliente pode fazer ao mesmo tempo: cabelo e pés combinam, dois de cabelo não.</small>
-            </div>
-          )}
           {comPartes && !form.is_combo && (() => {
             const palpite = regiaoSugerida(form.name, cats.find((c) => c.id === form.categoria_id)?.nome) ?? regiaoDaCategoria(form.categoria_id)
             const atual = form.regiao || palpite || ''
@@ -742,40 +771,6 @@ export default function AdminServices() {
             </label>
           </div>}
           {!form.is_combo && <APartirOpcao ligado={form.a_partir} onMudar={(a_partir) => setForm({ ...form, a_partir })} preco={Number(String(form.price).replace(',', '.')) || null} dica={String(form.price ?? '').trim() !== ''} />}
-
-          <div className="img-field">
-            <span className="img-field-label">
-              Fotos ({imagens.length}/{MAX_IMAGENS})
-            </span>
-            <p className="muted salao-dica">Fotos do resultado deste serviço: o antes e depois, o acabamento, o detalhe. A primeira aparece na lista; as outras, na página do serviço. Fotos do espaço ficam em Página do salão.</p>
-            <div className="img-thumbs">
-              {imagens.map((img, i) => (
-                <div key={img.url ?? img.preview} className="img-thumb">
-                  <img src={img.url ?? img.preview} alt={`Foto ${i + 1}`} />
-                  <button
-                    type="button"
-                    className="img-remove"
-                    onClick={() => removeImagem(i)}
-                    aria-label="Remover foto"
-                  >
-                    ×
-                  </button>
-                </div>
-              ))}
-              {imagens.length < MAX_IMAGENS && (
-                <label className="img-add">
-                  +
-                  <input
-                    type="file"
-                    accept="image/*"
-                    multiple
-                    onChange={handleAddImagens}
-                    hidden
-                  />
-                </label>
-              )}
-            </div>
-          </div>
 
           <div className="form-actions">
             {editing !== 'new' && (
@@ -882,6 +877,7 @@ export default function AdminServices() {
           {gerindo && (
             <div className="cat-gestao-corpo">
               <p className="muted">Para escolher ou criar categorias, use “Escolher categorias” lá em cima. Aqui dá para renomear as suas e cuidar das capas.</p>
+              <button type="button" className="btn btn-ghost btn-mini cat-gestao-nova" onClick={() => setNovaCatAberta(true)}><FolderPlus size={15} aria-hidden="true" /> Nova categoria ou subcategoria</button>
               <ul className="cat-gestao-lista">
                 {cats.filter((c) => c.salon_id).map((c) => (
                   <li key={c.id}>

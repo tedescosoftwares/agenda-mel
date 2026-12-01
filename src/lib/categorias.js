@@ -10,8 +10,13 @@ export function useCategorias() {
   const [cats, setCats] = useState([])
   useEffect(() => {
     let vivo = true
-    supabase.from('categorias_de_servico').select('id, salon_id, nome, ordem, slug, descricao, ativa, imagem_url').order('ordem').order('nome')
-      .then(({ data }) => { if (vivo) setCats(data ?? []) })
+    // 4.95: pai_id (subcategoria, migração 301). Num banco sem a 301 a coluna não existe: lê sem ela.
+    const ler = (colunas) => supabase.from('categorias_de_servico').select(colunas).order('ordem').order('nome')
+    ;(async () => {
+      let r = await ler('id, salon_id, nome, ordem, slug, descricao, ativa, imagem_url, pai_id')
+      if (r?.error) r = await ler('id, salon_id, nome, ordem, slug, descricao, ativa, imagem_url')
+      if (vivo) setCats(r?.data ?? [])
+    })().catch(() => {})
     return () => { vivo = false }
   }, [])
   return cats
@@ -44,7 +49,7 @@ export function categoriasOferecidas(cats) {
 }
 
 // agrupar, nome, busca sem acento e capa padrão vivem em packages/core (compartilhado com o app)
-export { agruparPorCategoria, nomeDaCategoria, bate, capaPadrao } from '../../packages/core/categorias.js'
+export { agruparPorCategoria, nomeDaCategoria, bate, capaPadrao, categoriaMae, nomeComMae } from '../../packages/core/categorias.js'
 
 // as capas de um salão: a dele, senão a padrão da plataforma (087)
 export function useCapas(salaoId) {

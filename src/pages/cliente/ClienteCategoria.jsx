@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, Fragment } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import ClienteShell from '../../components/ClienteShell'
 import { supabase } from '../../lib/supabase'
@@ -38,7 +38,7 @@ export default function ClienteCategoria() {
 
   const categoria = cat === 'outros' ? { id: '', nome: 'Outros' } : cats.find((c) => c.id === cat)
   // só o que alguém faz (o resto não dá para marcar), da categoria pedida
-  const servicos = useMemo(() => (pg?.servicos ?? []).filter((s) => (s.quem ?? []).length > 0).filter((s) => (cat === 'outros' ? !s.categoria_id || !cats.some((c) => c.id === s.categoria_id) : s.categoria_id === cat)), [pg, cat, cats])
+  const servicos = useMemo(() => (pg?.servicos ?? []).filter((s) => (s.quem ?? []).length > 0).filter((s) => (cat === 'outros' ? !s.categoria_id || !cats.some((c) => c.id === s.categoria_id) : (s.categoria_id === cat || cats.find((c) => c.id === s.categoria_id)?.pai_id === cat))), [pg, cat, cats])
   const imagens = (cat !== 'outros' && pg?.capas?.[cat]?.length) ? pg.capas[cat] : [capaPadrao(categoria?.nome)]
   const equipe = pg?.equipe ?? []
   const preferida = pg?.preferida ? equipe.find((p) => p.id === pg.preferida) : null
@@ -46,6 +46,8 @@ export default function ClienteCategoria() {
   const quemFaz = equipe.filter((p) => servicos.some((s) => (s.quem ?? []).some((q) => q.id === p.id)))
   const filtro = escolhida || ''
   const visiveis = filtro ? servicos.filter((s) => (s.quem ?? []).some((q) => q.id === filtro)) : servicos
+  const subDe = (s) => (s ? cats.find((c) => c.id === s.categoria_id && c.pai_id)?.nome ?? '' : null)
+  const ordenados = visiveis.map((s, i) => [s, i]).sort((a, b) => (subDe(a[0]) ? 1 : 0) - (subDe(b[0]) ? 1 : 0) || subDe(a[0]).localeCompare(subDe(b[0])) || a[1] - b[1]).map(([s]) => s)
 
   // para onde o toque leva: a escolhida desta visita, senão a preferida
   // (se ela faz), senão a única que faz; senão a página do serviço decide
@@ -98,12 +100,15 @@ export default function ClienteCategoria() {
 
       <div className="cliente-list">
         {visiveis.length === 0 && <div className="card empty-state"><p>Nada nesta categoria{filtro ? ' com ela' : ''}.</p></div>}
-        {visiveis.map((sv) => {
+        {ordenados.map((sv, i) => {
+          // 4.95: os serviços de uma subcategoria vêm juntos, com o nome dela em cima
+          const sub = subDe(sv)
+          const titulo = sub !== subDe(ordenados[i - 1]) && (sub || i > 0) ? <h3 className="cat-titulo cat-sub">{sub || 'Outros'}</h3> : null
           const prof = profPara(sv)
           const quem = sv.quem ?? []
           const d = descontos[sv.id]
           return (
-            <Link key={sv.id} to={`/cliente/servico/${sv.id}?${new URLSearchParams({ ...(prof ? { prof } : {}), ...(prof && prof === filtro ? { firme: '1' } : {}), de: `categoria:${id}:${cat}` })}`} className="card servico-linha">
+            <Fragment key={sv.id}>{titulo}<Link to={`/cliente/servico/${sv.id}?${new URLSearchParams({ ...(prof ? { prof } : {}), ...(prof && prof === filtro ? { firme: '1' } : {}), de: `categoria:${id}:${cat}` })}`} className="card servico-linha">
               <span className="servico-linha-foto" aria-hidden="true">{sv.images?.[0] ? <img src={sv.images[0]} alt="" /> : <Sparkles />}</span>
               <span className="cliente-info">
                 <span className="cliente-nome"><span className="nome-txt">{sv.name}</span>{sv.is_combo && <span className="badge badge-combo">combo</span>}{d && <span className="badge badge-promo"><BadgePercent size={10} /> -{d.desconto_pct}%</span>}</span>
@@ -117,7 +122,7 @@ export default function ClienteCategoria() {
                 )}
               </span>
               <ChevronRight size={18} className="agdt-seta" />
-            </Link>
+            </Link></Fragment>
           )
         })}
       </div>

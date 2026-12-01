@@ -95,6 +95,16 @@ async function daPlataforma(acao: string, corpo: Obj): Promise<Response> {
   const casa = v('EVOLUTION_INSTANCIA') || null
   const segredos = { evolution: !!(v('EVOLUTION_URL') && v('EVOLUTION_API_KEY')), webhook: !!v('EVOLUTION_WEBHOOK_TOKEN') }
 
+  // 4.82: todas as instâncias da Evolution que são da MIMO (as dos salões, salao-<id>, ficam de fora): é dessa lista
+  // que a Plataforma escolhe os números que mandam o código de entrada
+  if (acao === 'instancias_da_mimo') {
+    const r = await evolution('/instance/fetchInstances')
+    if (!r.ok) return json({ ok: false, erro: r.erro ?? 'a Evolution não respondeu', instancias: [] })
+    const instancias = (Array.isArray(r.json) ? r.json : []).map((b) => fichaDaInstancia(b)).filter((f) => f.nome && !/^salao-[0-9a-f]{32}$/i.test(String(f.nome)))
+      .map((f) => ({ nome: f.nome, estado: f.estado ?? null, numero: f.numero ?? null, casa: f.nome === casa }))
+    return json({ ok: true, instancias })
+  }
+
   if (acao === 'instancias') {
     const [{ data: canais, error }, r] = await Promise.all([
       servico.from('whatsapp_channels').select('salon_id, canal, identificador, numero_exibicao, ativo, numero_proprio, conectado_em'),
@@ -169,7 +179,7 @@ Deno.serve(async (req) => {
   const acao = String(corpo.acao ?? '')
   const salao = String(corpo.salao ?? '')
 
-  if (acao === 'instancias' || acao === 'instancia' || acao === 'reapontar') {
+  if (acao === 'instancias' || acao === 'instancia' || acao === 'reapontar' || acao === 'instancias_da_mimo') {
     const eu = createClient(URL_SUPABASE, CHAVE_ANON, { global: { headers: { Authorization: auth } }, auth: { persistSession: false } })
     const { data: plat, error: erroPlat } = await eu.rpc('eh_plataforma')
     if (erroPlat || plat !== true) return json({ erro: 'só a Plataforma vê isto' }, 403)

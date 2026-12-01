@@ -42,6 +42,13 @@ const semAcento = (t) => String(t ?? '').normalize('NFD').replace(/[̀-ͯ]/g, ''
 export async function demoAssistente(corpo = {}) {
   const e = ler()
   await new Promise((r) => setTimeout(r, corpo.acao === 'testar' ? 700 : 400))
+  // 4.82: as instâncias da MIMO na Evolution, para escolher quais mandam o código de entrada
+  if (corpo.acao === 'instancias_da_mimo') return { ok: true, instancias: [
+    { nome: 'mimo', estado: 'open', numero: '(13) 99999-0000', casa: true },
+    { nome: 'mimo-codigo-1', estado: 'open', numero: '(13) 99999-0001', casa: false },
+    { nome: 'mimo-codigo-2', estado: 'close', numero: '(13) 99999-0002', casa: false },
+    { nome: 'mimo-comercial', estado: 'open', numero: '(13) 99999-0003', casa: false },
+  ] }
   // 4.12: a Plataforma vê o WhatsApp de cada salão
   if (corpo.acao === 'instancias') {
     const h = (min) => new Date(Date.now() - min * 60000).toISOString()

@@ -1,70 +1,90 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../../lib/supabase'
-import { Painel, Pilula } from './Pecas'
-import { formatarFone } from '../../lib/fone'
-import { KeyRound, Trash2 } from 'lucide-react'
+import { chamar } from '../../lib/pagamento'
+import { Painel, Pilula, Vazio } from './Pecas'
+import { KeyRound, RefreshCw } from 'lucide-react'
 
-// 4.79 (migração 293): a entrada da cliente pelo código do WhatsApp. A chave geral e os números da MIMO que mandam o
-// código (instâncias da Evolution já conectadas). O envio sorteia entre os ativos e, se um falhar, tenta o próximo;
-// sem nenhum cadastrado, sai pelo número da casa.
+// 4.82 (migrações 293 a 295): Plataforma › Mensagens › Código de entrada. A chave geral e os números da MIMO que
+// mandam o código de 6 dígitos. A lista vem das instâncias que já existem na Evolution (as dos salões ficam de fora):
+// é só marcar quais participam. O envio sorteia entre as marcadas e, se uma falhar, tenta a próxima; sem nenhuma
+// marcada, sai pelo número da casa.
+const soNumeros = (t) => String(t ?? '').replace(/\D/g, '')
+const ESTADO = { open: ['menta', 'Conectado'], connecting: ['ambar', 'Conectando'], close: ['carmim', 'Desconectado'] }
+
 export default function CodigoDeEntrada() {
   const [d, setD] = useState(null)
+  const [inst, setInst] = useState(null)   // as instâncias da MIMO na Evolution
   const [erro, setErro] = useState('')
-  const [novo, setNovo] = useState({ instancia: '', numero: '', rotulo: '' })
+  const [erroEvo, setErroEvo] = useState('')
+  const [mexendo, setMexendo] = useState('')
+
   const carregar = () => supabase.rpc('codigo_canais_listar').then(({ data, error }) => { if (error) setErro(/codigo_canais_listar|schema cache/.test(error.message) ? 'Falta aplicar a migração 293 no banco (opção B).' : error.message); else { setErro(''); setD(data) } })
-  useEffect(() => { carregar() }, [])
+  const carregarInstancias = () => chamar('assistente', { acao: 'instancias_da_mimo' })
+    .then((r) => { setInst(r?.instancias ?? []); setErroEvo(r?.ok === false ? (r.erro || 'A Evolution não respondeu.') : '') })
+    .catch((e) => { setInst([]); setErroEvo(/ação|acao|desconhecid|qual salão/i.test(e?.message ?? '') ? 'Falta publicar as funções (opção 9) para listar as instâncias.' : (e?.message ?? 'Não deu para listar as instâncias.')) })
+  useEffect(() => { carregar(); carregarInstancias() }, [])
 
   async function ligar(v) {
     const { error } = await supabase.rpc('definir_config_publica', { chave_: 'entrar_por_codigo', valor_: v ? 'ligado' : 'desligado' })
     if (error) setErro(error.message); else carregar()
   }
-  async function salvar(c, mudanca = {}) {
-    const x = { ...c, ...mudanca }
-    const { error } = await supabase.rpc('codigo_canal_salvar', { instancia_: x.instancia, numero_: x.numero || null, rotulo_: x.rotulo || null, ativo_: x.ativo ?? true })
+  async function usar(i, sim) {
+    setMexendo(i.nome)
+    const canal = (d?.canais ?? []).find((c) => c.instancia === i.nome)
+    const { error } = sim || canal
+      ? await supabase.rpc('codigo_canal_salvar', { instancia_: i.nome, numero_: soNumeros(i.numero) || canal?.numero || null, rotulo_: canal?.rotulo ?? null, ativo_: sim })
+      : { error: null }
+    setMexendo('')
     if (error) setErro(error.message); else carregar()
   }
-  async function adicionar(e) {
-    e.preventDefault()
-    if (!novo.instancia.trim()) { setErro('Diga o nome da instância, igual está na Evolution.'); return }
-    await salvar({ ...novo, ativo: true })
-    setNovo({ instancia: '', numero: '', rotulo: '' })
-  }
-  async function apagar(c) {
+  async function tirar(c) {
     const { error } = await supabase.rpc('codigo_canal_apagar', { instancia_: c.instancia })
     if (error) setErro(error.message); else carregar()
   }
 
   const canais = d?.canais ?? []
+  const doCanal = (nome) => canais.find((c) => c.instancia === nome)
+  const ativos = canais.filter((c) => c.ativo)
+  // canais marcados cuja instância sumiu da Evolution
+  const orfaos = inst ? canais.filter((c) => !inst.some((i) => i.nome === c.instancia)) : []
+
   return (
-    <Painel Icon={KeyRound} titulo="Entrada pelo código do WhatsApp" sub="A cliente sem conta confirma o número com um código de 6 dígitos antes de entrar.">
+    <Painel Icon={KeyRound} titulo="Código de entrada" sub="A cliente sem conta confirma o WhatsApp com um código de 6 dígitos, que a MIMO manda por um destes números.">
       {erro && <div className="alert alert-error">{erro}</div>}
       {d && (
         <div className="plat-codigo" data-teste="plat-codigo">
-          <label className="cfg-chave"><input type="checkbox" checked={Boolean(d.ligado)} onChange={(e) => ligar(e.target.checked)} /> <span>{d.ligado ? 'Ligado: sem código ninguém novo entra' : 'Desligado: vale o cadastro de antes (nome e WhatsApp, sem confirmar)'}</span></label>
-          <p className="muted">Códigos pedidos nas últimas 24 horas: <b>{d.codigos_24h}</b>. {canais.length === 0 ? `Nenhum número cadastrado: o código sai pelo número da casa${d.casa ? ` (${d.casa})` : ', que não está definido'}.` : 'O envio sorteia entre os números ativos.'}</p>
-          {canais.length > 0 && (
-            <table className="plat-tabela"><thead><tr><th>Número</th><th>Instância</th><th>Enviados</th><th>Situação</th><th /></tr></thead><tbody>
-              {canais.map((c) => (
-                <tr key={c.id}>
-                  <td><strong>{c.rotulo || (c.numero ? formatarFone(String(c.numero).replace(/^55/, '')) : 'sem número')}</strong>{c.rotulo && c.numero ? <small className="muted"> · {formatarFone(String(c.numero).replace(/^55/, ''))}</small> : null}</td>
-                  <td className="mono">{c.instancia}</td>
-                  <td>{c.enviados}</td>
-                  <td>{!c.ativo ? <Pilula tom="cinza">Pausado</Pilula> : c.falhas_seguidas >= 3 ? <Pilula tom="carmim">Falhando</Pilula> : <Pilula tom="menta">Ativo</Pilula>}{c.ultimo_erro ? <small className="muted plat-codigo-erro"> {c.ultimo_erro}</small> : null}</td>
-                  <td className="plat-codigo-acoes">
-                    <button type="button" className="plat-link" onClick={() => salvar(c, { ativo: !c.ativo })}>{c.ativo ? 'Pausar' : 'Ativar'}</button>
-                    <button type="button" className="icon-btn" onClick={() => apagar(c)} aria-label={`Tirar ${c.instancia}`} title="Tirar da lista"><Trash2 size={15} /></button>
-                  </td>
-                </tr>
-              ))}
+          <label className="cfg-chave"><input type="checkbox" checked={Boolean(d.ligado)} onChange={(e) => ligar(e.target.checked)} data-teste="plat-codigo-chave" /> <span>{d.ligado ? 'Ligado: sem código ninguém novo entra' : 'Desligado: vale o cadastro de antes (nome e WhatsApp, sem confirmar)'}</span></label>
+          <p className="muted">
+            {ativos.length === 0 ? `Nenhum número marcado: o código sai pelo número da casa${d.casa ? ` (${d.casa})` : ', que não está definido'}.` : `${ativos.length} ${ativos.length === 1 ? 'número marcado' : 'números marcados'}: o envio sorteia entre eles e, se um falhar, tenta o próximo.`}
+            {' '}Códigos pedidos nas últimas 24 horas: <b>{d.codigos_24h}</b>.
+          </p>
+
+          <div className="plat-codigo-topo">
+            <strong>Números da MIMO na Evolution</strong>
+            <button type="button" className="plat-link" onClick={() => { carregar(); carregarInstancias() }}><RefreshCw size={13} aria-hidden="true" /> Atualizar</button>
+          </div>
+          {erroEvo && <div className="alert alert-info">{erroEvo}</div>}
+          {inst === null ? <Vazio>Lendo as instâncias…</Vazio> : inst.length === 0 && !erroEvo ? <Vazio>Nenhuma instância da MIMO encontrada na Evolution.</Vazio> : (
+            <table className="plat-tabela"><thead><tr><th>Usar</th><th>Instância</th><th>Número</th><th>Conexão</th><th>Códigos enviados</th></tr></thead><tbody>
+              {inst.map((i) => {
+                const c = doCanal(i.nome)
+                const [tom, rotulo] = ESTADO[i.estado] ?? ['cinza', i.estado || 'sem estado']
+                return (
+                  <tr key={i.nome} data-teste="plat-codigo-instancia">
+                    <td><input type="checkbox" checked={Boolean(c?.ativo)} disabled={mexendo === i.nome} onChange={(e) => usar(i, e.target.checked)} aria-label={`Usar ${i.nome} para mandar códigos`} /></td>
+                    <td><strong className="mono">{i.nome}</strong>{i.casa ? <small className="muted"> · número da casa</small> : null}</td>
+                    <td>{i.numero || <span className="muted">sem número</span>}</td>
+                    <td><Pilula tom={tom}>{rotulo}</Pilula>{c?.ativo && c.falhas_seguidas >= 3 ? <small className="muted plat-codigo-erro">falhando: {c.ultimo_erro || 'não enviou'}</small> : null}</td>
+                    <td>{c ? c.enviados : <span className="muted">—</span>}</td>
+                  </tr>
+                )
+              })}
             </tbody></table>
           )}
-          <form className="plat-codigo-novo" onSubmit={adicionar}>
-            <label>Instância na Evolution<input value={novo.instancia} onChange={(e) => setNovo({ ...novo, instancia: e.target.value })} placeholder="mimo-codigo-2" data-teste="plat-codigo-instancia" /></label>
-            <label>Número do chip<input value={formatarFone(novo.numero)} onChange={(e) => setNovo({ ...novo, numero: e.target.value.replace(/\D/g, '').slice(0, 11) })} inputMode="tel" placeholder="(13) 99999-0000" /></label>
-            <label>Apelido (opcional)<input value={novo.rotulo} onChange={(e) => setNovo({ ...novo, rotulo: e.target.value })} placeholder="Chip 2" maxLength={30} /></label>
-            <button type="submit" className="btn btn-primary">Adicionar número</button>
-          </form>
-          <small className="muted">A instância precisa já estar criada e conectada na Evolution. O número do chip serve para o plano B: se o código não chegar, a cliente chama esse número e recebe o código na resposta.</small>
+          {orfaos.length > 0 && (
+            <p className="muted">Marcados que não existem mais na Evolution: {orfaos.map((c) => <span key={c.id} className="plat-codigo-orfao"><b className="mono">{c.instancia}</b> <button type="button" className="plat-link" onClick={() => tirar(c)}>tirar</button></span>)}</p>
+          )}
+          <small className="muted">Só aparecem os números da MIMO; os números dos salões nunca mandam código. Marque só instâncias conectadas. Mandar mensagem para quem nunca falou com o número pode levar o WhatsApp a bloquear o chip: repartir entre vários reduz o volume de cada um, mas não tira o risco.</small>
         </div>
       )}
     </Painel>

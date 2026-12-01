@@ -8,12 +8,10 @@ import { formatarFone, foneValido } from '../lib/fone'
 // Cliente nova: (apresentação, se veio pelo QR) → nome, sobrenome e WhatsApp → código de 6 dígitos → escolhe como
 // entra das próximas vezes (sempre pelo código, ou cria uma senha) → segue para o salão, já dentro do app.
 // Quem já tem conta: WhatsApp → senha ou código → segue.
-// 4.80: o código vem na resposta à mensagem que ELA manda para um dos números da MIMO (menos risco para o número).
-// A segunda opção é a MIMO mandar direto. Sem código ninguém entra, salvo quando o envio direto falha em todos os
-// números: aí, e só aí, a cliente nova entra sem confirmar.
+// 4.82: a MIMO manda o código direto, por um dos números marcados na Plataforma (sorteado). Sem código ninguém
+// entra, salvo quando o envio falha em todos os números: aí, e só aí, a cliente nova entra sem confirmar.
 
 const soNumeros = (t) => String(t ?? '').replace(/\D/g, '')
-const PEDIDO_DO_CODIGO = 'Quero meu código da MIMO'
 
 export default function EntrarPeloCodigo({ salao, codigo: codigoDoSalao, alvo, destino, preferida = null, jeito = 'link', onFechar, comecaComConta = false }) {
   const pelaPresenca = Boolean(alvo.presenca)
@@ -46,9 +44,9 @@ export default function EntrarPeloCodigo({ salao, codigo: codigoDoSalao, alvo, d
     window.location.href = urlDoAmbiente('cliente', `/visita#${h}`)
   }
 
-  // 4.80: por padrão a cliente chama a MIMO e recebe o código na resposta (direto = false). O envio direto é a
-  // segunda opção ("receber por mensagem"); se ele falhar em todos os números, o servidor libera a entrada sem código.
-  async function pedirCodigo(e, direto = false) {
+  // 4.82: a MIMO manda o código direto, por um dos números sorteados. Se o envio falhar em todos, o servidor libera
+  // a entrada sem código (só cliente nova, só naquele momento).
+  async function pedirCodigo(e, direto = true) {
     e?.preventDefault?.()
     setErro(''); setAviso('')
     if (nova && passo === 'dados' && (nome.trim().length < 2 || sobrenome.trim().length < 2)) { setErro('Digite o nome e o sobrenome.'); return }
@@ -144,11 +142,11 @@ export default function EntrarPeloCodigo({ salao, codigo: codigoDoSalao, alvo, d
           <label>Sobrenome<input value={sobrenome} onChange={(e) => setSobrenome(e.target.value)} autoComplete="family-name" data-teste="salp-sobrenome" /></label>
         </div>
         <label>WhatsApp<input value={fone} onChange={(e) => setFone(formatarFone(e.target.value))} inputMode="tel" autoComplete="tel" placeholder="(13) 99999-1234" readOnly={Boolean(comCodigoNaMao)} data-teste="salp-fone" />
-          <small>{comCodigoNaMao ? 'Número já confirmado pelo código.' : 'No próximo passo você confirma que esse WhatsApp é seu.'}</small>
+          <small>{comCodigoNaMao ? 'Número já confirmado pelo código.' : 'Vamos mandar um código de 6 números para confirmar que o WhatsApp é seu.'}</small>
         </label>
         <Erros />
         <div className="salp-folha-botoes">
-          <button type="submit" className="btn btn-primary btn-block" disabled={indo} data-teste="salp-seguir">{indo ? 'Um instante…' : comCodigoNaMao ? 'Criar meu acesso' : 'Continuar'}</button>
+          <button type="submit" className="btn btn-primary btn-block" disabled={indo} data-teste="salp-seguir">{indo ? 'Um instante…' : comCodigoNaMao ? 'Criar meu acesso' : 'Receber código no WhatsApp'}</button>
           {!comCodigoNaMao && <button type="button" className="btn btn-ghost btn-block" onClick={() => { setNova(false); setErro(''); setAviso(''); setPasso('conta') }} data-teste="epc-ja-tenho">Já tenho conta</button>}
         </div>
         <p className="salp-folha-pe">Ao continuar, você concorda com os <a href={urlDoAmbiente('cliente', '/termos')}>Termos</a> e a <a href={urlDoAmbiente('cliente', '/privacidade')}>Política de Privacidade</a>.</p>
@@ -163,7 +161,7 @@ export default function EntrarPeloCodigo({ salao, codigo: codigoDoSalao, alvo, d
       <label>WhatsApp<input value={fone} onChange={(e) => setFone(formatarFone(e.target.value))} inputMode="tel" autoComplete="tel" placeholder="(13) 99999-1234" autoFocus data-teste="salp-fone" /></label>
       <Erros />
       <div className="salp-folha-botoes">
-        <button type="submit" className="btn btn-primary btn-block" disabled={indo} data-teste="epc-pedir-codigo"><MessageCircle size={17} aria-hidden="true" /> {indo ? 'Um instante…' : 'Entrar com código do WhatsApp'}</button>
+        <button type="submit" className="btn btn-primary btn-block" disabled={indo} data-teste="epc-pedir-codigo"><MessageCircle size={17} aria-hidden="true" /> {indo ? 'Um instante…' : 'Receber código no WhatsApp'}</button>
         <button type="button" className="btn btn-ghost btn-block" onClick={() => { if (!foneValido(fone)) { setErro('Confira o WhatsApp: DDD e número.'); return } setErro(''); setSenha(''); setPasso('senha') }} data-teste="epc-usar-senha"><KeyRound size={17} aria-hidden="true" /> Entrar com a senha</button>
         <button type="button" className="salp-folha-link" onClick={() => { setNova(true); setErro(''); setAviso(''); setPasso('dados') }}>Não tenho conta ainda</button>
       </div>
@@ -179,37 +177,23 @@ export default function EntrarPeloCodigo({ salao, codigo: codigoDoSalao, alvo, d
       <Erros />
       <div className="salp-folha-botoes">
         <button type="submit" className="btn btn-primary btn-block" disabled={indo}>{indo ? 'Entrando…' : 'Entrar'}</button>
-        <button type="button" className="salp-folha-link" onClick={(e) => { setNova(false); pedirCodigo(e) }}>Esqueci a senha: entrar com código do WhatsApp</button>
+        <button type="button" className="salp-folha-link" onClick={(e) => { setNova(false); pedirCodigo(e) }}>Esqueci a senha: receber código no WhatsApp</button>
       </div>
     </form>
   )
 
   if (passo === 'codigo') {
-    // 4.81: a mensagem leva o pedido; sem ele o número da MIMO não sabe do que se trata e não manda código
-    const zap = pedido?.chamar && pedido?.pedido ? `https://wa.me/${soNumeros(pedido.chamar)}?text=${encodeURIComponent(`${PEDIDO_DO_CODIGO}. Pedido: ${pedido.pedido}`)}` : null
-    const elaChama = pedido?.modo === 'cliente' && zap
-    const naoSaiu = pedido?.modo === 'direto' && !pedido?.enviado
+    const naoSaiu = !pedido?.enviado
     return (
       <form onSubmit={entrarComCodigo} className="salp-folha-form" noValidate data-teste="epc-codigo">
         <Voltar para={nova ? 'dados' : 'conta'} />
-        <h2 id="salp-folha-titulo">{elaChama ? 'Confirme o seu WhatsApp' : 'Digite o código'}</h2>
-        {elaChama ? (
-          <>
-            <ol className="epc-passos">
-              <li>Toque no botão e <strong>envie a mensagem</strong> que já vem escrita, sem apagar nada.</li>
-              <li>A MIMO responde na hora com um <strong>código de 6 números</strong>.</li>
-              <li>Volte aqui e digite o código.</li>
-            </ol>
-            <a className="btn btn-primary btn-block epc-zap" href={zap} target="_blank" rel="noreferrer" data-teste="epc-chamar"><MessageCircle size={18} aria-hidden="true" /> Abrir o WhatsApp</a>
-          </>
-        ) : (
-          <p>{pedido?.enviado ? <>Mandamos 6 números para o WhatsApp <strong>{pedido.para || formatarFone(fone)}</strong>.</> : 'O código não saiu agora.'}</p>
-        )}
-        {nova && pedido?.existe && <p>Esse número já tem conta na MIMO: com o código você entra nela.</p>}
+        <h2 id="salp-folha-titulo">Digite o código</h2>
+        <p>{naoSaiu ? 'O código não saiu agora.' : <>Mandamos 6 números para o WhatsApp <strong>{pedido.para || formatarFone(fone)}</strong>. Pode levar alguns segundos.</>}</p>
+        {nova && pedido?.existe && !naoSaiu && <p>Esse número já tem conta na MIMO: com o código você entra nela.</p>}
         {!naoSaiu && <input ref={campoCodigo} className="epc-codigo" value={digitos} onChange={(e) => setDigitos(soNumeros(e.target.value).slice(0, 6))} inputMode="numeric" autoComplete="one-time-code" placeholder="000000" aria-label="Código de 6 números" data-teste="epc-codigo-campo" />}
         <Erros />
         <div className="salp-folha-botoes">
-          {!naoSaiu && <button type="submit" className={'btn btn-block ' + (elaChama ? 'btn-ghost' : 'btn-primary')} disabled={indo || digitos.length !== 6} data-teste="epc-entrar">{indo ? 'Conferindo…' : 'Confirmar o código'}</button>}
+          {!naoSaiu && <button type="submit" className="btn btn-primary btn-block" disabled={indo || digitos.length !== 6} data-teste="epc-entrar">{indo ? 'Conferindo…' : 'Confirmar'}</button>}
           {naoSaiu && pedido?.pode_pular && nova && (
             <>
               <div className="alert alert-info" data-teste="epc-emergencia">A confirmação pelo WhatsApp está fora do ar neste momento. Para você não ficar esperando, dá para entrar agora e confirmar o número depois.</div>
@@ -217,9 +201,7 @@ export default function EntrarPeloCodigo({ salao, codigo: codigoDoSalao, alvo, d
             </>
           )}
           {naoSaiu && !(pedido?.pode_pular && nova) && <div className="alert alert-info">A confirmação pelo WhatsApp está fora do ar neste momento. {nova ? 'Tente de novo em alguns minutos.' : 'Entre com a sua senha, ou tente de novo em alguns minutos.'}</div>}
-          {elaChama && <button type="button" className="salp-folha-link" onClick={(e) => pedirCodigo(e, true)} disabled={indo} data-teste="epc-direto">Não consigo abrir o WhatsApp aqui: receber o código por mensagem</button>}
-          {!elaChama && zap && pedido?.enviado && segundos >= 20 && <a className="btn btn-ghost btn-block" href={zap} target="_blank" rel="noreferrer" data-teste="epc-plano-b"><MessageCircle size={17} aria-hidden="true" /> Não chegou? Chamar a MIMO no WhatsApp</a>}
-          {!elaChama && <button type="button" className="salp-folha-link" onClick={(e) => pedirCodigo(e, true)} disabled={indo || segundos < 40} data-teste="epc-de-novo">{segundos < 40 ? `Tentar de novo em ${40 - segundos} s` : 'Tentar de novo'}</button>}
+          <button type="button" className="salp-folha-link" onClick={(e) => pedirCodigo(e, true)} disabled={indo || segundos < 40} data-teste="epc-de-novo">{segundos < 40 ? `Mandar de novo em ${40 - segundos} s` : 'Mandar o código de novo'}</button>
         </div>
       </form>
     )

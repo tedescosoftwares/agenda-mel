@@ -4,7 +4,8 @@ import { Cabecalho, Painel, Pilula, Vazio } from '../../components/plataforma/Pe
 import { supabase } from '../../lib/supabase'
 import { useDialogo } from '../../context/DialogoContext'
 import { formatarFone } from '../../lib/fone'
-import { MessageSquareText, Bot, Sparkles, Send, RotateCcw, Check, Plus, X, BellRing, Smartphone } from 'lucide-react'
+import { MessageSquareText, Bot, Sparkles, Send, RotateCcw, Check, Plus, X, BellRing, Smartphone, KeyRound } from 'lucide-react'
+import CodigoDeEntrada from '../../components/plataforma/CodigoDeEntrada'
 
 // Plataforma › Mensagens (068, 072): tudo que o MIMO escreve, editável
 // aqui. Quatro abas: Textos (WhatsApp), Bot (respostas e palavras), Push
@@ -34,7 +35,7 @@ export default function Mensagens() {
       <Cabecalho titulo="Mensagens" sub="O que o MIMO escreve no WhatsApp e nos avisos do celular. Edite, veja a prévia, mande um teste." />
       {erro && <div className="alert alert-error">{erro}</div>}
       <div className="abas plat-abas-linha" style={{ marginBottom: '1rem' }}>
-        {[['textos', 'Textos', MessageSquareText], ['bot', 'Bot', Bot], ['push', 'Push', BellRing], ['ia', 'IA', Sparkles]].map(([k, r, I]) => (
+        {[['textos', 'Textos', MessageSquareText], ['bot', 'Bot', Bot], ['push', 'Push', BellRing], ['ia', 'IA', Sparkles], ['codigo', 'Código de entrada', KeyRound]].map(([k, r, I]) => (
           <button key={k} className={aba === k ? 'ativo' : ''} onClick={() => { setAba(k); setChave(null) }}><I size={16} /> {r}</button>
         ))}
       </div>
@@ -65,7 +66,7 @@ export default function Mensagens() {
         </div>
       )}
 
-      {aba !== 'ia' && aba !== 'push' && (
+      {(aba === 'textos' || aba === 'bot') && (
         <div className="msg-duas">
           <Painel titulo={aba === 'textos' ? 'Avisos' : 'Respostas'} sub={aba === 'textos' ? 'Um por acontecimento. Verde = editado.' : 'O que o bot diz, e o que ele entende.'}>
             {modelos == null ? <p className="muted">Carregando…</p> : (
@@ -94,6 +95,7 @@ export default function Mensagens() {
         </div>
       )}
 
+      {aba === 'codigo' && <CodigoDeEntrada />}
       {aba === 'ia' && <IA modelos={modelos} aoSalvar={carregar} confirmar={confirmar} avisar={avisar} />}
     </Shell>
   )

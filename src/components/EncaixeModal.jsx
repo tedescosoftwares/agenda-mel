@@ -17,7 +17,7 @@ import { UserCheck, UserPlus, Search, ArrowLeft, MessageCircle, BellOff, Check }
 // mensagem com o horário e o convite para entrar na MIMO. Num banco sem a 302, vale o formulário antigo (nome solto).
 // 5.0: `soCliente` (com `salaoId`): só a etapa "para quem é", antes de a agenda do salão perguntar com qual profissional;
 // devolve a cliente em onCliente. `clienteInicial`: a cliente já escolhida nessa etapa (o modal abre direto no horário).
-export default function EncaixeModal({ professionalId, data, horaInicial = '', onFechar, onPronto, salaoId: salaoDado = null, soCliente = false, onCliente, clienteInicial = null, onTrocarCliente }) {
+export default function EncaixeModal({ professionalId, data, horaInicial = '', onFechar, onPronto, salaoId: salaoDado = null, soCliente = false, soCadastro = false, onCliente, clienteInicial = null, onTrocarCliente }) {
   const [services, setServices] = useState(null) // null: carregando
   const { confirmar } = useDialogo()
   const cats = useCategorias()
@@ -31,7 +31,7 @@ export default function EncaixeModal({ professionalId, data, horaInicial = '', o
   const { avisar } = useDialogo()
   const [salaoId, setSalaoId] = useState(salaoDado)
   const [legado, setLegado] = useState(false)   // clienteInicial nulo vindo da etapa só da cliente também cai aqui
-  const [passo, setPassoCru] = useState(clienteInicial ? 'horario' : 'quem')
+  const [passo, setPassoCru] = useState(clienteInicial ? 'horario' : soCadastro ? 'nova' : 'quem')
   const [cliente, setCliente] = useState(clienteInicial)
   // na etapa só da cliente, "seguir para o horário" entrega a cliente a quem abriu
   const setPasso = (p, c) => { if (p === 'horario' && soCliente) { onCliente?.(c ?? cliente); return } setPassoCru(p) }   // { ficha_id, client_id, nome, telefone, tem_conta, sem_whatsapp, nova }
@@ -65,7 +65,7 @@ export default function EncaixeModal({ professionalId, data, horaInicial = '', o
     setSalvando(true)
     const { data, error: er } = await supabase.rpc('salao_cliente_cadastrar', { salao: salaoId, nome_: nome.trim(), sobrenome_: sobrenome.trim(), telefone_: semZap ? null : telefone, sem_whatsapp_: semZap })
     setSalvando(false)
-    if (er) { if (/salao_cliente_cadastrar|schema cache|could not find/i.test(er.message)) { if (soCliente) { onCliente?.(null); return } setLegado(true); setPassoCru('horario') } else setError(er.message); return }
+    if (er) { if (/salao_cliente_cadastrar|schema cache|could not find/i.test(er.message)) { if (soCadastro) { setError('Falta aplicar a migração 302 no banco para cadastrar clientes por aqui.'); return } if (soCliente) { onCliente?.(null); return } setLegado(true); setPassoCru('horario') } else setError(er.message); return }
     if (data?.ok === false) { setError(data.motivo); return }
     setCliente({ ...data, nova: !data.ja_existia })
     setPasso('cadastrada')
@@ -160,8 +160,8 @@ export default function EncaixeModal({ professionalId, data, horaInicial = '', o
       <Portal><div className="modal-fundo" onClick={onFechar}>
         <div className="card modal-caixa enc-quem" onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" data-teste="enc-quem">
           <button className="modal-fechar" onClick={onFechar} aria-label="Fechar">×</button>
-          <h3>Encaixar atendimento</h3>
-          <p className="muted modal-resumo">{formatDataLonga(data)}{horaInicial ? ` · ${horaInicial}` : ''}</p>
+          <h3>{soCadastro ? 'Nova cliente' : 'Encaixar atendimento'}</h3>
+          {soCadastro ? <p className="muted modal-resumo">Ela entra na lista de clientes do salão.</p> : <p className="muted modal-resumo">{formatDataLonga(data)}{horaInicial ? ` · ${horaInicial}` : ''}</p>}
 
           {passo === 'quem' && (
             <div className="enc-escolha">
@@ -200,7 +200,7 @@ export default function EncaixeModal({ professionalId, data, horaInicial = '', o
 
           {passo === 'nova' && (
             <form className="form enc-nova" onSubmit={cadastrarNova} noValidate data-teste="enc-form-nova">
-              <button type="button" className="enc-voltar" onClick={() => setPasso('quem')}><ArrowLeft size={15} /> Voltar</button>
+              {!soCadastro && <button type="button" className="enc-voltar" onClick={() => setPasso('quem')}><ArrowLeft size={15} /> Voltar</button>}
               <div className="enc-dois">
                 <label>Nome<input value={nome} onChange={(e) => setNome(e.target.value)} placeholder="Ex.: Carla" autoFocus autoComplete="off" data-teste="enc-nome" /></label>
                 <label>Sobrenome<input value={sobrenome} onChange={(e) => setSobrenome(e.target.value)} placeholder="Ex.: Souza" autoComplete="off" data-teste="enc-sobrenome" /></label>
@@ -208,12 +208,12 @@ export default function EncaixeModal({ professionalId, data, horaInicial = '', o
               {!semZap && <label>WhatsApp<input type="tel" value={telefone} inputMode="numeric" onChange={(e) => setTelefone(formatarFone(e.target.value))} placeholder="(13) 99999-9999" autoComplete="off" data-teste="enc-fone" /></label>}
               <label className="enc-sem-zap"><input type="checkbox" checked={semZap} onChange={(e) => setSemZap(e.target.checked)} data-teste="enc-sem-zap" /> <span>Ela não tem WhatsApp ou não quis informar</span></label>
               {semZap
-                ? <div className="alert alert-error enc-aviso-zap" data-teste="enc-aviso-sem-zap"><BellOff size={16} aria-hidden="true" /><span><strong>Sem o WhatsApp, essa cliente não vai receber nenhuma comunicação do salão:</strong> nem a confirmação deste horário, nem lembrete, nem aviso de mudança. Dá para acrescentar o número depois, em Clientes.</span></div>
-                : <p className="muted campo-dica"><MessageCircle size={13} aria-hidden="true" /> Ela vai receber uma mensagem no WhatsApp com o horário e o convite para entrar na MIMO.</p>}
+                ? <div className="alert alert-error enc-aviso-zap" data-teste="enc-aviso-sem-zap"><BellOff size={16} aria-hidden="true" /><span><strong>Sem o WhatsApp, essa cliente não vai receber nenhuma comunicação do salão:</strong> nem confirmação de horário, nem lembrete, nem aviso de mudança. Dá para acrescentar o número depois, em Clientes.</span></div>
+                : <p className="muted campo-dica"><MessageCircle size={13} aria-hidden="true" /> {soCadastro ? 'Nada é enviado agora. Quando você marcar um horário para ela, o aviso chega neste WhatsApp.' : 'Ela vai receber uma mensagem no WhatsApp com o horário e o convite para entrar na MIMO.'}</p>}
               {error && <div className="alert alert-error" data-teste="enc-erro">{error}</div>}
               <div className="form-actions">
                 <button type="button" className="btn btn-ghost" onClick={onFechar}>Cancelar</button>
-                <button type="submit" className="btn btn-primary" disabled={salvando || !salaoId} data-teste="enc-cadastrar">{salvando ? 'Cadastrando…' : 'Cadastrar e continuar'}</button>
+                <button type="submit" className="btn btn-primary" disabled={salvando || !salaoId} data-teste="enc-cadastrar">{salvando ? 'Cadastrando…' : soCadastro ? 'Cadastrar cliente' : 'Cadastrar e continuar'}</button>
               </div>
             </form>
           )}
@@ -225,12 +225,16 @@ export default function EncaixeModal({ professionalId, data, horaInicial = '', o
               <p>
                 {cliente.sem_whatsapp || !cliente.telefone
                   ? 'Ela está sem WhatsApp no cadastro, então não vai receber nenhuma comunicação do salão.'
+                  : soCadastro
+                  ? (cliente.client_id || cliente.usa_mimo ? 'Ela já usa a MIMO. Nada muda no acesso dela e nada foi enviado agora: ela é avisada quando você marcar um horário.' : 'Nada foi enviado agora. Quando você marcar um horário para ela, ela recebe o aviso no WhatsApp com o convite para entrar na MIMO.')
                   : cliente.client_id || cliente.usa_mimo
                   ? 'Ela já usa a MIMO. Vai receber só o aviso deste horário, sem convite de cadastro, e nada muda no acesso dela.'
                   : 'Assim que você marcar o horário, ela recebe uma mensagem no WhatsApp com o horário e o convite para entrar na MIMO.'}
               </p>
-              <p className="muted">Endereço, aniversário, e-mail e observações dela podem ser preenchidos e vistos na aba Clientes.</p>
-              <button type="button" className="btn btn-primary btn-block" onClick={() => { setError(''); setPasso('horario') }} data-teste="enc-seguir">Continuar para o horário</button>
+              <p className="muted">{soCadastro ? 'Endereço, aniversário, e-mail e observações dela ficam na Ficha, aqui em Clientes.' : 'Endereço, aniversário, e-mail e observações dela podem ser preenchidos e vistos na aba Clientes.'}</p>
+              {soCadastro
+                ? <button type="button" className="btn btn-primary btn-block" onClick={() => onCliente?.(cliente)} data-teste="enc-concluir">Concluir</button>
+                : <button type="button" className="btn btn-primary btn-block" onClick={() => { setError(''); setPasso('horario') }} data-teste="enc-seguir">Continuar para o horário</button>}
             </div>
           )}
         </div>

@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
+import EncaixeModal from '../../components/EncaixeModal'
 import AdminShell from '../../components/AdminShell'
 import { supabase } from '../../lib/supabase'
 import { SearchIcon } from '../../components/icons'
@@ -7,7 +9,7 @@ import { useDialogo } from '../../context/DialogoContext'
 import FichaCliente from '../../components/FichaCliente'
 import FichaDoSalao from '../../components/FichaDoSalao'
 import { formatarFone } from '../../lib/fone'
-import { Pencil, BellOff } from 'lucide-react'
+import { Pencil, BellOff, UserPlus } from 'lucide-react'
 
 // A carteira do salão (053): quem está vinculada, quem trouxe, por qual
 // serviço entrou e com quem faz hoje. A carteira é da casa — a
@@ -27,6 +29,11 @@ export default function AdminClientes() {
   const [semConta, setSemConta] = useState([])
   const [ficha, setFicha] = useState(null)   // { ficha_id } ou { client_id }
   const [recarga, setRecarga] = useState(0)
+  // 5.6: "Nova cliente": o botão do meio da barra de baixo chega aqui como ?nova=1
+  const [nova, setNova] = useState(false)
+  const [params, setParams] = useSearchParams()
+  const pediuNova = Boolean(params.get('nova'))
+  useEffect(() => { if (pediuNova) { setParams({}, { replace: true }); setNova(true) } }, [pediuNova]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (!salao?.id) return
     supabase.rpc('salao_clientes_sem_conta', { salao: salao.id }).then(({ data, error: e }) => setSemConta(e ? [] : data ?? []), () => setSemConta([]))
@@ -75,6 +82,7 @@ export default function AdminClientes() {
             {semConta.length > 0 ? ` · ${semConta.length} ${semConta.length === 1 ? 'cadastrada pelo salão, ainda sem conta' : 'cadastradas pelo salão, ainda sem conta'}` : ''}
           </p>
         </div>
+        <button type="button" className="btn btn-primary cli-nova" onClick={() => setNova(true)} data-teste="cli-nova"><UserPlus size={17} /> Nova cliente</button>
       </div>
 
       <div className="search-box">
@@ -149,6 +157,7 @@ export default function AdminClientes() {
         </div>
       )}
       {ficha && <FichaDoSalao salaoId={salao.id} salaoNome={salao.name} alvo={ficha} onFechar={() => setFicha(null)} onSalva={() => { setFicha(null); setRecarga((x) => x + 1) }} />}
+      {nova && <EncaixeModal soCadastro soCliente salaoId={salao?.id} onFechar={() => setNova(false)} onCliente={() => { setNova(false); setRecarga((n) => n + 1) }} />}
     </AdminShell>
   )
 }

@@ -17261,3 +17261,30 @@ html[data-tema="escuro"] .hd .ck-fundo { background:#0f0a12; }
 .aviso-apagar { position: absolute; top: 50%; right: 0.5rem; transform: translateY(-50%); width: 30px; height: 30px; border-radius: 50%; border: 0; background: transparent; color: var(--texto-2); display: grid; place-items: center; cursor: pointer; }
 .aviso-apagar:hover { background: #fdeef2; color: var(--carmim, #c2185b); }
 .aviso-linha .aviso-ponto { margin-right: 1.6rem; }
+
+/* 5.6: o WhatsApp do salão no Início (enquanto não está no ar) e "Nova cliente" */
+.cw { display:block; border-radius:20px; text-decoration:none; color:inherit; }
+.cw-grande { padding:20px 18px 16px; background:linear-gradient(150deg,#0f7a5c 0%,#128c6a 55%,#1aa37c 100%); color:#fff; box-shadow:0 14px 30px rgba(15,122,92,.26); }
+.cw-selo { display:inline-flex; align-items:center; gap:6px; padding:5px 10px; border-radius:99px; background:rgba(255,255,255,.18); font-size:.7rem; font-weight:600; letter-spacing:.02em; }
+.cw-grande h2 { margin:12px 0 6px; color:#fff; font-size:1.3rem; font-weight:600; letter-spacing:-.02em; line-height:1.2; }
+.cw-texto { margin:0 0 14px; color:rgba(255,255,255,.9); font-size:.88rem; line-height:1.45; }
+.cw-lista { list-style:none; margin:0 0 16px; padding:0; display:grid; gap:10px; }
+.cw-lista li { display:grid; grid-template-columns:auto 1fr; gap:11px; align-items:start; }
+.cw-lista li > span { width:36px; height:36px; display:grid; place-items:center; border-radius:11px; background:rgba(255,255,255,.16); }
+.cw-lista strong { display:block; font-size:.88rem; font-weight:600; }
+.cw-lista small { display:block; color:rgba(255,255,255,.84); font-size:.78rem; line-height:1.4; }
+.cw-grande .cw-botao { display:flex; align-items:center; justify-content:center; gap:8px; background:#fff; color:#0c6149; box-shadow:none; }
+.cw-nota { display:block; margin-top:9px; text-align:center; color:rgba(255,255,255,.8); font-size:.74rem; }
+.cw-linha { display:grid; grid-template-columns:auto 1fr; gap:4px 12px; padding:15px 16px; background:#eefaf5; border:1px solid #bfe6d6; }
+.cw-linha-icone { grid-row:1 / span 2; width:40px; height:40px; display:grid; place-items:center; border-radius:12px; background:#128c6a; color:#fff; }
+.cw-linha-txt strong { display:block; font-size:.9rem; font-weight:600; color:#0c4a39; }
+.cw-linha-txt small { display:block; margin-top:2px; font-size:.79rem; line-height:1.4; color:#2f5a4c; }
+.cw-linha-acao { display:inline-flex; align-items:center; gap:5px; font-size:.8rem; font-weight:600; color:#0c6149; }
+.cw-linha.cw-alerta { background:#fff4f1; border-color:#f6c9bd; }
+.cw-alerta .cw-linha-icone { background:#d6452b; }
+.cw-alerta .cw-linha-txt strong { color:#8f2413; } .cw-alerta .cw-linha-txt small { color:#7a4338; } .cw-alerta .cw-linha-acao { color:#b4331c; }
+html[data-tema="escuro"] .cw-linha { background:#12261f; border-color:#22493b; }
+html[data-tema="escuro"] .cw-linha-txt strong { color:#bdebd9; } html[data-tema="escuro"] .cw-linha-txt small { color:#9fc4b6; } html[data-tema="escuro"] .cw-linha-acao { color:#7fdcbb; }
+html[data-tema="escuro"] .cw-linha.cw-alerta { background:#2b1712; border-color:#5a2a20; }
+html[data-tema="escuro"] .cw-alerta .cw-linha-txt strong { color:#ffc9bd; } html[data-tema="escuro"] .cw-alerta .cw-linha-txt small { color:#e0b0a6; } html[data-tema="escuro"] .cw-alerta .cw-linha-acao { color:#ff9c88; }
+.cli-nova { display:inline-flex; align-items:center; gap:7px; white-space:nowrap; }

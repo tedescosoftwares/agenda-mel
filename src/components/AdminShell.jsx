@@ -88,6 +88,9 @@ function AdminShellDoPainel({ children, amplo = false, primeiroAcesso = false })
     window.addEventListener('keydown', esc)
     return () => window.removeEventListener('keydown', esc)
   }, [menuAberto])
+  const naRota = (r) => pathname === r || pathname === r + '/'
+  const botaoDoMeio = naRota('/admin') || naRota('/admin/agenda') ? { para: '/admin/agenda?encaixe=1', Icone: Plus, rotulo: 'Novo horário' }
+    : naRota('/admin/clientes') ? { para: '/admin/clientes?nova=1', Icone: UserPlus, rotulo: 'Nova cliente' } : null
   const noMenu = menu.some((m) => pathname === m.to || pathname.startsWith(m.to + '/'))
   const [busca, setBusca] = useState('')
   const [trocaAberta, setTrocaAberta] = useState(false)
@@ -200,12 +203,13 @@ function AdminShellDoPainel({ children, amplo = false, primeiroAcesso = false })
 
       <nav className="bottom-nav">
         <div className="bottom-nav-inner">
-          {/* 4.99: o "+" de Novo horário só no Início; nas outras telas (Equipe, Serviços) ele confundia com "adicionar" da própria tela */}
-          {abas.filter((t) => t !== null || pathname === '/admin' || pathname === '/admin/').map((t) =>
+          {/* 4.99: o "+" só onde ele tem um sentido claro. 5.6: no Início e na Agenda é o encaixe; em Clientes vira "Nova cliente";
+              nas telas do Menu (Equipe, Serviços…) ele não aparece, porque confundia com o "adicionar" da própria tela */}
+          {abas.filter((t) => t !== null || botaoDoMeio).map((t) =>
             t === null ? (
-              <button key="novo" type="button" className="nav-item nav-novo" onClick={() => navigate('/admin/agenda?encaixe=1')}>
-                <span className="nav-novo-bola"><Plus size={24} strokeWidth={2.2} /></span>
-                <span>Novo horário</span>
+              <button key="novo" type="button" className="nav-item nav-novo" onClick={() => navigate(botaoDoMeio.para)} data-teste="nav-meio">
+                <span className="nav-novo-bola"><botaoDoMeio.Icone size={24} strokeWidth={2.2} /></span>
+                <span>{botaoDoMeio.rotulo}</span>
               </button>
             ) : t === 'menu' ? (
               <button key="menu" type="button" className={'nav-item nav-menu' + (noMenu || menuAberto ? ' active' : '')} onClick={() => setMenuAberto((v) => !v)} aria-expanded={menuAberto} aria-haspopup="dialog">

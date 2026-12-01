@@ -8,6 +8,7 @@ import { formatarCents, formatarPct, mesAtual, nomeDoMes, horasDe, pctDe, META_O
 import { Contador, Faisca, Barras, Pessoa } from '../../components/admin/HomeDia'
 import AvisosNovos from '../../components/AvisosNovos'
 import PrimeirosPassos from '../../components/PrimeirosPassos'
+import ConviteWhatsapp from '../../components/ConviteWhatsapp'
 import LigarAvisos from '../../components/LigarAvisos'
 
 // A Home do salão já configurado (4.20), no desenho de banco digital: o cabeçalho na cor da casa, o faturamento do
@@ -116,6 +117,8 @@ export default function HomeDoDia({ salao, nomePessoa, saudacao, logoSalao, inic
               </Link>
             ))}
           </nav>
+
+          <ConviteWhatsapp salaoId={salao?.id} />
 
           <section className="hd-avisos" data-tour="primeiros-passos" aria-label="O que pede a sua atenção">
             {avisos.length === 0 && <div className="hd-aviso calmo"><span className="hd-aviso-icone"><CheckCheck size={18} /></span><strong>Tudo em dia</strong><p>Nenhum pedido, baixa ou cliente esperando por você agora.</p></div>}

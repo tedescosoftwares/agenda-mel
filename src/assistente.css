@@ -212,7 +212,7 @@
 
 /* ---------- a regra de quem confirma (aba Pedidos e, fora da área, dentro do Marcar) ---------- */
 .as-aceite-bloco { display: grid; gap: 8px; padding: 4px 0 12px; }
-.wa-pedidos .aj-aceite, .as-aceite-bloco .aj-aceite { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; }
+.wa-pedidos .aj-aceite, .as-aceite-bloco .aj-aceite { grid-template-columns: 1fr; gap: 8px; } /* 5.9.1: em lista */
 .wa-pedidos .aj-aceite-opcao, .as-aceite-bloco .aj-aceite-opcao { box-shadow: none; padding: 14px; border-radius: 14px; }
 .wa-pedidos .aj-aceite-opcao.ativa, .as-aceite-bloco .aj-aceite-opcao.ativa { background: var(--latao-veu); box-shadow: none; }
 .wa-pedidos .aj-aceite-prazo, .as-aceite-bloco .aj-aceite-prazo { margin-top: 12px; padding: 14px 16px; border: 0; border-radius: 14px; background: var(--superficie-3); box-shadow: none; gap: 12px; }
@@ -220,6 +220,7 @@
 @media (min-width: 760px) {
   .wa-pedidos .aj-aceite-prazo { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 16px; }
   .wa-pedidos .aj-aceite-prazo p { grid-column: 1 / -1; }
+  .wa-pedidos .aj-aceite-prazo.aj-cada { grid-template-columns: 1fr; }
 }
 .wa-pedidos { max-width: 980px; }
 /* 3.98.3: no celular o bloco passava da tela (a coluna do grid crescia com o seletor de texto comprido) */

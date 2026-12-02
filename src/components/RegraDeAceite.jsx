@@ -1,13 +1,14 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
+import { Zap, Store, Users, Check } from 'lucide-react'
 
 // 3.95.6: "Pedidos de horário" (quem confirma o horário que a cliente marca pelo app ou pelo WhatsApp) num bloco só,
 // usado em Ajustes e na tela Assistente do WhatsApp. A regra é uma só (salons.aceite_modo, salao_aceite); mudar em
 // um lugar muda no outro. Sem `inicial`, lê do banco.
 const MODOS_DE_ACEITE = [
-  { id: 'automatico', titulo: 'Entra confirmado na hora', texto: 'A vaga estava livre, ela pegou. Ninguém precisa responder.' },
-  { id: 'casa', titulo: 'A casa confirma', texto: 'Vira um pedido só para a casa; você confirma pelo quadro ou pelo alerta, dentro do prazo.' },
-  { id: 'profissional', titulo: 'Cada profissional decide', texto: 'Cada uma tem o seu prazo e a sua regra. Você vê e ajusta aqui embaixo.' },
+  { id: 'automatico', Icone: Zap, titulo: 'Entra confirmado na hora', texto: 'A vaga estava livre, ela pegou. Ninguém precisa responder.' },
+  { id: 'casa', Icone: Store, titulo: 'A casa confirma', texto: 'Vira um pedido só para a casa; você confirma pelo quadro ou pelo alerta, dentro do prazo.' },
+  { id: 'profissional', Icone: Users, titulo: 'Cada profissional decide', texto: 'Cada uma tem o seu prazo e a sua regra. Você vê e ajusta aqui embaixo.' },
 ]
 
 function textoDoPrazo(m) {
@@ -121,8 +122,9 @@ export default function RegraDeAceite({ salaoId, inicial = null, onMudou, pergun
       <div className="aj-aceite">
         {MODOS_DE_ACEITE.map((o) => (
           <button key={o.id} type="button" className={'card aj-aceite-opcao' + (aceite?.modo === o.id ? ' ativa' : '')} onClick={() => salvar({ modo: o.id })} disabled={!aceite} aria-pressed={aceite?.modo === o.id}>
-            <span className="aj-aceite-marca" />
-            <span><strong>{o.titulo}</strong><span className="muted">{o.texto}</span></span>
+            <span className="aj-aceite-icone"><o.Icone size={19} /></span>
+            <span className="aj-aceite-txt"><strong>{o.titulo}</strong><span className="muted">{o.texto}</span></span>
+            <span className="aj-aceite-marca" aria-hidden="true"><Check size={13} strokeWidth={3.2} /></span>
           </button>
         ))}
       </div>

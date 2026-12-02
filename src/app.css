@@ -17340,3 +17340,10 @@ html[data-tema="escuro"] .aj-aceite-icone { background:rgba(255,255,255,.08); }
 .guia-card { position:relative; }
 .guia-card-novo { position:absolute; top:12px; right:12px; padding:3px 9px; border-radius:99px; background:#e8f7f0; color:#0c6149; font-size:.66rem; font-weight:600; letter-spacing:.02em; }
 @media (max-width:760px) { .guia-video { padding:12px; } .guia-video video { height:min(58vh,520px); } }
+
+/* 5.10.1: o cartão de um guia com vídeo mostra a capa do vídeo no lugar do ícone */
+.guia-card.com-thumb { padding:0 0 14px; overflow:hidden; }
+.guia-card.com-thumb > :not(.guia-card-thumb) { margin:0 15px; }
+.guia-card-thumb { display:block; aspect-ratio:16 / 9; background:#2a0b37; overflow:hidden; }
+.guia-card-thumb img { display:block; width:100%; height:100%; object-fit:cover; transition:transform .3s ease; }
+.guia-card.com-thumb:hover .guia-card-thumb img { transform:scale(1.04); }

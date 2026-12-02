@@ -11,7 +11,7 @@ const GUIAS = [
   { id:'servico', titulo:'Como cadastrar um serviço', categoria:'Serviços', duracao:'1:10', descricao:'Cadastre nome, duração, preço e deixe o serviço pronto para agendamento.', Icon:Scissors, passos:['Abra Serviços','Crie o serviço','Defina duração e preço'] },
   { id:'profissional', titulo:'Como adicionar uma profissional', categoria:'Equipe', duracao:'1:30', descricao:'Monte a equipe, configure a agenda e envie o acesso.', Icon:Users, passos:['Abra Equipe','Adicione a profissional','Revise e envie o convite'] },
   { id:'link-qr', titulo:'Como usar seu link e QR Code', categoria:'Link e QR', duracao:'1:05', descricao:'Aprenda a compartilhar sua agenda no balcão, Instagram e WhatsApp.', Icon:QrCode, passos:['Finalize a configuração','Copie o link','Baixe o QR Code'] },
-  { id:'conectar-whatsapp', titulo:'Como conectar o seu WhatsApp na MIMO', categoria:'Assistente de WhatsApp', duracao:'1:23', descricao:'Do Início do painel ao WhatsApp conectado e a assistente ligada, em uns 2 minutos.', Icon:MessageCircle, video:'/videos/conectar-whatsapp.mp4', capa:'/videos/conectar-whatsapp.jpg', passos:['Abra WhatsApp no painel','Digite o número do salão e gere o código','No celular: Aparelhos conectados › Conectar com número de telefone','Digite o código e ligue a assistente'] },
+  { id:'conectar-whatsapp', titulo:'Como conectar o seu WhatsApp na MIMO', categoria:'Assistente de WhatsApp', duracao:'1:23', descricao:'Do Início do painel ao WhatsApp conectado e a assistente ligada, em uns 2 minutos.', Icon:MessageCircle, video:'/videos/conectar-whatsapp.mp4', capa:'/videos/conectar-whatsapp.jpg', thumb:'/videos/conectar-whatsapp-capa.jpg', passos:['Abra WhatsApp no painel','Digite o número do salão e gere o código','No celular: Aparelhos conectados › Conectar com número de telefone','Digite o código e ligue a assistente'] },
   { id:'whatsapp', titulo:'Como funciona o WhatsApp na MIMO', categoria:'Assistente de WhatsApp', duracao:'1:25', descricao:'Entenda avisos, mensagens e onde ficam as automações.', Icon:MessageCircle, passos:['Abra WhatsApp','Veja os tipos de mensagem','Configure o que fizer sentido'] },
   { id:'ajustes', titulo:'Horários e configurações do salão', categoria:'Configurações', duracao:'1:35', descricao:'Altere horários, dados do salão e preferências depois do onboarding.', Icon:Settings2, passos:['Abra Ajustes','Escolha a seção','Salve suas alterações'] },
 ]
@@ -72,9 +72,10 @@ export default function AdminGuia() {
 
         <div className="guia-grid">
           {filtrados.map((g)=>(
-            <button key={g.id} type="button" className="guia-card" onClick={()=>setAberto(g)}>
-              <span className="guia-card-icone"><g.Icon size={19}/><i><PlayCircle size={13}/></i></span>
-              {g.video && <span className="guia-card-novo">Vídeo no ar</span>}
+            <button key={g.id} type="button" className={'guia-card' + (g.thumb ? ' com-thumb' : '')} onClick={()=>setAberto(g)}>
+              {g.thumb
+                ? <span className="guia-card-thumb"><img src={g.thumb} alt="" loading="lazy" /></span>
+                : <span className="guia-card-icone"><g.Icon size={19}/><i><PlayCircle size={13}/></i></span>}
               <span className="guia-card-conteudo"><em>{g.categoria}</em><strong>{g.titulo}</strong><small>{g.descricao}</small></span>
               <span className="guia-card-rodape"><span><Clock3 size={12}/>{g.duracao}</span><span>{g.video ? 'Assistir' : 'Ver passos'} <ChevronRight size={13}/></span></span>
             </button>

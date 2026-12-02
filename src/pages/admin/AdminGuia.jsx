@@ -1,11 +1,14 @@
 import { useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { BookOpen, Search, PlayCircle, Clock3, ChevronRight, Sparkles, CalendarDays, Users, Scissors, QrCode, MessageCircle, Settings2 } from 'lucide-react'
+import { BookOpen, Search, PlayCircle, Clock3, ChevronRight, Sparkles, CalendarDays, Users, Scissors, QrCode, MessageCircle, Settings2, Smartphone, Monitor } from 'lucide-react'
 import AdminShell from '../../components/AdminShell'
 import { MEL_PADRAO } from '../../lib/mel'
 
 const GUIAS = [
-  { id:'visao-geral', titulo:'Conheça o painel da MIMO', categoria:'Comece por aqui', duracao:'1:20', descricao:'Entenda onde ficam agenda, clientes, equipe, serviços e configurações.', Icon:Sparkles, destaque:true, passos:['Veja a visão geral do painel','Entenda os atalhos principais','Saiba onde continuar a configuração'] },
+  { id:'boas-vindas', titulo:'Boas-vindas à MIMO: por onde começar', categoria:'Comece por aqui', duracao:'3:07', descricao:'O que precisa ser feito primeiro (categorias, serviços e profissionais) e o que você vai poder fazer no painel.', Icon:Sparkles, destaque:true, video:'/videos/boas-vindas.mp4', capa:'/videos/boas-vindas.jpg', thumb:'/videos/boas-vindas-capa.jpg', passos:['Coloque a MIMO na tela de início do celular','Categorias: o que o salão oferece','Serviços: preço e duração de cada um','Profissionais: a sua agenda ou a da equipe','Faça um agendamento de teste','Compartilhe o link do salão e conecte o WhatsApp'] },
+  { id:'instalar-iphone', titulo:'Como instalar no iPhone', categoria:'Como instalar o aplicativo', duracao:'0:40', descricao:'Coloque a MIMO na tela de início do iPhone, pelo Safari.', Icon:Smartphone, passos:['Abra a MIMO no Safari','Toque em Compartilhar (o quadradinho com a seta para cima)','Escolha Adicionar à Tela de Início','Toque em Adicionar','Abra pelo ícone MIMO Pro e ligue os avisos'] },
+  { id:'instalar-android', titulo:'Como instalar no Android', categoria:'Como instalar o aplicativo', duracao:'0:40', descricao:'Coloque a MIMO na tela inicial do Android, pelo Chrome.', Icon:Smartphone, passos:['Abra a MIMO no Chrome','Toque nos três pontinhos, ao lado do endereço','Escolha Instalar app (ou Adicionar à tela inicial)','Confirme em Instalar','Abra pelo ícone MIMO Pro e ligue os avisos'] },
+  { id:'instalar-computador', titulo:'Como instalar no computador', categoria:'Como instalar o aplicativo', duracao:'0:40', descricao:'A MIMO numa janela própria, com atalho na área de trabalho.', Icon:Monitor, passos:['Abra a MIMO no Chrome ou no Edge','Clique no ícone de instalar, na barra de endereço','Confirme em Instalar','Fixe na barra de tarefas para abrir num clique'] },
   { id:'agenda-dia', titulo:'Como usar a agenda no dia a dia', categoria:'Agenda', duracao:'1:45', descricao:'Veja horários, pedidos, encaixes e o que precisa de atenção.', Icon:CalendarDays, passos:['Abra a agenda','Escolha o dia','Acompanhe pedidos e horários'] },
   { id:'encaixe', titulo:'Como fazer um encaixe', categoria:'Agenda', duracao:'0:55', descricao:'Adicione um atendimento manualmente sem bagunçar a agenda.', Icon:CalendarDays, passos:['Abra Novo encaixe','Escolha profissional e serviço','Confirme o horário'] },
   { id:'servico', titulo:'Como cadastrar um serviço', categoria:'Serviços', duracao:'1:10', descricao:'Cadastre nome, duração, preço e deixe o serviço pronto para agendamento.', Icon:Scissors, passos:['Abra Serviços','Crie o serviço','Defina duração e preço'] },
@@ -16,7 +19,7 @@ const GUIAS = [
   { id:'ajustes', titulo:'Horários e configurações do salão', categoria:'Configurações', duracao:'1:35', descricao:'Altere horários, dados do salão e preferências depois do onboarding.', Icon:Settings2, passos:['Abra Ajustes','Escolha a seção','Salve suas alterações'] },
 ]
 
-const CATEGORIAS = ['Todos','Comece por aqui','Agenda','Serviços','Equipe','Link e QR','Assistente de WhatsApp','Configurações']
+const CATEGORIAS = ['Todos','Comece por aqui','Como instalar o aplicativo','Agenda','Serviços','Equipe','Link e QR','Assistente de WhatsApp','Configurações']
 
 export default function AdminGuia() {
   const [busca, setBusca] = useState('')

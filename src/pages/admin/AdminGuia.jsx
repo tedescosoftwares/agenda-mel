@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { BookOpen, Search, PlayCircle, Clock3, ChevronRight, Sparkles, CalendarDays, Users, Scissors, QrCode, MessageCircle, CreditCard, Settings2 } from 'lucide-react'
+import { BookOpen, Search, PlayCircle, Clock3, ChevronRight, Sparkles, CalendarDays, Users, Scissors, QrCode, MessageCircle, Settings2 } from 'lucide-react'
 import AdminShell from '../../components/AdminShell'
 import { MEL_PADRAO } from '../../lib/mel'
 
@@ -11,12 +11,12 @@ const GUIAS = [
   { id:'servico', titulo:'Como cadastrar um serviço', categoria:'Serviços', duracao:'1:10', descricao:'Cadastre nome, duração, preço e deixe o serviço pronto para agendamento.', Icon:Scissors, passos:['Abra Serviços','Crie o serviço','Defina duração e preço'] },
   { id:'profissional', titulo:'Como adicionar uma profissional', categoria:'Equipe', duracao:'1:30', descricao:'Monte a equipe, configure a agenda e envie o acesso.', Icon:Users, passos:['Abra Equipe','Adicione a profissional','Revise e envie o convite'] },
   { id:'link-qr', titulo:'Como usar seu link e QR Code', categoria:'Link e QR', duracao:'1:05', descricao:'Aprenda a compartilhar sua agenda no balcão, Instagram e WhatsApp.', Icon:QrCode, passos:['Finalize a configuração','Copie o link','Baixe o QR Code'] },
-  { id:'whatsapp', titulo:'Como funciona o WhatsApp na MIMO', categoria:'WhatsApp', duracao:'1:25', descricao:'Entenda avisos, mensagens e onde ficam as automações.', Icon:MessageCircle, passos:['Abra WhatsApp','Veja os tipos de mensagem','Configure o que fizer sentido'] },
-  { id:'pagamentos', titulo:'Pagamentos, sinal e recebimentos', categoria:'Pagamentos', duracao:'2:00', descricao:'Visão geral de quando usar sinal e como funciona receber pelo app.', Icon:CreditCard, passos:['Entenda o sinal','Veja quando ativar','Configure recebimentos'] },
+  { id:'conectar-whatsapp', titulo:'Como conectar o seu WhatsApp na MIMO', categoria:'Assistente de WhatsApp', duracao:'1:23', descricao:'Do Início do painel ao WhatsApp conectado e a assistente ligada, em uns 2 minutos.', Icon:MessageCircle, video:'/videos/conectar-whatsapp.mp4', capa:'/videos/conectar-whatsapp.jpg', passos:['Abra WhatsApp no painel','Digite o número do salão e gere o código','No celular: Aparelhos conectados › Conectar com número de telefone','Digite o código e ligue a assistente'] },
+  { id:'whatsapp', titulo:'Como funciona o WhatsApp na MIMO', categoria:'Assistente de WhatsApp', duracao:'1:25', descricao:'Entenda avisos, mensagens e onde ficam as automações.', Icon:MessageCircle, passos:['Abra WhatsApp','Veja os tipos de mensagem','Configure o que fizer sentido'] },
   { id:'ajustes', titulo:'Horários e configurações do salão', categoria:'Configurações', duracao:'1:35', descricao:'Altere horários, dados do salão e preferências depois do onboarding.', Icon:Settings2, passos:['Abra Ajustes','Escolha a seção','Salve suas alterações'] },
 ]
 
-const CATEGORIAS = ['Todos','Comece por aqui','Agenda','Serviços','Equipe','Link e QR','WhatsApp','Pagamentos','Configurações']
+const CATEGORIAS = ['Todos','Comece por aqui','Agenda','Serviços','Equipe','Link e QR','Assistente de WhatsApp','Configurações']
 
 export default function AdminGuia() {
   const [busca, setBusca] = useState('')
@@ -74,8 +74,9 @@ export default function AdminGuia() {
           {filtrados.map((g)=>(
             <button key={g.id} type="button" className="guia-card" onClick={()=>setAberto(g)}>
               <span className="guia-card-icone"><g.Icon size={19}/><i><PlayCircle size={13}/></i></span>
+              {g.video && <span className="guia-card-novo">Vídeo no ar</span>}
               <span className="guia-card-conteudo"><em>{g.categoria}</em><strong>{g.titulo}</strong><small>{g.descricao}</small></span>
-              <span className="guia-card-rodape"><span><Clock3 size={12}/>{g.duracao}</span><span>Assistir <ChevronRight size={13}/></span></span>
+              <span className="guia-card-rodape"><span><Clock3 size={12}/>{g.duracao}</span><span>{g.video ? 'Assistir' : 'Ver passos'} <ChevronRight size={13}/></span></span>
             </button>
           ))}
           {filtrados.length === 0 && <div className="guia-vazio"><Search size={22}/><strong>Nada com esse nome.</strong><span>Tente procurar por “agenda”, “profissional”, “QR” ou outra tarefa.</span></div>}
@@ -97,11 +98,17 @@ function GuiaModal({ guia, fechar }) {
     <div className="guia-modal-fundo" onClick={fechar}>
       <div className="guia-modal" onClick={(e)=>e.stopPropagation()}>
         <button type="button" className="guia-modal-fechar" onClick={fechar}>×</button>
-        <div className="guia-video-placeholder">
-          <span><PlayCircle size={42}/></span>
-          <strong>Vídeo em produção</strong>
-          <small>Aqui entra a gravação de tela narrada pela voz da MIMO.</small>
-        </div>
+        {guia.video ? (
+          <div className="guia-video">
+            <video src={guia.video} poster={guia.capa} controls playsInline preload="metadata" autoPlay />
+          </div>
+        ) : (
+          <div className="guia-video-placeholder">
+            <span><PlayCircle size={42}/></span>
+            <strong>Vídeo em produção</strong>
+            <small>Aqui entra a gravação de tela narrada pela voz da MIMO.</small>
+          </div>
+        )}
         <div className="guia-modal-conteudo">
           <span className="guia-selo">{guia.categoria}</span>
           <h2>{guia.titulo}</h2>

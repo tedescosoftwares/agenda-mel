@@ -76,7 +76,10 @@ function Vazio({ Icone, titulo, texto }) {
 export default function MensagensDoSalao({ salaoId }) {
   // 5.7 (migração 308): o salão vê só o que o sistema tratou; a Plataforma (inclusive no modo master) vê tudo
   const { mestre, role } = useAuth()
-  const vendoTudo = Boolean(mestre) || role === 'plataforma'
+  const daPlataforma = Boolean(mestre) || role === 'plataforma'
+  // 5.8 (migração 309): a chave "ver como a dona vê": a Plataforma recebe a mesma lista que o salão recebe
+  const [comoDona, setComoDona] = useState(false)
+  const vendoTudo = daPlataforma && !comoDona
   const [enviadas, setEnviadas] = useState(null)
   const [recebidas, setRecebidas] = useState(null)
   const [aberta, setAberta] = useState(null)
@@ -88,9 +91,17 @@ export default function MensagensDoSalao({ salaoId }) {
   useEffect(() => {
     if (!salaoId) return
     let vivo = true
+    const lidas = async () => {
+      if (!(daPlataforma && comoDona)) return supabase.rpc('leituras_recentes', { salao: salaoId, quantas: 40 })
+      const r = await supabase.rpc('leituras_recentes', { salao: salaoId, quantas: 40, como_salao: true })
+      // banco sem a 309: não dá para mostrar a visão da dona; melhor dizer do que mostrar a lista errada
+      if (r.error && /como_salao|schema cache|could not find/i.test(r.error.message)) return { data: [], error: { message: 'Falta aplicar a migração 309 no banco para ver como a dona vê.' } }
+      return r
+    }
+    setRecebidas(null); setErro('')
     Promise.all([
       supabase.rpc('fila_do_salao', { salao: salaoId, quantas: 40 }),
-      supabase.rpc('leituras_recentes', { salao: salaoId, quantas: 40 }),
+      lidas(),
     ]).then(([f, l]) => {
       if (!vivo) return
       if (f.error || l.error) setErro((f.error ?? l.error).message)
@@ -99,7 +110,7 @@ export default function MensagensDoSalao({ salaoId }) {
     })
     supabase.rpc('assistente_sem_resposta', { salao: salaoId }).then(({ data, error }) => { if (vivo && !error) setSemResposta(data) }, () => {})
     return () => { vivo = false }
-  }, [salaoId])
+  }, [salaoId, daPlataforma, comoDona])
 
   async function naoResponder(tel) {
     const ok = await confirmar({
@@ -158,8 +169,17 @@ export default function MensagensDoSalao({ salaoId }) {
           <span className="asx-ico"><Inbox size={18} /></span>
           <div className="asx-cab-txt"><h3>O que chegou</h3><p>{vendoTudo ? 'O que as clientes escreveram e o que aconteceu com cada mensagem.' : 'As mensagens que a assistente e o sistema atenderam, e o que aconteceu com cada uma.'}</p></div>
         </header>
+        {daPlataforma && (
+          <div className="ms-privado ms-privado-plat" data-teste="ms-privado-plat">
+            <Eye size={15} aria-hidden="true" />
+            <span>{comoDona
+              ? <><strong>Vendo como a dona vê:</strong> só o que a assistente e o sistema atenderam. É exatamente a lista que o salão recebe.</>
+              : <><strong>Visão da Plataforma:</strong> você está vendo tudo o que chegou neste número. O salão vê só o que a assistente e o sistema atenderam.</>}</span>
+            <label className="switch ms-chave" title="Ver como a dona vê"><input type="checkbox" checked={comoDona} onChange={(e) => setComoDona(e.target.checked)} data-teste="ms-como-dona" aria-label="Ver como a dona vê" /><span /></label>
+          </div>
+        )}
         {vendoTudo
-          ? <p className="ms-privado ms-privado-plat" data-teste="ms-privado"><Eye size={15} aria-hidden="true" /><span><strong>Visão da Plataforma:</strong> você está vendo tudo o que chegou neste número. O salão vê só o que a assistente e o sistema atenderam.</span></p>
+          ? null
           : <p className="ms-privado" data-teste="ms-privado"><ShieldCheck size={15} aria-hidden="true" /><span><strong>Aqui aparecem só as conversas atendidas pela assistente</strong> e as respostas a lembretes e confirmações. As outras conversas do seu WhatsApp não são mostradas.</span></p>}
         {recebidas == null ? <p className="muted ms-carregando">Carregando…</p> : recebidas.length === 0 ? (
           <Vazio Icone={Inbox} titulo="Nada chegou ainda" texto={vendoTudo ? 'Quando uma cliente escrever no WhatsApp do salão, a mensagem aparece aqui.' : 'Quando a assistente atender uma cliente, ou uma cliente responder a um lembrete, a mensagem aparece aqui.'} />

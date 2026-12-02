@@ -17296,3 +17296,5 @@ html[data-tema="escuro"] .cw-alerta .cw-linha-txt strong { color:#ffc9bd; } html
 .ms-privado-plat { background:#f4effb; border-color:#dccdf1; color:#4d3a68; } .ms-privado-plat svg { color:#6b3fa0; } .ms-privado-plat strong { color:#3b2557; }
 html[data-tema="escuro"] .ms-privado { background:#12261f; border-color:#22493b; color:#9fc4b6; } html[data-tema="escuro"] .ms-privado strong { color:#bdebd9; }
 html[data-tema="escuro"] .ms-privado-plat { background:#221a2e; border-color:#3d2d55; color:#c3b3da; } html[data-tema="escuro"] .ms-privado-plat strong { color:#e3d6f5; }
+/* 5.8: a chave "ver como a dona vê" (só a Plataforma) */
+.ms-privado .ms-chave { flex:none; margin-left:auto; align-self:center; }

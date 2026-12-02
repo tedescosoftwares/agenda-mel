@@ -478,3 +478,7 @@
 /* as agendas do plano são teto, não meta (2.99.2) */
 .cfg-vagas { display: inline-flex; align-items: center; gap: 6px; margin-top: 8px; padding: 5px 12px; border-radius: 999px; background: #e9f8ef; color: #067647; font-size: 0.8rem; font-weight: 600; justify-self: start; }
 .cfg-vagas.cheias { background: #fff8e8; color: #9a6400; }
+/* 5.11.2: no celular o cartão "Você também atende?" cortava o botão "Sim, criar minha agenda" (o texto não quebrava e
+   passava da borda do cartão) */
+.cfg-prof > * { min-width: 0; max-width: 100%; }
+.cfg-prof-dona .btn { width: 100%; justify-content: center; white-space: normal; line-height: 1.25; text-align: center; padding-left: 10px; padding-right: 10px; }

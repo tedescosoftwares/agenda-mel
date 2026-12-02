@@ -3,6 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { BookOpen, Search, PlayCircle, Clock3, ChevronRight, Sparkles, CalendarDays, Users, Scissors, QrCode, MessageCircle, Settings2, Smartphone, Monitor } from 'lucide-react'
 import AdminShell from '../../components/AdminShell'
 import { MEL_PADRAO } from '../../lib/mel'
+import { urlDoVideo } from '../../lib/videos'
 
 const GUIAS = [
   { id:'boas-vindas', titulo:'Boas-vindas à MIMO: por onde começar', categoria:'Comece por aqui', duracao:'3:07', descricao:'O que precisa ser feito primeiro (categorias, serviços e profissionais) e o que você vai poder fazer no painel.', Icon:Sparkles, destaque:true, video:'/videos/boas-vindas.mp4', capa:'/videos/boas-vindas.jpg', thumb:'/videos/boas-vindas-capa.jpg', passos:['Coloque a MIMO na tela de início do celular','Categorias: o que o salão oferece','Serviços: preço e duração de cada um','Profissionais: a sua agenda ou a da equipe','Faça um agendamento de teste','Compartilhe o link do salão e conecte o WhatsApp'] },
@@ -77,7 +78,7 @@ export default function AdminGuia() {
           {filtrados.map((g)=>(
             <button key={g.id} type="button" className={'guia-card' + (g.thumb ? ' com-thumb' : '')} onClick={()=>setAberto(g)}>
               {g.thumb
-                ? <span className="guia-card-thumb"><img src={g.thumb} alt="" loading="lazy" /></span>
+                ? <span className="guia-card-thumb"><img src={urlDoVideo(g.thumb)} alt="" loading="lazy" /></span>
                 : <span className="guia-card-icone"><g.Icon size={19}/><i><PlayCircle size={13}/></i></span>}
               <span className="guia-card-conteudo"><em>{g.categoria}</em><strong>{g.titulo}</strong><small>{g.descricao}</small></span>
               <span className="guia-card-rodape"><span><Clock3 size={12}/>{g.duracao}</span><span>{g.video ? 'Assistir' : 'Ver passos'} <ChevronRight size={13}/></span></span>
@@ -104,7 +105,7 @@ function GuiaModal({ guia, fechar }) {
         <button type="button" className="guia-modal-fechar" onClick={fechar}>×</button>
         {guia.video ? (
           <div className="guia-video">
-            <video src={guia.video} poster={guia.capa} controls playsInline preload="metadata" autoPlay />
+            <video src={urlDoVideo(guia.video)} poster={urlDoVideo(guia.capa)} controls playsInline preload="metadata" autoPlay />
           </div>
         ) : (
           <div className="guia-video-placeholder">

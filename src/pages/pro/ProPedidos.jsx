@@ -117,7 +117,8 @@ export default function ProPedidos() {
         </div>
       ))}
 
-      {aba === 'pendentes' && cfg && !equipe && (
+      {/* 5.9: a profissional de equipe também ajusta, quando o salão deixa a confirmação com cada uma */}
+      {aba === 'pendentes' && cfg && (!equipe || confirma) && (
         <>
           <h3 className="secao-titulo">Como você aprova</h3>
           <div className="card cl-ajuste">

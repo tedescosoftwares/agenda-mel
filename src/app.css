@@ -17298,3 +17298,16 @@ html[data-tema="escuro"] .ms-privado { background:#12261f; border-color:#22493b;
 html[data-tema="escuro"] .ms-privado-plat { background:#221a2e; border-color:#3d2d55; color:#c3b3da; } html[data-tema="escuro"] .ms-privado-plat strong { color:#e3d6f5; }
 /* 5.8: a chave "ver como a dona vê" (só a Plataforma) */
 .ms-privado .ms-chave { flex:none; margin-left:auto; align-self:center; }
+
+/* 5.9: a confirmação de cada profissional, vista pelo salão */
+.aj-cada { display:grid; gap:12px; }
+.aj-cada-titulo { font-size:.95rem; }
+.aj-cada > p { margin:-6px 0 0; font-size:.82rem; }
+.aj-cada-linha { display:grid; gap:10px; padding-top:12px; border-top:1px solid var(--borda, #ece8ef); }
+.aj-cada-topo { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+.aj-cada-topo > span { display:grid; min-width:0; }
+.aj-cada-topo small { color:var(--texto-2); font-size:.8rem; line-height:1.35; }
+.aj-cada-campos { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+.aj-cada-campos label { display:grid; gap:4px; font-size:.8rem; }
+.aj-cada-nota { color:var(--texto-2); font-size:.78rem; }
+@media (max-width:420px) { .aj-cada-campos { grid-template-columns:1fr; } }

@@ -7,11 +7,69 @@ import { supabase } from '../lib/supabase'
 const MODOS_DE_ACEITE = [
   { id: 'automatico', titulo: 'Entra confirmado na hora', texto: 'A vaga estava livre, ela pegou. Ninguém precisa responder.' },
   { id: 'casa', titulo: 'A casa confirma', texto: 'Vira um pedido só para a casa; você confirma pelo quadro ou pelo alerta, dentro do prazo.' },
-  { id: 'profissional', titulo: 'Cada profissional decide', texto: 'Vale o que cada uma configurou na própria agenda.' },
+  { id: 'profissional', titulo: 'Cada profissional decide', texto: 'Cada uma tem o seu prazo e a sua regra. Você vê e ajusta aqui embaixo.' },
 ]
 
 function textoDoPrazo(m) {
   return m < 60 ? `${m} min` : m < 1440 ? `${m / 60} h` : '1 dia'
+}
+
+// 5.9: no "cada profissional decide", o salão vê e ajusta o que vale para cada uma (antes isso só existia no app da
+// profissional autônoma, e o salão não via prazo nenhum). Grava direto na linha da profissional, que o salão já pode editar.
+const PRAZOS_DA_PROFISSIONAL = [15, 30, 60, 120, 240, 480, 1440]
+function AceiteDeCadaUma({ salaoId }) {
+  const [lista, setLista] = useState(null)
+  const [erro, setErro] = useState('')
+  useEffect(() => {
+    let vivo = true
+    supabase.from('professionals').select('id, name, user_id, active, aceite_manual, minutos_para_aceitar, ao_expirar').eq('salon_id', salaoId).order('name')
+      .then(({ data, error }) => { if (!vivo) return; if (error) setErro(error.message); setLista((data ?? []).filter((p) => p.active !== false)) })
+    return () => { vivo = false }
+  }, [salaoId])
+  async function mudar(p, mudanca) {
+    setErro('')
+    const antes = lista
+    setLista((l) => l.map((x) => (x.id === p.id ? { ...x, ...mudanca } : x)))
+    const { error } = await supabase.from('professionals').update(mudanca).eq('id', p.id)
+    if (error) { setLista(antes); setErro(error.message) }
+  }
+  if (lista === null) return <div className="card aj-aceite-prazo"><p className="muted">Carregando a equipe…</p></div>
+  return (
+    <div className="card aj-aceite-prazo aj-cada" data-teste="aceite-de-cada">
+      <strong className="aj-cada-titulo">O que vale para cada profissional</strong>
+      <p className="muted">Ela também muda isso no app dela, em Pedidos. Vale igual para pedido feito pelo app e pela assistente no WhatsApp.</p>
+      {erro && <div className="alert alert-error">{erro}</div>}
+      {lista.length === 0 && <p className="muted">Nenhuma profissional ativa na equipe.</p>}
+      {lista.map((p) => {
+        const prazo = Number(p.minutos_para_aceitar ?? 120)
+        const prazos = PRAZOS_DA_PROFISSIONAL.includes(prazo) ? PRAZOS_DA_PROFISSIONAL : [...PRAZOS_DA_PROFISSIONAL, prazo].sort((a, b) => a - b)
+        return (
+          <div key={p.id} className="aj-cada-linha" data-teste="aceite-linha">
+            <div className="aj-cada-topo">
+              <span><strong>{p.name}</strong><small>{p.aceite_manual ? `confirma em até ${textoDoPrazo(prazo)}; no silêncio, ${p.ao_expirar === 'cancela' ? 'cancela' : 'confirma sozinho'}` : 'tudo entra confirmado na hora'}</small></span>
+              <button type="button" className={'switch' + (p.aceite_manual ? ' on' : '')} role="switch" aria-checked={Boolean(p.aceite_manual)} onClick={() => mudar(p, { aceite_manual: !p.aceite_manual })} aria-label={`Pedir a confirmação de ${p.name}`} data-teste="aceite-chave" />
+            </div>
+            {p.aceite_manual && (
+              <div className="aj-cada-campos">
+                <label>Prazo para responder
+                  <select value={prazo} onChange={(e) => mudar(p, { minutos_para_aceitar: Number(e.target.value) })} data-teste="aceite-prazo">
+                    {prazos.map((m) => <option key={m} value={m}>{textoDoPrazo(m)}</option>)}
+                  </select>
+                </label>
+                <label>Se ela não responder
+                  <select value={p.ao_expirar === 'cancela' ? 'cancela' : 'confirma'} onChange={(e) => mudar(p, { ao_expirar: e.target.value })}>
+                    <option value="confirma">confirma sozinho</option>
+                    <option value="cancela">cancela e avisa a cliente</option>
+                  </select>
+                </label>
+              </div>
+            )}
+            {p.aceite_manual && !p.user_id && <small className="aj-cada-nota">Ela ainda não tem acesso ao app: enquanto isso, o pedido dela chega para o salão responder.</small>}
+          </div>
+        )
+      })}
+    </div>
+  )
 }
 
 export default function RegraDeAceite({ salaoId, inicial = null, onMudou, pergunta = 'Quando uma cliente marca pelo app ou pelo WhatsApp, quem confirma?' }) {
@@ -92,6 +150,7 @@ export default function RegraDeAceite({ salaoId, inicial = null, onMudou, pergun
           <p className="muted">O pedido chega só para quem manda no salão (no celular e no alerta do PDV), com "Confirmar" e "Recusar". A profissional não recebe o pedido{avisa === false ? '; o horário aparece na agenda dela.' : ': fica sabendo depois de confirmado.'} No quadro, o cartão fica marcado "a confirmar" até alguém decidir.</p>
         </div>
       )}
+      {aceite?.modo === 'profissional' && salaoId && <AceiteDeCadaUma salaoId={salaoId} />}
       {msg && <p className="muted aj-aceite-msg">{msg}</p>}
     </div>
   )

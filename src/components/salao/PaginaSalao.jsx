@@ -4,7 +4,8 @@ import ComoChegar from '../ComoChegar'
 import { StarIcon, InstagramIcon } from '../icons'
 import { iniciais } from '../../lib/booking'
 import { formatPreco, formatDuracao } from '../../lib/format'
-import { agruparPorCategoria } from '../../lib/categorias'
+import { agruparPorCategoria, capaPadrao } from '../../lib/categorias'
+import { imagemDaCategoria } from '../../lib/catalogo'
 import { temPino, linksDeRota } from '../../lib/geo'
 import { MODOS, textoSinal, POLITICAS } from '../../lib/pagamento'
 import { precoEscrito, situacaoAgora, precoDoServico, duracaoDoServico, quemFaz, menorPrecoDaCasa, horaCurta, primeiroNome } from '../../../packages/core/salao.js'
@@ -29,6 +30,19 @@ const POR_CATEGORIA = 5
 //   foco        (4.11) id de uma profissional: a página vira a DELA (foto, nome, nota, serviços e avaliações dela),
 //               sempre dentro do salão: o cartão "Atende no …" leva para a página da casa (salaoUrl) e o resto da
 //               equipe aparece embaixo (profUrl(p) → a página de cada uma)
+// a faixa de capa de uma categoria na lista de serviços: tenta cada foto na ordem; se nenhuma carregar, o gradiente
+function FaixaDaCategoria({ nome, n, fotos }) {
+  const lista = fotos.filter(Boolean)
+  const [i, setI] = useState(0)
+  const src = lista[i] ?? capaPadrao(nome)
+  return (
+    <div className="sal-cat-capa" data-teste="sal-cat-capa">
+      <img src={src} alt="" loading="lazy" onError={() => setI((x) => x + 1)} />
+      <span className="sal-cat-capa-txt"><h3>{nome}</h3><small>{n} {n === 1 ? 'serviço' : 'serviços'}</small></span>
+    </div>
+  )
+}
+
 export default function PaginaSalao({ pg, cats, modo = 'cliente', onAgendar, onContato, onProfissional, onPreferida, onPromo, guiaUrl, foco = null, salaoUrl = null, profUrl = null }) {
   const publico = modo === 'publico'
   const s = pg.salao
@@ -226,7 +240,8 @@ export default function PaginaSalao({ pg, cats, modo = 'cliente', onAgendar, onC
               const capaCat = pg.capas?.[g.id]?.[0] ?? null
               return (
                 <div key={g.id || 'outros'} className="sal-cat" id={'sal-cat-' + (g.id || 'outros')}>
-                  {grupos.length > 1 && <h3 className="sal-cat-nome">{g.nome}</h3>}
+                  {/* 5.13.5: a categoria principal sempre aparece, com a capa dela (a do salão, senão a da MIMO, senão o gradiente) */}
+                  <FaixaDaCategoria nome={g.nome} n={g.itens.length} fotos={[capaCat, g.id ? imagemDaCategoria(cats.find((c) => c.id === g.id) ?? null) : null]} />
                   <ul className="sal-lista">
                     {itens.map((sv, i) => {
                       // 5.13.4: o nome da subcategoria em cima do primeiro serviço dela (os que estão direto na categoria vêm antes)

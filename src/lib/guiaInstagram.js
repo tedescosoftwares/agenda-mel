@@ -5,7 +5,9 @@ import { carregarConfig, instagramDe } from './config'
 // convite que aparece antes de falar com um salão (WhatsApp ou Ligar) tem os textos em config_publica.guia_instagram
 // (JSON), editáveis na Plataforma › Guia › Instagram. Sem @, nada aparece em lugar nenhum.
 //
-// O convite aparece uma vez por aparelho: depois, o contato abre direto por N dias (padrão 30; 0 = toda vez, 4.2); quem
+// 5.18: o convite abre antes de qualquer saída da página do salão (WhatsApp, Ligar, Como chegar, Instagram do salão,
+// site, Compartilhar) e volta em todo toque até a pessoa tocar em Seguir (dias = 0, o padrão); na saída da página
+// (o mouse indo embora, no computador) ele aparece sempre, uma vez por visita. Com dias > 0 ele descansa N dias; quem
 // tocou em Seguir não vê mais. O aparelho guarda só isso (quando viu e se tocou em Seguir), como as outras preferências de tela; nada
 // que identifique a pessoa. Sem armazenamento (aba anônima bloqueada), o convite não aparece: melhor que aparecer
 // em todo clique.
@@ -20,7 +22,7 @@ export const PADRAO_INSTA = {
     'Dicas para escolher o salão e aproveitar o horário',
     'O aviso quando um salão da cidade passa a marcar pelo app',
   ],
-  dias: 30,
+  dias: 0,   // 5.18: toda vez, até a pessoa tocar em Seguir
 }
 // 4.2: 0 = toda vez (até a pessoa tocar em Seguir)
 export const DIAS_INSTA = [0, 7, 15, 30, 60, 90]
@@ -71,11 +73,12 @@ function lerMarca() {
 function gravarMarca(m) {
   try { localStorage.setItem(CHAVE, JSON.stringify(m)) } catch { /* sem armazenamento */ }
 }
-// pode mostrar o convite agora?
-export function deveConvidar(convite, agora = Date.now()) {
+// pode mostrar o convite agora? 5.18: na saída da página (saida) ele aparece sempre, mesmo para quem já tocou em Seguir
+export function deveConvidar(convite, agora = Date.now(), { saida = false } = {}) {
   if (!convite?.ligado) return false
   try {
     localStorage.setItem(CHAVE + '-t', '1'); localStorage.removeItem(CHAVE + '-t')
+    if (saida) return true
     const m = lerMarca()
     if (m.seguiu) return false
     if (convite.dias === 0) return true

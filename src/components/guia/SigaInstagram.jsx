@@ -1,13 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { X, Check, MessageCircle, Phone, Sparkles, Heart, Bell } from 'lucide-react'
+import { X, Check, MessageCircle, Phone, Sparkles, Heart, Bell, Navigation, Globe, Share2 } from 'lucide-react'
 import { InstagramIcon } from '../icons'
 import { registrarEvento } from '../../lib/eventos'
 import { useInstaGuia, deveConvidar, marcarConvite, marcarSeguiu, preencherInsta } from '../../lib/guiaInstagram'
 import '../../insta.css'
 
 // 3.99.1: o Instagram da MIMO no guia (lib/guiaInstagram.js). Três peças:
-//   ConviteInstagram  o modal que aparece antes de falar com um salão (WhatsApp ou Ligar), uma vez por aparelho
-//   useConviteAntes   o que a página do salão põe no onClickCapture: segura o toque no contato e abre o modal
+//   ConviteInstagram  o modal que aparece antes de qualquer saída da página do salão (5.18: WhatsApp, Ligar, Como
+//                     chegar, Instagram do salão, site, Compartilhar) e quando a pessoa vai embora
+//   useConviteAntes   o que a página do salão põe no onClickCapture: segura o toque na saída e abre o modal
 //   CartaoInstagram   o cartão fixo (página do salão, lista da cidade, "Pedido anotado!", fim do artigo)
 //   InstaRodape       o @ no rodapé do site
 // Os toques contam (os números ficam na Plataforma › Guia › Instagram, 3.99.2): insta_convite (viu o modal), insta_seguir
@@ -21,7 +22,20 @@ function Avatar({ pequeno = false }) {
   return <span className={'gi-anel' + (pequeno ? ' p' : '')} aria-hidden="true"><span><img src="/favicon.svg" alt="" width="32" height="32" /></span></span>
 }
 
-// o modal. destino: { href, tipo: 'whatsapp' | 'ligar' }. previa: na Plataforma, sem fundo e sem abrir nada.
+// 5.18: os tipos de saída. nao: o resto do botão "Agora não, ..."; feito: o título depois de seguir; ir: o botão final
+const SAIDAS = {
+  whatsapp: { Icone: MessageCircle, nao: () => 'chamar o salão', feito: (n) => `Agora é só chamar ${n}`, ir: (n) => `Chamar ${n} no WhatsApp` },
+  ligar: { Icone: Phone, nao: () => 'ligar para o salão', feito: (n) => `Agora é só ligar para ${n}`, ir: (n) => `Ligar para ${n}` },
+  mapa: { Icone: Navigation, nao: () => 'ver como chegar', feito: () => 'Agora é só ver como chegar', ir: () => 'Ver como chegar' },
+  instagram: { Icone: InstagramIcon, nao: () => 'ver o Instagram do salão', feito: (n) => `Agora é só ver o Instagram de ${n}`, ir: (n) => `Ver o Instagram de ${n}` },
+  site: { Icone: Globe, nao: () => 'abrir o site do salão', feito: (n) => `Agora é só abrir o site de ${n}`, ir: (n) => `Abrir o site de ${n}` },
+  partilha: { Icone: Share2, nao: () => 'compartilhar', feito: () => 'Agora é só compartilhar', ir: (n) => `Compartilhar ${n}` },
+  saida: { Icone: X, nao: () => '', feito: () => 'Que bom ter você por aqui', ir: () => 'Continuar na página' },
+}
+const tamanho = (Icone, n) => (Icone === InstagramIcon ? { width: n, height: n } : { size: n })
+
+// o modal. destino: { tipo, href } para um link, { tipo, acao } para um botão (Compartilhar) ou { tipo: 'saida' } quando
+// a pessoa está indo embora (sem para onde ir: "Agora não" só fecha). previa: na Plataforma, sem fundo e sem abrir nada.
 export function ConviteInstagram({ insta, salao, cidade, destino, onFechar, previa = false }) {
   const [fase, setFase] = useState('convite')   // convite | seguiu
   const titulo = useRef(null)
@@ -35,11 +49,16 @@ export function ConviteInstagram({ insta, salao, cidade, destino, onFechar, prev
   }, [onFechar, previa])
   if (!insta || !c) return null
   const nome = salao || 'o salão'
-  const ligar = destino?.tipo === 'ligar'
+  const S = SAIDAS[destino?.tipo] ?? SAIDAS.whatsapp
+  const saida = destino?.tipo === 'saida'
   const alvo = (href) => (mesmaAba(href) ? {} : { target: '_blank', rel: 'noopener noreferrer' })
   // fecha depois do clique: o link precisa terminar de abrir antes de sair da tela
   const fecharDepois = () => { if (!previa) setTimeout(() => onFechar?.(), 0) }
   const naPrevia = (e) => { if (previa) e.preventDefault() }
+  // o botão que leva ao destino: link de verdade quando há endereço; senão roda a ação (ou só fecha, na saída)
+  const Ir = ({ className, evento, children }) => (destino?.href
+    ? <a className={className} href={destino.href} {...alvo(destino.href)} data-evento={evento} onClick={(e) => { naPrevia(e); fecharDepois() }}>{children}</a>
+    : <button type="button" className={className} data-evento={evento} onClick={() => { if (previa) return; onFechar?.(); destino?.acao?.() }}>{children}</button>)
 
   const folha = (
     <div className="gd-folha gi-folha" role="dialog" aria-modal={previa ? undefined : 'true'} aria-labelledby="gi-titulo">
@@ -57,22 +76,20 @@ export function ConviteInstagram({ insta, salao, cidade, destino, onFechar, prev
               onClick={(e) => { if (previa) { e.preventDefault(); return } marcarSeguiu(); setFase('seguiu') }}>
               <InstagramIcon width={19} height={19} /> Seguir @{insta.handle}
             </a>
-            <a className="ld-btn ld-fantasma" href={destino?.href ?? '#'} {...alvo(destino?.href ?? '')} data-evento="insta_direto" onClick={(e) => { naPrevia(e); fecharDepois() }}>
-              {ligar ? <Phone size={17} /> : <MessageCircle size={17} />} Agora não, {ligar ? 'ligar para o salão' : 'chamar o salão'}
-            </a>
+            <Ir className="ld-btn ld-fantasma" evento="insta_direto">
+              {saida ? 'Agora não' : <><S.Icone {...tamanho(S.Icone, 17)} /> Agora não, {S.nao(nome)}</>}
+            </Ir>
           </div>
-          <small className="gi-nota">{c.dias === 0 ? 'Leva 2 segundos 💗' : `Aparece uma vez só. Depois, o ${ligar ? 'telefone' : 'WhatsApp'} abre direto.`}</small>
+          <small className="gi-nota">Leva 2 segundos 💗</small>
         </>
       ) : (
         <div className="gi-feito">
           <span className="gd-folha-ok"><Check size={26} /></span>
-          <h2 id="gi-titulo" ref={titulo} tabIndex={-1} className="gi-titulo">Valeu! Agora é só {ligar ? 'ligar para' : 'chamar'} {nome}</h2>
+          <h2 id="gi-titulo" ref={titulo} tabIndex={-1} className="gi-titulo">Valeu! {S.feito(nome)}</h2>
           <p className="gi-texto">Fique de olho no Instagram da MIMO: toda semana tem salão novo por lá.</p>
-          {/* fora de um data-area e sem data-evento: o contato já contou no primeiro toque */}
+          {/* fora de um data-area e sem data-evento: o toque já contou na primeira vez */}
           <div className="gi-botoes">
-            <a className="ld-btn ld-primario ld-grande" href={destino?.href ?? '#'} {...alvo(destino?.href ?? '')} onClick={(e) => { naPrevia(e); fecharDepois() }}>
-              {ligar ? <><Phone size={19} /> Ligar para {nome}</> : <><MessageCircle size={19} /> Chamar {nome} no WhatsApp</>}
-            </a>
+            <Ir className="ld-btn ld-primario ld-grande">{saida ? S.ir(nome) : <><S.Icone {...tamanho(S.Icone, 19)} /> {S.ir(nome)}</>}</Ir>
           </div>
         </div>
       )}
@@ -82,26 +99,66 @@ export function ConviteInstagram({ insta, salao, cidade, destino, onFechar, prev
   return <div className="gd-folha-fundo" onMouseDown={(e) => { if (e.target === e.currentTarget) onFechar?.() }}>{folha}</div>
 }
 
-// a página do salão: o toque em WhatsApp ou Ligar (de qualquer botão, menos dentro de uma folha, do menu e do rodapé)
-// abre o convite antes, se for a vez dele. Devolve o que pôr no onClickCapture e o modal para montar na página.
+// que saída é este link? null = fica no site (não é saída)
+function tipoDaSaida(href) {
+  if (/^tel:/i.test(href)) return 'ligar'
+  if (/^https:\/\/(wa\.me|api\.whatsapp\.com)\//i.test(href)) return 'whatsapp'
+  let u = null
+  try { u = new URL(href, window.location.href) } catch { return null }
+  if (!/^https?:$/.test(u.protocol) || u.host === window.location.host) return null
+  if (/(^|\.)instagram\.com$/i.test(u.host)) return 'instagram'
+  if (/(^|\.)(waze\.com|goo\.gl)$/i.test(u.host) || /^maps\./i.test(u.host) || (/(^|\.)google\.[a-z.]+$/i.test(u.host) && /^\/maps/i.test(u.pathname))) return 'mapa'
+  return 'site'
+}
+
+// a página do salão (5.18): o toque em qualquer saída (WhatsApp, Ligar, Como chegar, Instagram do salão, site, e o
+// botão Compartilhar, marcado com data-saida) abre o convite antes, em todo toque, até a pessoa tocar em Seguir. E,
+// quando ela vai embora (o mouse sai pelo alto da janela, no computador), o convite aparece sempre, uma vez por visita.
+// No celular o navegador não avisa que a pessoa vai sair; lá valem os botões.
+// Devolve o que pôr no onClickCapture, o modal para montar na página e repassando() (o toque que o convite refaz
+// depois do "Agora não" num botão: a página não deve contar de novo).
 export function useConviteAntes({ salao, cidade, desligado = false } = {}) {
   const insta = useInstaGuia()
   const [destino, setDestino] = useState(null)
+  const passar = useRef(false)
+  const jaSaiu = useRef(false)
+  const aberto = useRef(false)
+  useEffect(() => { aberto.current = Boolean(destino) }, [destino])
   const aoClicar = useCallback((e) => {
+    if (passar.current) { passar.current = false; return }
     if (desligado || !insta || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
-    const a = e.target?.closest?.('a[href]')
-    if (!a || a.closest('.gd-folha, .ld-nav, .ld-pe, [data-sem-convite]')) return
-    const href = a.getAttribute('href') || ''
-    const tipo = /^tel:/i.test(href) ? 'ligar' : /^https:\/\/(wa\.me|api\.whatsapp\.com)\//i.test(href) ? 'whatsapp' : null
-    if (!tipo || !deveConvidar(insta.convite)) return
+    const el = e.target?.closest?.('a[href], [data-saida]')
+    if (!el || el.closest('.gd-folha, .ld-nav, .ld-pe, [data-sem-convite]')) return
+    const botao = el.dataset?.saida
+    const href = botao ? '' : (el.getAttribute('href') || '')
+    // o Instagram da própria MIMO (os cartões "Seguir") não é saída: é o que a gente quer
+    if (!botao && (el.dataset?.evento === 'insta_seguir' || href === insta.url)) return
+    const tipo = botao || tipoDaSaida(href)
+    if (!tipo || !SAIDAS[tipo] || !deveConvidar(insta.convite)) return
     e.preventDefault()
+    if (botao) e.stopPropagation()
     marcarConvite()
-    registrarEvento('insta_convite', { area: a.closest('[data-area]')?.dataset.area ?? null })
-    setDestino({ href, tipo })
+    registrarEvento('insta_convite', { area: el.closest('[data-area]')?.dataset.area ?? null })
+    setDestino(botao ? { tipo, acao: () => { passar.current = true; el.click() } } : { href, tipo })
+  }, [insta, desligado])
+  // indo embora: o mouse sai pelo alto da janela (a barra de endereço, as abas, o botão de fechar)
+  useEffect(() => {
+    if (desligado || !insta?.convite?.ligado) return
+    const saindo = (e) => {
+      if (e.relatedTarget || e.clientY > 0 || jaSaiu.current || aberto.current) return
+      if (!deveConvidar(insta.convite, Date.now(), { saida: true })) return
+      jaSaiu.current = true
+      marcarConvite()
+      registrarEvento('insta_convite', { area: 'saida' })
+      setDestino({ tipo: 'saida' })
+    }
+    document.addEventListener('mouseout', saindo)
+    return () => document.removeEventListener('mouseout', saindo)
   }, [insta, desligado])
   const fechar = useCallback(() => setDestino(null), [])
+  const repassando = useCallback(() => passar.current, [])
   const modal = destino && insta ? <ConviteInstagram insta={insta} salao={salao} cidade={cidade} destino={destino} onFechar={fechar} /> : null
-  return { aoClicar, modal }
+  return { aoClicar, modal, repassando }
 }
 
 // o cartão fixo. area: de onde veio o toque no Desempenho. manual: a página não tem o aoClicarNaPagina (conta aqui).

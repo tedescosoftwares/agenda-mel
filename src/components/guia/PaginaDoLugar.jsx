@@ -254,7 +254,7 @@ export default function PaginaDoLugar({ lugar, conteudo, vizinhos = [], mesmaCat
                   {principal()}
                   <div className="gd-atalhos" style={{ '--n': atalhos.length }}>
                     {atalhos.map((a) => a.acao
-                      ? <button key={a.chave} type="button" className="gd-atalho" onClick={a.acao} data-evento={a.evento}>{a.ic}<span>{a.rotulo}</span></button>
+                      ? <button key={a.chave} type="button" className="gd-atalho" onClick={a.acao} data-evento={a.evento} data-saida={a.chave === 'partilha' ? 'partilha' : undefined}>{a.ic}<span>{a.rotulo}</span></button>
                       : <a key={a.chave} className="gd-atalho" href={a.href} {...(a.mesmaAba ? {} : { target: '_blank', rel: 'noopener noreferrer' })}>{a.ic}<span>{a.rotulo}</span></a>)}
                   </div>
                 </div>

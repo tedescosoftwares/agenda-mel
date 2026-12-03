@@ -49,7 +49,8 @@ export default function GuiaLugar() {
   const fechar = useCallback(() => setInteresse(null), [])
   const lugar = dados && dados !== 'erro' ? dados.lugar : null
   const convite = useConviteAntes({ salao: lugar?.nome, cidade: lugar?.cidade, desligado: !lugar })
-  const aoClicar = useCallback((e) => { aoClicarNaPagina(e); convite.aoClicar(e) }, [convite])
+  // o toque que o convite refaz (Compartilhar depois do "Agora não") já foi contado da primeira vez
+  const aoClicar = useCallback((e) => { if (!convite.repassando()) aoClicarNaPagina(e); convite.aoClicar(e) }, [convite])
 
   if (dados === null) return <NaoEncontrada />
 

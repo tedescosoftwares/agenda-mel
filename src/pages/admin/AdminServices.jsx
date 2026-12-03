@@ -18,6 +18,7 @@ import APartirOpcao from '../../components/APartirOpcao'
 import EscolhaDeCategorias, { ImagemCategoria, tonsDaCategoria } from '../../components/EscolhaDeCategorias'
 import { useCatalogo } from '../../lib/catalogo'
 import { falaDaMel } from '../../lib/melMotor'
+import DescricaoComIA from '../../components/DescricaoComIA'
 
 const FORM_VAZIO = {
   name: '',
@@ -663,6 +664,9 @@ export default function AdminServices() {
               onSugestao={({ nome, duracao, item }) => setForm((f) => ({ ...f, name: nome, duration_minutes: duracao ?? f.duration_minutes, catalogo_item_id: item?.id ?? '' }))} />
           )}
 
+          <DescricaoComIA salao={salao?.id} nome={form.name} categoria={(categoriaMae(catsVivas, form.categoria_id) ?? catsVivas.find((c) => c.id === form.categoria_id))?.nome ?? null}
+            subcategoria={(() => { const c = catsVivas.find((x) => x.id === form.categoria_id); const mae = categoriaMae(catsVivas, form.categoria_id); return c && mae && mae.id !== c.id ? c.nome : null })()} duracao={form.duration_minutes}
+            atual={form.description} onTexto={(t) => setForm((f) => ({ ...f, description: t }))} />
           <label>
             Descrição (opcional)
             <textarea

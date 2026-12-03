@@ -1,0 +1,95 @@
+// A descrição do serviço escrita pela IA (5.15, migração 311).
+//
+//   POST { salao, nome, categoria?, subcategoria?, duracao?, atual? }   com o token de quem manda no salão
+//   → { ok: true, texto, restam }            a descrição pronta e quantas ainda dá para gerar nesta janela
+//   → { erro, espera_s? } com 429            passou do limite (5 a cada 10 minutos por salão)
+//
+// O banco decide se pode e conta o uso (ia_descricao_pedir); aqui é só a conversa com a IA. Sempre o modelo mais
+// barato: o texto é curto e o pedido é simples. A chave é a mesma da assistente (ANTHROPIC_API_KEY) e, quando ela
+// é de organização, o workspace vai no cabeçalho (ANTHROPIC_WORKSPACE_ID), como nas outras funções.
+
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
+import { json, preflight } from '../_shared/asaas.ts'
+
+const URL_SUPABASE = Deno.env.get('SUPABASE_URL') ?? ''
+const URL_CLAUDE = 'https://api.anthropic.com/v1/messages'
+const MODELO = 'claude-haiku-5-5'
+const MAX = 280 // caracteres da descrição
+
+const SISTEMA = `Você escreve a descrição de um serviço de salão de beleza para a página de agendamento, em português do Brasil.
+Regras:
+- Uma ou duas frases, no máximo ${MAX} caracteres. Texto corrido, sem título, sem lista, sem aspas, sem emoji.
+- Diga o que é feito e para quem é indicado, em linguagem simples e acolhedora, falando com a cliente.
+- Não invente o que não sabe: nada de marca de produto, técnica exclusiva, preço, promoção, tempo de duração do resultado ou nome de profissional.
+- Não prometa resultado garantido nem efeito de saúde ou tratamento médico.
+- Não use a palavra "barbearia".
+Responda só com a descrição.`
+
+const limpo = (v: unknown, n: number) => String(v ?? '').replace(/\s+/g, ' ').trim().slice(0, n)
+
+// corta na última frase inteira que cabe, para não terminar no meio de uma palavra
+export function ajustar(texto: string, max = MAX): string {
+  let t = texto.replace(/\s+/g, ' ').trim().replace(/^["“”'`]+|["“”'`]+$/g, '').trim()
+  if (t.length <= max) return t
+  t = t.slice(0, max)
+  const fim = Math.max(t.lastIndexOf('. '), t.lastIndexOf('! '), t.lastIndexOf('.'))
+  return fim > 60 ? t.slice(0, fim + 1).trim() : t.slice(0, t.lastIndexOf(' ')).trim() + '…'
+}
+
+Deno.serve(async (req) => {
+  const pre = preflight(req); if (pre) return pre
+  const token = (req.headers.get('Authorization') ?? '').replace(/^Bearer\s+/i, '').trim()
+  if (!token) return json({ erro: 'entre na sua conta' }, 401)
+  const quem = createClient(URL_SUPABASE, Deno.env.get('SUPABASE_ANON_KEY') ?? '', { auth: { persistSession: false }, global: { headers: { Authorization: `Bearer ${token}` } } })
+  const { data: u } = await quem.auth.getUser()
+  if (!u?.user) return json({ erro: 'entre na sua conta' }, 401)
+
+  // deno-lint-ignore no-explicit-any
+  let corpo: any = {}
+  try { corpo = await req.json() } catch { return json({ erro: 'corpo inválido' }, 400) }
+  const nome = limpo(corpo.nome, 80)
+  if (!corpo.salao || nome.length < 2) return json({ erro: 'escreva o nome do serviço primeiro' }, 400)
+
+  const chave = String(Deno.env.get('ANTHROPIC_API_KEY') ?? '').trim()
+  if (!chave) return json({ erro: 'a IA ainda não está ligada por aqui. Escreva a descrição do seu jeito.' }, 503)
+
+  // o banco confere quem pede e o limite, e já registra o uso
+  const { data: pode, error } = await quem.rpc('ia_descricao_pedir', { salao: corpo.salao })
+  if (error) return json({ erro: error.message }, 403)
+  if (!pode?.ok) {
+    const min = Math.max(1, Math.ceil(Number(pode?.espera_s ?? 60) / 60))
+    return json({ erro: `Você já gerou ${pode?.limite ?? 5} descrições nos últimos ${pode?.janela_min ?? 10} minutos. Tente de novo em ${min} min.`, espera_s: pode?.espera_s ?? 60 }, 429)
+  }
+
+  const dados = [
+    `Serviço: ${nome}`,
+    limpo(corpo.categoria, 60) && `Categoria: ${limpo(corpo.categoria, 60)}`,
+    limpo(corpo.subcategoria, 60) && `Subcategoria: ${limpo(corpo.subcategoria, 60)}`,
+    Number(corpo.duracao) > 0 && `Duração do atendimento: ${Math.round(Number(corpo.duracao))} minutos (não cite o número)`,
+    limpo(corpo.atual, 400) && `Descrição atual, para melhorar sem copiar: ${limpo(corpo.atual, 400)}`,
+  ].filter(Boolean).join('\n')
+
+  try {
+    const workspace = String(Deno.env.get('ANTHROPIC_WORKSPACE_ID') ?? '').trim()
+    const r = await fetch(URL_CLAUDE, {
+      method: 'POST',
+      headers: { 'x-api-key': chave, 'anthropic-version': '2023-06-01', 'Content-Type': 'application/json', ...(workspace ? { 'anthropic-workspace-id': workspace } : {}) },
+      body: JSON.stringify({ model: MODELO, max_tokens: 300, system: SISTEMA, messages: [{ role: 'user', content: dados }] }),
+      signal: AbortSignal.timeout(20000),
+    })
+    const bruto = await r.text()
+    if (r.status !== 200) {
+      console.error('descricao-servico: a IA respondeu', r.status, bruto.slice(0, 300))
+      return json({ erro: 'A IA não respondeu agora. Tente de novo em instantes.' }, 502)
+    }
+    const resp = JSON.parse(bruto)
+    if (resp?.stop_reason === 'refusal') return json({ erro: 'A IA não conseguiu escrever esta descrição. Escreva do seu jeito.' }, 422)
+    // deno-lint-ignore no-explicit-any
+    const texto = ajustar((resp?.content ?? []).filter((b: any) => b?.type === 'text').map((b: any) => String(b.text ?? '')).join(' '))
+    if (!texto) return json({ erro: 'A IA não devolveu texto. Tente de novo.' }, 502)
+    return json({ ok: true, texto, restam: pode.restam ?? 0 })
+  } catch (e) {
+    console.error('descricao-servico:', e instanceof Error ? e.message : e)
+    return json({ erro: 'A IA não respondeu agora. Tente de novo em instantes.' }, 502)
+  }
+})

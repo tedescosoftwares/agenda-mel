@@ -17423,3 +17423,15 @@ html[data-tema="escuro"] .jm-item.on { background: rgba(255,45,122,.14); }
 /* 5.13.3: o bloco "Costuma ir junto" sumia quando o formulário era mais alto que a tela: com overflow escondido ele era
    o único item que o formulário (flex em coluna) podia encolher, e ficava com 2px de altura */
 .jm, .cs-campos, .cs-outro { flex: none; }
+
+/* 5.15: a descrição do serviço escrita pela IA (faixa em cima do campo) */
+.desc-ia { flex:none; display:grid; gap:6px; padding:10px 12px; border-radius:14px; background:linear-gradient(135deg,#fff3f8,#f6ecfb); border:1px solid #f3d6e6; }
+.desc-ia-linha { display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; }
+.desc-ia-dica { display:inline-flex; align-items:center; gap:6px; font-size:.82rem; font-weight:500; color:#4a1160; line-height:1.3; flex:1 1 180px; min-width:0; }
+.desc-ia-dica svg { flex:none; color:#ff2d7a; }
+.desc-ia .desc-ia-botao { display:inline-flex; align-items:center; gap:6px; background:#4a1160; color:#fff; border:0; white-space:nowrap; }
+.desc-ia .desc-ia-botao:disabled { opacity:.75; }
+.desc-ia-gira { animation:desc-ia-gira .9s linear infinite; }
+@keyframes desc-ia-gira { to { transform:rotate(360deg); } }
+.desc-ia-aviso { margin:0; font-size:.78rem; line-height:1.35; color:#128c6a; }
+.desc-ia-aviso.erro { color:#b3261e; }

@@ -128,6 +128,9 @@ supabase functions deploy clima --project-ref "$PROJECT_REF" >/dev/null
 
 echo 'mel (o que a Mel fala)...'
 supabase functions deploy mel --project-ref "$PROJECT_REF" >/dev/null
+
+echo 'descricao-servico (a IA escreve a descrição do serviço)...'
+supabase functions deploy descricao-servico --project-ref "$PROJECT_REF" >/dev/null
 verde '  no ar'
 
 echo 'pagina-publica (prévia do link, com --no-verify-jwt)...'

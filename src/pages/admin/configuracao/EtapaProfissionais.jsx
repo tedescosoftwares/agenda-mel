@@ -13,7 +13,15 @@ import { useAuth } from '../../../context/AuthContext'
 // equipe em cartões. Cadastro rápido (nome, WhatsApp, cargo, foto) pela
 // mesma RPC da gaveta; editar abre a gaveta completa. Autônoma vê "Você".
 export default function EtapaProfissionais({ s, autonoma, setErro, onEstado }) {
-  const { profile, recarregarPerfil } = useAuth()
+  const { profile, recarregarPerfil, mestre } = useAuth()
+  // 5.12.3 (migração 310): no modo master o cartão "Você também atende?" é o da DONA do salão (não o de quem está
+  // logado pela MIMO), e o botão cria a agenda dela
+  const [donaDoSalao, setDonaDoSalao] = useState(null)
+  useEffect(() => {
+    if (!mestre || !s?.id) return
+    supabase.rpc('salao_dona', { salao: s.id }).then(({ data }) => setDonaDoSalao(data ?? null), () => {})
+  }, [mestre, s?.id])
+  const eu = mestre ? { nome: donaDoSalao?.nome ?? 'Dona do salão', foto: donaDoSalao?.foto ?? null } : { nome: profile?.full_name ?? 'Você', foto: profile?.avatar_url }
   const [mudandoDona, setMudandoDona] = useState(false)
   const [equipe, setEquipe] = useState(null)
   const [servicos, setServicos] = useState([])
@@ -39,7 +47,7 @@ export default function EtapaProfissionais({ s, autonoma, setErro, onEstado }) {
     setMudandoDona(true)
     const { error } = await supabase.rpc('dona_atender', { salao: s.id, atende })
     setMudandoDona(false)
-    if (error) { setErro(error.message); return }
+    if (error) { setErro(mestre && /Só a dona do salão/i.test(error.message) ? 'Falta aplicar a migração 310 no banco para criar a agenda da dona pelo modo master.' : error.message); return }
     await carregar(); recarregarPerfil?.()
   }
 
@@ -76,21 +84,21 @@ export default function EtapaProfissionais({ s, autonoma, setErro, onEstado }) {
           )}
           {!autonoma && !dona && (
             <div className="cfg-prof voce cfg-prof-dona">
-              <Avatar nome={profile?.full_name ?? 'Você'} foto={profile?.avatar_url} grande />
-              <strong>{profile?.full_name ?? 'Você'}</strong>
-              <small>Você também atende?</small>
-              <span className="muted cfg-prof-dona-txt">Ganha a sua própria agenda, com o mesmo login. Conta como uma agenda do plano.</span>
-              <button type="button" className="btn btn-primary btn-mini" onClick={() => donaAtender(true)} disabled={mudandoDona}><CalendarHeart size={13} /> {mudandoDona ? 'Criando…' : 'Sim, criar minha agenda'}</button>
+              <Avatar nome={eu.nome} foto={eu.foto} grande />
+              <strong>{eu.nome}</strong>
+              <small>{mestre ? 'A dona também atende?' : 'Você também atende?'}</small>
+              <span className="muted cfg-prof-dona-txt">{mestre ? 'Modo master: você cria a agenda dela, com o login dela. Conta como uma agenda do plano.' : 'Ganha a sua própria agenda, com o mesmo login. Conta como uma agenda do plano.'}</span>
+              <button type="button" className="btn btn-primary btn-mini" onClick={() => donaAtender(true)} disabled={mudandoDona}><CalendarHeart size={13} /> {mudandoDona ? 'Criando…' : mestre ? 'Sim, criar a agenda dela' : 'Sim, criar minha agenda'}</button>
             </div>
           )}
           {!autonoma && [...ativas].sort((a, b) => Number(Boolean(b.dona)) - Number(Boolean(a.dona))).map((p) => (
             <div key={p.id} className={'cfg-prof' + (p.dona ? ' voce' : '')}>
               <Avatar nome={p.name} foto={p.photo_url} grande />
               <strong>{p.name}</strong>
-              <small>{p.dona ? 'Você · sua agenda' : (p.especialidade || 'Profissional')}</small>
+              <small>{p.dona ? (mestre ? 'Dona · agenda dela' : 'Você · sua agenda') : (p.especialidade || 'Profissional')}</small>
               <span className="muted">{(p.servicos ?? []).length} {(p.servicos ?? []).length === 1 ? 'serviço' : 'serviços'}</span>
               {p.dona
-                ? <><button type="button" className="btn btn-ghost btn-mini" onClick={() => setGaveta({ prof: p, aba: servicos.length ? 3 : 4 })}><Pencil size={13} /> Meus serviços</button><button type="button" className="plat-link cfg-prof-dona-sair" onClick={() => donaAtender(false)} disabled={mudandoDona}>Não atendo mais</button></>
+                ? <><button type="button" className="btn btn-ghost btn-mini" onClick={() => setGaveta({ prof: p, aba: servicos.length ? 3 : 4 })}><Pencil size={13} /> {mestre ? 'Serviços dela' : 'Meus serviços'}</button><button type="button" className="plat-link cfg-prof-dona-sair" onClick={() => donaAtender(false)} disabled={mudandoDona}>{mestre ? 'Ela não atende mais' : 'Não atendo mais'}</button></>
                 : <button type="button" className="btn btn-ghost btn-mini" onClick={() => setGaveta({ prof: p })}><Pencil size={13} /> Editar</button>}
             </div>
           ))}

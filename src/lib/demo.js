@@ -588,6 +588,8 @@ const RPC = {
     { id: 'cc1', instancia: 'mimo-codigo-1', numero: '5513999990001', rotulo: 'Chip 1', ativo: true, enviados: 212, falhas_seguidas: 0 },
     { id: 'cc2', instancia: 'mimo-codigo-2', numero: '5513999990002', rotulo: 'Chip 2', ativo: true, enviados: 198, falhas_seguidas: 4, ultimo_erro: 'instância desconectada' },
   ] }),
+  // 5.12.3: a dona do salão, para o modo master (migração 310)
+  salao_dona: () => ({ id: 'a1', nome: 'Mel Tedesco', foto: null }),
   // 5.5: limpar avisos (migração 307)
   limpar_avisos: () => 3,
   apagar_aviso: () => true,

@@ -24,7 +24,7 @@ const FORM_VAZIO = {
   name: '',
   description: '',
   duration_minutes: 60,
-  price: '',
+  price: '0,00',       // 5.16: já vem zerado; sem preço a cliente vê "a combinar"
   a_partir: false,   // 3.80: "a partir de" (varia com o cabelo)
   is_combo: false,
   categoria_id: '',   // vazio = o app chuta pelo nome
@@ -240,7 +240,7 @@ export default function AdminServices() {
       name: service.name,
       description: service.description ?? '',
       duration_minutes: service.duration_minutes,
-      price: String(service.price),
+      price: Number(service.price ?? 0).toFixed(2).replace('.', ','),
       a_partir: Boolean(service.a_partir),
       is_combo: Boolean(service.is_combo),
       categoria_id: service.categoria_id ?? '',
@@ -395,9 +395,18 @@ export default function AdminServices() {
     }
   }
 
+  // 5.16: a parte do corpo do serviço vem da categoria: a da subcategoria, senão a da principal. Só quando a categoria
+  // é "mais de uma" (ou ainda não informou) vale o que o serviço já tinha, ou o palpite pelo nome.
+  function regiaoDoServico() {
+    const mae = categoriaMae(catsVivas, form.categoria_id)
+    const daCat = regiaoDaCategoria(form.categoria_id) || regiaoDaCategoria(mae?.id)
+    if (daCat && daCat !== 'varias') return daCat
+    return form.regiao || regiaoSugerida(form.name, mae?.nome ?? cats.find((c) => c.id === form.categoria_id)?.nome) || daCat || null
+  }
+
   async function handleSave(e) {
     e.preventDefault()
-    const price = Number(String(form.price).replace(',', '.'))
+    const price = Number(String(form.price).trim().replace(',', '.') || 0)
     if (!form.name.trim()) {
       setError('Informe o nome do serviço.')
       return
@@ -425,7 +434,7 @@ export default function AdminServices() {
         is_combo: form.is_combo,
         combo_service_ids: form.is_combo ? comboIds : [],
         categoria_id: form.categoria_id || null,
-        ...(comPartes ? { regiao: form.is_combo ? 'varias' : (form.regiao || regiaoSugerida(form.name, cats.find((c) => c.id === form.categoria_id)?.nome) || regiaoDaCategoria(form.categoria_id) || null) } : {}),
+        ...(comPartes ? { regiao: form.is_combo ? 'varias' : regiaoDoServico() } : {}),
         catalogo_item_id: form.catalogo_item_id || null,
       }
 
@@ -726,19 +735,7 @@ export default function AdminServices() {
             {profs.length > 0 && quem.length === 0 && <span className="campo-dica campo-dica-alerta">Sem ninguém marcado, o serviço fica só aqui: não entra na categoria nem no marcar da cliente.</span>}
             {profs.length > 1 && editing === 'new' && quem.length > 0 && !quemMexido && <span className="campo-dica">Pré-marcadas pelas categorias que cada uma atende. Ajuste se for diferente.</span>}
           </div>
-          {comPartes && !form.is_combo && (() => {
-            const palpite = regiaoSugerida(form.name, cats.find((c) => c.id === form.categoria_id)?.nome) ?? regiaoDaCategoria(form.categoria_id)
-            const atual = form.regiao || palpite || ''
-            return (
-              <div className="mh-partes" data-teste="mh-servico-parte">
-                <span className="mh-partes-rotulo">Parte do corpo deste serviço</span>
-                <div className="filtro-chips">
-                  {REGIOES.map((r) => <button key={r.id} type="button" className={atual === r.id ? 'chip active' : 'chip'} onClick={() => setForm((f) => ({ ...f, regiao: r.id }))}>{r.rotulo}</button>)}
-                </div>
-                <small>{form.regiao ? 'Você escolheu esta parte.' : palpite ? 'Sugerido pelo nome e pela categoria. Troque se for diferente.' : 'Escolha uma: sem isso, este serviço nunca vai junto com outro.'}</small>
-              </div>
-            )
-          })()}
+          {/* 5.16: a parte do corpo saiu do serviço: quem diz é a categoria (ou a subcategoria) em que ele está */}
 
           {!form.is_combo ? (
             <div className="combo-toggle">
@@ -777,18 +774,22 @@ export default function AdminServices() {
             )}
 
             <label>
-              Preço (R$)
-              <input
-                type="text"
-                inputMode="decimal"
-                value={form.price}
-                onChange={(e) => setForm({ ...form, price: e.target.value })}
-                placeholder="Ex.: 120,00"
-                required
-              />
+              Preço
+              <span className="svc-preco">
+                <em>R$</em>
+                <input
+                  type="text"
+                  inputMode="decimal"
+                  value={form.price}
+                  onChange={(e) => setForm({ ...form, price: e.target.value })}
+                  onFocus={(e) => e.target.select()}
+                  placeholder="0,00"
+                  data-teste="svc-preco"
+                />
+              </span>
             </label>
           </div>}
-          {!form.is_combo && <APartirOpcao ligado={form.a_partir} onMudar={(a_partir) => setForm({ ...form, a_partir })} preco={Number(String(form.price).replace(',', '.')) || null} dica={String(form.price ?? '').trim() !== ''} />}
+          {!form.is_combo && <APartirOpcao ligado={form.a_partir} onMudar={(a_partir) => setForm({ ...form, a_partir })} preco={Number(String(form.price).replace(',', '.')) || null} />}
 
           <div className="form-actions">
             {editing !== 'new' && (

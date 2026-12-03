@@ -17440,3 +17440,8 @@ html[data-tema="escuro"] .jm-item.on { background: rgba(255,45,122,.14); }
 .desc-ia-tons-rotulo { font-size:.74rem; color:#6b5a74; margin-right:2px; }
 .desc-ia-tom { font:inherit; font-size:.78rem; font-weight:600; padding:5px 12px; border-radius:99px; border:1px solid #e3cfe9; background:#fff; color:#4a1160; cursor:pointer; }
 .desc-ia-tom.on { background:#ff2d7a; border-color:#ff2d7a; color:#fff; }
+/* 5.16: o preço do serviço já vem zerado, com o R$ na frente */
+.svc-preco { display:flex; align-items:center; gap:0; border:1px solid var(--fio); border-radius:12px; background:var(--superficie); overflow:hidden; }
+.svc-preco em { font-style:normal; font-weight:600; color:var(--tinta-suave,#6b5a74); padding:0 4px 0 12px; }
+.svc-preco input { flex:1; min-width:0; border:0 !important; background:transparent !important; box-shadow:none !important; padding-left:4px; }
+.svc-preco:focus-within { border-color:var(--rosa,#ff2d7a); }

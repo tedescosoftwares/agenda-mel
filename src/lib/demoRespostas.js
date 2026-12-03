@@ -43,6 +43,23 @@ export const RESPOSTAS_RPC = {
     if (ja) { if (nome_) ja.nome = nome_ } else estado.lista.unshift({ id: 'nr' + Date.now(), nome: nome_ || null, telefone: '55' + d })
     return semResposta()
   },
+  // 5.17 (312): puxar das últimas conversas
+  assistente_ultimas_conversas: () => {
+    const h = (min) => new Date(Date.now() - min * 60000).toISOString()
+    const fora = new Set([...estado.lista, ...estado.equipe].map((n) => chave(n.telefone)))
+    return [
+      { telefone: '5513987901155', nome: 'Juliana Silva', quando: h(25) },
+      { telefone: '5513991234567', nome: null, quando: h(140) },
+      { telefone: '5511988887777', nome: 'Carla Mendes', quando: h(60 * 26) },
+      { telefone: '5513997776655', nome: null, quando: h(60 * 24 * 3) },
+      { telefone: '5513996665544', nome: 'Mariana Souza', quando: h(60 * 24 * 6) },
+    ].filter((c) => !fora.has(chave(c.telefone)))
+  },
+  assistente_sem_resposta_salvar_varios: ({ itens }) => {
+    if (!Array.isArray(itens) || !itens.length) throw new Error('Escolha pelo menos um número.')
+    for (const it of itens) { const d = chave(it.telefone); if (d.length >= 10 && !estado.lista.find((n) => chave(n.telefone) === d)) estado.lista.unshift({ id: 'nr' + Date.now() + d, nome: it.nome || null, telefone: '55' + d }) }
+    return semResposta()
+  },
   assistente_sem_resposta_tirar: ({ item }) => { estado.lista = estado.lista.filter((n) => n.id !== item); return semResposta() },
   salao_ignora_equipe: ({ liga }) => { estado.ignora_equipe = Boolean(liga); return semResposta() },
 }

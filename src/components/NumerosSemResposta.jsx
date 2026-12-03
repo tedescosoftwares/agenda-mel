@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { MessageCircleOff, Trash2, Plus, Info, Users } from 'lucide-react'
+import { MessageCircleOff, Trash2, Plus, Info, Users, MessagesSquare, X } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { mascararTel, telValido } from '../lib/guiaWa'
 
@@ -22,6 +22,10 @@ export default function NumerosSemResposta({ salaoId, ordem }) {
   const [tel, setTel] = useState('')
   const [nome, setNome] = useState('')
   const [indo, setIndo] = useState(false)
+  // 5.17 (migração 312): puxar das últimas conversas, em vez de digitar o número
+  const [conversas, setConversas] = useState(null)   // null = fechado; [] = aberto e vazio
+  const [buscando, setBuscando] = useState(false)
+  const [marcados, setMarcados] = useState([])
 
   useEffect(() => {
     if (!salaoId) return
@@ -50,6 +54,27 @@ export default function NumerosSemResposta({ salaoId, ordem }) {
     e.preventDefault()
     if (!telValido(tel)) { setErro('Confira o WhatsApp: DDD e número (ex.: 13 99999-1234).'); return }
     if (await rodar('assistente_sem_resposta_salvar', { tel, nome_: nome.trim() || null })) { setTel(''); setNome('') }
+  }
+
+  async function puxar() {
+    if (conversas) { setConversas(null); return }
+    setBuscando(true); setErro('')
+    const { data, error } = await supabase.rpc('assistente_ultimas_conversas', { salao: salaoId, quantas: 30 })
+    setBuscando(false)
+    if (error) { setErro(/function|does not exist|schema cache/i.test(error.message) ? 'Puxar das conversas ainda não está no banco (falta a atualização 312).' : error.message); return }
+    setConversas(Array.isArray(data) ? data : []); setMarcados([])
+  }
+  const alternar = (tel) => setMarcados((m) => (m.includes(tel) ? m.filter((x) => x !== tel) : [...m, tel]))
+  async function adicionarMarcados() {
+    const itens = (conversas ?? []).filter((c) => marcados.includes(c.telefone)).map((c) => ({ telefone: c.telefone, nome: c.nome ?? null }))
+    if (!itens.length) return
+    if (await rodar('assistente_sem_resposta_salvar_varios', { itens })) { setConversas(null); setMarcados([]) }
+  }
+  const quandoFoi = (iso) => {
+    const d = new Date(iso); if (Number.isNaN(d.getTime())) return ''
+    const dias = Math.floor((new Date().setHours(0, 0, 0, 0) - new Date(d).setHours(0, 0, 0, 0)) / 86400000)
+    const hora = d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })
+    return dias <= 0 ? `hoje, ${hora}` : dias === 1 ? `ontem, ${hora}` : `há ${dias} dias`
   }
 
   if (some) return null
@@ -93,6 +118,33 @@ export default function NumerosSemResposta({ salaoId, ordem }) {
               ))}
             </ul>
           )}
+          <div className="nr-puxar">
+            <button type="button" className="btn btn-ghost nr-puxar-botao" onClick={puxar} disabled={buscando || indo} aria-expanded={Boolean(conversas)} data-teste="nr-puxar">
+              {conversas ? <><X size={16} /> Fechar</> : <><MessagesSquare size={16} /> {buscando ? 'Buscando…' : 'Puxar das últimas conversas'}</>}
+            </button>
+            {conversas && (
+              <div className="nr-conversas" data-teste="nr-conversas">
+                {conversas.length === 0 ? <p className="lp-vazio">Nenhuma conversa recente para escolher. Aparecem aqui os números com quem a assistente falou nos últimos 60 dias e que ainda não estão na lista.</p> : (
+                  <>
+                    <p className="nr-conversas-dica">Com quem a assistente falou por último. Marque quem ela não deve mais responder.</p>
+                    <ul>
+                      {conversas.map((c) => { const on = marcados.includes(c.telefone); return (
+                        <li key={c.telefone}>
+                          <label className={on ? 'on' : ''}>
+                            <input type="checkbox" checked={on} onChange={() => alternar(c.telefone)} />
+                            <span><strong>{c.nome || telefoneBr(c.telefone)}</strong><small>{c.nome ? `${telefoneBr(c.telefone)} · ` : ''}{quandoFoi(c.quando)}</small></span>
+                          </label>
+                        </li>
+                      ) })}
+                    </ul>
+                    <button type="button" className="btn btn-primary" onClick={adicionarMarcados} disabled={indo || marcados.length === 0} data-teste="nr-conversas-adicionar">
+                      <Plus size={16} /> {marcados.length ? `Não responder ${marcados.length === 1 ? 'este número' : `estes ${marcados.length} números`}` : 'Marque pelo menos um'}
+                    </button>
+                  </>
+                )}
+              </div>
+            )}
+          </div>
           <form className="nr-add" onSubmit={adicionar}>
             <label>WhatsApp<input inputMode="tel" autoComplete="off" placeholder="(13) 99999-1234" value={tel} onChange={(e) => setTel(mascararTel(e.target.value))} /></label>
             <label><span>Quem é <em>(opcional)</em></span><input maxLength={60} placeholder="Ex.: fornecedor" value={nome} onChange={(e) => setNome(e.target.value)} /></label>

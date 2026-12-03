@@ -17451,3 +17451,16 @@ html[data-tema="escuro"] .jm-item.on { background: rgba(255,45,122,.14); }
 .cs-campos > *, .cs-subs > * { min-width: 0; max-width: 100%; }
 .cs-nova-sub { width: 100%; }
 .cs-nova-sub .btn { flex: none; white-space: nowrap; }
+/* 5.17: números que a assistente não responde, puxados das últimas conversas */
+.nr-puxar { display:grid; gap:10px; margin:4px 0 12px; }
+.nr-puxar-botao { display:inline-flex; align-items:center; justify-content:center; gap:8px; width:100%; }
+.nr-conversas { display:grid; gap:10px; padding:12px; border:1px solid var(--fio); border-radius:14px; background:var(--superficie-3,#faf8fb); }
+.nr-conversas-dica { margin:0; font-size:.82rem; color:var(--tinta-suave,#6b5a74); }
+.nr-conversas ul { list-style:none; margin:0; padding:0; display:grid; gap:6px; max-height:300px; overflow-y:auto; }
+.nr-conversas label { display:flex; align-items:center; gap:12px; padding:10px 12px; border:1px solid var(--fio); border-radius:12px; background:var(--superficie,#fff); cursor:pointer; }
+.nr-conversas label.on { border-color:var(--rosa,#ff2d7a); background:#fff3f8; }
+.nr-conversas input[type="checkbox"] { width:20px; height:20px; flex:none; accent-color:#ff2d7a; }
+.nr-conversas label span { display:grid; min-width:0; }
+.nr-conversas label strong { font-size:.92rem; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.nr-conversas label small { font-size:.76rem; color:var(--tinta-suave,#6b5a74); }
+html[data-tema="escuro"] .nr-conversas label.on { background:rgba(255,45,122,.14); }

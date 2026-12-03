@@ -17347,3 +17347,8 @@ html[data-tema="escuro"] .aj-aceite-icone { background:rgba(255,255,255,.08); }
 .guia-card-thumb { display:block; aspect-ratio:16 / 9; background:#2a0b37; overflow:hidden; }
 .guia-card-thumb img { display:block; width:100%; height:100%; object-fit:cover; transition:transform .3s ease; }
 .guia-card.com-thumb:hover .guia-card-thumb img { transform:scale(1.04); }
+
+/* 5.12.2: subcategorias na tela de Serviços (filtro dentro da principal e a etiqueta no serviço) */
+.svc-subs { margin: 0.5rem 0 0; }
+.badge-sub { background: #f3eefb; color: #5b2c8f; font-weight: 600; }
+html[data-tema="escuro"] .badge-sub { background: #2a1f3a; color: #d3bdf2; }

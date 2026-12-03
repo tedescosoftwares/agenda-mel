@@ -11,7 +11,7 @@ import { useCategorias, categoriasDoSalao, agruparPorCategoria, bate, capaPadrao
 import { ajustarCriativo } from '../../lib/imagem'
 import Portal from '../../components/Portal'
 import NovaCategoria from '../../components/NovaCategoria'
-import { nomeComMae } from '../../lib/categorias'
+import { nomeComMae, soPrincipais, subcategoriasDe, pertenceA, contarPorCategoria } from '../../lib/categorias'
 import CadastroDeServico, { MelFala, useFalaDaMel } from '../../components/CadastroDeServico'
 import APartirOpcao from '../../components/APartirOpcao'
 import EscolhaDeCategorias, { ImagemCategoria, tonsDaCategoria } from '../../components/EscolhaDeCategorias'
@@ -83,11 +83,16 @@ export default function AdminServices() {
   const [escolhendoCats, setEscolhendoCats] = useState(false)
   const [avisoCats, setAvisoCats] = useState(false)   // tentou cadastrar serviço sem categoria
   const [filtroCat, setFiltroCat] = useState('')
+  const [filtroSub, setFiltroSub] = useState('')   // 5.12.2: dentro da principal escolhida, só uma subcategoria
   const catsVivas = [...catsTodas.filter((c) => !catsExtra.some((e) => e.id === c.id)), ...catsExtra].filter((c) => !c.apagada)
   const cats = categoriasDoSalao(catsVivas, salao?.id, escolhidas)
   const semCategoria = catsVivas.length > 0 && !temCategoria(catsVivas, salao?.id, escolhidas)
-  const contagens = {}
-  for (const x of services) if (x.categoria_id) contagens[x.categoria_id] = (contagens[x.categoria_id] ?? 0) + 1
+  // 5.12.2: a categoria principal soma os serviços das subcategorias dela; a faixa de cima mostra só as principais
+  const contagens = contarPorCategoria(services, catsVivas)
+  const principais = soPrincipais(cats)
+  const subsDoFiltro = filtroCat ? subcategoriasDe(catsVivas, filtroCat).filter((c) => contagens[c.id]) : []
+  const subAtiva = filtroSub && subsDoFiltro.some((c) => c.id === filtroSub) ? filtroSub : ''
+  const noFiltro = (x) => !filtroCat || (subAtiva ? x.categoria_id === subAtiva : pertenceA(catsVivas, x.categoria_id, filtroCat))
   async function alternarCategoria(id) {
     const prox = escolhidas.includes(id) ? escolhidas.filter((x) => x !== id) : [...escolhidas, id]
     setEscolhidas(prox)
@@ -544,19 +549,25 @@ export default function AdminServices() {
               <span className="svc-cat-mais-icone">{cats.length ? <LayoutGrid size={18} /> : <Plus size={18} />}</span>
               <span className="svc-cat-txt"><strong>{cats.length ? 'Escolher categorias' : 'Escolha suas categorias'}</strong><small>{cats.length ? `${cats.filter((c) => c.slug !== 'outros').length} escolhidas` : 'as áreas do seu trabalho'}</small></span>
             </button>
-            {cats.filter((c) => c.slug !== 'outros' || contagens[c.id]).map((c, i) => {
+            {principais.filter((c) => c.slug !== 'outros' || contagens[c.id]).map((c, i) => {
               const nome = c.nome
               const n = contagens[c.id] ?? 0
               const [a, b] = tonsDaCategoria(i)
               return (
-                <button key={c.id} type="button" className={'svc-cat' + (filtroCat === c.id ? ' ativa' : '') + (c.salon_id ? ' do-salao' : '')} onClick={() => setFiltroCat(filtroCat === c.id ? '' : c.id)} aria-pressed={filtroCat === c.id} style={{ '--cat-a': a, '--cat-b': b }}>
+                <button key={c.id} type="button" className={'svc-cat' + (filtroCat === c.id ? ' ativa' : '') + (c.salon_id ? ' do-salao' : '')} onClick={() => { setFiltroSub(''); setFiltroCat(filtroCat === c.id ? '' : c.id) }} aria-pressed={filtroCat === c.id} style={{ '--cat-a': a, '--cat-b': b }}>
                   <ImagemCategoria cat={c} className="svc-cat-img" />
-                  <span className="svc-cat-txt"><strong>{nome}</strong><small>{n ? `${n} ${n === 1 ? 'serviço' : 'serviços'}` : 'sem serviço ainda'}</small></span>
+                  <span className="svc-cat-txt"><strong>{nome}</strong><small>{n ? `${n} ${n === 1 ? 'serviço' : 'serviços'}` : 'sem serviço ainda'}{subcategoriasDe(catsVivas, c.id).length ? ` · ${subcategoriasDe(catsVivas, c.id).length} sub` : ''}</small></span>
                 </button>
               )
             })}
           </div>
-          {filtroCat && <p className="muted svc-cats-filtro">Mostrando só <strong>{cats.find((c) => c.id === filtroCat)?.nome}</strong>. <button type="button" className="plat-link" onClick={() => setFiltroCat('')}>Ver todos</button></p>}
+          {filtroCat && subsDoFiltro.length > 0 && (
+            <div className="filtro-chips svc-subs" role="group" aria-label="Subcategorias" data-teste="svc-subs">
+              <button type="button" className={subAtiva ? 'chip' : 'chip active'} onClick={() => setFiltroSub('')}>Tudo · {contagens[filtroCat] ?? 0}</button>
+              {subsDoFiltro.map((c) => <button key={c.id} type="button" className={subAtiva === c.id ? 'chip active' : 'chip'} onClick={() => setFiltroSub(subAtiva === c.id ? '' : c.id)}>{c.nome} · {contagens[c.id]}</button>)}
+            </div>
+          )}
+          {filtroCat && <p className="muted svc-cats-filtro">Mostrando só <strong>{cats.find((c) => c.id === filtroCat)?.nome}{subAtiva ? ` › ${catsVivas.find((c) => c.id === subAtiva)?.nome}` : ''}</strong>. <button type="button" className="plat-link" onClick={() => { setFiltroCat(''); setFiltroSub('') }}>Ver todos</button></p>}
         </section>
       )}
 
@@ -804,7 +815,7 @@ export default function AdminServices() {
         </div>
       ) : (
         <div className="service-list">
-          {agruparPorCategoria(services.filter((x) => !filtroCat || x.categoria_id === filtroCat), [...catsTodas, ...catsExtra.filter((c) => !c.apagada)]).map((g, _, todos) => (
+          {agruparPorCategoria(services.filter(noFiltro), catsVivas).map((g, _, todos) => (
           <section key={g.id || 'outros'} className="cat-grupo">
           {todos.length > 1 && <h3 className="cat-titulo">{g.nome} <span className="muted">{g.itens.length}</span></h3>}
           {g.itens.map((s) => (
@@ -822,6 +833,7 @@ export default function AdminServices() {
               <div className="service-info">
                 <span className="service-nome">
                   <span className="nome-txt">{s.name}</span>
+                  {g.subDe?.[s.id] && <span className="badge badge-sub" data-teste="svc-sub">{g.subDe[s.id]}</span>}
                   {s.is_combo && <span className="badge badge-combo">combo</span>}
                   {s.is_combo && (s.combo_service_ids ?? []).length > 0 && <span className="muted service-meta service-combo-partes">Inclui: {(s.combo_service_ids ?? []).map((id) => services.find((x) => x.id === id)?.name).filter(Boolean).join(' + ')}</span>}
                   {s.catalogo_item_id && catalogo?.porId.get(s.catalogo_item_id) && <span className="badge badge-catalogo" title={catalogo.porId.get(s.catalogo_item_id).caminho.join(' › ')}>{catalogo.porId.get(s.catalogo_item_id).caminho.slice(1).join(' › ')}</span>}

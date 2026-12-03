@@ -49,7 +49,7 @@ export function categoriasOferecidas(cats) {
 }
 
 // agrupar, nome, busca sem acento e capa padrão vivem em packages/core (compartilhado com o app)
-export { agruparPorCategoria, nomeDaCategoria, bate, capaPadrao, categoriaMae, nomeComMae } from '../../packages/core/categorias.js'
+export { agruparPorCategoria, nomeDaCategoria, bate, capaPadrao, categoriaMae, nomeComMae, soPrincipais, subcategoriasDe, pertenceA, contarPorCategoria } from '../../packages/core/categorias.js'
 
 // as capas de um salão: a dele, senão a padrão da plataforma (087)
 export function useCapas(salaoId) {

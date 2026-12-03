@@ -36,6 +36,33 @@ export function nomeComMae(cats, c) {
   return mae ? `${mae.nome} › ${c.nome}` : c?.nome ?? ''
 }
 
+// 5.12.2: só as categorias principais. A subcategoria cuja mãe não está na lista fica (senão os serviços dela sumiriam).
+export function soPrincipais(cats) {
+  const ids = new Set(cats.map((c) => c.id))
+  return cats.filter((c) => !c.pai_id || !ids.has(c.pai_id))
+}
+// as subcategorias de uma categoria, na ordem
+export function subcategoriasDe(cats, id) {
+  return cats.filter((c) => c.pai_id === id)
+}
+// a categoria é a `id` ou uma subcategoria dela?
+export function pertenceA(cats, categoriaId, id) {
+  if (!categoriaId || !id) return false
+  return categoriaId === id || cats.some((c) => c.id === categoriaId && c.pai_id === id)
+}
+// { id da categoria: quantos serviços }. A principal soma os dela e os das subcategorias; a subcategoria conta só os dela.
+export function contarPorCategoria(servicos, cats) {
+  const porId = new Map(cats.map((c) => [c.id, c]))
+  const n = {}
+  for (const s of servicos ?? []) {
+    if (!s?.categoria_id) continue
+    n[s.categoria_id] = (n[s.categoria_id] ?? 0) + 1
+    const mae = porId.get(s.categoria_id)?.pai_id
+    if (mae && porId.has(mae)) n[mae] = (n[mae] ?? 0) + 1
+  }
+  return n
+}
+
 export function nomeDaCategoria(cats, id) {
   return cats.find((c) => c.id === id)?.nome ?? 'Outros'
 }

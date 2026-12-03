@@ -6,7 +6,7 @@ import { useCatalogo } from '../../../lib/catalogo'
 import { buscar, sugestoes, duracaoDe, nomeSugerido, quantosServicos } from '../../../lib/catalogoBusca'
 import { imagemDoItem } from '../../../components/CadastroDeServico'
 import { MEL_PADRAO } from '../../../lib/mel'
-import { categoriasDoSalao, useCategorias, temCategoria } from '../../../lib/categorias'
+import { categoriasDoSalao, useCategorias, temCategoria, soPrincipais, pertenceA, contarPorCategoria } from '../../../lib/categorias'
 import { formatDuracao } from '../../../lib/format'
 import { Trava } from './Manual'
 import AssistenteDeServico from './AssistenteDeServico'
@@ -35,8 +35,9 @@ export default function EtapaServicos({ s, setErro, onEstado, compacto = false, 
   const [melFechada, setMelFechada] = useState(false)   // o balão suspenso da Mel no menu
   const campo = useRef(null)
   const escolhidas = useMemo(() => (Array.isArray(s.categorias_escolhidas) ? s.categorias_escolhidas : []), [s.categorias_escolhidas])
-  const cats = useMemo(() => categoriasDoSalao(catsTodas, s.id, escolhidas).filter((c) => c.slug !== 'outros' || (servicos ?? []).some((x) => x.categoria_id === c.id)), [catsTodas, s.id, escolhidas, servicos])
-  const porCat = useMemo(() => { const m = {}; for (const x of servicos ?? []) m[x.categoria_id] = (m[x.categoria_id] ?? 0) + 1; return m }, [servicos])
+  // 5.12.2: as abas são só as categorias principais; o serviço de uma subcategoria conta e aparece na principal dela
+  const cats = useMemo(() => soPrincipais(categoriasDoSalao(catsTodas, s.id, escolhidas)).filter((c) => c.slug !== 'outros' || (servicos ?? []).some((x) => x.categoria_id === c.id)), [catsTodas, s.id, escolhidas, servicos])
+  const porCat = useMemo(() => contarPorCategoria(servicos, catsTodas), [servicos, catsTodas])
   const tabAtiva = tab && cats.some((c) => c.id === tab) ? tab : (cats[0]?.id ?? null)
   const categoria = cats.find((c) => c.id === tabAtiva) ?? null
 
@@ -132,11 +133,11 @@ export default function EtapaServicos({ s, setErro, onEstado, compacto = false, 
   // o menu agrupado por categoria (na ordem das abas), o mais novo no fim de cada grupo
   const gruposDoMenu = useMemo(() => {
     const lista = servicos ?? []
-    const grupos = cats.map((c) => ({ id: c.id, nome: c.nome, lista: lista.filter((x) => x.categoria_id === c.id) })).filter((g) => g.lista.length)
-    const soltos = lista.filter((x) => !cats.some((c) => c.id === x.categoria_id))
+    const grupos = cats.map((c) => ({ id: c.id, nome: c.nome, lista: lista.filter((x) => pertenceA(catsTodas, x.categoria_id, c.id)) })).filter((g) => g.lista.length)
+    const soltos = lista.filter((x) => !cats.some((c) => pertenceA(catsTodas, x.categoria_id, c.id)))
     if (soltos.length) grupos.push({ id: '', nome: 'Outros', lista: soltos })
     return grupos
-  }, [servicos, cats])
+  }, [servicos, cats, catsTodas])
   const semServico = catsMenu.filter((c) => !(porCat[c.id] > 0))
   const painel = (
     <>

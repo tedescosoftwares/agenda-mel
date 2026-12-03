@@ -17352,3 +17352,43 @@ html[data-tema="escuro"] .aj-aceite-icone { background:rgba(255,255,255,.08); }
 .svc-subs { margin: 0.5rem 0 0; }
 .badge-sub { background: #f3eefb; color: #5b2c8f; font-weight: 600; }
 html[data-tema="escuro"] .badge-sub { background: #2a1f3a; color: #d3bdf2; }
+/* 5.13: o cadastro de serviço direto (categoria em cartões, subcategoria em chips, sugestões embaixo do nome) */
+.cs-cats { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 0.7rem; }
+.cs-cat { text-align: left; border: 1px solid var(--fio); background: var(--branco); border-radius: 16px; overflow: hidden; padding: 0; cursor: pointer; display: flex; flex-direction: column; font: inherit; color: inherit; transition: transform .14s ease, border-color .14s ease, box-shadow .14s ease; }
+.cs-cat:hover { transform: translateY(-2px); border-color: #ffc2d8; box-shadow: 0 10px 24px rgba(61, 12, 78, 0.08); }
+.cs-cat-img { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; background: linear-gradient(135deg, var(--cat-a, #ff2d7a), var(--cat-b, #aa4cff)); }
+.cs-cat-txt { display: grid; gap: 2px; padding: 10px 12px 12px; }
+.cs-cat-txt strong { font-size: 0.92rem; font-weight: 600; line-height: 1.2; }
+.cs-cat-txt small { font-size: 0.76rem; color: var(--texto-2); }
+.cs-cat-nova { border-style: dashed; border-color: #ffc2d8; background: #fffafc; }
+.cs-cat-mais { display: grid; place-items: center; width: 100%; aspect-ratio: 16 / 9; color: var(--rosa); background: #fff0f6; }
+.cs-campos { display: grid; gap: 0.8rem; padding: 0.85rem 0.9rem; border: 1px solid var(--fio); border-radius: 14px; background: var(--superficie-3, #faf8fb); }
+.cs-rotulo { font-size: 0.78rem; font-weight: 600; color: var(--cinza-3, #6b7280); }
+.cs-rotulo small { font-weight: 400; margin-left: 4px; }
+.cs-linha-cat { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.cs-cat-atual { display: inline-flex; align-items: center; gap: 10px; }
+.cs-cat-atual strong { font-size: 0.95rem; }
+.cs-subs { display: grid; gap: 0.45rem; }
+.cs-chip-nova { display: inline-flex; align-items: center; gap: 4px; border-style: dashed; }
+.cs-nova-sub { display: flex; gap: 6px; align-items: center; }
+.cs-nova-sub input { flex: 1; min-width: 0; font: inherit; font-size: 0.9rem; padding: 0.5rem 0.65rem; border: 1px solid var(--fio); border-radius: 10px; background: #fff; }
+.cs-erro { color: var(--carmim, #c2185b); font-size: 0.8rem; }
+.cs-nome { position: relative; }
+.cs-sugestoes { display: grid; gap: 2px; margin-top: 6px; padding: 8px; border: 1px solid var(--fio); border-radius: 12px; background: var(--branco); box-shadow: 0 10px 26px rgba(31, 32, 38, 0.1); }
+.cs-sugestoes > small { font-size: 0.72rem; font-weight: 400; color: var(--texto-2); padding: 2px 6px 4px; }
+.cs-sugestoes button { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; text-align: left; border: 0; background: transparent; font: inherit; font-size: 0.9rem; font-weight: 500; color: inherit; padding: 9px 8px; border-radius: 9px; cursor: pointer; }
+.cs-sugestoes button:hover { background: #fff0f6; }
+.cs-sugestoes em { display: inline-flex; align-items: center; gap: 4px; font-style: normal; font-size: 0.78rem; font-weight: 400; color: var(--texto-2); white-space: nowrap; }
+.cs-outro { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin: 0 0 0.8rem; padding: 0.7rem 0.9rem; border-radius: 14px; background: #eefaf5; border: 1px solid #bfe6d6; color: #0c4a39; font-size: 0.88rem; }
+.cs-outro .btn { display: inline-flex; align-items: center; gap: 6px; }
+html[data-tema="escuro"] .cs-campos { background: rgba(255,255,255,.04); }
+html[data-tema="escuro"] .cs-cat-nova, html[data-tema="escuro"] .cs-cat-mais { background: rgba(255,45,122,.1); }
+html[data-tema="escuro"] .cs-outro { background: #12261f; border-color: #22493b; color: #bdebd9; }
+.cs-cat-img img { display: block; width: 100%; height: 100%; object-fit: cover; }
+/* 5.13: no celular o "Cadastrar novo serviço" ficava escondido (regra de quando existia o botão flutuante, tirado na 4.97):
+   não havia por onde cadastrar serviço pela tela de Serviços. Volta a aparecer, ocupando a linha. */
+@media (max-width: 720px) {
+  .page-head .cardapio-abrir { display: inline-flex; justify-content: center; flex: 1 1 auto; }
+  .page-head .page-head-acoes { width: 100%; justify-content: stretch; }
+}
+.cs-subs .filtro-chips { flex-wrap: wrap; overflow: visible; }

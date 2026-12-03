@@ -11,8 +11,9 @@ import { useCategorias, categoriasDoSalao, agruparPorCategoria, bate, capaPadrao
 import { ajustarCriativo } from '../../lib/imagem'
 import Portal from '../../components/Portal'
 import NovaCategoria from '../../components/NovaCategoria'
-import { nomeComMae, soPrincipais, subcategoriasDe, pertenceA, contarPorCategoria } from '../../lib/categorias'
-import CadastroDeServico, { MelFala, useFalaDaMel } from '../../components/CadastroDeServico'
+import { soPrincipais, subcategoriasDe, pertenceA, contarPorCategoria, categoriaMae } from '../../lib/categorias'
+import { EscolherCategoriaDoServico, CamposDeCategoria, NomeComSugestoes } from '../../components/CategoriaDoServico'
+import { MelFala, useFalaDaMel } from '../../components/CadastroDeServico'
 import APartirOpcao from '../../components/APartirOpcao'
 import EscolhaDeCategorias, { ImagemCategoria, tonsDaCategoria } from '../../components/EscolhaDeCategorias'
 import { useCatalogo } from '../../lib/catalogo'
@@ -29,7 +30,6 @@ const FORM_VAZIO = {
   regiao: '',         // a parte do corpo (em desenho): vazio = o palpite pelo nome e pela categoria
   catalogo_item_id: '',   // o item do catálogo (2.91); vazio = serviço personalizado
 }
-const NOVA = '__nova__'
 
 const MAX_IMAGENS = 3
 const MAX_TAMANHO_MB = 5
@@ -83,6 +83,8 @@ export default function AdminServices() {
   const [escolhendoCats, setEscolhendoCats] = useState(false)
   const [avisoCats, setAvisoCats] = useState(false)   // tentou cadastrar serviço sem categoria
   const [filtroCat, setFiltroCat] = useState('')
+  const [trocandoCat, setTrocandoCat] = useState(false)   // 5.13: os cartões de categoria abertos por cima do formulário
+  const [outro, setOutro] = useState(null)                // 5.13: { nome, mae }: "cadastrar outro em …" depois de salvar
   const [filtroSub, setFiltroSub] = useState('')   // 5.12.2: dentro da principal escolhida, só uma subcategoria
   const catsVivas = [...catsTodas.filter((c) => !catsExtra.some((e) => e.id === c.id)), ...catsExtra].filter((c) => !c.apagada)
   const cats = categoriasDoSalao(catsVivas, salao?.id, escolhidas)
@@ -185,7 +187,7 @@ export default function AdminServices() {
 
   // "Adicionar serviço" abre o catálogo assistido; dele sai pré-preenchido
   // (escolherDoCatalogo) ou em branco (personalizado), no mesmo painel
-  function startNew() {
+  function startNew(catInicial) {
     // sem categoria não tem onde guardar o serviço nem o que sugerir: escolhe primeiro
     if (semCategoria) { setAvisoCats(true); setEscolhendoCats(true); return }
     setForm(FORM_VAZIO)
@@ -194,8 +196,11 @@ export default function AdminServices() {
     setComboIds([])
     setJuntos([])
     setQuem(profs.length === 1 ? [profs[0].id] : [])   // só uma na casa? já é ela
-    setEditing('escolher')
     setError('')
+    // 5.13: primeiro a categoria (cartões); filtrando por uma, ou vindo de "cadastrar outro", ela já vem escolhida
+    const ja = typeof catInicial === 'string' && catInicial ? catInicial : (subAtiva || filtroCat)
+    if (ja) { personalizado({ categoria_id: ja }); return }
+    setEditing('escolher')
   }
   // quem faz, pré-marcado pela categoria (2.93): quem atende a categoria; sem ninguém marcado para ela, a única da casa
   const [quemMexido, setQuemMexido] = useState(false)
@@ -212,16 +217,10 @@ export default function AdminServices() {
     setOrigem(null); setImagens([]); setComboIds([]); setJuntos([]); setQuem([]); setQuemMexido(false)
     setEditing('new'); setError('')
   }
-  function escolherDoCatalogo(e) {
-    setForm({ ...FORM_VAZIO, name: e.nome, duration_minutes: e.duracao ?? 60, categoria_id: e.categoria_id ?? '', catalogo_item_id: e.item?.id ?? '' })
-    setOrigem(e.caminho ?? null)
-    setQuem(quemPorCategoria(e.categoria_id)); setQuemMexido(false)
-    setEditing('new')
-  }
   function personalizado({ categoria_id, nome } = {}) {
     setForm({ ...FORM_VAZIO, name: nome ?? '', categoria_id: categoria_id ?? '' })
-    setOrigem(null)
-    setQuem(quemPorCategoria(categoria_id)); setQuemMexido(false)
+    setOrigem(null); setImagens([]); setComboIds([]); setJuntos([])
+    setQuem(quemPorCategoria(categoriaMae(catsVivas, categoria_id)?.id ?? categoria_id)); setQuemMexido(false)
     setEditing('new')
   }
   const nServicosDoCatalogo = services.filter((x) => x.catalogo_item_id).length
@@ -267,7 +266,11 @@ export default function AdminServices() {
     if (editing !== null && editing !== 'escolher') {
       setForm((f) => ({ ...f, categoria_id: cat.id, regiao: regiao || f.regiao }))
       if (editing === 'new' && !quemMexido) setQuem(quemPorCategoria(cat.id))
+    } else if (editing === 'escolher') {
+      // 5.13: criada a partir dos cartões de categoria: segue direto para o formulário, já nela
+      setForm({ ...FORM_VAZIO, categoria_id: cat.id, regiao: regiao || '' }); setOrigem(null); setQuem(quemPorCategoria(cat.id)); setQuemMexido(false); setEditing('new')
     }
+    setTrocandoCat(false)
     setNovaCatAberta(false)
     setError(aviso || '')
   }
@@ -457,8 +460,10 @@ export default function AdminServices() {
       await limparImagensRemovidas(antigas, images)
       const veioDoCatalogo = editing === 'new' && Boolean(form.catalogo_item_id)
       const nomeSalvo = payload.name
+      const maeSalva = editing === 'new' && !form.is_combo ? categoriaMae(catsVivas, payload.categoria_id) : null
       cancelEdit()
       fetchServices()
+      setOutro(maeSalva ? { nome: nomeSalvo, mae: maeSalva } : null)
       // a Mel comemora o serviço que veio do catálogo (frase da biblioteca; sem frase, nada)
       if (veioDoCatalogo) falaDaMel(salao?.id, 'cardapio_salvo', { servico: nomeSalvo, n: nServicosDoCatalogo + 1 }).then((f) => { if (f) { setFalaSalvo(f); setTimeout(() => setFalaSalvo(null), 9000) } })
     } catch (err) {
@@ -535,13 +540,22 @@ export default function AdminServices() {
         </div>
         {editing === null && <div className="page-head-acoes">
           {candidatosCombo.length >= 2 && <button type="button" className="btn btn-ghost cardapio-abrir" onClick={startCombo}><Layers size={15} /> Montar combo</button>}
-          <button type="button" className="btn btn-primary cardapio-abrir" onClick={startNew} data-teste="novo-servico"><Plus size={16} aria-hidden="true" /> Cadastrar novo serviço</button>
+          <button type="button" className="btn btn-primary cardapio-abrir" onClick={() => { setOutro(null); startNew() }} data-teste="novo-servico"><Plus size={16} aria-hidden="true" /> Cadastrar novo serviço</button>
         </div>}
       </div>
 
       {error && editing === null && <div className="alert alert-error">{error}</div>}
       <MelFala fala={falaSalvo} className="cardapio-mel-pagina" />
 
+      {outro && (
+        <div className="cs-outro" role="status" data-teste="cs-outro">
+          <span><strong>{outro.nome}</strong> entrou em {outro.mae.nome}.</span>
+          <span>
+            <button type="button" className="btn btn-primary btn-mini" onClick={() => { const id = outro.mae.id; setOutro(null); startNew(id) }}><Plus size={14} /> Cadastrar outro em {outro.mae.nome}</button>{' '}
+            <button type="button" className="btn btn-ghost btn-mini" onClick={() => setOutro(null)}>Fechar</button>
+          </span>
+        </div>
+      )}
       {!loading && (
         <section className="svc-cats" aria-label="Suas categorias">
           <div className="svc-cats-rolo">
@@ -594,7 +608,15 @@ export default function AdminServices() {
       {editing === 'escolher' && (
         <Portal><div className="modal-fundo" onClick={cancelEdit}>
           <div className="card modal-caixa cardapio-caixa" onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-label="Adicionar serviço">
-            <CadastroDeServico salaoId={salao?.id} categoriasEscolhidas={escolhidas} nServicos={services.length} onEscolher={escolherDoCatalogo} onPersonalizado={personalizado} onCombo={startCombo} podeCombo={candidatosCombo.length >= 2} onFechar={cancelEdit} />
+            <EscolherCategoriaDoServico categorias={principais.filter((c) => c.slug !== 'outros')} contagens={contagens} onEscolher={(c) => personalizado({ categoria_id: c.id })} onNova={() => setNovaCatAberta(true)} onFechar={cancelEdit} />
+          </div>
+        </div></Portal>
+      )}
+      {trocandoCat && (
+        <Portal><div className="modal-fundo" onClick={() => setTrocandoCat(false)} style={{ zIndex: 1300 }}>
+          <div className="card modal-caixa cardapio-caixa" onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-label="Trocar a categoria">
+            <EscolherCategoriaDoServico titulo="Trocar a categoria" sub="Em qual categoria este serviço fica?" categorias={principais.filter((c) => c.slug !== 'outros')} contagens={contagens}
+              onEscolher={(c) => { setForm((f) => ({ ...f, categoria_id: c.id })); if (editing === 'new' && !quemMexido) setQuem(quemPorCategoria(c.id)); setTrocandoCat(false) }} onNova={() => setNovaCatAberta(true)} onFechar={() => setTrocandoCat(false)} />
           </div>
         </div></Portal>
       )}
@@ -618,16 +640,20 @@ export default function AdminServices() {
             <ComboEditor services={services} candidatos={candidatosCombo} cats={cats} comboIds={comboIds} onToggle={toggleComboId} form={form} setForm={setForm} busca={buscaPicker} setBusca={setBuscaPicker} />
           )}
 
-          <label>
-            {form.is_combo ? 'Nome do combo' : 'Nome que suas clientes verão'}
-            <input
-              type="text"
-              value={form.name}
-              onChange={(e) => setForm({ ...form, name: e.target.value })}
-              placeholder={form.is_combo ? 'Ex.: Manicure + Pedicure' : 'Ex.: Limpeza de pele'}
-              required
-            />
-          </label>
+          {/* 5.13: a categoria e a subcategoria vêm antes do nome; as sugestões do catálogo aparecem embaixo do campo */}
+          <CamposDeCategoria cats={catsVivas} valor={form.categoria_id} salaoId={salao?.id} comSub={comSub} onTrocar={() => setTrocandoCat(true)}
+            onMudar={(id) => setForm((f) => ({ ...f, categoria_id: id }))}
+            onSubCriada={(cat) => { setCatsExtra((l) => [...l, cat]); setForm((f) => ({ ...f, categoria_id: cat.id })) }} />
+          {form.is_combo ? (
+            <label>
+              Nome do combo
+              <input type="text" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="Ex.: Manicure + Pedicure" required />
+            </label>
+          ) : (
+            <NomeComSugestoes valor={form.name} onMudar={(v) => setForm((f) => ({ ...f, name: v, catalogo_item_id: '' }))} catalogo={editing === 'new' ? catalogo : null}
+              categoriaId={categoriaMae(catsVivas, form.categoria_id)?.id ?? null} jaTem={services.map((x) => x.name)}
+              onSugestao={({ nome, duracao, item }) => setForm((f) => ({ ...f, name: nome, duration_minutes: duracao ?? f.duration_minutes, catalogo_item_id: item?.id ?? '' }))} />
+          )}
 
           <label>
             Descrição (opcional)
@@ -673,24 +699,6 @@ export default function AdminServices() {
             </div>
           </div>
 
-          {!(editing === 'new' && origem) && <label>
-            Categoria
-            <select
-              value={form.categoria_id}
-              onChange={(e) => { const id = e.target.value === NOVA ? '' : e.target.value; setForm({ ...form, categoria_id: id }); if (editing === 'new' && !quemMexido) setQuem(quemPorCategoria(id)) }}
-            >
-              <option value="">Deixar o app escolher pelo nome</option>
-              {cats.map((c) => (
-                <option key={c.id} value={c.id}>{nomeComMae(cats, c)}{c.salon_id ? ' · do salão' : ''}</option>
-              ))}
-            </select>
-          </label>}
-          {!(editing === 'new' && origem) && (
-            <div className="cat-criar-linha">
-              <button type="button" className="btn btn-ghost btn-mini" onClick={() => setNovaCatAberta(true)} data-teste="abrir-nova-categoria"><FolderPlus size={15} aria-hidden="true" /> Criar categoria ou subcategoria</button>
-              <small className="muted">Não achou a sua? Crie com nome, foto de capa e, se quiser, dentro de outra categoria.</small>
-            </div>
-          )}
           <div className="campo-quem-faz">
             <span className="campo-quem-faz-rotulo">Quem faz</span>
             {profs.length === 0 ? (
@@ -836,7 +844,6 @@ export default function AdminServices() {
                   {g.subDe?.[s.id] && <span className="badge badge-sub" data-teste="svc-sub">{g.subDe[s.id]}</span>}
                   {s.is_combo && <span className="badge badge-combo">combo</span>}
                   {s.is_combo && (s.combo_service_ids ?? []).length > 0 && <span className="muted service-meta service-combo-partes">Inclui: {(s.combo_service_ids ?? []).map((id) => services.find((x) => x.id === id)?.name).filter(Boolean).join(' + ')}</span>}
-                  {s.catalogo_item_id && catalogo?.porId.get(s.catalogo_item_id) && <span className="badge badge-catalogo" title={catalogo.porId.get(s.catalogo_item_id).caminho.join(' › ')}>{catalogo.porId.get(s.catalogo_item_id).caminho.slice(1).join(' › ')}</span>}
                 </span>
                 <span className="muted service-meta">
                   {labelDuracao(s)} · {s.a_partir ? 'a partir de ' : ''}{formatPreco(s.price)}

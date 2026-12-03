@@ -1,12 +1,12 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Search, Plus, Check, Trash2, ChevronRight, X, Sparkles, Clock, Pencil, ClipboardList, Heart } from 'lucide-react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { Plus, Check, Trash2, X, Pencil, ClipboardList, Heart } from 'lucide-react'
 import Portal from '../../../components/Portal'
 import { supabase } from '../../../lib/supabase'
 import { useCatalogo } from '../../../lib/catalogo'
-import { buscar, sugestoes, duracaoDe, nomeSugerido, quantosServicos } from '../../../lib/catalogoBusca'
-import { imagemDoItem } from '../../../components/CadastroDeServico'
+import { duracaoDe, nomeSugerido } from '../../../lib/catalogoBusca'
 import { MEL_PADRAO } from '../../../lib/mel'
 import { categoriasDoSalao, useCategorias, temCategoria, soPrincipais, pertenceA, contarPorCategoria } from '../../../lib/categorias'
+import { NomeComSugestoes } from '../../../components/CategoriaDoServico'
 import { formatDuracao } from '../../../lib/format'
 import { Trava } from './Manual'
 import AssistenteDeServico from './AssistenteDeServico'
@@ -28,12 +28,10 @@ export default function EtapaServicos({ s, setErro, onEstado, compacto = false, 
   const [servicos, setServicos] = useState(null)
   const [tab, setTab] = useState(null)
   const [busca, setBusca] = useState('')
-  const [familia, setFamilia] = useState(null)
   const [assistente, setAssistente] = useState(null)   // { item, tecnica } do catálogo, ou { item: null, nomeInicial } para o personalizado
   const [editando, setEditando] = useState(null)
   const [folha, setFolha] = useState(false)   // no celular: "Menu de serviços" numa folha
   const [melFechada, setMelFechada] = useState(false)   // o balão suspenso da Mel no menu
-  const campo = useRef(null)
   const escolhidas = useMemo(() => (Array.isArray(s.categorias_escolhidas) ? s.categorias_escolhidas : []), [s.categorias_escolhidas])
   // 5.12.2: as abas são só as categorias principais; o serviço de uma subcategoria conta e aparece na principal dela
   const cats = useMemo(() => soPrincipais(categoriasDoSalao(catsTodas, s.id, escolhidas)).filter((c) => c.slug !== 'outros' || (servicos ?? []).some((x) => x.categoria_id === c.id)), [catsTodas, s.id, escolhidas, servicos])
@@ -41,12 +39,6 @@ export default function EtapaServicos({ s, setErro, onEstado, compacto = false, 
   const tabAtiva = tab && cats.some((c) => c.id === tab) ? tab : (cats[0]?.id ?? null)
   const categoria = cats.find((c) => c.id === tabAtiva) ?? null
 
-  // o que já está no menu de serviços: o item do catálogo e, para técnica, o serviço-pai também
-  const adicionados = useMemo(() => {
-    const set = new Set()
-    for (const x of servicos ?? []) if (x.catalogo_item_id) { set.add(x.catalogo_item_id); const it = catalogo?.porId.get(x.catalogo_item_id); if (it?.tipo === 'tecnica') set.add(it.pai_id) }
-    return set
-  }, [servicos, catalogo])
 
   const carregar = useCallback(async () => {
     const { data } = await supabase.from('services').select('id, name, description, duration_minutes, price, a_partir, categoria_id, catalogo_item_id, active, created_at, images').eq('salon_id', s.id).eq('active', true).order('created_at')
@@ -109,26 +101,8 @@ export default function EtapaServicos({ s, setErro, onEstado, compacto = false, 
     if (error) { await supabase.from('services').update({ active: false }).eq('id', sv.id) }   // já tem agendamento: só desativa
   }
   // ---- o que a coluna esquerda mostra ----
-  const resultados = useMemo(() => (catalogo && busca.trim().length >= 2 ? buscar(catalogo, busca, { limite: 30 }) : null), [catalogo, busca])
-  const sug = useMemo(() => (catalogo && categoria ? sugestoes(catalogo, { categoriaId: categoria.id, limite: 8 }) : []), [catalogo, categoria])
-  const familias = useMemo(() => (catalogo && categoria ? catalogo.familiasDe(categoria.id) : []), [catalogo, categoria])
-  // a família aberta: a escolhida, ou a primeira da categoria (a lista nunca fica vazia)
-  const familiaAtiva = useMemo(() => (familia && familias.some((f) => f.id === familia.id) ? familia : (familias[0] ?? null)), [familia, familias])
-  const daFamilia = useMemo(() => (catalogo && familiaAtiva ? catalogo.filhos(familiaAtiva.id).filter((i) => i.tipo === 'servico') : []), [catalogo, familiaAtiva])
-  // quantos do menu caem em cada família (técnica conta na família do serviço-pai)
-  const noMenuPorFamilia = useMemo(() => {
-    const m = {}
-    if (!catalogo) return m
-    for (const sv of servicos ?? []) {
-      let it = sv.catalogo_item_id ? catalogo.porId.get(sv.catalogo_item_id) : null
-      if (it?.tipo === 'tecnica') it = catalogo.porId.get(it.pai_id)
-      if (it?.tipo === 'servico' && it.pai_id) m[it.pai_id] = (m[it.pai_id] ?? 0) + 1
-    }
-    return m
-  }, [servicos, catalogo])
-  function trocarTab(id) { setTab(id); setFamilia(null); setBusca('') }
+  function trocarTab(id) { setTab(id); setBusca('') }
 
-  const carregando = !catalogo || servicos === null
   const catsMenu = cats.filter((c) => c.slug !== 'outros')
   // o menu agrupado por categoria (na ordem das abas), o mais novo no fim de cada grupo
   const gruposDoMenu = useMemo(() => {
@@ -159,7 +133,7 @@ export default function EtapaServicos({ s, setErro, onEstado, compacto = false, 
         </div>
       )}
       {servicos === null ? <p className="muted">Carregando…</p> : n === 0 ? (
-        <p className="muted cfg-cardapio-vazio">Ainda vazio. Toque em “+ Adicionar” nas sugestões{compacto ? '' : ' ao lado'}.</p>
+        <p className="muted cfg-cardapio-vazio">Ainda vazio. Cadastre o primeiro serviço{compacto ? '' : ' ao lado'}.</p>
       ) : (
         <ul className="cfg-cardapio-lista">
           {gruposDoMenu.map((g) => (
@@ -178,7 +152,7 @@ export default function EtapaServicos({ s, setErro, onEstado, compacto = false, 
     <section className="cfg-etapa cfg-etapa-servicos">
       <header className="cfg-etapa-topo">
         <h2>Monte seu menu de serviços</h2>
-        <p>Toque em “Adicionar” no que você faz. Preço e duração ficam ao lado, do seu jeito. Dá para ajustar tudo depois em Serviços.</p>
+        <p>Escolha a categoria e cadastre os seus serviços, com o seu nome, a duração e o preço. Dá para ajustar tudo depois em Serviços.</p>
       </header>
       {semCategoria ? (
         <Trava titulo="Primeiro, as categorias" texto="As sugestões de serviço vêm das categorias que você marca. Sem nenhuma, não tem o que sugerir nem onde guardar o serviço. Escolha pelo menos uma e volte aqui." acao="Escolher categorias" onAcao={() => irPara?.('categorias')} onManual={abrirManual} />
@@ -190,55 +164,17 @@ export default function EtapaServicos({ s, setErro, onEstado, compacto = false, 
               {cats.map((c) => <button key={c.id} type="button" role="tab" aria-selected={c.id === tabAtiva} className={'cfg-tab' + (c.id === tabAtiva ? ' ativa' : '')} onClick={() => trocarTab(c.id)}>{c.nome}{porCat[c.id] ? <b>{porCat[c.id]}</b> : null}</button>)}
             </div>
           )}
-          <label className="cfg-busca">
-            <Search size={18} />
-            <input ref={campo} value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar serviço ou técnica" aria-label="Buscar serviço ou técnica" autoComplete="off" />
-            {busca && <button type="button" onClick={() => setBusca('')} aria-label="Limpar busca"><X size={16} /></button>}
-          </label>
-
-          {carregando ? <p className="muted cfg-carregando">Abrindo o catálogo…</p>
-          : catalogo.categorias.length === 0 ? <p className="muted cfg-carregando">O catálogo ainda não está disponível. Dá para criar seus serviços do zero logo abaixo.</p>
-          : resultados ? (
-            resultados.length === 0 ? (
-              <div className="cfg-vazio">
-                <strong>Nada com “{busca.trim()}” no catálogo.</strong>
-                <p className="muted">Não encontrou? Cria do seu jeito.</p>
-                <button type="button" className="btn btn-primary" onClick={() => setAssistente({ item: null, nomeInicial: busca.trim() })}><Plus size={15} /> Criar serviço personalizado</button>
-              </div>
-            ) : (
-              <div className="cfg-secao">
-                <h3>{resultados.length} {resultados.length === 1 ? 'resultado' : 'resultados'}</h3>
-                <div className="cfg-lista">
-                  {resultados.map((r) => <LinhaItem key={r.item.id} item={r.item} catalogo={catalogo} adicionado={adicionados.has(r.item.id)} comCaminho onAdicionar={() => (r.item.tipo === 'familia' ? (setBusca(''), setFamilia(r.item), setTab(r.item.categoria_id)) : adicionar(r.item))} />)}
-                </div>
-              </div>
-            )
-          ) : !categoria ? <p className="muted cfg-carregando">Escolha uma categoria na etapa anterior para ver sugestões, ou busque acima.</p>
-          : (
-            <>
-              {sug.length > 0 && (
-                <div className="cfg-secao cfg-mais-pedidos">
-                  <h3><Sparkles size={15} /> Mais pedidos em {categoria.nome}</h3>
-                  <div className="cfg-chips-sug">
-                    {sug.map((it) => { const ok = adicionados.has(it.id); return <button key={it.id} type="button" className={'chip' + (ok ? ' active' : '')} onClick={() => adicionar(it)} disabled={ok} title={ok ? 'Já está no menu' : 'Adicionar ao menu'}>{ok ? <Check size={12} strokeWidth={3} /> : <Plus size={12} strokeWidth={3} />} {it.nome}</button> })}
-                  </div>
-                </div>
-              )}
-              <div className="cfg-secao">
-                <h3>Famílias de {categoria.nome} <small>{familias.length}</small></h3>
-                <div className="cfg-fams">
-                  {familias.map((f) => <FamiliaCard key={f.id} f={f} ativa={f.id === familiaAtiva?.id} total={quantosServicos(catalogo, f.id)} noMenu={noMenuPorFamilia[f.id] ?? 0} onAbrir={() => setFamilia(f)} />)}
-                </div>
-              </div>
-              {familiaAtiva && (
-                <div className="cfg-secao cfg-secao-familia">
-                  <nav className="cfg-trilha"><span>{categoria.nome}</span><ChevronRight size={14} /><strong>{familiaAtiva.nome}</strong><small>{daFamilia.length} {daFamilia.length === 1 ? 'serviço' : 'serviços'}{noMenuPorFamilia[familiaAtiva.id] ? ` · ${noMenuPorFamilia[familiaAtiva.id]} no menu` : ''}</small></nav>
-                  <div className="cfg-lista">{daFamilia.map((it) => <LinhaItem key={it.id} item={it} catalogo={catalogo} adicionado={adicionados.has(it.id)} onAdicionar={() => adicionar(it)} />)}</div>
-                </div>
-              )}
-            </>
+          {/* 5.13: sem a parede de sugestões. A pessoa escreve o nome do serviço; o catálogo só sugere embaixo do campo */}
+          {categoria && (
+            <form className="cfg-novo-servico" onSubmit={(e) => { e.preventDefault(); const nm = busca.trim(); if (nm.length < 2) return; setAssistente({ item: null, nomeInicial: nm }); setBusca('') }} data-teste="cfg-novo-servico">
+              <NomeComSugestoes valor={busca} onMudar={setBusca} catalogo={catalogo} categoriaId={categoria.id} jaTem={(servicos ?? []).map((x) => x.name)}
+                rotulo={`Qual serviço de ${categoria.nome} você quer cadastrar?`} placeholder="Digite o nome do serviço"
+                onSugestao={({ item }) => { setBusca(''); adicionar(item) }} />
+              <button type="submit" className="btn btn-primary" disabled={busca.trim().length < 2}><Plus size={15} /> Cadastrar serviço</button>
+              <p className="muted cfg-novo-dica">Escreva do seu jeito, ou toque numa sugestão para já vir com a duração. Em seguida você coloca o preço e a foto.</p>
+            </form>
           )}
-          <div className="cfg-personalizado"><span className="muted">Não encontrou?</span><button type="button" className="btn btn-ghost" onClick={() => setAssistente({ item: null, nomeInicial: '' })}><Plus size={15} /> Criar serviço personalizado</button></div>
+          {!categoria && <p className="muted cfg-carregando">Escolha uma categoria na etapa anterior para cadastrar os serviços.</p>}
         </div>
 
         {!compacto && (
@@ -264,46 +200,7 @@ export default function EtapaServicos({ s, setErro, onEstado, compacto = false, 
   )
 }
 
-function Mini({ item }) {
-  const [ok, setOk] = useState(true)
-  const src = imagemDoItem(item)
-  if (!src || !ok) return <span className="cfg-mini vazia" aria-hidden="true" />
-  return <span className="cfg-mini"><img src={src} alt="" loading="lazy" onError={() => setOk(false)} /></span>
-}
 
-// o cartão de família (2.99.1): foto, nome, quantos serviços e quantos já estão no menu
-function FamiliaCard({ f, ativa, total, noMenu, onAbrir }) {
-  const [ok, setOk] = useState(true)
-  const src = imagemDoItem(f)
-  return (
-    <button type="button" className={'cfg-fam' + (ativa ? ' ativa' : '') + (noMenu ? ' com-menu' : '')} onClick={onAbrir} aria-pressed={ativa}>
-      <span className="cfg-fam-img">{src && ok && <img src={src} alt="" loading="lazy" onError={() => setOk(false)} />}</span>
-      <strong>{f.nome}</strong>
-      <small>{total} {total === 1 ? 'serviço' : 'serviços'}</small>
-      {noMenu > 0 && <em className="cfg-fam-badge"><Check size={10} strokeWidth={3} /> {noMenu} no menu</em>}
-    </button>
-  )
-}
-
-const TIPO = { familia: 'família', servico: 'serviço', tecnica: 'técnica' }
-function LinhaItem({ item, catalogo, adicionado, comCaminho = false, onAdicionar }) {
-  const dur = item.tipo === 'familia' ? null : duracaoDe(catalogo, item)
-  return (
-    <div className={'cfg-linha' + (adicionado ? ' adicionado' : '')}>
-      {item.tipo !== 'familia' && <Mini item={item.tipo === 'tecnica' ? catalogo.porId.get(item.pai_id) : item} />}
-      <div className="cfg-linha-txt">
-        {comCaminho && <small>{item.caminho.slice(0, -1).join(' › ')}</small>}
-        <strong>{item.nome} <em>{TIPO[item.tipo]}</em></strong>
-        {dur && <span><Clock size={12} /> {formatDuracao(dur)}</span>}
-      </div>
-      {item.tipo === 'familia'
-        ? <button type="button" className="cfg-add" onClick={onAdicionar}>Ver serviços <ChevronRight size={14} /></button>
-        : <button type="button" className={'cfg-add' + (adicionado ? ' feito' : '')} onClick={onAdicionar} disabled={adicionado}>{adicionado ? <><Check size={14} /> Adicionado</> : <><Plus size={14} /> Adicionar</>}</button>}
-    </div>
-  )
-}
-
-// um serviço no painel: preço e duração inline; "editar" abre nome e descrição; técnica opcional
 function CartaoCardapio({ sv, catalogo, aberto, onAbrir, onMudar, onTirar }) {
   const [preco, setPreco] = useState(emReais(sv.price))
   const [dur, setDur] = useState(sv.duration_minutes ?? '')

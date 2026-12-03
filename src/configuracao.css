@@ -482,3 +482,9 @@
    passava da borda do cartão) */
 .cfg-prof > * { min-width: 0; max-width: 100%; }
 .cfg-prof-dona .btn { width: 100%; justify-content: center; white-space: normal; line-height: 1.25; text-align: center; padding-left: 10px; padding-right: 10px; }
+/* 5.13: a etapa Serviços sem a parede de sugestões: um campo e o botão */
+.cfg-novo-servico { display: grid; gap: 10px; padding: 16px; border: 1px solid var(--cfg-fio); border-radius: 18px; background: #fff; }
+.cfg-novo-servico .cs-nome { display: grid; gap: 6px; font-weight: 600; font-size: 0.95rem; }
+.cfg-novo-servico .cs-nome input { font: inherit; font-weight: 400; padding: 0.75rem 0.9rem; border: 1px solid var(--cfg-fio); border-radius: 12px; }
+.cfg-novo-servico .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+.cfg-novo-dica { margin: 0; font-size: 0.8rem; }

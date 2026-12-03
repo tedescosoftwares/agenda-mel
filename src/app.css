@@ -17337,6 +17337,10 @@ html[data-tema="escuro"] .aj-aceite-icone { background:rgba(255,255,255,.08); }
 /* 5.10: o vídeo de verdade no Guia do painel (gravação de celular, em pé) */
 .guia-video { display:grid; place-items:center; padding:18px; background:radial-gradient(20rem 12rem at 80% 0%,rgba(255,123,170,.28),transparent 70%),linear-gradient(145deg,#4e105f,#2d0839); }
 .guia-video video { display:block; width:auto; max-width:100%; height:min(72vh,620px); border-radius:18px; background:#000; box-shadow:0 14px 34px rgba(0,0,0,.35); }
+/* vídeo deitado (tutorial de computador): ocupa a largura, a altura acompanha */
+.guia-video.deitado video { width:100%; height:auto; max-height:72vh; }
+.guia-modal.guia-modal-deitado { grid-template-columns:1fr; width:min(980px,100%); max-height:92vh; overflow-y:auto; }
+.guia-modal-deitado .guia-video.deitado video { max-height:60vh; width:auto; max-width:100%; }
 .guia-card { position:relative; }
 .guia-card-novo { position:absolute; top:12px; right:12px; padding:3px 9px; border-radius:99px; background:#e8f7f0; color:#0c6149; font-size:.66rem; font-weight:600; letter-spacing:.02em; }
 @media (max-width:760px) { .guia-video { padding:12px; } .guia-video video { height:min(58vh,520px); } }

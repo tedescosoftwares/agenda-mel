@@ -92,6 +92,14 @@ export default function AdminServices() {
   // 5.12.2: a categoria principal soma os serviços das subcategorias dela; a faixa de cima mostra só as principais
   const contagens = contarPorCategoria(services, catsVivas)
   const principais = soPrincipais(cats)
+  // 5.13.1: nos cartões do cadastro aparecem TODAS as categorias: primeiro as que o salão já usa, depois as outras da
+  // MIMO. Escolher uma que ainda não era do salão passa a incluí-la nas escolhidas.
+  const idsPrincipais = new Set(principais.map((c) => c.id))
+  const paraEscolher = [
+    ...principais.filter((c) => c.slug !== 'outros'),
+    ...catsVivas.filter((c) => !c.salon_id && !c.pai_id && c.ativa !== false && c.slug !== 'outros' && !idsPrincipais.has(c.id)),
+  ]
+  const usarCategoria = (c) => { if (!c.salon_id && escolhidas.length && !escolhidas.includes(c.id)) alternarCategoria(c.id) }
   const subsDoFiltro = filtroCat ? subcategoriasDe(catsVivas, filtroCat).filter((c) => contagens[c.id]) : []
   const subAtiva = filtroSub && subsDoFiltro.some((c) => c.id === filtroSub) ? filtroSub : ''
   const noFiltro = (x) => !filtroCat || (subAtiva ? x.categoria_id === subAtiva : pertenceA(catsVivas, x.categoria_id, filtroCat))
@@ -608,15 +616,15 @@ export default function AdminServices() {
       {editing === 'escolher' && (
         <Portal><div className="modal-fundo" onClick={cancelEdit}>
           <div className="card modal-caixa cardapio-caixa" onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-label="Adicionar serviço">
-            <EscolherCategoriaDoServico categorias={principais.filter((c) => c.slug !== 'outros')} contagens={contagens} onEscolher={(c) => personalizado({ categoria_id: c.id })} onNova={() => setNovaCatAberta(true)} onFechar={cancelEdit} />
+            <EscolherCategoriaDoServico categorias={paraEscolher} contagens={contagens} onEscolher={(c) => { usarCategoria(c); personalizado({ categoria_id: c.id }) }} onNova={() => setNovaCatAberta(true)} onFechar={cancelEdit} />
           </div>
         </div></Portal>
       )}
       {trocandoCat && (
         <Portal><div className="modal-fundo" onClick={() => setTrocandoCat(false)} style={{ zIndex: 1300 }}>
           <div className="card modal-caixa cardapio-caixa" onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-label="Trocar a categoria">
-            <EscolherCategoriaDoServico titulo="Trocar a categoria" sub="Em qual categoria este serviço fica?" categorias={principais.filter((c) => c.slug !== 'outros')} contagens={contagens}
-              onEscolher={(c) => { setForm((f) => ({ ...f, categoria_id: c.id })); if (editing === 'new' && !quemMexido) setQuem(quemPorCategoria(c.id)); setTrocandoCat(false) }} onNova={() => setNovaCatAberta(true)} onFechar={() => setTrocandoCat(false)} />
+            <EscolherCategoriaDoServico titulo="Trocar a categoria" sub="Em qual categoria este serviço fica?" categorias={paraEscolher} contagens={contagens}
+              onEscolher={(c) => { usarCategoria(c); setForm((f) => ({ ...f, categoria_id: c.id })); if (editing === 'new' && !quemMexido) setQuem(quemPorCategoria(c.id)); setTrocandoCat(false) }} onNova={() => setNovaCatAberta(true)} onFechar={() => setTrocandoCat(false)} />
           </div>
         </div></Portal>
       )}

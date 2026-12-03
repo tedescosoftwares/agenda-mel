@@ -17435,3 +17435,8 @@ html[data-tema="escuro"] .jm-item.on { background: rgba(255,45,122,.14); }
 @keyframes desc-ia-gira { to { transform:rotate(360deg); } }
 .desc-ia-aviso { margin:0; font-size:.78rem; line-height:1.35; color:#128c6a; }
 .desc-ia-aviso.erro { color:#b3261e; }
+/* 5.15.1: os três jeitos do texto da IA */
+.desc-ia-tons { display:flex; align-items:center; gap:6px; flex-wrap:wrap; }
+.desc-ia-tons-rotulo { font-size:.74rem; color:#6b5a74; margin-right:2px; }
+.desc-ia-tom { font:inherit; font-size:.78rem; font-weight:600; padding:5px 12px; border-radius:99px; border:1px solid #e3cfe9; background:#fff; color:#4a1160; cursor:pointer; }
+.desc-ia-tom.on { background:#ff2d7a; border-color:#ff2d7a; color:#fff; }

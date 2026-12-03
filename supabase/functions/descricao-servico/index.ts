@@ -1,6 +1,7 @@
 // A descrição do serviço escrita pela IA (5.15, migração 311).
 //
-//   POST { salao, nome, categoria?, subcategoria?, duracao?, atual? }   com o token de quem manda no salão
+//   POST { salao, nome, tom?, categoria?, subcategoria?, duracao?, atual? }   com o token de quem manda no salão
+//   tom: 'elegante' | 'descontraida' (padrão) | 'ousada'   o jeito do texto (5.15.1)
 //   → { ok: true, texto, restam }            a descrição pronta e quantas ainda dá para gerar nesta janela
 //   → { erro, espera_s? } com 429            passou do limite (5 a cada 10 minutos por salão)
 //
@@ -19,11 +20,19 @@ const MAX = 280 // caracteres da descrição
 const SISTEMA = `Você escreve a descrição de um serviço de salão de beleza para a página de agendamento, em português do Brasil.
 Regras:
 - Uma ou duas frases, no máximo ${MAX} caracteres. Texto corrido, sem título, sem lista, sem aspas, sem emoji.
-- Diga o que é feito e para quem é indicado, em linguagem simples e acolhedora, falando com a cliente.
+- Diga o que é feito e para quem é indicado, falando com a cliente, no tom pedido.
 - Não invente o que não sabe: nada de marca de produto, técnica exclusiva, preço, promoção, tempo de duração do resultado ou nome de profissional.
 - Não prometa resultado garantido nem efeito de saúde ou tratamento médico.
 - Não use a palavra "barbearia".
 Responda só com a descrição.`
+
+// 5.15.1: os três jeitos de escrever. As regras de cima valem para todos; aqui muda só a voz.
+export const TONS: Record<string, string> = {
+  elegante: 'Tom elegante: sóbrio e sofisticado, frases bem construídas, vocabulário cuidado, sem gíria e sem exclamação.',
+  descontraida: 'Tom descontraído: leve e próximo, como uma conversa simpática com a cliente, simples e acolhedor. No máximo uma exclamação.',
+  ousada: 'Tom ousado: divertido, cheio de personalidade e atitude, com humor e uma pitada de exagero carinhoso, daqueles que fazem a cliente sorrir. Pode usar gíria leve e exclamação. Sem palavrão, sem duplo sentido e sem deboche com a cliente.',
+}
+export const tomDe = (v: unknown) => (typeof v === 'string' && v in TONS ? v : 'descontraida')
 
 const limpo = (v: unknown, n: number) => String(v ?? '').replace(/\s+/g, ' ').trim().slice(0, n)
 
@@ -62,6 +71,7 @@ Deno.serve(async (req) => {
   }
 
   const dados = [
+    TONS[tomDe(corpo.tom)],
     `Serviço: ${nome}`,
     limpo(corpo.categoria, 60) && `Categoria: ${limpo(corpo.categoria, 60)}`,
     limpo(corpo.subcategoria, 60) && `Subcategoria: ${limpo(corpo.subcategoria, 60)}`,

@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react'
+import { Fragment, useMemo, useRef, useState } from 'react'
 import { MapPin, Clock, Store, BadgePercent, MessageCircle, Star, Wallet, Share2, Sparkles, ChevronRight, X, CalendarHeart, Phone, Lock, Compass } from 'lucide-react'
 import ComoChegar from '../ComoChegar'
 import { StarIcon, InstagramIcon } from '../icons'
@@ -228,13 +228,16 @@ export default function PaginaSalao({ pg, cats, modo = 'cliente', onAgendar, onC
                 <div key={g.id || 'outros'} className="sal-cat" id={'sal-cat-' + (g.id || 'outros')}>
                   {grupos.length > 1 && <h3 className="sal-cat-nome">{g.nome}</h3>}
                   <ul className="sal-lista">
-                    {itens.map((sv) => {
+                    {itens.map((sv, i) => {
+                      // 5.13.4: o nome da subcategoria em cima do primeiro serviço dela (os que estão direto na categoria vêm antes)
+                      const sub = g.subDe?.[sv.id] ?? ''
+                      const antes = i > 0 ? g.subDe?.[itens[i - 1].id] ?? '' : null
                       const pr = precoDoServico(sv, comQuem?.id)
                       const dur = duracaoDoServico(sv, comQuem?.id)
                       const capa = sv.images?.[0] ?? capaCat
                       const d = descontoDe(sv.id)
                       return (
-                        <li key={sv.id}>
+                        <Fragment key={sv.id}>{sub !== antes && sub ? <li className="sal-sub" data-teste="sal-sub">{sub}</li> : null}<li>
                           <button type="button" className="sal-item" onClick={() => onAgendar?.({ servico: sv, prof: comQuem?.id ?? null })} disabled={fechado}>
                             <span className="sal-item-foto">{capa ? <img src={capa} alt="" loading="lazy" /> : <Sparkles size={18} />}</span>
                             <span className="sal-item-txt">
@@ -249,7 +252,7 @@ export default function PaginaSalao({ pg, cats, modo = 'cliente', onAgendar, onC
                               <span className="sal-item-ir">Agendar <ChevronRight size={14} /></span>
                             </span>
                           </button>
-                        </li>
+                        </li></Fragment>
                       )
                     })}
                   </ul>

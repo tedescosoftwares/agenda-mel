@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { Fragment, useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import ClienteShell from '../../components/ClienteShell'
 import { supabase } from '../../lib/supabase'
@@ -92,11 +92,11 @@ export default function ClienteProfissional() {
           {servicos.length === 0 && <div className="card empty-state"><p>Ela ainda não cadastrou serviços.</p></div>}
           {agruparPorCategoria(servicos, cats).map((g, _, todos) => (<section key={g.id || 'outros'} className="cat-grupo">
           {todos.length > 1 && <h3 className="cat-titulo">{g.nome}</h3>}
-          {g.itens.map((s) => (
+          {g.itens.map((s, i) => (
             // 4.14: tocar no serviço já leva para a data, com ela e com ele escolhidos (antes voltava para a página do
             // serviço, que parecia pedir a profissional de novo). 4.14.1: "ver detalhes" abre a página do serviço
             // (fotos e descrição), já com ela escolhida. O cartão inteiro é o link de agendar; o de detalhes fica por cima.
-            <div key={s.id} className="card servico-linha servico-linha-dupla">
+            <Fragment key={s.id}>{(g.subDe?.[s.id] ?? '') !== (i > 0 ? g.subDe?.[g.itens[i - 1].id] ?? '' : null) && g.subDe?.[s.id] ? <h4 className="cat-titulo cat-sub">{g.subDe[s.id]}</h4> : null}<div className="card servico-linha servico-linha-dupla">
               <span className="servico-linha-foto" aria-hidden="true">
                 {s.images?.[0] ? <img src={s.images[0]} alt="" /> : <Sparkles />}
               </span>
@@ -106,7 +106,7 @@ export default function ClienteProfissional() {
                 <Link to={`/cliente/servico/${s.id}?prof=${prof.id}&de=perfil:${prof.id}`} className="servico-linha-detalhes">ver detalhes</Link>
               </span>
               <Link to={`/cliente/agendamento/data?prof=${prof.id}&servico=${s.id}&de=perfil:${prof.id}`} className="link-ver servico-linha-agendar" aria-label={`Agendar ${s.name}`}>Agendar</Link>
-            </div>
+            </div></Fragment>
           ))}
           </section>))}
         </div>

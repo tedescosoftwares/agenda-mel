@@ -451,3 +451,7 @@ html[data-tema="escuro"]:has(.salp-wrap), html[data-tema="escuro"]:has(.salp-wra
 .epc-passos { margin: 0; padding-left: 1.2rem; display: grid; gap: 6px; color: var(--texto-2); font-size: 0.92rem; line-height: 1.45; }
 .epc-passos strong { color: var(--texto); }
 .epc-zap { background: #1fa855 !important; border-color: #1fa855 !important; color: #fff !important; }
+
+/* 5.13.4: o nome da subcategoria dentro da categoria, na lista de serviços da página do salão */
+.sal-sub { list-style: none; margin: 0; padding: 14px 16px 6px; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--rosa); background: rgba(255, 45, 122, 0.045); border: 0 !important; }
+.sal-sub + li { border-top: 0 !important; }

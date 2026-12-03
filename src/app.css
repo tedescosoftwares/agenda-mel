@@ -17416,3 +17416,6 @@ html[data-tema="escuro"] .cs-outro { background: #12261f; border-color: #22493b;
 html[data-tema="escuro"] .jm { background: rgba(255,255,255,.04); }
 html[data-tema="escuro"] .jm-item { background: rgba(255,255,255,.05); }
 html[data-tema="escuro"] .jm-item.on { background: rgba(255,45,122,.14); }
+/* 5.13.3: o bloco "Costuma ir junto" sumia quando o formulário era mais alto que a tela: com overflow escondido ele era
+   o único item que o formulário (flex em coluna) podia encolher, e ficava com 2px de altura */
+.jm, .cs-campos, .cs-outro { flex: none; }

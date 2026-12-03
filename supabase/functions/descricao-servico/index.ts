@@ -13,9 +13,11 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import { json, preflight } from '../_shared/asaas.ts'
 
 const URL_SUPABASE = Deno.env.get('SUPABASE_URL') ?? ''
+const servico = createClient(URL_SUPABASE, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '', { auth: { persistSession: false } })
 const URL_CLAUDE = 'https://api.anthropic.com/v1/messages'
 const MODELO = 'claude-haiku-5-5'
 const MAX = 280 // caracteres da descrição
+const MAX_TOKENS = 1024 // raciocínio + texto (o texto usa bem menos)
 
 const SISTEMA = `Você escreve a descrição de um serviço de salão de beleza para a página de agendamento, em português do Brasil.
 Regras:
@@ -80,27 +82,45 @@ Deno.serve(async (req) => {
     limpo(corpo.atual, 400) && `Descrição atual, para melhorar sem copiar: ${limpo(corpo.atual, 400)}`,
   ].filter(Boolean).join('\n')
 
+  // deu errado depois de contar o uso: devolve a tentativa, para a falha da IA não gastar o limite da dona
+  const devolver = async () => {
+    try {
+      const { data: ult } = await servico.from('ia_descricao_uso').select('id').eq('salon_id', corpo.salao).eq('user_id', u.user.id).order('criado_em', { ascending: false }).limit(1)
+      if (ult?.[0]?.id) await servico.from('ia_descricao_uso').delete().eq('id', ult[0].id)
+    } catch { /* fica contado */ }
+  }
+  const falhou = async (erro: string, status: number) => { await devolver(); return json({ erro }, status) }
+
   try {
     const workspace = String(Deno.env.get('ANTHROPIC_WORKSPACE_ID') ?? '').trim()
-    const r = await fetch(URL_CLAUDE, {
-      method: 'POST',
-      headers: { 'x-api-key': chave, 'anthropic-version': '2023-06-01', 'Content-Type': 'application/json', ...(workspace ? { 'anthropic-workspace-id': workspace } : {}) },
-      body: JSON.stringify({ model: MODELO, max_tokens: 300, system: SISTEMA, messages: [{ role: 'user', content: dados }] }),
-      signal: AbortSignal.timeout(20000),
+    const headers = { 'x-api-key': chave, 'anthropic-version': '2023-06-01', 'Content-Type': 'application/json', ...(workspace ? { 'anthropic-workspace-id': workspace } : {}) }
+    // 5.18.2: o modelo raciocina antes de responder, e o raciocínio sai do mesmo max_tokens. Com 300 ele gastava tudo
+    // pensando e não sobrava texto. Agora: espaço de sobra e esforço baixo (o texto é curto), como na assistente.
+    const pedir = (comEsforco: boolean) => fetch(URL_CLAUDE, {
+      method: 'POST', headers,
+      body: JSON.stringify({ model: MODELO, max_tokens: MAX_TOKENS, ...(comEsforco ? { output_config: { effort: 'low' } } : {}), system: SISTEMA, messages: [{ role: 'user', content: dados }] }),
+      signal: AbortSignal.timeout(25000),
     })
-    const bruto = await r.text()
+    let r = await pedir(true)
+    let bruto = await r.text()
+    // modelo que não aceita o esforço: o mesmo pedido sem ele
+    if (r.status === 400 && /effort|output_config/i.test(bruto)) { r = await pedir(false); bruto = await r.text() }
     if (r.status !== 200) {
       console.error('descricao-servico: a IA respondeu', r.status, bruto.slice(0, 300))
-      return json({ erro: 'A IA não respondeu agora. Tente de novo em instantes.' }, 502)
+      return await falhou('A IA não respondeu agora. Tente de novo em instantes.', 502)
     }
     const resp = JSON.parse(bruto)
-    if (resp?.stop_reason === 'refusal') return json({ erro: 'A IA não conseguiu escrever esta descrição. Escreva do seu jeito.' }, 422)
+    if (resp?.stop_reason === 'refusal') return await falhou('A IA não conseguiu escrever esta descrição. Escreva do seu jeito.', 422)
     // deno-lint-ignore no-explicit-any
     const texto = ajustar((resp?.content ?? []).filter((b: any) => b?.type === 'text').map((b: any) => String(b.text ?? '')).join(' '))
-    if (!texto) return json({ erro: 'A IA não devolveu texto. Tente de novo.' }, 502)
+    if (!texto) {
+      // deno-lint-ignore no-explicit-any
+      console.error('descricao-servico: sem texto. parada:', resp?.stop_reason, 'blocos:', (resp?.content ?? []).map((b: any) => b?.type).join(','), 'uso:', JSON.stringify(resp?.usage ?? {}))
+      return await falhou('A IA não devolveu texto. Tente de novo.', 502)
+    }
     return json({ ok: true, texto, restam: pode.restam ?? 0 })
   } catch (e) {
     console.error('descricao-servico:', e instanceof Error ? e.message : e)
-    return json({ erro: 'A IA não respondeu agora. Tente de novo em instantes.' }, 502)
+    return await falhou('A IA não respondeu agora. Tente de novo em instantes.', 502)
   }
 })

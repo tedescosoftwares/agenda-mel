@@ -34,7 +34,7 @@ export async function gerarDescricao(p) {
   if (isDemo) {
     const agora = Date.now()
     while (usosDemo.length && usosDemo[0] < agora - JANELA_MS) usosDemo.shift()
-    if (usosDemo.length >= LIMITE) return { erro: `Você já gerou ${LIMITE} descrições nos últimos 10 minutos. Tente de novo em ${Math.max(1, Math.ceil((usosDemo[0] + JANELA_MS - agora) / 60000))} min.` }
+    if (usosDemo.length >= LIMITE) return { erro: 'Opa, muitas tentativas. Espere um pouquinho e tente de novo.' }
     usosDemo.push(agora)
     await new Promise((r) => setTimeout(r, 1100))
     const lista = EXEMPLOS[p?.tom] ?? EXEMPLOS.descontraida

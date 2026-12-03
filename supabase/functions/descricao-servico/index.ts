@@ -3,7 +3,7 @@
 //   POST { salao, nome, tom?, categoria?, subcategoria?, duracao?, atual? }   com o token de quem manda no salão
 //   tom: 'elegante' | 'descontraida' (padrão) | 'ousada'   o jeito do texto (5.15.1)
 //   → { ok: true, texto, restam }            a descrição pronta e quantas ainda dá para gerar nesta janela
-//   → { erro, espera_s? } com 429            passou do limite (5 a cada 10 minutos por salão)
+//   → { erro, espera_s? } com 429            passou do limite (5 a cada 10 minutos por salão); a mensagem não diz os números
 //
 // O banco decide se pode e conta o uso (ia_descricao_pedir); aqui é só a conversa com a IA. Sempre o modelo mais
 // barato: o texto é curto e o pedido é simples. A chave é a mesma da assistente (ANTHROPIC_API_KEY) e, quando ela
@@ -20,6 +20,7 @@ const MAX = 280 // caracteres da descrição
 const SISTEMA = `Você escreve a descrição de um serviço de salão de beleza para a página de agendamento, em português do Brasil.
 Regras:
 - Uma ou duas frases, no máximo ${MAX} caracteres. Texto corrido, sem título, sem lista, sem aspas, sem emoji.
+- Parta sempre do nome do serviço e da categoria em que ele está: descreva ESTE serviço, do jeito que ele é feito nessa área (cabelo, unhas, sobrancelhas...). Nada de texto genérico que serviria para qualquer serviço.
 - Diga o que é feito e para quem é indicado, falando com a cliente, no tom pedido.
 - Não invente o que não sabe: nada de marca de produto, técnica exclusiva, preço, promoção, tempo de duração do resultado ou nome de profissional.
 - Não prometa resultado garantido nem efeito de saúde ou tratamento médico.
@@ -66,8 +67,8 @@ Deno.serve(async (req) => {
   const { data: pode, error } = await quem.rpc('ia_descricao_pedir', { salao: corpo.salao })
   if (error) return json({ erro: error.message }, 403)
   if (!pode?.ok) {
-    const min = Math.max(1, Math.ceil(Number(pode?.espera_s ?? 60) / 60))
-    return json({ erro: `Você já gerou ${pode?.limite ?? 5} descrições nos últimos ${pode?.janela_min ?? 10} minutos. Tente de novo em ${min} min.`, espera_s: pode?.espera_s ?? 60 }, 429)
+    // 5.15.2: a tela não conta quantas faltam nem quanto tempo: só pede para esperar
+    return json({ erro: 'Opa, muitas tentativas. Espere um pouquinho e tente de novo.', espera_s: pode?.espera_s ?? 60 }, 429)
   }
 
   const dados = [

@@ -17445,3 +17445,9 @@ html[data-tema="escuro"] .jm-item.on { background: rgba(255,45,122,.14); }
 .svc-preco em { font-style:normal; font-weight:600; color:var(--tinta-suave,#6b5a74); padding:0 4px 0 12px; }
 .svc-preco input { flex:1; min-width:0; border:0 !important; background:transparent !important; box-shadow:none !important; padding-left:4px; }
 .svc-preco:focus-within { border-color:var(--rosa,#ff2d7a); }
+/* 5.16.1: no celular o campo de "Nova subcategoria" estourava a largura do cartão (o "Criar" e o nome da categoria
+   ficavam cortados): as colunas da grade agora encolhem, e o campo divide a linha com o botão */
+.cs-campos, .cs-subs { grid-template-columns: minmax(0, 1fr); }
+.cs-campos > *, .cs-subs > * { min-width: 0; max-width: 100%; }
+.cs-nova-sub { width: 100%; }
+.cs-nova-sub .btn { flex: none; white-space: nowrap; }

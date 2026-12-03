@@ -164,3 +164,12 @@
   .ia-cv-dica { display: none; }
   .ia-cv-como { padding-bottom: 0.3rem; }
 }
+
+/* 5.19: o vídeo do passo a passo dentro da folha de instalar */
+.ia-video { margin: 4px 0 12px; }
+.ia-video-abrir { display:flex; align-items:center; gap:12px; width:100%; padding:12px 14px; border-radius:14px; border:1px solid #f3d6e6; background:linear-gradient(135deg,#fff3f8,#f6ecfb); color:#2a0b37; font:inherit; text-align:left; cursor:pointer; }
+.ia-video-abrir strong { display:block; font-size:.92rem; }
+.ia-video-abrir small { display:block; font-size:.78rem; color:#6b5a74; margin-top:1px; }
+.ia-video-play { flex:none; width:40px; height:40px; border-radius:50%; background:#ff2d7a; color:#fff; display:grid; place-items:center; padding-left:2px; }
+.ia-video video { display:block; margin:0 auto; height:min(60vh,520px); max-width:100%; border-radius:14px; background:#000; }
+.ia-video video.deitado { height:auto; width:100%; }

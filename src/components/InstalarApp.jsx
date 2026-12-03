@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
-import { Share, SquarePlus, Check, EllipsisVertical, Ellipsis, Menu, Download, Copy, X, BellRing, Zap, Smartphone, ChevronRight, CircleCheck, MonitorDown, AppWindow, Pin, Monitor, TriangleAlert } from 'lucide-react'
+import { Share, SquarePlus, Check, EllipsisVertical, Ellipsis, Menu, Download, Copy, X, BellRing, Zap, Smartphone, ChevronRight, CircleCheck, MonitorDown, AppWindow, Pin, Monitor, TriangleAlert, Play } from 'lucide-react'
 import { ehPro } from '../lib/ambiente'
 import { aparelho, estaInstalado, podeInstalarDireto, instalarDireto, ouvirInstalacao, cartaoDispensado, dispensarCartao } from '../lib/instalar'
 import Portal from './Portal'
 import { prepararPasse } from '../lib/passe'
+import { urlDoVideo } from '../lib/videos'
 import '../instalar-app.css'
 
 // 3.90: ensinar a instalar a MIMO (PWA), com o passo a passo do aparelho de quem está usando.
@@ -262,7 +263,15 @@ export function InstalarNoMenu({ para = 'pro' }) {
 }
 
 // A folha com o guia. Abre no aparelho de quem usa; dá para trocar entre iPhone, Android e Computador.
+// 5.19: os vídeos de instalação (os mesmos do guia do salão), um por aba da folha
+const VIDEOS_DE_INSTALAR = {
+  iphone: { video: '/videos/instalar-iphone.mp4', capa: '/videos/instalar-iphone.jpg' },
+  android: { video: '/videos/instalar-android.mp4', capa: '/videos/instalar-android.jpg' },
+  computador: { video: '/videos/instalar-computador.mp4', capa: '/videos/instalar-computador.jpg', deitado: true },
+}
+
 export function GuiaInstalar({ fechar, para = 'pro' }) {
+  const [videoDe, setVideoDe] = useState(null)   // a aba cujo vídeo está aberto
   const ap = aparelho()
   const { instalado, direto } = useInstalacao()
   const [qual, setQual] = useState(ap.ios ? 'iphone' : ap.android ? 'android' : 'computador')
@@ -366,6 +375,21 @@ export function GuiaInstalar({ fechar, para = 'pro' }) {
                 </li>
               ))}
             </ol>
+
+            {/* 5.19: o vídeo do passo a passo, um por aparelho (os mesmos do guia do salão). Só no app de quem trabalha:
+                os vídeos mostram a MIMO Pro */}
+            {para !== 'cliente' && VIDEOS_DE_INSTALAR[qual] && (
+              <div className="ia-video" data-teste="ia-video">
+                {videoDe === qual ? (
+                  <video className={VIDEOS_DE_INSTALAR[qual].deitado ? 'deitado' : ''} src={urlDoVideo(VIDEOS_DE_INSTALAR[qual].video)} poster={urlDoVideo(VIDEOS_DE_INSTALAR[qual].capa)} controls playsInline preload="metadata" autoPlay />
+                ) : (
+                  <button type="button" className="ia-video-abrir" onClick={() => setVideoDe(qual)} data-teste="ia-video-abrir">
+                    <span className="ia-video-play"><Play size={18} fill="currentColor" /></span>
+                    <span><strong>Prefere ver em vídeo?</strong><small>O passo a passo no {qual === 'iphone' ? 'iPhone' : qual === 'android' ? 'Android' : 'computador'}, em 1 minuto e meio</small></span>
+                  </button>
+                )}
+              </div>
+            )}
 
             {qual === 'iphone' && (
               <p className="ia-nota"><BellRing size={14} /><span>No iPhone, a MIMO só consegue mandar notificação pelo app da tela de início. Abra por lá, entre com seu e-mail e senha uma vez e toque em <strong>Ligar avisos</strong>.</span></p>

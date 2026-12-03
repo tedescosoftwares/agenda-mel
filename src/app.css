@@ -17392,3 +17392,27 @@ html[data-tema="escuro"] .cs-outro { background: #12261f; border-color: #22493b;
   .page-head .page-head-acoes { width: 100%; justify-content: stretch; }
 }
 .cs-subs .filtro-chips { flex-wrap: wrap; overflow: visible; }
+/* 5.13.2: "Costuma ir junto" recolhível, em miniaturas por categoria */
+.jm { border: 1px solid var(--fio); border-radius: 14px; background: var(--superficie-3, #faf8fb); overflow: hidden; }
+.jm-topo { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; padding: 0.8rem 0.9rem; border: 0; background: transparent; font: inherit; color: inherit; text-align: left; cursor: pointer; }
+.jm-topo-txt { display: grid; gap: 2px; min-width: 0; }
+.jm-topo-txt strong { font-size: 0.9rem; font-weight: 600; }
+.jm-topo-txt small { font-size: 0.78rem; color: var(--texto-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.jm-seta { flex: none; color: var(--texto-2); transition: transform .18s ease; }
+.jm.aberto .jm-seta { transform: rotate(180deg); }
+.jm-corpo { display: grid; gap: 0.8rem; padding: 0 0.9rem 0.9rem; }
+.jm-corpo .combo-aviso { margin: 0; font-size: 0.78rem; }
+.jm-grupo { display: grid; gap: 0.45rem; }
+.jm-grupo-titulo { font-size: 0.7rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--texto-2); }
+.jm-grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 8px; }
+.jm-item { display: grid; gap: 5px; justify-items: center; align-content: start; padding: 6px 4px 8px; border: 1.5px solid transparent; border-radius: 12px; background: var(--branco); font: inherit; color: inherit; cursor: pointer; text-align: center; transition: border-color .14s ease, background .14s ease; }
+.jm-item:hover { border-color: #ffc2d8; }
+.jm-img { position: relative; width: 100%; aspect-ratio: 1 / 1; border-radius: 9px; overflow: hidden; display: grid; place-items: center; background: var(--superficie-2, #f3f0f5); color: var(--texto-2); }
+.jm-img img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.jm-img i { position: absolute; top: 4px; right: 4px; width: 20px; height: 20px; border-radius: 50%; background: var(--rosa); color: #fff; display: grid; place-items: center; }
+.jm-nome { font-size: 0.74rem; font-weight: 500; line-height: 1.2; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.jm-item small { font-size: 0.66rem; color: #5b2c8f; }
+.jm-item.on { border-color: var(--rosa); background: #fff5f9; }
+html[data-tema="escuro"] .jm { background: rgba(255,255,255,.04); }
+html[data-tema="escuro"] .jm-item { background: rgba(255,255,255,.05); }
+html[data-tema="escuro"] .jm-item.on { background: rgba(255,45,122,.14); }

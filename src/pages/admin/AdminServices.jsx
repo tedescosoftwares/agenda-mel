@@ -5,7 +5,7 @@ import AdminShell from '../../components/AdminShell'
 import { supabase } from '../../lib/supabase'
 import { useAuth } from '../../context/AuthContext'
 import { ChevronIcon, SparkleIcon } from '../../components/icons'
-import { Star, Plus, LayoutGrid, Lock, Layers, Clock, FolderPlus, ImagePlus } from 'lucide-react'
+import { Star, Plus, LayoutGrid, Lock, Layers, Clock, FolderPlus, ImagePlus, ChevronDown, Check } from 'lucide-react'
 import { formatPreco, formatDuracao, labelDuracao } from '../../lib/format'
 import { useCategorias, categoriasDoSalao, agruparPorCategoria, bate, capaPadrao, temCategoria } from '../../lib/categorias'
 import { ajustarCriativo } from '../../lib/imagem'
@@ -752,22 +752,7 @@ export default function AdminServices() {
           )}
 
           {!form.is_combo && candidatosJuntos.length > 0 && (
-            <div className="combo-picker juntos-picker">
-              <span className="img-field-label">Costuma ir junto</span>
-              <p className="muted combo-aviso">
-                Quando a cliente marcar este serviço, o app oferece estes na
-                sequência, inclusive com outra profissional do salão. Não é
-                combo: cada um continua com o próprio preço e a própria agenda.
-              </p>
-              <ListaPorCategoria
-                itens={candidatosJuntos}
-                cats={cats}
-                marcados={juntos}
-                onToggle={toggleJunto}
-                busca={buscaPicker}
-                setBusca={setBuscaPicker}
-              />
-            </div>
+            <JuntosEmMiniaturas itens={candidatosJuntos} cats={catsVivas} marcados={juntos} onToggle={toggleJunto} />
           )}
 
           {!form.is_combo && <div className="form-row">
@@ -1033,6 +1018,44 @@ function ComboEditor({ services, candidatos, cats, comboIds, onToggle, form, set
 }
 
 // checkboxes agrupados por categoria, com busca quando a lista é grande
+// 5.13.2: "Costuma ir junto" recolhido por padrão e em miniaturas (como as categorias), separadas por categoria.
+// Fechado, mostra só quantos estão escolhidos e os nomes; aberto, cada serviço é um quadradinho com a foto dele.
+function JuntosEmMiniaturas({ itens, cats, marcados, onToggle }) {
+  const [aberto, setAberto] = useState(false)
+  const grupos = agruparPorCategoria(itens, cats)
+  const nomes = itens.filter((x) => marcados.includes(x.id)).map((x) => x.name)
+  return (
+    <div className={'jm' + (aberto ? ' aberto' : '')} data-teste="juntos">
+      <button type="button" className="jm-topo" onClick={() => setAberto((v) => !v)} aria-expanded={aberto} data-teste="juntos-topo">
+        <span className="jm-topo-txt">
+          <strong>Costuma ir junto</strong>
+          <small>{nomes.length ? `${nomes.length} ${nomes.length === 1 ? 'escolhido' : 'escolhidos'}: ${nomes.join(', ')}` : 'Opcional: o que oferecer na sequência deste serviço'}</small>
+        </span>
+        <ChevronDown size={18} className="jm-seta" aria-hidden="true" />
+      </button>
+      {aberto && (
+        <div className="jm-corpo">
+          <p className="muted combo-aviso">Quando a cliente marcar este serviço, o app oferece estes na sequência, inclusive com outra profissional do salão. Não é combo: cada um continua com o próprio preço e a própria agenda.</p>
+          {grupos.map((g) => (
+            <div key={g.id || 'outros'} className="jm-grupo">
+              {grupos.length > 1 && <span className="jm-grupo-titulo">{g.nome}</span>}
+              <div className="jm-grade">
+                {g.itens.map((sv) => { const on = marcados.includes(sv.id); return (
+                  <button key={sv.id} type="button" className={'jm-item' + (on ? ' on' : '')} onClick={() => onToggle(sv.id)} aria-pressed={on} title={sv.name} data-teste="juntos-item">
+                    <span className="jm-img">{sv.images?.[0] ? <img src={sv.images[0]} alt="" loading="lazy" /> : <SparkleIcon />}{on && <i><Check size={12} strokeWidth={3.2} /></i>}</span>
+                    <span className="jm-nome">{sv.name}</span>
+                    {g.subDe?.[sv.id] && <small>{g.subDe[sv.id]}</small>}
+                  </button>
+                ) })}
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  )
+}
+
 function ListaPorCategoria({ itens, cats, marcados, onToggle, busca, setBusca }) {
   const grupos = agruparPorCategoria(itens.filter((s) => bate(s.name, busca)), cats)
   return (

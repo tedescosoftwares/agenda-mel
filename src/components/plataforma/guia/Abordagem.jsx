@@ -1,7 +1,8 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import Portal from '../../Portal'
 import { Vazio, haQuanto } from '../Pecas'
-import { supabase } from '../../../lib/supabase'
+import { supabase, isDemo } from '../../../lib/supabase'
+import { disparo, ESTADO_NUMERO } from '../../../lib/disparo'
 import { categoriaDoGuia, semAcento, linkWhatsDoTel, linkInstagram, soDigitosTel } from '../../../lib/guia'
 import { urlDoAmbiente } from '../../../lib/ambiente'
 import { SITE_GUIA } from '../../../lib/guiaSeo'
@@ -463,6 +464,12 @@ export default function Abordagem({ g }) {
     setSelId(id)
     if (!largo && abrirFolha) setFolha(true)
   }, [largo])
+  const envioDiretoConcluido = (it, r) => {
+    setMensagemId(null)
+    if (r.item) trocarItem(it.lugar_id, r.item)
+    else lerDeNovo()
+    g.avisar(r.registrado ? `${it.nome}: mensagem aceita e abordagem registrada.` : { texto: 'Mensagem aceita, mas histórico não confirmado. Não reenvie sem conferir.', tom: 'erro' })
+  }
   const mensagemDa = useCallback((id) => { setSelId(id); setMensagemId(id) }, [])
   const mover = (passo) => {
     if (!lista.length) return
@@ -626,7 +633,7 @@ export default function Abordagem({ g }) {
         </Portal>
       )}
 
-      {mensagemId && porId.get(mensagemId) && <ModalMensagem it={porId.get(mensagemId)} dias={dados.dias} hoje={hoje} semFotos={paginaSemFoto(g.lugarPorId(mensagemId))} onFechar={() => setMensagemId(null)} onEnviou={(o) => enviou(porId.get(mensagemId), o)} />}
+      {mensagemId && porId.get(mensagemId) && <ModalMensagem it={porId.get(mensagemId)} dias={dados.dias} hoje={hoje} semFotos={paginaSemFoto(g.lugarPorId(mensagemId))} onFechar={() => setMensagemId(null)} onEnviou={(o) => enviou(porId.get(mensagemId), o)} onDireto={(r) => envioDiretoConcluido(porId.get(mensagemId), r)} />}
     </div>
   )
 }
@@ -940,11 +947,16 @@ function Historico({ lista, hoje }) {
 }
 
 // ---- a mensagem: monta, deixa mudar, abre o WhatsApp e já registra ----
-function ModalMensagem({ it, dias, hoje, semFotos = false, onFechar, onEnviou }) {
+function ModalMensagem({ it, dias, hoje, semFotos = false, onFechar, onEnviou, onDireto }) {
   const temDono = !!(it.dono?.contato || it.dono?.email)
   const [para, setPara] = useState(temDono ? 'dono' : 'salao')
   const [texto, setTexto] = useState(() => montarMensagem(it, { dias, para: temDono ? 'dono' : 'salao', semFotos }))
   const [copiado, setCopiado] = useState(false)
+  const [enviandoDireto,setEnviandoDireto]=useState(false)
+  const [erroDireto,setErroDireto]=useState('')
+  const [remetente,setRemetente]=useState(null)
+  const pedidoDireto=useRef(null)
+  const travaDireto=useRef(false)
   const futuro = it.proximo_contato && it.proximo_contato > hoje
   const [comLembrete, setComLembrete] = useState(!futuro)
   const caixa = useRef(null)
@@ -960,12 +972,21 @@ function ModalMensagem({ it, dias, hoje, semFotos = false, onFechar, onEnviou })
     return () => antes?.focus?.()
   }, [])
   useEffect(() => {
-    const tecla = (e) => { if (e.key === 'Escape') { e.preventDefault(); onFechar() } }
+    const tecla = (e) => { if (e.key === 'Escape' && !travaDireto.current) { e.preventDefault(); onFechar() } }
     window.addEventListener('keydown', tecla)
     return () => window.removeEventListener('keydown', tecla)
   }, [onFechar])
 
-  function trocarPara(p) { setPara(p); setTexto(montarMensagem(it, { dias, para: p, semFotos })) }
+  async function enviarDireto() {
+    if(travaDireto.current||!remetente||!texto.trim()||isDemo)return
+    travaDireto.current=true;setEnviandoDireto(true);setErroDireto('')
+    const chave=JSON.stringify([remetente,para,texto.trim()])
+    if(pedidoDireto.current?.chave!==chave)pedidoDireto.current={chave,id:crypto.randomUUID()}
+    try { const r=await disparo('abordagem_enviar',{instancia:remetente,pedido:pedidoDireto.current.id,lugar:it.lugar_id,para,texto,dias,proximo:comLembrete&&!futuro?somaDias(hoje,3):null});onDireto(r) }
+    catch(e){setErroDireto(e.message||'Envio não confirmado.')}
+    finally{travaDireto.current=false;setEnviandoDireto(false)}
+  }
+  function trocarPara(p) { if(travaDireto.current)return; setPara(p); setTexto(montarMensagem(it, { dias, para: p, semFotos })) }
   async function copiar() {
     try { await navigator.clipboard.writeText(texto); setCopiado(true); setTimeout(() => setCopiado(false), 2000) } catch { /* sem área de transferência */ }
   }
@@ -979,11 +1000,11 @@ function ModalMensagem({ it, dias, hoje, semFotos = false, onFechar, onEnviou })
 
   return (
     <Portal>
-      <div className="modal-fundo plat-modal-fundo pa-modal-fundo" onClick={onFechar} role="presentation">
+      <div className="modal-fundo plat-modal-fundo pa-modal-fundo" onClick={() => {if(!travaDireto.current)onFechar()}} role="presentation">
         <div className="modal-caixa plat-modal pa-modal" role="dialog" aria-modal="true" aria-labelledby="pa-msg-t" onClick={(e) => e.stopPropagation()}>
           <div className="pa-modal-topo">
             <h3 id="pa-msg-t">Mensagem para {it.nome}</h3>
-            <button type="button" onClick={onFechar} aria-label="Fechar"><X size={16} /></button>
+            <button type="button" onClick={onFechar} disabled={enviandoDireto} aria-label="Fechar"><X size={16} /></button>
           </div>
           {temDono && (
             <div className="pa-seg pa-para" role="radiogroup" aria-label="Para quem">
@@ -995,14 +1016,17 @@ function ModalMensagem({ it, dias, hoje, semFotos = false, onFechar, onEnviou })
             {para === 'dono' ? `Para ${[contatoDono, emailDono !== contatoDono.trim() && emailDono].filter(Boolean).join(' ou ')}. ` : ''}
             {it.status_pagina === 'publicado' && n0(it.visitas) ? `Com os números dos últimos ${dias} dias. ` : ''}{semFotos && it.status_pagina === 'publicado' ? 'A página ainda não tem foto: o texto pede. ' : ''}Dá para mudar o texto antes.
           </p>
-          <textarea ref={caixa} className="pa-msg-texto" rows={10} value={texto} onChange={(e) => setTexto(e.target.value)} aria-label="Texto da mensagem" />
+          {zap && <RemetenteAbordagem onEscolher={setRemetente} bloqueado={enviandoDireto}/>}
+          {erroDireto && <div className="alert alert-error">{erroDireto}</div>}
+          <textarea disabled={enviandoDireto} maxLength={2000} ref={caixa} className="pa-msg-texto" rows={10} value={texto} onChange={(e) => setTexto(e.target.value)} aria-label="Texto da mensagem" />
           <label className="pa-check">
-            <input type="checkbox" checked={comLembrete && !futuro} disabled={futuro} onChange={(e) => setComLembrete(e.target.checked)} />
+            <input type="checkbox" checked={comLembrete && !futuro} disabled={futuro||enviandoDireto} onChange={(e) => setComLembrete(e.target.checked)} />
             <span>{futuro ? `O lembrete de ${quando(it.proximo_contato, hoje)} continua.` : `Lembrar de voltar a falar em 3 dias (${quando(somaDias(hoje, 3), hoje)})`}</span>
           </label>
           <div className="pa-modal-botoes">
             <button type="button" className="btn btn-ghost" onClick={copiar}>{copiado ? <><Check size={15} /> Copiado</> : <><Copy size={15} /> Copiar</>}</button>
-            {zap && <a className="btn btn-primary" href={zap} target="_blank" rel="noopener noreferrer" onClick={() => sair('whatsapp')}><Send size={15} /> Abrir no WhatsApp</a>}
+            {zap && <button type="button" className="btn btn-primary" disabled={!remetente||enviandoDireto||!texto.trim()||isDemo||!!it.fora_motivo||!!it.mel?.sair} onClick={enviarDireto}>{enviandoDireto?<LoaderCircle className="pg-gira" size={15}/>:<Send size={15}/>} Enviar pela MIMO</button>}
+            {zap && <a className="btn btn-ghost" href={zap} target="_blank" rel="noopener noreferrer" onClick={(e) => {if(enviandoDireto)e.preventDefault();else sair('whatsapp')}}><ExternalLink size={15} /> Abrir no WhatsApp</a>}
             {!zap && email && <a className="btn btn-primary" href={email} onClick={() => sair('email')}><Mail size={15} /> Abrir no e-mail</a>}
           </div>
           {!zap && (
@@ -1013,13 +1037,46 @@ function ModalMensagem({ it, dias, hoje, semFotos = false, onFechar, onEnviou })
               </div>
             </div>
           )}
-          <p className="pa-modal-pe muted">{zap ? 'Ao abrir o WhatsApp' : email ? 'Ao abrir o e-mail' : 'Ao registrar'}, o salão vira "abordado" e entra no histórico. Dá para desfazer no recado de baixo.</p>
+          <p className="pa-modal-pe muted">{zap ? 'No envio direto, o histórico só é registrado após aceite. Abrir WhatsApp manualmente registra a abordagem' : email ? 'Ao abrir o e-mail' : 'Ao registrar'}, o salão vira "abordado" e entra no histórico. O envio direto não pode ser desfeito.</p>
         </div>
       </div>
     </Portal>
   )
 }
 
+// Usa somente os chips próprios da área Disparo, sem mexer nos números dos salões.
+let remetentePreferido=''
+function RemetenteAbordagem({onEscolher,bloqueado}) {
+  const [numeros,setNumeros]=useState([]),[selecionado,setSelecionado]=useState(remetentePreferido),[erro,setErro]=useState(''),[ocupado,setOcupado]=useState(false),[form,setForm]=useState(false),[rotulo,setRotulo]=useState(''),[numero,setNumero]=useState(''),[qr,setQr]=useState(null)
+  async function carregar(){
+    if(isDemo)return
+    try{const r=await disparo('abordagem_estado');setNumeros(r.numeros??[]);setSelecionado(v=>v||r.numeros?.find(n=>n.estado==='open')?.instancia||'');setErro('')}
+    catch(e){setErro(e.message);setNumeros([])}
+  }
+  useEffect(()=>{carregar();const t=setInterval(carregar,10000);return()=>clearInterval(t)},[])
+  useEffect(()=>{const n=numeros.find(x=>x.instancia===selecionado);onEscolher(n?.estado==='open'?n.instancia:null);if(qr&&n?.estado==='open'){setQr(null);setForm(false)}},[numeros,selecionado,qr,onEscolher])
+  const escolhido=numeros.find(x=>x.instancia===selecionado)
+  async function conectar(n){
+    if(ocupado||bloqueado||isDemo)return
+    setOcupado(true);setErro('');setQr(null)
+    try{const r=await disparo('conectar',n?{instancia:n.instancia,rotulo:n.rotulo,numero:n.numero}:{rotulo:rotulo.trim(),numero:numero.replace(/\D/g,'')});setSelecionado(r.instancia);remetentePreferido=r.instancia;setQr(r.qr||r.pairingCode?{qr:r.qr,codigo:r.pairingCode}:null);if(r.estado==='open')setForm(false);await carregar()}
+    catch(e){setErro(e.message)}finally{setOcupado(false)}
+  }
+  return <section className="pa-remetente">
+    <header><strong><MessageCircle size={17}/> WhatsApp de envio</strong><button type="button" className="pa-link" onClick={carregar} disabled={ocupado||bloqueado}><RotateCcw size={13}/> Atualizar</button></header>
+    <select aria-label="Número de envio" value={selecionado} disabled={ocupado||bloqueado} onChange={e=>{setSelecionado(e.target.value);remetentePreferido=e.target.value;setQr(null);setForm(false)}}>
+      <option value="">Selecione um número</option>{numeros.map(n=><option key={n.instancia} value={n.instancia}>{n.rotulo} · {n.numero||n.instancia} · {ESTADO_NUMERO[n.estado]?.[0]||n.estado}</option>)}
+    </select>
+    <div className="pa-remetente-acoes">{escolhido&&<span className={'pa-remetente-estado '+(escolhido.estado==='open'?'online':'')}>{ESTADO_NUMERO[escolhido.estado]?.[0]||escolhido.estado}</span>}
+      {escolhido&&escolhido.estado!=='open'&&<button type="button" className="btn btn-ghost btn-mini" onClick={()=>conectar(escolhido)} disabled={ocupado||bloqueado}>Conectar / QR Code</button>}
+      <button type="button" className="pa-link" onClick={()=>{setForm(v=>!v);setQr(null)}} disabled={ocupado||bloqueado}>+ Conectar outro número</button>
+    </div>
+    {form&&<div className="pa-remetente-form"><input placeholder="Nome do número (ex.: Comercial)" maxLength={40} value={rotulo} onChange={e=>setRotulo(e.target.value)}/><input placeholder="WhatsApp com DDD" inputMode="tel" value={numero} onChange={e=>setNumero(e.target.value)}/><button type="button" className="btn btn-primary btn-mini" disabled={ocupado||bloqueado||!rotulo.trim()||numero.replace(/\D/g,'').length<10} onClick={()=>conectar(null)}>Gerar QR Code</button></div>}
+    {qr&&<div className="pa-remetente-qr">{qr.qr&&<img src={qr.qr} alt="QR Code para conectar WhatsApp"/>}{qr.codigo&&<b>Código: {qr.codigo}</b>}<small>WhatsApp → Aparelhos conectados → Conectar aparelho. Aguarde o estado Conectado.</small></div>}
+    {erro&&<small role="alert" className="pa-remetente-erro">{erro}</small>}
+    {!numeros.length&&!erro&&<small className="muted">Conecte um número próprio de abordagem. Os números dos salões não são usados aqui.</small>}
+  </section>
+}
 function Atalhos({ onFechar }) {
   const lista = [['J  K', 'próximo e anterior'], ['W', 'mandar mensagem'], ['1 a 7', 'mudar o status'], ['L', 'lembrar em 3 dias'], ['N', 'escrever a nota'], ['V', 'ver a página'], ['U', 'desfazer a última ação'], ['R', 'reordenar a fila'], ['/', 'buscar'], ['Esc', 'sair do campo ou fechar']]
   return (

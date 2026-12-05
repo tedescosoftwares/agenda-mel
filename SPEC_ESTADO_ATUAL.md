@@ -898,3 +898,6 @@ Migração 321: Histórico de campanhas Push Pro ganha exclusão com confirmaç�
 
 
 Migração 322: compatibilidade temporária para assinaturas Web Push sem ambiente. Usa legado apenas se não houver assinatura confirmada no ambiente requerido; nunca seleciona assinatura confirmada oposta. Central e Pessoas identificam legado como disponível, sem fingir que é Pro confirmado. Edge aponta link legado ao domínio correto e SW abre destino entre domínios. A notificação legada ainda pode aparecer no app de origem até reclassificação. Publicar B, 9, A. Sem backfill por suposição.
+
+
+Migração 323: Abordagem possui envio manual individual por chips próprios cadastrados em Disparo, seleção, estado e conexão QR. Edge disparo ações abordagem_estado e abordagem_enviar, reserva idempotente por pedido, valida salão e preferência de contato, registra abordagem após aceite. Não utiliza instâncias de terceiros nem a Mel/comercial automatizada. Respostas no WhatsApp habitual. Publicar B, 9, A. Teste real pendente.

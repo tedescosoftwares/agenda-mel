@@ -955,6 +955,7 @@ function ModalMensagem({ it, dias, hoje, semFotos = false, onFechar, onEnviou, o
   const [enviandoDireto,setEnviandoDireto]=useState(false)
   const [erroDireto,setErroDireto]=useState('')
   const [remetente,setRemetente]=useState(null)
+  const [gerando,setGerando]=useState(false)
   const pedidoDireto=useRef(null)
   const travaDireto=useRef(false)
   const futuro = it.proximo_contato && it.proximo_contato > hoje
@@ -978,7 +979,7 @@ function ModalMensagem({ it, dias, hoje, semFotos = false, onFechar, onEnviou, o
   }, [onFechar])
 
   async function enviarDireto() {
-    if(travaDireto.current||!remetente||!texto.trim()||isDemo)return
+    if(travaDireto.current||gerando||!remetente||!texto.trim()||isDemo)return
     travaDireto.current=true;setEnviandoDireto(true);setErroDireto('')
     const chave=JSON.stringify([remetente,para,texto.trim()])
     if(pedidoDireto.current?.chave!==chave)pedidoDireto.current={chave,id:crypto.randomUUID()}
@@ -986,7 +987,7 @@ function ModalMensagem({ it, dias, hoje, semFotos = false, onFechar, onEnviou, o
     catch(e){setErroDireto(e.message||'Envio não confirmado.')}
     finally{travaDireto.current=false;setEnviandoDireto(false)}
   }
-  function trocarPara(p) { if(travaDireto.current)return; setPara(p); setTexto(montarMensagem(it, { dias, para: p, semFotos })) }
+  function trocarPara(p) { if(travaDireto.current||gerando)return; setPara(p); setTexto(montarMensagem(it, { dias, para: p, semFotos })) }
   async function copiar() {
     try { await navigator.clipboard.writeText(texto); setCopiado(true); setTimeout(() => setCopiado(false), 2000) } catch { /* sem área de transferência */ }
   }
@@ -1018,14 +1019,15 @@ function ModalMensagem({ it, dias, hoje, semFotos = false, onFechar, onEnviou, o
           </p>
           {zap && <RemetenteAbordagem onEscolher={setRemetente} bloqueado={enviandoDireto}/>}
           {erroDireto && <div className="alert alert-error">{erroDireto}</div>}
-          <textarea disabled={enviandoDireto} maxLength={2000} ref={caixa} className="pa-msg-texto" rows={10} value={texto} onChange={(e) => setTexto(e.target.value)} aria-label="Texto da mensagem" />
+          {!it.fora_motivo&&!it.mel?.sair&&<GeradorAbordagem key={para} it={it} dias={dias} para={para} texto={texto} onTexto={setTexto} onGerando={setGerando} bloqueado={enviandoDireto}/>}
+          <textarea disabled={enviandoDireto||gerando} maxLength={2000} ref={caixa} className="pa-msg-texto" rows={10} value={texto} onChange={(e) => setTexto(e.target.value)} aria-label="Texto da mensagem" />
           <label className="pa-check">
             <input type="checkbox" checked={comLembrete && !futuro} disabled={futuro||enviandoDireto} onChange={(e) => setComLembrete(e.target.checked)} />
             <span>{futuro ? `O lembrete de ${quando(it.proximo_contato, hoje)} continua.` : `Lembrar de voltar a falar em 3 dias (${quando(somaDias(hoje, 3), hoje)})`}</span>
           </label>
           <div className="pa-modal-botoes">
             <button type="button" className="btn btn-ghost" onClick={copiar}>{copiado ? <><Check size={15} /> Copiado</> : <><Copy size={15} /> Copiar</>}</button>
-            {zap && <button type="button" className="btn btn-primary" disabled={!remetente||enviandoDireto||!texto.trim()||isDemo||!!it.fora_motivo||!!it.mel?.sair} onClick={enviarDireto}>{enviandoDireto?<LoaderCircle className="pg-gira" size={15}/>:<Send size={15}/>} Enviar pela MIMO</button>}
+            {zap && <button type="button" className="btn btn-primary" disabled={!remetente||enviandoDireto||gerando||!texto.trim()||isDemo||!!it.fora_motivo||!!it.mel?.sair} onClick={enviarDireto}>{enviandoDireto?<LoaderCircle className="pg-gira" size={15}/>:<Send size={15}/>} Enviar pela MIMO</button>}
             {zap && <a className="btn btn-ghost" href={zap} target="_blank" rel="noopener noreferrer" onClick={(e) => {if(enviandoDireto)e.preventDefault();else sair('whatsapp')}}><ExternalLink size={15} /> Abrir no WhatsApp</a>}
             {!zap && email && <a className="btn btn-primary" href={email} onClick={() => sair('email')}><Mail size={15} /> Abrir no e-mail</a>}
           </div>
@@ -1042,6 +1044,37 @@ function ModalMensagem({ it, dias, hoje, semFotos = false, onFechar, onEnviou, o
       </div>
     </Portal>
   )
+}
+
+let modeloAbordagem='claude-haiku-5-5'
+function GeradorAbordagem({it,dias,para,texto,onTexto,onGerando,bloqueado}){
+  const [aberto,setAberto]=useState(false),[modelos,setModelos]=useState(null),[modelo,setModelo]=useState(modeloAbordagem),[intencao,setIntencao]=useState('guia'),[instrucao,setInstrucao]=useState(''),[erro,setErro]=useState(''),[ocupado,setOcupado]=useState(false),[anterior,setAnterior]=useState(null)
+  const vivo=useRef(true),trava=useRef(false)
+  useEffect(()=>{vivo.current=true;return()=>{vivo.current=false;onGerando(false)}},[onGerando])
+  async function abrir(){
+    setAberto(v=>!v)
+    if(modelos!==null||isDemo)return
+    try{const r=await disparo('abordagem_modelos');if(vivo.current)setModelos(r.modelos??[])}catch(e){if(vivo.current)setErro(e.message)}
+  }
+  async function gerar(){
+    if(trava.current||bloqueado||isDemo||!modelos?.some(m=>m.id===modelo)||(intencao==='livre'&&!instrucao.trim()))return
+    trava.current=true;setOcupado(true);onGerando(true);setErro('')
+    try{const r=await disparo('abordagem_escrever',{lugar:it.lugar_id,dias,para,modelo,intencao,instrucao,atual:texto});if(vivo.current){setAnterior(texto);onTexto(r.texto)}}
+    catch(e){if(vivo.current)setErro(e.message||'Não foi possível gerar a mensagem.')}
+    finally{trava.current=false;if(vivo.current){setOcupado(false);onGerando(false)}}
+  }
+  return <section className="pa-gerador">
+    <button type="button" className="pa-gerador-topo" onClick={abrir} disabled={ocupado||bloqueado} aria-expanded={aberto}><span>✦ <b>Escrever com IA</b><small>Claude · personalize a abordagem</small></span>{aberto?<ChevronUp size={16}/>:<ChevronDown size={16}/>}</button>
+    {aberto&&<div className="pa-gerador-corpo">
+      <label>Modelo de IA<select value={modelo} disabled={ocupado||bloqueado} onChange={e=>{setModelo(e.target.value);modeloAbordagem=e.target.value}}>{(modelos??[]).map(m=><option key={m.id} value={m.id}>{m.nome} · {m.descricao}</option>)}{!modelos?.length&&<option value="">Nenhum modelo disponível</option>}</select></label>
+      <label>Objetivo<select value={intencao} disabled={ocupado||bloqueado} onChange={e=>setIntencao(e.target.value)}>{[['guia','Primeiro contato pelo guia'],['apresentacao','Apresentar a MIMO'],['oportunidade','Oportunidade de agendamento'],['retorno','Retorno comercial'],['curto','Encurtar e humanizar'],['livre','Personalizado']].map(([id,n])=><option key={id} value={id}>{n}</option>)}</select></label>
+      <label>Instrução adicional<input maxLength={600} value={instrucao} disabled={ocupado||bloqueado} onChange={e=>setInstrucao(e.target.value)} placeholder="Ex.: curta, sem emoji, termine com uma pergunta"/></label>
+      {erro&&<small role="alert" className="pa-remetente-erro">{erro}</small>}
+      {modelos?.length===0&&<small className="muted">Configure a chave Claude nas funções da MIMO.</small>}
+      <div className="pa-remetente-acoes"><button type="button" className="btn btn-primary btn-mini" disabled={ocupado||bloqueado||!modelos?.length||isDemo||(intencao==='livre'&&!instrucao.trim())} onClick={gerar}>{ocupado?<LoaderCircle className="pg-gira" size={15}/>:<>✦</>} {ocupado?'Gerando…':'Gerar mensagem'}</button>{anterior!==null&&<button type="button" className="pa-link" disabled={ocupado||bloqueado} onClick={()=>{onTexto(anterior);setAnterior(null)}}><RotateCcw size={13}/> Restaurar texto anterior</button>}</div>
+      <small className="muted">A IA só gera o rascunho. Revise antes de enviar.</small>
+    </div>}
+  </section>
 }
 
 // Usa somente os chips próprios da área Disparo, sem mexer nos números dos salões.

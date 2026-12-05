@@ -92,9 +92,9 @@ async function conectarInstancia(instancia: string, numero: string | null) {
 }
 
 // manda pela Evolution; a prévia do link (linkPreview) a própria Evolution monta, buscando mimo.com.vc/c/<token>
-async function mandar(instancia: string, telefone: string, texto: string) {
+async function mandar(instancia: string, telefone: string, texto: string, atraso?: number) {
   const r = await evolution(`/message/sendText/${encodeURIComponent(instancia)}`, 'POST', {
-    number: soDigitos(telefone), text: texto, linkPreview: true, delay: 1200 + Math.round(Math.random() * 1600),
+    number: soDigitos(telefone), text: texto, linkPreview: true, delay: atraso ?? (1200 + Math.round(Math.random() * 1600)),
   })
   if (r.ok) return { ok: true as const, id: String(((r.json as Record<string, unknown> | null)?.key as Record<string, unknown> | undefined)?.id ?? '') || null }
   return { ok: false as const, ...lerErroDoEnvio(r.status, r.texto || r.erro) }
@@ -333,7 +333,10 @@ Deno.serve(async (req) => {
         if(anterior?.estado==='enviado')return json({ok:true,registrado:!!anterior.acao_id,repetido:true})
         return json({erro:'Este envio já foi solicitado. Confira o WhatsApp antes de tentar outro.'},409)
       }
-      const envio=await mandar(instancia,telefone,texto)
+      // O delay nativo do sendText é aplicado apenas depois da aprovação humana.
+      // Não publicamos presença enquanto Claude gera um rascunho.
+      const atraso=corpo.digitacao===true?Math.min(9000,Math.max(1200,Array.from(texto).length*28)):0
+      const envio=await mandar(instancia,telefone,texto,atraso)
       if(!envio.ok){
         await servico.from('guia_abordagem_envios').update({estado:'incerto',erro:envio.erro}).eq('pedido',pedido)
         return json({erro:'Envio não confirmado: '+envio.erro+'. Confira o WhatsApp antes de reenviar.'},502)

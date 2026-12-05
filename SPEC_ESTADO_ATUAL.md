@@ -875,3 +875,7 @@ A Plataforma › Salões mostra a instalação identificada da dona e a proporç
 
 ## Evolução: Pessoas (migração 316)
 A lista de Pessoas mostra a instalação identificada do MIMO Pro e filtros de adoção. A RPC `plataforma_pessoas_detalhes(uuid[])`, restrita à Plataforma, retorna dados por ID e destinos reais de dona, profissional, administração, recepção e cliente. Nome clicável leva à ficha do salão para dona com um único salão ou à equipe com a profissional destacada; demais contas têm ficha própria com os vínculos. Não presume instalação de clientes ou outros papéis não elegíveis.
+
+
+## Evolução: Central de Push Pro (migração 317)
+Plataforma › Mensagens › Push mantém os modelos automáticos e ganha público de donas e profissionais ativos por salão, instalação histórica e número de assinaturas Web Push por conta. Filtros e seleção deduplicada por usuário; envio manual confirmado (até 500) insere notificações apenas para contas ainda elegíveis com assinatura, sem WhatsApp/e-mail, e aciona a fila atual. Resultado é enfileiramento, não entrega. Pessoas passa a exibir disponibilidade e link direto à central. A RPC não expõe tokens ou endpoints; leitura e envio exigem eh_plataforma(). Não identifica a origem exata da assinatura Web Push.

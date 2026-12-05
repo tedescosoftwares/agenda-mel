@@ -134,6 +134,57 @@ Deno.serve(async (req) => {
   const guia = (cfg ?? {}) as { instancia?: string; numero?: string; provedor?: string; modelo?: string }
 
   try {
+    // Abordagem manual: somente números próprios cadastrados para disparo.
+    // Não usamos instâncias de salões nem alteramos a Mel/assistente comercial.
+    if (acao === 'abordagem_estado') {
+      const { data: p, error } = await quem.rpc('disparo_painel')
+      if (error) return json({ erro: error.message }, 500)
+      const numeros = ((p as { numeros?: { instancia: string; rotulo: string; numero: string | null }[] })?.numeros ?? [])
+      return json({ numeros: await Promise.all(numeros.map(async n => ({ instancia:n.instancia, rotulo:n.rotulo, numero:n.numero, estado:await estadoDe(n.instancia) }))) })
+    }
+    if (acao === 'abordagem_enviar') {
+      const instancia=String(corpo.instancia??''), pedido=String(corpo.pedido??''), lugar=String(corpo.lugar??'')
+      const texto=String(corpo.texto??'').trim(), para=String(corpo.para??'salao')
+      const dias=Math.min(90,Math.max(7,Number(corpo.dias)||30))
+      if (!/^[0-9a-f-]{36}$/i.test(pedido)||!/^[0-9a-f-]{36}$/i.test(lugar)||!texto||texto.length>2000||!['dono','salao'].includes(para)) return json({erro:'Dados da abordagem inválidos.'},400)
+      const {data:usuario}=await quem.auth.getUser()
+      const autor=usuario?.user?.id
+      if(!autor)return json({erro:'Sessão inválida.'},401)
+      const {data:chip}=await servico.from('disparo_numeros').select('instancia,rotulo,numero').eq('instancia',instancia).maybeSingle()
+      if(!chip)return json({erro:'Escolha um número próprio de disparo cadastrado.'},400)
+      const {data:fila,error:ef}=await quem.rpc('guia_fila_abordagem',{dias,lugar_:lugar})
+      if(ef)return json({erro:ef.message},400)
+      const it=(fila as {itens?:Record<string,unknown>[]})?.itens?.[0]
+      if(!it||it.lugar_id!==lugar||it.fora_motivo||it.na_mimo||it.status==='cliente'||(it.mel as Record<string,unknown>|null)?.sair)return json({erro:'Este salão está fora da fila de abordagem ou solicitou não receber contatos.'},400)
+      const dono=it.dono as Record<string,unknown>|null
+      const bruto=para==='dono'?String(dono?.contato??''):String(it.whatsapp||it.telefone||'')
+      if(bruto.includes('@'))return json({erro:'Contato sem telefone WhatsApp.'},400)
+      let telefone=soDigitos(bruto)
+      if(telefone.length===10||telefone.length===11)telefone='55'+telefone
+      if(!/^55[0-9]{10,11}$/.test(telefone))return json({erro:'Telefone inválido.'},400)
+      const {data:chave,error:ech}=await servico.rpc('guia_whats_chave',{tel:telefone})
+      // A fila já verifica SAIR do salão; o contato escolhido também precisa ser conferido.
+      if(ech)return json({erro:'Não foi possível verificar a preferência de contato.'},500)
+      const {data:saida,error:es}=await servico.from('guia_whats_saidas').select('chave').eq('chave',chave).limit(1)
+      if(es||saida?.length)return json({erro:'Contato bloqueado ou preferência de contato indisponível.'},400)
+      if(await estadoDe(instancia)!=='open')return json({erro:'O número selecionado não está conectado.'},409)
+      const {error:reserva}=await servico.from('guia_abordagem_envios').insert({pedido,lugar_id:lugar,instancia,telefone,texto,autor})
+      if(reserva) {
+        if(reserva.code!=='23505')return json({erro:reserva.message},500)
+        const {data:anterior}=await servico.from('guia_abordagem_envios').select('estado,acao_id,erro').eq('pedido',pedido).eq('autor',autor).maybeSingle()
+        if(anterior?.estado==='enviado')return json({ok:true,registrado:!!anterior.acao_id,repetido:true})
+        return json({erro:'Este envio já foi solicitado. Confira o WhatsApp antes de tentar outro.'},409)
+      }
+      const envio=await mandar(instancia,telefone,texto)
+      if(!envio.ok){
+        await servico.from('guia_abordagem_envios').update({estado:'incerto',erro:envio.erro}).eq('pedido',pedido)
+        return json({erro:'Envio não confirmado: '+envio.erro+'. Confira o WhatsApp antes de reenviar.'},502)
+      }
+      await servico.from('guia_abordagem_envios').update({estado:'enviado',msg_id:envio.id}).eq('pedido',pedido)
+      const {data:reg,error:er}=await quem.rpc('guia_abordagem_registrar',{lugar_:lugar,acao_:'whatsapp',texto_:texto,proximo_contato_:corpo.proximo||null,dados_:{para,instancia,remetente:chip.numero,msg_id:envio.id,envio_direto:true,pedido},dias_:dias})
+      if(!er&&reg?.acao_id)await servico.from('guia_abordagem_envios').update({acao_id:reg.acao_id}).eq('pedido',pedido)
+      return json({ok:true,registrado:!er&&!!reg?.acao_id,item:reg?.item??null,aviso:er?.message??null})
+    }
     if (acao === 'estado') {
       const { data: painel, error } = await quem.rpc('disparo_painel')
       if (error) return json({ erro: /disparo_painel|schema cache|does not exist/i.test(error.message) ? 'o banco ainda não tem a migração 254 (rode o bat B)' : error.message }, 500)

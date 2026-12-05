@@ -295,3 +295,6 @@
 /* 3.42: a fila grande vem em páginas do banco */
 .pa-parcial { margin: -0.2rem 0 0.4rem; font-size: 0.78rem; }
 .pa-mais { display: flex; align-items: center; justify-content: center; gap: 0.4rem; width: 100%; margin: 0.6rem 0 0.2rem; }
+
+/* Abordagem: seletor de WhatsApp integrado ao modal */
+.pa-remetente{display:grid;gap:.65rem;border:1px solid var(--fio);border-radius:12px;padding:.8rem;background:var(--cinza-1,#f7f7f9)}.pa-remetente header,.pa-remetente-acoes{display:flex;align-items:center;justify-content:space-between;gap:.5rem;flex-wrap:wrap}.pa-remetente header strong{display:flex;gap:.45rem;align-items:center;font-size:.86rem}.pa-remetente select,.pa-remetente input{width:100%;min-width:0;border:1px solid var(--fio);border-radius:9px;padding:.55rem;background:var(--fundo,#fff);color:var(--texto);font:inherit;font-size:.83rem}.pa-remetente-estado{font-size:.72rem;border-radius:20px;padding:.25rem .55rem;background:#e9e7ec;color:#5b5364}.pa-remetente-estado.online{background:#d8f0e5;color:#176b47}.pa-remetente-form,.pa-remetente-qr{display:grid;gap:.5rem}.pa-remetente-qr{justify-items:center;text-align:center}.pa-remetente-qr img{width:min(180px,100%);background:white;border-radius:8px}.pa-remetente-erro{color:#b33a4e}

@@ -50,7 +50,7 @@ Deno.serve(async (req) => {
     for (const c of celulares) {
       // Falha na telemetria nunca impede o aviso original.
       let rastreio: string | null = null
-      try { const r = await db.rpc('push_iniciar_entrega', { aviso_: n.notification_id, assinatura_: c.id }); if (!r.error) rastreio = r.data } catch { /* segue */ }
+      try { const r = await db.rpc('push_iniciar_entrega', { aviso_: n.notification_id, assinatura_: c.id }); if (!r.error) rastreio = r.data; else console.warn('push_iniciar_entrega:', r.error.code, r.error.message) } catch { console.warn('push_iniciar_entrega: falha de rede') }
       const carga = JSON.stringify({ title: n.title, body: n.body ?? '', url: n.action_url ?? '/', kind: n.kind, tag: n.kind === 'push_plataforma_pro' ? n.notification_id : n.kind, badge: n.nao_lidos ?? undefined, rastreio })
       let aceito = false
       try {
@@ -64,7 +64,7 @@ Deno.serve(async (req) => {
         await db.rpc('push_resultado', { sub_id: c.id, ok: false, apagar: sumiu })
         if (sumiu) apagados++; else falhas++
       } finally {
-        if (rastreio) { try { await db.rpc('push_resultado_entrega', { token_: rastreio, ok_: aceito }) } catch { /* segue */ } }
+        if (rastreio) { try { const r = await db.rpc('push_resultado_entrega', { token_: rastreio, ok_: aceito }); if (r.error) console.warn('push_resultado_entrega:', r.error.code, r.error.message) } catch { console.warn('push_resultado_entrega: falha de rede') } }
       }
     }
 

@@ -883,3 +883,6 @@ Plataforma › Mensagens › Push mantém os modelos automáticos e ganha públi
 
 ## Evolução: rastreamento Web Push (migração 318)
 `push_entregas` guarda tentativa por notificação e assinatura, com token aleatório de escopo limitado (30 dias) e datas de aceite, falha, recebimento, exibição, clique e carregamento web. A Edge `enviar-push` gera o token e registra o aceite; `sw.js` registra eventos sem sessão e leva o token ao app no clique; `main.jsx` confirma carregamento e remove o parâmetro. RPC de eventos aceita apenas token e evento permitido; histórico restrito à Plataforma, últimas 50 campanhas manuais, contagem por conta. Web Push automático também coleta eventos; Expo não. Sem retroatividade, confirmação de leitura ou garantia de entrega. Publicar migração 318, Edge Functions e app (B, 9, A).
+
+
+Correção do rastreio: histórico atualiza automaticamente enquanto visível e ao recuperar foco; mostra número de tentativas e distingue aceite sem rastreio. RPC anônima usa somente apikey para chave publishable e Bearer para JWT legado; abertura tenta novamente em falha de rede e SW tenta abrir janela se a navegação falhar. Edge registra erros das RPCs de rastreamento sem registrar tokens. Publicar 9 e A; nenhuma migração nova.

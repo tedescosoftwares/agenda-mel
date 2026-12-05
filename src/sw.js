@@ -78,8 +78,10 @@ self.addEventListener('notificationclick', (event) => {
     for (const c of abertas) {
       if ('focus' in c) {
         await c.focus()
-        if ('navigate' in c && c.url !== url) await c.navigate(url).catch(() => {})
-        return
+        if (c.url === url) return
+        if ('navigate' in c) {
+          try { const aberta = await c.navigate(url); if (aberta) return } catch { /* tenta abrir janela */ }
+        }
       }
     }
     await self.clients.openWindow(url)

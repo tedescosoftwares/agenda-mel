@@ -919,3 +919,6 @@ Copiloto: som de novas respostas (Web Audio desbloqueado por interação), conta
 
 
 326: Copiloto com treinamento comercial global editável, controle otimista de revisão, base injetada na análise, regra inicial de não oferecer demonstração inexistente. Registro das análises a partir desta migração (prompt comercial, contexto, modelo, revisão, resultado ou erro); exportação JSON da conversa registrada e diagnósticos, sem telefone explícito no cabeçalho, com limites declarados e aviso de revisão de dados pessoais. Interface em três colunas, compositor fixo, busca, navegação por abas em telas menores. Não altera envio manual. B → 9 → A. Testes de build, SQL e navegador pendentes.
+
+
+Copiloto: correção de prazo HTTP no navegador. fetchResiliente antes abortava todas as chamadas em 15 s, inclusive Claude com até duas chamadas de 25 s. Ações de geração e exportação da Edge disparo passam a ter 95 s; demais chamadas mantêm 15 s, sem retry automático de POST de envio. Mensagens de falha de transporte mais claras e log de duração da IA sem conteúdo da conversa. Hipótese de timeout baseada no código, não confirmada por logs de produção. B → 9 → A para incluir diagnóstico Edge; sem migração nova.

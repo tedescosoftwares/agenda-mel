@@ -264,6 +264,10 @@ export function Salao() {
     if (error) setErro(error.message); else { setNovaDona(''); carregar() }
   }
 
+  const foco = q.get('profissional')
+  useEffect(() => {
+    if (aba === 'equipe' && foco && d) document.getElementById('equipe-' + foco)?.scrollIntoView({ block: 'center' })
+  }, [aba, foco, d])
   const s = d?.salao ?? {}
   return (
     <Shell>
@@ -287,7 +291,7 @@ export function Salao() {
               {aba === 'mensalidades' && <Mensalidades salao={id} onMudou={carregar} />}
               {aba === 'equipe' && (
                 <table className="plat-tabela"><thead><tr><th>Profissional</th><th>Código</th><th>Trouxe</th><th>Atendimentos</th><th>Status</th><th>MIMO Pro</th></tr></thead><tbody>
-                  {(d.equipe ?? []).map((p) => <tr key={p.id}><td><div className="plat-pessoa"><Iniciais nome={p.nome} /><div><strong>{p.nome}</strong><small className="muted">{p.telefone || 'sem telefone'}{p.tem_conta ? '' : ' · sem conta'}</small></div></div></td><td className="mono">{p.codigo}</td><td>{p.trouxe}</td><td>{p.atendimentos}</td><td><Pilula>{p.ativa ? 'Ativa' : 'Saiu'}</Pilula></td><td><IndicadorInstalacao sistemas={apps?.equipe?.[p.id]} erro={instalacoes.erro} /></td></tr>)}
+                  {(d.equipe ?? []).map((p) => <tr key={p.id} id={'equipe-' + p.id} style={foco === p.id ? { outline: '2px solid #b477ac', outlineOffset: '-2px' } : undefined}><td><div className="plat-pessoa"><Iniciais nome={p.nome} /><div><strong>{p.nome}</strong><small className="muted">{p.telefone || 'sem telefone'}{p.tem_conta ? '' : ' · sem conta'}</small></div></div></td><td className="mono">{p.codigo}</td><td>{p.trouxe}</td><td>{p.atendimentos}</td><td><Pilula>{p.ativa ? 'Ativa' : 'Saiu'}</Pilula></td><td><IndicadorInstalacao sistemas={apps?.equipe?.[p.id]} erro={instalacoes.erro} /></td></tr>)}
                   {(d.equipe ?? []).length === 0 && <tr><td colSpan={6}><Vazio>Nenhuma profissional ainda.</Vazio></td></tr>}
                 </tbody></table>
               )}

@@ -871,3 +871,7 @@ O histórico detalhado, versão a versão, está no `README.md`.
 ## Evolução pós-5.19.6: instalação do MIMO Pro (migração 315)
 
 A Plataforma › Salões mostra a instalação identificada da dona e a proporção das fichas profissionais ativas; a ficha do salão mostra os sistemas por profissional. A dona que atende aparece também na equipe. `instalacoes_pro` guarda uma evidência por conta e sistema (Android, iOS, computador). A RPC `registrar_instalacao_pro` usa `auth.uid()` e aceita apenas donas ou profissionais ativas com papel pro; a leitura `plataforma_instalacoes_pro` exige `eh_plataforma()`. O modo master e a demo não registram. No ambiente pro, `AuthContext` observa `appinstalled` ou a abertura standalone, sem registrar acessos comuns. Instalações antigas são identificadas ao abrir o app; ausência de evidência não significa desinstalação. Não se registra cliente, IP ou identificador físico. Aplicar 315 antes do build do app.
+
+
+## Evolução: Pessoas (migração 316)
+A lista de Pessoas mostra a instalação identificada do MIMO Pro e filtros de adoção. A RPC `plataforma_pessoas_detalhes(uuid[])`, restrita à Plataforma, retorna dados por ID e destinos reais de dona, profissional, administração, recepção e cliente. Nome clicável leva à ficha do salão para dona com um único salão ou à equipe com a profissional destacada; demais contas têm ficha própria com os vínculos. Não presume instalação de clientes ou outros papéis não elegíveis.

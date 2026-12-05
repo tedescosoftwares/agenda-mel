@@ -904,3 +904,6 @@ Migração 323: Abordagem possui envio manual individual por chips próprios cad
 
 
 Abordagem: gerador Claude no editor, catálogo igual ao painel IA (Haiku/Sonnet/Opus 5.5), objetivos comerciais e instrução livre, contexto real consultado na fila, rascunho editável/restaurável. Ações abordagem_modelos e abordagem_escrever na Edge disparo, acesso Plataforma e exclusão de contatos bloqueados. Não envia automaticamente. Sem migração nova; publicar 9 e A após atualizar checkout. Disponibilidade real dos modelos depende da chave Anthropic.
+
+
+Abordagem: gerador Claude ampliado para 27 objetivos agrupados (primeiro contato, benefícios, guia, retorno e estilo); instrução em textarea; modal com corpo rolável, gerador sem encolhimento e ações fixas no rodapé. Sem migração. Atualizar checkout, Edge disparo e site (B → 9 → A). Teste visual em produção pendente.

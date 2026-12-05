@@ -968,7 +968,7 @@ function ModalMensagem({ it, dias, hoje, semFotos = false, onFechar, onEnviou, o
 
   useEffect(() => {
     const antes = document.activeElement
-    caixa.current?.focus()
+    caixa.current?.focus({ preventScroll: true })
     caixa.current?.setSelectionRange(0, 0)
     return () => antes?.focus?.()
   }, [])
@@ -1007,6 +1007,7 @@ function ModalMensagem({ it, dias, hoje, semFotos = false, onFechar, onEnviou, o
             <h3 id="pa-msg-t">Mensagem para {it.nome}</h3>
             <button type="button" onClick={onFechar} disabled={enviandoDireto} aria-label="Fechar"><X size={16} /></button>
           </div>
+          <div className="pa-modal-corpo">
           {temDono && (
             <div className="pa-seg pa-para" role="radiogroup" aria-label="Para quem">
               <button type="button" role="radio" aria-checked={para === 'dono'} className={para === 'dono' ? 'ativo' : ''} onClick={() => trocarPara('dono')}>Quem pediu contato{it.dono.nome ? ` (${it.dono.nome})` : ''}</button>
@@ -1025,6 +1026,8 @@ function ModalMensagem({ it, dias, hoje, semFotos = false, onFechar, onEnviou, o
             <input type="checkbox" checked={comLembrete && !futuro} disabled={futuro||enviandoDireto} onChange={(e) => setComLembrete(e.target.checked)} />
             <span>{futuro ? `O lembrete de ${quando(it.proximo_contato, hoje)} continua.` : `Lembrar de voltar a falar em 3 dias (${quando(somaDias(hoje, 3), hoje)})`}</span>
           </label>
+          </div>
+          <div className="pa-modal-rodape">
           <div className="pa-modal-botoes">
             <button type="button" className="btn btn-ghost" onClick={copiar}>{copiado ? <><Check size={15} /> Copiado</> : <><Copy size={15} /> Copiar</>}</button>
             {zap && <button type="button" className="btn btn-primary" disabled={!remetente||enviandoDireto||gerando||!texto.trim()||isDemo||!!it.fora_motivo||!!it.mel?.sair} onClick={enviarDireto}>{enviandoDireto?<LoaderCircle className="pg-gira" size={15}/>:<Send size={15}/>} Enviar pela MIMO</button>}
@@ -1040,6 +1043,7 @@ function ModalMensagem({ it, dias, hoje, semFotos = false, onFechar, onEnviou, o
             </div>
           )}
           <p className="pa-modal-pe muted">{zap ? 'No envio direto, o histórico só é registrado após aceite. Abrir WhatsApp manualmente registra a abordagem' : email ? 'Ao abrir o e-mail' : 'Ao registrar'}, o salão vira "abordado" e entra no histórico. O envio direto não pode ser desfeito.</p>
+          </div>
         </div>
       </div>
     </Portal>
@@ -1067,8 +1071,8 @@ function GeradorAbordagem({it,dias,para,texto,onTexto,onGerando,bloqueado}){
     <button type="button" className="pa-gerador-topo" onClick={abrir} disabled={ocupado||bloqueado} aria-expanded={aberto}><span>✦ <b>Escrever com IA</b><small>Claude · personalize a abordagem</small></span>{aberto?<ChevronUp size={16}/>:<ChevronDown size={16}/>}</button>
     {aberto&&<div className="pa-gerador-corpo">
       <label>Modelo de IA<select value={modelo} disabled={ocupado||bloqueado} onChange={e=>{setModelo(e.target.value);modeloAbordagem=e.target.value}}>{(modelos??[]).map(m=><option key={m.id} value={m.id}>{m.nome} · {m.descricao}</option>)}{!modelos?.length&&<option value="">Nenhum modelo disponível</option>}</select></label>
-      <label>Objetivo<select value={intencao} disabled={ocupado||bloqueado} onChange={e=>setIntencao(e.target.value)}>{[['guia','Primeiro contato pelo guia'],['apresentacao','Apresentar a MIMO'],['oportunidade','Oportunidade de agendamento'],['retorno','Retorno comercial'],['curto','Encurtar e humanizar'],['livre','Personalizado']].map(([id,n])=><option key={id} value={id}>{n}</option>)}</select></label>
-      <label>Instrução adicional<input maxLength={600} value={instrucao} disabled={ocupado||bloqueado} onChange={e=>setInstrucao(e.target.value)} placeholder="Ex.: curta, sem emoji, termine com uma pergunta"/></label>
+      <label>Objetivo<select value={intencao} disabled={ocupado||bloqueado} onChange={e=>setIntencao(e.target.value)}>{[["Primeiro contato",[["guia","Primeiro contato pelo guia"],["apresentacao","Apresentar a MIMO"],["apos_bot","Após resposta automática do WhatsApp"],["responsavel","Pedir contato da responsável"],["autonoma","Abordar profissional autônoma"]]],["Benefícios da MIMO",[["oportunidade","Oportunidade de agendamento"],["agenda","Agenda online e link de agendamento"],["assistente","Assistente de WhatsApp"],["equipe","Organização da equipe"],["lembretes","Confirmações e lembretes"],["tempo","Economizar tempo no atendimento"],["demonstracao","Convidar para demonstração"],["teste","Convidar para teste grátis"]]],["Guia e oportunidades",[["visitas","Mostrar visitas da página"],["cliques","Mostrar interesse pelo WhatsApp"],["fotos","Solicitar fotos para o guia"],["cadastro","Revisar informações do guia"]]],["Retorno comercial",[["retorno","Retorno comercial"],["pos_ligacao","Após ligação"],["sem_resposta","Retorno sem resposta"],["objecao","Responder a uma objeção"],["fechamento","Convidar para próximo passo"],["encerrar","Encerrar contato educadamente"]]],["Estilo e personalização",[["curto","Encurtar e humanizar"],["formal","Mais profissional e formal"],["conversacional","Mais natural e informal"],["livre","Personalizado"]]]].map(([grupo,opcoes])=><optgroup key={grupo} label={grupo}>{opcoes.map(([id,n])=><option key={id} value={id}>{n}</option>)}</optgroup>)}</select></label>
+      <label>Instrução adicional<textarea rows={2} maxLength={600} value={instrucao} disabled={ocupado||bloqueado} onChange={e=>setInstrucao(e.target.value)} placeholder="Ex.: curta, sem emoji, termine com uma pergunta"/></label>
       {erro&&<small role="alert" className="pa-remetente-erro">{erro}</small>}
       {modelos?.length===0&&<small className="muted">Configure a chave Claude nas funções da MIMO.</small>}
       <div className="pa-remetente-acoes"><button type="button" className="btn btn-primary btn-mini" disabled={ocupado||bloqueado||!modelos?.length||isDemo||(intencao==='livre'&&!instrucao.trim())} onClick={gerar}>{ocupado?<LoaderCircle className="pg-gira" size={15}/>:<>✦</>} {ocupado?'Gerando…':'Gerar mensagem'}</button>{anterior!==null&&<button type="button" className="pa-link" disabled={ocupado||bloqueado} onClick={()=>{onTexto(anterior);setAnterior(null)}}><RotateCcw size={13}/> Restaurar texto anterior</button>}</div>

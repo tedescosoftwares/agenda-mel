@@ -47,10 +47,15 @@ Deno.serve(async (req) => {
     let okAqui = 0
 
     // ---- o PWA ----
-    const carga = JSON.stringify({ title: n.title, body: n.body ?? '', url: n.action_url ?? '/', kind: n.kind, tag: n.kind, badge: n.nao_lidos ?? undefined })
     for (const c of celulares) {
+      // Falha na telemetria nunca impede o aviso original.
+      let rastreio: string | null = null
+      try { const r = await db.rpc('push_iniciar_entrega', { aviso_: n.notification_id, assinatura_: c.id }); if (!r.error) rastreio = r.data } catch { /* segue */ }
+      const carga = JSON.stringify({ title: n.title, body: n.body ?? '', url: n.action_url ?? '/', kind: n.kind, tag: n.kind === 'push_plataforma_pro' ? n.notification_id : n.kind, badge: n.nao_lidos ?? undefined, rastreio })
+      let aceito = false
       try {
         await webpush.sendNotification({ endpoint: c.endpoint, keys: { p256dh: c.p256dh, auth: c.auth } }, carga, { TTL: 60 * 60 * 6, urgency: 'high' })
+        aceito = true
         await db.rpc('push_resultado', { sub_id: c.id, ok: true, apagar: false })
         okAqui++; web++
       } catch (e) {
@@ -58,6 +63,8 @@ Deno.serve(async (req) => {
         const sumiu = status === 404 || status === 410
         await db.rpc('push_resultado', { sub_id: c.id, ok: false, apagar: sumiu })
         if (sumiu) apagados++; else falhas++
+      } finally {
+        if (rastreio) { try { await db.rpc('push_resultado_entrega', { token_: rastreio, ok_: aceito }) } catch { /* segue */ } }
       }
     }
 

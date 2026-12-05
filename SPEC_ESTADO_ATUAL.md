@@ -879,3 +879,7 @@ A lista de Pessoas mostra a instalação identificada do MIMO Pro e filtros de a
 
 ## Evolução: Central de Push Pro (migração 317)
 Plataforma › Mensagens › Push mantém os modelos automáticos e ganha público de donas e profissionais ativos por salão, instalação histórica e número de assinaturas Web Push por conta. Filtros e seleção deduplicada por usuário; envio manual confirmado (até 500) insere notificações apenas para contas ainda elegíveis com assinatura, sem WhatsApp/e-mail, e aciona a fila atual. Resultado é enfileiramento, não entrega. Pessoas passa a exibir disponibilidade e link direto à central. A RPC não expõe tokens ou endpoints; leitura e envio exigem eh_plataforma(). Não identifica a origem exata da assinatura Web Push.
+
+
+## Evolução: rastreamento Web Push (migração 318)
+`push_entregas` guarda tentativa por notificação e assinatura, com token aleatório de escopo limitado (30 dias) e datas de aceite, falha, recebimento, exibição, clique e carregamento web. A Edge `enviar-push` gera o token e registra o aceite; `sw.js` registra eventos sem sessão e leva o token ao app no clique; `main.jsx` confirma carregamento e remove o parâmetro. RPC de eventos aceita apenas token e evento permitido; histórico restrito à Plataforma, últimas 50 campanhas manuais, contagem por conta. Web Push automático também coleta eventos; Expo não. Sem retroatividade, confirmação de leitura ou garantia de entrega. Publicar migração 318, Edge Functions e app (B, 9, A).

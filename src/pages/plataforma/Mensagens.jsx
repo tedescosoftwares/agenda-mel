@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import Shell from '../../components/plataforma/Shell'
 import { useSearchParams } from 'react-router-dom'
 import CentralPushPro from '../../components/plataforma/CentralPushPro'
+import HistoricoPushPro from '../../components/plataforma/HistoricoPushPro'
 import { Cabecalho, Painel, Pilula, Vazio } from '../../components/plataforma/Pecas'
 import { supabase } from '../../lib/supabase'
 import { useDialogo } from '../../context/DialogoContext'
@@ -44,6 +45,7 @@ export default function Mensagens() {
       </div>
 
       {aba === 'push' && <CentralPushPro pessoa={q.get('pessoa')} />}
+      {aba === 'push' && <HistoricoPushPro />}
       {aba === 'push' && (
         <div className="msg-duas">
           <Painel titulo="Avisos no celular" sub="Um por acontecimento. O código escreve o título e o texto de sempre; aqui você reescreve por cima.">

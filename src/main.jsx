@@ -7,6 +7,9 @@ import { ligarMedidor } from './lib/medir.js'
 import { ehPro } from './lib/ambiente.js'
 // pega cedo o "dá para instalar" do Chrome do Android (ele avisa uma vez só, logo que a página abre)
 import './lib/instalar.js'
+import { confirmarAberturaPush } from './lib/rastreioPush'
+
+confirmarAberturaPush()
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>

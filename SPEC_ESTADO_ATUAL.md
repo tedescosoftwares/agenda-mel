@@ -907,3 +907,6 @@ Abordagem: gerador Claude no editor, catálogo igual ao painel IA (Haiku/Sonnet/
 
 
 Abordagem: gerador Claude ampliado para 27 objetivos agrupados (primeiro contato, benefícios, guia, retorno e estilo); instrução em textarea; modal com corpo rolável, gerador sem encolhimento e ações fixas no rodapé. Sem migração. Atualizar checkout, Edge disparo e site (B → 9 → A). Teste visual em produção pendente.
+
+
+324: Copiloto Comercial na Abordagem. Caixa de conversas por chip próprio e telefone, registro do envio aceito e eventos textuais do webhook (inclusive fromMe), deduplicação por ID, análise Claude sob demanda, rascunho editável e aprovação humana. Não envia nem muda status automaticamente. Histórico anterior não importado, mídia não interpretada. B → 9 → A. Testes reais pendentes.

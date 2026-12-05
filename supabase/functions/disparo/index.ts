@@ -207,7 +207,7 @@ Deno.serve(async (req) => {
       if(!/^[0-9a-f-]{36}$/i.test(id))return json({erro:'Conversa inválida.'},400)
       const {data:c,error}=await quem.rpc('abordagem_conversa',{id_:id})
       if(error||!c)return json({erro:'Conversa indisponível.'},404)
-      // Exportação paginada por cursor, para não truncar no limite de 1000 do PostgREST.
+      // Exportação paginada, para não truncar no limite de 1000 do PostgREST.
       async function exportarTabela(tabela:string,colunas:string,limite:number){
         const itens:Record<string,unknown>[]=[]
         for(let inicio=0;inicio<limite;inicio+=200){

@@ -913,3 +913,6 @@ Abordagem: gerador Claude ampliado para 27 objetivos agrupados (primeiro contato
 
 
 325: copiloto contextual e memória comercial persistida por conversa. Perfil salvo somente se última mensagem ainda corresponde à análise, com temperatura heurística, etapa, sinais, necessidades, objeções, responsável, sistema atual, lacunas e próximo passo. Contexto do guia + últimas 60 mensagens + memória anterior; instrução autenticada da equipe separada de conteúdo externo. Sonnet padrão; sem envio ou alteração de status automáticos. B → 9 → A. Validação de API, SQL e build pendente.
+
+
+Copiloto: som de novas respostas (Web Audio desbloqueado por interação), contagem de conversas novas e monitor único a cada 4 s enquanto Abordagem está montada; sem som no primeiro carregamento. Preferências locais de som e geração automática, esta apenas para conversa aberta, após 1,8 s de estabilidade, uma tentativa por ID de mensagem, preserva edição humana e permite regeneração manual. Nenhum envio automático. Sem migração ou Edge nova. Publicar A. Navegador pode suspender polling/áudio em segundo plano. Validação real pendente.

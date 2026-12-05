@@ -98,7 +98,7 @@ export default function CentralPushPro({ pessoa }) {
           <small className="muted">{texto.length}/300</small>
           <div className="msg-previa"><span className="msg-previa-tit">Prévia</span><div className="msg-notif"><img src="/pro-192.png" alt=""/><div className="msg-notif-corpo"><div className="msg-notif-topo"><span>MIMO Pro</span><span>agora</span></div><strong>{titulo||'Título do aviso'}</strong><span>{texto||'Sua mensagem'}</span></div></div></div>
           <button className="btn btn-primary" onClick={enviar} disabled={enviando||!escolhidos.length||escolhidos.length>500||titulo.trim().length<3||!texto.trim()}><Send size={15}/> {enviando?'Enviando…':'Enviar push para '+escolhidos.length+' pessoas'}</button>
-          <small className="muted">Usa assinaturas Web Push cadastradas por conta, não confirma entrega nem o aparelho específico. O aviso também fica no app. Não envia WhatsApp ou e-mail.</small>
+          <small className="muted">Usa apenas assinaturas Web Push identificadas no MIMO Pro. Aparelhos antigos precisam abrir o Pro para atualizar o cadastro; não confirma entrega. O aviso também fica no app. Não envia WhatsApp ou e-mail.</small>
         </div>
       </div>
     </Painel>

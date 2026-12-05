@@ -889,3 +889,6 @@ Correção do rastreio: histórico atualiza automaticamente enquanto visível e 
 
 
 Correção 319 (5.19.7): token também no fragmento do destino Web Push para SW antigo; abertura v2 só com documento visível e focado durante 2 s. Clique inferido via link fica separado do clique direto. Aberturas anteriores são mantidas como legado não validado. Publicar B, 9, A. Não confirma leitura nem garante atualização do SW Android.
+
+
+Correção 320 (5.19.8): push_subscriptions ganha ambiente nullable, sem inventar origem das assinaturas antigas. O PWA registra o ambiente com registrar_celular_ambiente, só após perfil compatível; assinaturas sem ambiente não entram na fila. A fila também separa variante dos tokens Expo, preserva formato das RPCs e usa rota/papel para o destino. Central Pro e Pessoas contam apenas Web Push Pro. Abrir os apps atualizados para reclassificar assinaturas já concedidas. Publicar B e A; Edge não mudou.

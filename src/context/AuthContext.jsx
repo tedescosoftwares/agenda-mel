@@ -299,7 +299,17 @@ export function AuthProvider({ children }) {
   }
 
   // 4.17: os avisos deste aparelho vão para a conta que está logada nele (migração 269)
-  useEffect(() => { if (session?.user?.id) conferirPush(session.user.id) }, [session?.user?.id])
+  useEffect(() => {
+    if (!session?.user?.id || profile?.id !== session.user.id) return
+    const certo = ambienteDoPapel(profile.role)
+    if (certo && certo !== AMBIENTE) return
+    const conferir = () => { if (document.visibilityState === 'visible') conferirPush(session.user.id) }
+    conferir()
+    document.addEventListener('visibilitychange', conferir)
+    window.addEventListener('online', conferir)
+    const timer = setInterval(conferir, 15000)
+    return () => { clearInterval(timer); document.removeEventListener('visibilitychange', conferir); window.removeEventListener('online', conferir) }
+  }, [session?.user?.id, profile?.id, profile?.role])
 
   // Instalação observada, não uso do navegador. Nunca usa o papel simulado do modo master.
   useEffect(() => {

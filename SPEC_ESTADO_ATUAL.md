@@ -910,3 +910,6 @@ Abordagem: gerador Claude ampliado para 27 objetivos agrupados (primeiro contato
 
 
 324: Copiloto Comercial na Abordagem. Caixa de conversas por chip próprio e telefone, registro do envio aceito e eventos textuais do webhook (inclusive fromMe), deduplicação por ID, análise Claude sob demanda, rascunho editável e aprovação humana. Não envia nem muda status automaticamente. Histórico anterior não importado, mídia não interpretada. B → 9 → A. Testes reais pendentes.
+
+
+325: copiloto contextual e memória comercial persistida por conversa. Perfil salvo somente se última mensagem ainda corresponde à análise, com temperatura heurística, etapa, sinais, necessidades, objeções, responsável, sistema atual, lacunas e próximo passo. Contexto do guia + últimas 60 mensagens + memória anterior; instrução autenticada da equipe separada de conteúdo externo. Sonnet padrão; sem envio ou alteração de status automáticos. B → 9 → A. Validação de API, SQL e build pendente.

@@ -8,6 +8,7 @@
 import { precacheAndRoute, cleanupOutdatedCaches, createHandlerBoundToURL } from 'workbox-precaching'
 import { registerRoute, NavigationRoute } from 'workbox-routing'
 import { clientsClaim } from 'workbox-core'
+import { eventoPush } from './lib/rastreioPush'
 
 self.skipWaiting()
 clientsClaim()
@@ -48,11 +49,15 @@ self.addEventListener('push', (event) => {
     requireInteraction: INSISTENTES.has(dados.kind),
     vibrate: [90, 40, 90],
     timestamp: Date.now(),
-    data: { url: dados.url || '/', kind: dados.kind },
+    data: { url: dados.url || '/', kind: dados.kind, rastreio: dados.rastreio },
     lang: 'pt-BR',
   }
   event.waitUntil((async () => {
-    await self.registration.showNotification(titulo, opcoes)
+    const recebida = eventoPush(dados.rastreio, 'recebida')
+    try {
+      await self.registration.showNotification(titulo, opcoes)
+      await Promise.all([recebida, eventoPush(dados.rastreio, 'exibida')])
+    } catch (e) { await recebida; throw e }
     // número no ícone do app (Android, iOS 16.4+ instalado): quantos não lidos
     if (typeof dados.badge === 'number' && 'setAppBadge' in self.navigator) {
       try { await self.navigator.setAppBadge(dados.badge) } catch { /* sem suporte */ }
@@ -63,8 +68,12 @@ self.addEventListener('push', (event) => {
 // toque no aviso: foca o app se estiver aberto, senão abre na tela certa
 self.addEventListener('notificationclick', (event) => {
   event.notification.close()
-  const url = new URL(event.notification.data?.url || '/', self.location.origin).href
-  event.waitUntil((async () => {
+  const alvo = new URL(event.notification.data?.url || '/', self.location.origin)
+  const token = event.notification.data?.rastreio
+  if (token && alvo.origin === self.location.origin) alvo.searchParams.set('_mimo_push', token)
+  const url = alvo.href
+  const clique = eventoPush(token, 'clicada')
+  event.waitUntil(Promise.all([clique, (async () => {
     const abertas = await self.clients.matchAll({ type: 'window', includeUncontrolled: true })
     for (const c of abertas) {
       if ('focus' in c) {
@@ -74,5 +83,5 @@ self.addEventListener('notificationclick', (event) => {
       }
     }
     await self.clients.openWindow(url)
-  })())
+  })()]))
 })

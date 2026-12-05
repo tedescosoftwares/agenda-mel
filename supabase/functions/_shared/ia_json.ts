@@ -17,6 +17,7 @@ export type OpcoesJson<T> = {
   campos: string                                        // a frase "Responda só com um objeto JSON com exatamente estes campos..."
   montar: (lido: Record<string, unknown>) => T | null   // valida o objeto lido e monta a leitura tipada (null = inútil)
   maxTokens?: { claude: number; groq: number }
+  timeoutMs?: number
 }
 
 // lê um JSON mesmo com texto antes ou depois do objeto, ou dentro de ```json
@@ -60,7 +61,7 @@ export function iaJsonDe<T>(env: Ambiente, fetcher: Fetch, o: OpcoesJson<T>): (p
           response_format: formato === 'json_schema' ? { type: 'json_schema', json_schema: { name: 'resposta', strict: true, schema: o.esquema } } : { type: 'json_object' },
           ...(p.modelo.includes('gpt-oss') ? { reasoning_effort: 'low' } : {}) }
       }
-      const r = await fetcher(url, { method: 'POST', headers, body: JSON.stringify(corpo), signal: AbortSignal.timeout(25_000) })
+      const r = await fetcher(url, { method: 'POST', headers, body: JSON.stringify(corpo), signal: AbortSignal.timeout(o.timeoutMs ?? 25_000) })
       const cru = await r.text()
       let j: Record<string, unknown> | null = null
       try { j = JSON.parse(cru) } catch { j = null }
@@ -68,7 +69,7 @@ export function iaJsonDe<T>(env: Ambiente, fetcher: Fetch, o: OpcoesJson<T>): (p
       const texto = claude
         ? ((j?.content ?? []) as Array<{ type: string; text?: string }>).filter((b) => b.type === 'text').map((b) => b.text ?? '').join('')
         : String(((j?.choices ?? []) as Array<{ message?: { content?: string } }>)[0]?.message?.content ?? '')
-      return { status: r.status, cru, err, texto }
+      return { status: r.status, cru, err, texto, motivo: String(j?.stop_reason ?? ((j?.choices ?? []) as Array<{finish_reason?:string}>)[0]?.finish_reason ?? 'desconhecido') }
     }
 
     try {
@@ -86,7 +87,7 @@ export function iaJsonDe<T>(env: Ambiente, fetcher: Fetch, o: OpcoesJson<T>): (p
       }
       if (r.status < 200 || r.status >= 300 || r.err) return { leitura: null, erro: `IA respondeu ${r.status}: ${String(r.err?.message ?? r.cru).slice(0, 200)}`, modelo: p.modelo }
       const leitura = o.montar(lerJson(r.texto) ?? {})
-      if (!leitura) return { leitura: null, erro: 'a IA não devolveu a resposta', modelo: p.modelo }
+      if (!leitura) return { leitura: null, erro: 'IA devolveu resposta inválida ou incompleta (motivo: '+r.motivo+', caracteres: '+r.texto.length+').', modelo: p.modelo }
       return { leitura, modelo: p.modelo }
     } catch (e) {
       return { leitura: null, erro: String((e as Error)?.message ?? e).slice(0, 200), modelo: p.modelo }

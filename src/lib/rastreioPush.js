@@ -14,12 +14,44 @@ export async function eventoPush(token, evento) {
     return r.ok && (await r.json()) === true
   } catch { return false } finally { clearTimeout(timer) }
 }
+// Só registra a abertura quando a página está visível e focada por dois segundos.
+// O fragmento evita enviar a credencial de rastreio ao servidor HTTP ou ao Referer.
 export function confirmarAberturaPush() {
   const url = new globalThis.URL(window.location.href)
-  const token = url.searchParams.get('_mimo_push')
+  const match = url.hash.match(/(?:^#|&)_mimo_push_v2=([0-9a-f-]+)$/i)
+  const token = match?.[1]
   if (!valido(token)) return
-  url.searchParams.delete('_mimo_push')
+  url.hash = url.hash.slice(0, match.index)
   window.history.replaceState(window.history.state,'',url.pathname+url.search+url.hash)
-  const enviar=()=>eventoPush(token,'aberta')
-  enviar().then(ok=>{ if(!ok) { setTimeout(enviar,1500); window.addEventListener('online',enviar,{once:true}) } })
+  const limite = Date.now()+120000
+  let timer, ocupado=false, encerrou=false
+  const visivel=()=>document.visibilityState==='visible' && document.hasFocus()
+  function limpar() {
+    encerrou=true; clearTimeout(timer)
+    document.removeEventListener('visibilitychange',agendar)
+    window.removeEventListener('focus',agendar)
+    window.removeEventListener('blur',agendar)
+    window.removeEventListener('online',agendar)
+  }
+  async function enviar() {
+    if(encerrou || Date.now()>limite){limpar();return}
+    if(!visivel() || ocupado)return
+    ocupado=true
+    try {
+      // O link é exclusivo da entrega e só é navegado ao tocar na notificação.
+      const ok = await eventoPush(token,'aberta_v2')
+      if(ok) limpar()
+    } finally { ocupado=false; if(!encerrou) agendar() }
+  }
+  function agendar() {
+    clearTimeout(timer)
+    if(encerrou || Date.now()>limite){limpar();return}
+    if(visivel() && !ocupado) timer=setTimeout(enviar,2000)
+  }
+  document.addEventListener('visibilitychange',agendar)
+  window.addEventListener('focus',agendar)
+  window.addEventListener('blur',agendar)
+  window.addEventListener('online',agendar)
+  setTimeout(limpar,120000)
+  agendar()
 }

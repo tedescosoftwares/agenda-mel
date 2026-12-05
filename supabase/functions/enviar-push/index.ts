@@ -51,7 +51,10 @@ Deno.serve(async (req) => {
       // Falha na telemetria nunca impede o aviso original.
       let rastreio: string | null = null
       try { const r = await db.rpc('push_iniciar_entrega', { aviso_: n.notification_id, assinatura_: c.id }); if (!r.error) rastreio = r.data; else console.warn('push_iniciar_entrega:', r.error.code, r.error.message) } catch { console.warn('push_iniciar_entrega: falha de rede') }
-      const carga = JSON.stringify({ title: n.title, body: n.body ?? '', url: n.action_url ?? '/', kind: n.kind, tag: n.kind === 'push_plataforma_pro' ? n.notification_id : n.kind, badge: n.nao_lidos ?? undefined, rastreio })
+      // O próprio link carrega o token: funciona mesmo com SW anterior que só abre dados.url.
+      const destino = n.action_url ?? '/'
+      const url = rastreio && /^\/(?!\/)/.test(destino) ? destino + (destino.includes('#') ? '&' : '#') + '_mimo_push_v2=' + rastreio : destino
+      const carga = JSON.stringify({ title: n.title, body: n.body ?? '', url, kind: n.kind, tag: n.kind === 'push_plataforma_pro' ? n.notification_id : n.kind, badge: n.nao_lidos ?? undefined, rastreio })
       let aceito = false
       try {
         await webpush.sendNotification({ endpoint: c.endpoint, keys: { p256dh: c.p256dh, auth: c.auth } }, carga, { TTL: 60 * 60 * 6, urgency: 'high' })

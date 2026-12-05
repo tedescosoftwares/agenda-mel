@@ -892,3 +892,6 @@ Correção 319 (5.19.7): token também no fragmento do destino Web Push para SW 
 
 
 Correção 320 (5.19.8): push_subscriptions ganha ambiente nullable, sem inventar origem das assinaturas antigas. O PWA registra o ambiente com registrar_celular_ambiente, só após perfil compatível; assinaturas sem ambiente não entram na fila. A fila também separa variante dos tokens Expo, preserva formato das RPCs e usa rota/papel para o destino. Central Pro e Pessoas contam apenas Web Push Pro. Abrir os apps atualizados para reclassificar assinaturas já concedidas. Publicar B e A; Edge não mudou.
+
+
+Migração 321: Histórico de campanhas Push Pro ganha exclusão com confirmação. `push_campanhas_ocultas` guarda o pedido e autor/data da exclusão; a RPC restrita à Plataforma oculta antes do limite de 50 campanhas. Não apaga notifications, push_entregas ou cancela a fila. A exclusão é global para a Plataforma. Publicar pela opção A.

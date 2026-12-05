@@ -1,4 +1,5 @@
 import { supabase } from './supabase'
+import { AMBIENTE } from './ambiente'
 
 // Push no PWA: pedir permissão, registrar o celular no banco, desligar.
 // No iPhone só funciona com o MIMO instalado na tela inicial (iOS 16.4+);
@@ -42,8 +43,9 @@ export async function ativarPush(userId) {
   const reg = await navigator.serviceWorker.ready
   let sub = await reg.pushManager.getSubscription()
   if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ParaBytes(vapid) })
-  const { error } = await registrar(sub)
+  const { data, error } = await registrar(sub)
   if (error) throw new Error(error.message)
+  if (!data?.ok) throw new Error('Abra o ambiente correto da sua conta para ligar os avisos.')
   return sub
 }
 
@@ -59,7 +61,8 @@ export async function desativarPush() {
 // ela ficava com a primeira conta que ligou os avisos, e quem entrava depois via "ligado" sem receber nada.
 function registrar(sub) {
   const j = sub.toJSON()
-  return supabase.rpc('registrar_celular', {
+  return supabase.rpc('registrar_celular_ambiente', {
+    ambiente_: AMBIENTE,
     endpoint_: sub.endpoint, p256dh_: j.keys?.p256dh, auth_: j.keys?.auth, agente_: navigator.userAgent.slice(0, 200),
   })
 }
@@ -73,7 +76,8 @@ export async function conferirPush(userId) {
   try {
     const reg = await navigator.serviceWorker.getRegistration()
     const sub = await reg?.pushManager.getSubscription()
-    if (sub) await registrar(sub)
+    if (sub) { const r = await registrar(sub); if (r.error || !r.data?.ok) conferido = null }
+    else conferido = null
   } catch { conferido = null }
 }
 

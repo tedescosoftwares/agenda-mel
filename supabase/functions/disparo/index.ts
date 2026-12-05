@@ -150,12 +150,33 @@ Deno.serve(async (req) => {
       const atual=String(corpo.atual??'').slice(0,2000)
       const dias=Math.min(90,Math.max(7,Number(corpo.dias)||30))
       const objetivos: Record<string,string> = {
-        guia:'Primeiro contato sobre a página do salão no guia, com apresentação breve da MIMO.',
-        apresentacao:'Apresentar agenda online e assistente WhatsApp, com uma pergunta simples para iniciar conversa.',
-        oportunidade:'Mostrar oportunidade de agendamento usando somente sinais reais do contexto. Se não houver dados, não alegar demanda.',
-        retorno:'Retomar contato comercial de forma respeitosa, sem presumir que a pessoa respondeu ou demonstrou interesse.',
-        curto:'Encurtar e naturalizar o texto atual, sem mudar fatos.',
-        livre:'Seguir a instrução personalizada do operador.'
+        "guia": "Apresentar a página no guia somente se publicada; explicar o motivo real do contato.",
+        "apresentacao": "Apresentar agenda online e assistente WhatsApp com pergunta simples.",
+        "apos_bot": "Escrever uma mensagem humana para encaminhar a conversa à pessoa responsável; não alegar que uma resposta automática foi recebida sem confirmação do operador.",
+        "responsavel": "Perguntar educadamente quem cuida dos agendamentos ou da gestão do salão.",
+        "autonoma": "Apresentar organização da própria agenda e link de agendamento, sem presumir equipe ou plano.",
+        "oportunidade": "Usar somente sinais reais; não converter visitas ou cliques em agendamentos.",
+        "agenda": "Explicar como clientes escolhem serviço e horário pelo link, conforme disponibilidade.",
+        "assistente": "Apresentar atendimento e agendamento automatizados conforme configuração do salão.",
+        "equipe": "Apresentar agenda individual, horários e serviços sem presumir tamanho da equipe.",
+        "lembretes": "Explicar benefícios das confirmações e lembretes automáticos sem prometer redução mensurável de faltas.",
+        "tempo": "Mostrar como a agenda e assistente podem reduzir trabalho manual sem prometer resultados garantidos.",
+        "demonstracao": "Convidar para conhecer o funcionamento da MIMO, sem obrigação de contratar.",
+        "teste": "Convidar para conhecer a possibilidade de teste; só mencionar duração e condições quando fornecidas no contexto ou instrução.",
+        "visitas": "Usar visitas e período reais; não afirmar que visitantes solicitaram agendamento.",
+        "cliques": "Usar somente quantidade real de toques, sem afirmar que mensagens foram enviadas ou recebidas.",
+        "fotos": "Se página publicada, oferecer atualização de fotos; não afirmar que faltam fotos sem confirmação.",
+        "cadastro": "Oferecer revisão de dados da página publicada sem inventar erros.",
+        "retorno": "Retomar contato respeitosamente, sem presumir resposta anterior.",
+        "pos_ligacao": "Preparar retorno após ligação somente quando a instrução confirmar que ocorreu.",
+        "sem_resposta": "Enviar lembrete breve sem cobrança, sem inventar contato anterior.",
+        "objecao": "Responder somente à objeção informada pelo operador; sem desqualificar concorrentes.",
+        "fechamento": "Propor demonstração ou início de configuração sem presumir aceite.",
+        "encerrar": "Encerrar de forma respeitosa, sem pressionar ou solicitar novo contato.",
+        "curto": "Encurtar texto mantendo fatos.",
+        "formal": "Reescrever em tom profissional, claro e cordial.",
+        "conversacional": "Reescrever com linguagem cotidiana, sem exageros ou falsa intimidade.",
+        "livre": "Seguir instrução personalizada dentro das regras."
       }
       if(!['claude-haiku-5-5','claude-sonnet-5-5','claude-opus-5-5'].includes(modelo)||!Object.hasOwn(objetivos,intencao)||!['dono','salao'].includes(para)||! /^[0-9a-f-]{36}$/i.test(lugar)||(intencao==='livre'&&!instrucao))return json({erro:'Escolha o modelo e o objetivo da mensagem.'},400)
       if(!v('ANTHROPIC_API_KEY').trim())return json({erro:'A chave Claude não está configurada.'},400)

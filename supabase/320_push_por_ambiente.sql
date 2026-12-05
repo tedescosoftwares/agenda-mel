@@ -212,3 +212,86 @@ grant execute on function public.plataforma_pessoas_detalhes(uuid[]) to authenti
 notify pgrst, 'reload schema';
 
 notify pgrst,'reload schema';
+
+create or replace function public.registrar_celular(endpoint_ text, p256dh_ text, auth_ text, agente_ text default null)
+returns jsonb
+language plpgsql
+security definer set search_path = public
+as $$
+declare
+  eu uuid := auth.uid();
+  antes uuid;
+begin
+  if eu is null then raise exception 'Entre na conta para ligar os avisos.'; end if;
+  if coalesce(endpoint_, '') !~ '^https://' or length(endpoint_) > 2000
+     or coalesce(p256dh_, '') = '' or coalesce(auth_, '') = '' then
+    raise exception 'Assinatura de avisos inválida.';
+  end if;
+  select s.user_id into antes from public.push_subscriptions s where s.endpoint = endpoint_;
+  insert into public.push_subscriptions (user_id, endpoint, p256dh, auth, agente)
+  values (eu, endpoint_, p256dh_, auth_, left(agente_, 200))
+  on conflict (endpoint) do update
+    set user_id = excluded.user_id, p256dh = excluded.p256dh, auth = excluded.auth,
+        agente = excluded.agente, ambiente = case when push_subscriptions.user_id=excluded.user_id then push_subscriptions.ambiente else null end, falhas = 0;
+  return jsonb_build_object('ok', true, 'novo', antes is null, 'trocou_de_conta', antes is not null and antes <> eu);
+end;
+$$;
+revoke execute on function public.registrar_celular(text, text, text, text) from public, anon;
+grant execute on function public.registrar_celular(text, text, text, text) to authenticated;
+
+
+create or replace function public.plataforma_celulares_push(email_ text default null)
+returns jsonb
+language plpgsql
+stable
+security definer set search_path = public
+as $$
+declare alvo uuid; n integer; nome text;
+begin
+  if not public.eh_plataforma() then raise exception 'Só a plataforma.'; end if;
+  if nullif(btrim(coalesce(email_, '')), '') is null then
+    alvo := auth.uid();
+  else
+    select u.id into alvo from auth.users u where lower(u.email) = lower(btrim(email_));
+    if alvo is null then return jsonb_build_object('ok', false, 'motivo', 'Ninguém com esse e-mail.'); end if;
+  end if;
+  select count(*) into n from public.push_subscriptions s where s.user_id = alvo and s.ambiente is not null and (public.ambiente_do_push(alvo,'teste_push',null) is null or s.ambiente=public.ambiente_do_push(alvo,'teste_push',null));
+  select p.full_name into nome from public.profiles p where p.id = alvo;
+  return jsonb_build_object('ok', true, 'celulares', n, 'nome', nome);
+end;
+$$;
+revoke execute on function public.plataforma_celulares_push(text) from public, anon;
+grant execute on function public.plataforma_celulares_push(text) to authenticated;
+
+-- manda o modelo (com os dados de exemplo) para os aparelhos de quem está logada, ou de alguém pelo e-mail
+create or replace function public.plataforma_testar_push(chave_ text, texto_ text, email_ text default null)
+returns jsonb
+language plpgsql
+security definer set search_path = public
+as $$
+declare alvo uuid; n integer; saida text; linhas text[]; tit text; corpo text; nome text;
+begin
+  if not public.eh_plataforma() then raise exception 'Só a plataforma.'; end if;
+  if nullif(btrim(coalesce(email_, '')), '') is null then
+    alvo := auth.uid();
+  else
+    select u.id into alvo from auth.users u where lower(u.email) = lower(btrim(email_));
+    if alvo is null then raise exception 'Ninguém com o e-mail %.', btrim(email_); end if;
+  end if;
+  select count(*) into n from public.push_subscriptions s where s.user_id = alvo and s.ambiente is not null and (public.ambiente_do_push(alvo,'teste_push',null) is null or s.ambiente=public.ambiente_do_push(alvo,'teste_push',null));
+  if n = 0 then
+    raise exception 'Nenhum aparelho com avisos ligados. Instale o app, entre com essa conta e permita os avisos.';
+  end if;
+  saida := public.plataforma_previa(texto_, chave_);
+  linhas := regexp_split_to_array(coalesce(saida, ''), E'\n');
+  tit := coalesce(nullif(btrim(coalesce(linhas[1], '')), ''), 'Teste do MIMO');
+  corpo := nullif(btrim(array_to_string(linhas[2:], E'\n')), '');
+  perform public.notificar(alvo, 'teste_push', tit, corpo, case when public.ambiente_do_push(alvo,'teste_push',null) is null then '/plataforma/mensagens' else '/' end, jsonb_build_object('teste', true));
+  select p.full_name into nome from public.profiles p where p.id = alvo;
+  return jsonb_build_object('ok', true, 'celulares', n, 'nome', nome, 'titulo', tit, 'texto', corpo);
+end;
+$$;
+revoke execute on function public.plataforma_testar_push(text, text, text) from public, anon;
+grant execute on function public.plataforma_testar_push(text, text, text) to authenticated;
+
+notify pgrst,'reload schema';

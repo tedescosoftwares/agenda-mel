@@ -37,9 +37,9 @@ function ehLeitura(url, opts) {
     || (metodo === 'POST' && RPCS_DE_LEITURA.test(caminho))
 }
 
-function comTempoMaximo(opts) {
+function comTempoMaximo(opts, tempo = TEMPO_MAXIMO) {
   const ctrl = new AbortController()
-  const timer = setTimeout(() => ctrl.abort(new DOMException('tempo esgotado', 'TimeoutError')), TEMPO_MAXIMO)
+  const timer = setTimeout(() => ctrl.abort(new DOMException('tempo esgotado', 'TimeoutError')), tempo)
   if (opts.signal) {
     if (opts.signal.aborted) ctrl.abort(opts.signal.reason)
     else opts.signal.addEventListener('abort', () => ctrl.abort(opts.signal.reason), { once: true })
@@ -76,7 +76,13 @@ async function fetchResiliente(url, opts = {}) {
   const ehAuth = String(url).includes('/auth/v1/')
   let ultimo
   for (let i = 0; i <= ESPERAS.length; i++) {
-    const { opts: o, limpar } = comTempoMaximo(opts)
+    // O copiloto chama Claude (até duas tentativas de 25 s) e grava diagnóstico.
+    // Só aumenta o prazo das ações de IA/exportação, sem repetir envios.
+    let tempo = TEMPO_MAXIMO
+    if (String(url).split('?')[0].endsWith('/functions/v1/disparo') && typeof opts.body === 'string') {
+      try { if (['copiloto_analisar','copiloto_exportar','abordagem_escrever','escrever'].includes(JSON.parse(opts.body).acao)) tempo = 95000 } catch { /* corpo não JSON */ }
+    }
+    const { opts: o, limpar } = comTempoMaximo(opts, tempo)
     try {
       const r = await fetch(url, o)
       limpar()

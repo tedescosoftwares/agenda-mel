@@ -271,7 +271,9 @@ Deno.serve(async (req) => {
       ].join('\n\n')
       const entrada={contexto,memoria_anterior:c.perfil_comercial??null,conversa:mensagens}
       const {data:usuario}=await quem.auth.getUser()
+      const inicioIa=Date.now()
       const r=await ia({provedor:'claude',modelo,sistema,mensagens:[{role:'user',content:JSON.stringify(entrada)}]})
+      console.info('copiloto_analisar', {modelo, duracao_ms:Date.now()-inicioIa, ok:!!r.leitura})
       const log={conversa_id:id,ultimo_id:ultimo,modelo,instrucao,treinamento_revisao:treino.revisao,treinamento:treino.conteudo,prompt:sistema,contexto:entrada,autor:usuario?.user?.id??null}
       if(!r.leitura){await servico.from('abordagem_analises').insert({...log,erro:r.erro||'IA indisponível.'});return json({erro:r.erro||'IA indisponível.'},502)}
       if(bloqueado || ultima?.de==='equipe'){r.leitura.texto='';r.leitura.proximo_passo=bloqueado?'Respeitar o status de contato e não enviar.':'Aguardar resposta da cliente antes de sugerir novo contato.'}

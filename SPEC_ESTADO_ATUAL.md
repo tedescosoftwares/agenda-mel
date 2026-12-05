@@ -886,3 +886,6 @@ Plataforma › Mensagens › Push mantém os modelos automáticos e ganha públi
 
 
 Correção do rastreio: histórico atualiza automaticamente enquanto visível e ao recuperar foco; mostra número de tentativas e distingue aceite sem rastreio. RPC anônima usa somente apikey para chave publishable e Bearer para JWT legado; abertura tenta novamente em falha de rede e SW tenta abrir janela se a navegação falhar. Edge registra erros das RPCs de rastreamento sem registrar tokens. Publicar 9 e A; nenhuma migração nova.
+
+
+Correção 319 (5.19.7): token também no fragmento do destino Web Push para SW antigo; abertura v2 só com documento visível e focado durante 2 s. Clique inferido via link fica separado do clique direto. Aberturas anteriores são mantidas como legado não validado. Publicar B, 9, A. Não confirma leitura nem garante atualização do SW Android.

@@ -70,7 +70,7 @@ self.addEventListener('notificationclick', (event) => {
   event.notification.close()
   const alvo = new URL(event.notification.data?.url || '/', self.location.origin)
   const token = event.notification.data?.rastreio
-  if (token && alvo.origin === self.location.origin) alvo.searchParams.set('_mimo_push', token)
+  if (token && alvo.origin === self.location.origin && !alvo.hash.includes('_mimo_push_v2=')) alvo.hash += (alvo.hash ? '&' : '') + '_mimo_push_v2=' + token
   const url = alvo.href
   const clique = eventoPush(token, 'clicada')
   event.waitUntil(Promise.all([clique, (async () => {

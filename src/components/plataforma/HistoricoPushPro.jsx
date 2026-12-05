@@ -6,7 +6,8 @@ import { supabase, isDemo } from '../../lib/supabase'
 
 const hora=v=>v?new Date(v).toLocaleString('pt-BR'):'—'
 function estado(p) {
-  if(p.aberta) return ['Abriu o app','menta']
+  if(p.aberta) return ['App em primeiro plano','menta']
+  if(p.aberta_legada) return ['Abertura antiga · não validada','cinza']
   if(p.clicada) return ['Clicou','menta']
   if(p.exibida) return ['Exibição confirmada','menta']
   if(p.recebida) return ['Recebimento identificado','menta']
@@ -36,8 +37,8 @@ export default function HistoricoPushPro() {
       <button className="msg-item" onClick={()=>setAberto(aberto===c.pedido?null:c.pedido)} aria-expanded={aberto===c.pedido}><span><strong>{c.titulo}</strong><small className="muted" style={{display:'block'}}>{hora(c.quando)} · {c.total} destinatários</small></span><span>{aberto===c.pedido?'−':'+'}</span></button>
       <div className="plat-grade-4 compacta">{[['Aceitos',c.aceitas],['Recebidos',c.recebidas],['Cliques',c.clicadas],['Abriram',c.abertas]].map(([r,n])=><div key={r}><small className="muted">{r}</small><h3>{n}/{c.total}</h3></div>)}</div>
       <small className="muted">Cliques por destinatário: {c.total?Math.round(c.clicadas/c.total*1000)/10:0}% · Exibição confirmada: {c.exibidas}</small>
-      {aberto===c.pedido&&<><p>{c.texto}</p><div className="plat-tabela-wrap"><table className="plat-tabela"><thead><tr><th>Pessoa / salão</th><th>Status observado</th><th>Tentativas rastreadas</th><th>Recebimento</th><th>Clique</th><th>Abertura</th></tr></thead><tbody>{c.pessoas.map(p=>{const [r,t]=estado(p);return <tr key={p.id}><td><Link className="plat-link" to={'/plataforma/pessoas/'+p.user_id}>{p.nome||'Sem nome'}</Link><small className="muted" style={{display:'block'}}>{p.saloes||'Sem vínculo atual'}</small></td><td><Pilula tom={t}>{r}</Pilula></td><td>{p.tentativas}</td><td>{hora(p.recebida)}</td><td>{hora(p.clicada)}</td><td>{hora(p.aberta)}</td></tr>})}</tbody></table></div></>}
+      {aberto===c.pedido&&<><p>{c.texto}</p><div className="plat-tabela-wrap"><table className="plat-tabela"><thead><tr><th>Pessoa / salão</th><th>Status observado</th><th>Tentativas rastreadas</th><th>Recebimento</th><th>Clique</th><th>Abertura</th></tr></thead><tbody>{c.pessoas.map(p=>{const [r,t]=estado(p);return <tr key={p.id}><td><Link className="plat-link" to={'/plataforma/pessoas/'+p.user_id}>{p.nome||'Sem nome'}</Link><small className="muted" style={{display:'block'}}>{p.saloes||'Sem vínculo atual'}</small></td><td><Pilula tom={t}>{r}</Pilula></td><td>{p.tentativas}</td><td>{hora(p.recebida)}</td><td>{hora(p.clicada || p.clique_via_link)}{!p.clicada && p.clique_via_link && <small className="muted" style={{display:'block'}}>Via link</small>}</td><td>{hora(p.aberta)}</td></tr>})}</tbody></table></div></>}
     </div>)}
-    <p className="muted msg-nota">Aceite não é entrega. Recebimento, exibição, clique e abertura dependem do service worker atualizado e da rede. Campanhas antigas não têm eventos retroativos. Abertura confirma carregamento do app web, não login ou leitura da mensagem. Expo não tem esta telemetria.</p>
+    <p className="muted msg-nota">Aceite não é entrega. Recebimento, exibição, clique e abertura dependem do service worker atualizado e da rede. Campanhas antigas não têm eventos retroativos. Abertura exige página visível e focada por 2 segundos. Clique via link é inferido; recebimento sem evento direto permanece não confirmado. Aberturas do rastreio antigo não entram na nova contagem. Expo não tem esta telemetria.</p>
   </Painel>
 }

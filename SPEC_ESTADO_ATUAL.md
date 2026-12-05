@@ -922,3 +922,6 @@ Copiloto: som de novas respostas (Web Audio desbloqueado por interação), conta
 
 
 Copiloto: correção de prazo HTTP no navegador. fetchResiliente antes abortava todas as chamadas em 15 s, inclusive Claude com até duas chamadas de 25 s. Ações de geração e exportação da Edge disparo passam a ter 95 s; demais chamadas mantêm 15 s, sem retry automático de POST de envio. Mensagens de falha de transporte mais claras e log de duração da IA sem conteúdo da conversa. Hipótese de timeout baseada no código, não confirmada por logs de produção. B → 9 → A para incluir diagnóstico Edge; sem migração nova.
+
+
+Copiloto qualificação v2: separa score de interesse, compatibilidade, necessidade, intenção de compra e viabilidade operacional; objetivo comercial, lacuna crítica e risco. Estratégia distingue qualificação de cadastro, não reduz interesse por limitação interna, prioriza benefício declarado e correção transparente de promessas. IA max 3800 tokens e timeout de 40 s por tentativa só neste fluxo, diagnóstico de saída incompleta com stop_reason e tamanho. Sem migração (perfil JSONB). Não altera direção histórica sem evidência de provedor. Sem envio automático. B → 9 → A. Teste real pendente.

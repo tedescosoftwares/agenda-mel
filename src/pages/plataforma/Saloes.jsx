@@ -17,6 +17,7 @@ import { situacaoDe, FORA_DO_AR, haQuanto } from '../../lib/instanciaWhats'
 import NovoCadastro from '../../components/plataforma/NovoCadastro'
 import { Scissors, Users as UsersLucide, Clock, Image as ImageIcon, Send, Copy, LogIn } from 'lucide-react'
 import { urlDoAmbiente } from '../../lib/ambiente'
+import { useInstalacoesPro, IndicadorInstalacao } from '../../components/plataforma/InstalacoesPro'
 
 // Salões e autônomas: a lista de unidades com tamanho e ações, o
 // checklist de implantação de quem ainda não começou, e o ranking do
@@ -26,6 +27,7 @@ export default function Saloes() {
   const [q, setQ] = useSearchParams()
   const { confirmar, avisar } = useDialogo()
   const [lista, setLista] = useState(null)
+  const instalacoes = useInstalacoesPro()
   const [busca, setBusca] = useState('')
   const [tipo, setTipo] = useState('todos')
   const [soAtivos, setSoAtivos] = useState(true)
@@ -93,6 +95,7 @@ export default function Saloes() {
       <Cabecalho titulo="Salões e autônomas" sub="Gerencie operações ativas, donos e status de cada unidade." direita={<button type="button" className="plat-link" onClick={() => setNovo({ nome: '', cidade: '', tipo: 'salao', email: '' })}>Criar só a unidade, sem dona</button>} />
       {erro && <div className="alert alert-error">{erro}</div>}
 
+      {instalacoes.erro && <div className="alert alert-error">Não foi possível consultar as instalações do MIMO Pro.</div>}
       <div className="plat-duas-colunas">
         <div>
           <div className="plat-filtros">
@@ -132,6 +135,7 @@ export default function Saloes() {
                       <span className="muted"><MapPin size={13} /> {s.cidade || 'sem cidade'}</span>
                       <span className="muted">▦ Código: {s.codigo}</span>
                       <WhatsDoSalao id={s.id} situacao={situacaoDo(s)} dado={whats?.[s.id]} />
+                      {instalacoes.dados?.[s.id] && <span className="muted">MIMO Pro: dona <IndicadorInstalacao sistemas={instalacoes.dados[s.id].dona} /> · equipe {instalacoes.dados[s.id].instaladas}/{instalacoes.dados[s.id].total}</span>}
                     </div>
                     <div className="plat-unidade-nums">
                       <span><strong>{s.profissionais}</strong><small>{s.profissionais === 1 ? 'profissional' : 'profissionais'}</small></span>
@@ -235,6 +239,8 @@ export function Salao() {
   const [q] = useSearchParams()
   const { confirmar } = useDialogo()
   const [d, setD] = useState(null)
+  const instalacoes = useInstalacoesPro()
+  const apps = instalacoes.dados?.[id]
   const [erro, setErro] = useState('')
   const navigate = useNavigate()
   const [aba, setAba] = useState(q.get('aba') || 'cadastro')
@@ -280,9 +286,9 @@ export function Salao() {
               {aba === 'whatsapp' && <WhatsappDoSalao salaoId={id} />}
               {aba === 'mensalidades' && <Mensalidades salao={id} onMudou={carregar} />}
               {aba === 'equipe' && (
-                <table className="plat-tabela"><thead><tr><th>Profissional</th><th>Código</th><th>Trouxe</th><th>Atendimentos</th><th>Status</th></tr></thead><tbody>
-                  {(d.equipe ?? []).map((p) => <tr key={p.id}><td><div className="plat-pessoa"><Iniciais nome={p.nome} /><div><strong>{p.nome}</strong><small className="muted">{p.telefone || 'sem telefone'}{p.tem_conta ? '' : ' · sem conta'}</small></div></div></td><td className="mono">{p.codigo}</td><td>{p.trouxe}</td><td>{p.atendimentos}</td><td><Pilula>{p.ativa ? 'Ativa' : 'Saiu'}</Pilula></td></tr>)}
-                  {(d.equipe ?? []).length === 0 && <tr><td colSpan={5}><Vazio>Nenhuma profissional ainda.</Vazio></td></tr>}
+                <table className="plat-tabela"><thead><tr><th>Profissional</th><th>Código</th><th>Trouxe</th><th>Atendimentos</th><th>Status</th><th>MIMO Pro</th></tr></thead><tbody>
+                  {(d.equipe ?? []).map((p) => <tr key={p.id}><td><div className="plat-pessoa"><Iniciais nome={p.nome} /><div><strong>{p.nome}</strong><small className="muted">{p.telefone || 'sem telefone'}{p.tem_conta ? '' : ' · sem conta'}</small></div></div></td><td className="mono">{p.codigo}</td><td>{p.trouxe}</td><td>{p.atendimentos}</td><td><Pilula>{p.ativa ? 'Ativa' : 'Saiu'}</Pilula></td><td><IndicadorInstalacao sistemas={apps?.equipe?.[p.id]} erro={instalacoes.erro} /></td></tr>)}
+                  {(d.equipe ?? []).length === 0 && <tr><td colSpan={6}><Vazio>Nenhuma profissional ainda.</Vazio></td></tr>}
                 </tbody></table>
               )}
               {aba === 'clientes' && (
@@ -313,6 +319,7 @@ export function Salao() {
               <small className="muted plat-apagar-dica">{d.dona?.email ? 'Ela recebe por e-mail o link de criar a senha. O teste grátis começa a contar quando houver serviço e equipe.' : 'Defina a dona antes de entregar.'}</small>
             </Painel>
             <Painel Icon={UsersIcon} titulo="Dona">
+              <div style={{ marginBottom: '0.6rem' }}><IndicadorInstalacao sistemas={apps?.dona} erro={instalacoes.erro} /></div>
               <div className="plat-pessoa grande"><Iniciais nome={d.dona?.nome || '?'} /><div><strong>{d.dona?.nome || 'sem dona ainda'}</strong><small className="muted">{d.dona?.email || ''}{d.dona?.telefone ? ` · ${d.dona.telefone}` : ''}</small></div></div>
               <div className="form" style={{ marginTop: '0.8rem' }}>
                 <label>Trocar a dona (e-mail da nova)<input type="email" value={novaDona} onChange={(e) => setNovaDona(e.target.value)} placeholder="nova@email.com" /></label>

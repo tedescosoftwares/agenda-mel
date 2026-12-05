@@ -416,13 +416,7 @@ Deno.serve(async (req) => {
       if (!autorizacao) return json({ erro: 'Entre na sua conta para mandar o acesso.' }, 401)
       const prof = String(corpo.prof ?? '')
       const dela = createClient(URL_SUPABASE, CHAVE_ANON, { auth: { persistSession: false, autoRefreshToken: false }, global: { headers: { Authorization: autorizacao } } })
-      const { data: c, error: ec } = await dela.rpc('acesso_convite_whats', { prof, base: String(corpo.base ?? '') })
-      if (ec) return json({ erro: ec.message || 'Não deu para preparar o acesso.' }, 400)
-      const conv = (c ?? {}) as Record<string, any>
-      const numero = numeroCompleto(conv.telefone)
-      if (!numero) return json({ erro: 'Confira o WhatsApp dela: DDD e número.' }, 400)
-      const { data: pode } = await servico.rpc('acesso_tentativa', { chave_: `convite_whats:${prof}`, maximo: 3, minutos: 60 })
-      if (pode === false) return json({ erro: 'Você já mandou o acesso dela algumas vezes agora há pouco. Espere um pouco ou copie o link.' }, 429)
+      // 5.19.6 (migração 314): sem número da casa nada é contado; e o envio que falha devolve a tentativa
       const { data: casa } = await servico.rpc('instancia_da_casa')
       if (!casa) {
         // 5.19.5: sem número da casa definido (config whatsapp_instancia_casa). Para a equipe da MIMO, o aviso diz
@@ -432,9 +426,17 @@ Deno.serve(async (req) => {
           ? 'O número da MIMO que manda os convites não está definido. Escolha em Plataforma › Mensagens › Código de entrada. Por enquanto, mande por e-mail ou copie o link.'
           : 'O envio por WhatsApp não está disponível agora. Mande por e-mail ou copie o link.', sem_whats: true, sem_casa: true }, 503)
       }
+      const { data: c, error: ec } = await dela.rpc('acesso_convite_whats', { prof, base: String(corpo.base ?? '') })
+      if (ec) return json({ erro: ec.message || 'Não deu para preparar o acesso.' }, 400)
+      const conv = (c ?? {}) as Record<string, any>
+      const numero = numeroCompleto(conv.telefone)
+      if (!numero) return json({ erro: 'Confira o WhatsApp dela: DDD e número.' }, 400)
+      const { data: pode } = await servico.rpc('acesso_tentativa', { chave_: `convite_whats:${prof}`, maximo: 3, minutos: 60 })
+      if (pode === false) return json({ erro: 'Você já mandou o acesso dela algumas vezes agora há pouco. Espere um pouco ou copie o link.' }, 429)
       const env = await enviarPor('evolution', { telefone: numero, corpo: String(conv.texto ?? ''), identificador: casa as string })
       if (!env.ok) {
         console.error('acesso convite_whats: não saiu:', env.erro)
+        await servico.rpc('acesso_convite_devolver', { prof }).then(() => {}, () => {})
         return json({ erro: 'A mensagem não saiu pelo WhatsApp agora. Mande por e-mail ou copie o link.', sem_whats: true }, 502)
       }
       return json({ ok: true, telefone: telefoneBonito(numero) })

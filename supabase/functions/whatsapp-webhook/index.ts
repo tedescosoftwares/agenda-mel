@@ -255,12 +255,12 @@ function lerEvolution(corpo: any): { mensagens: Recebida[]; status: Status[]; pr
 
   if (evento === 'messages.upsert') {
     // fromMe: é a própria profissional escrevendo, não a cliente (3.74: no comercial, isso interessa — a equipe pelo celular)
-    if (d?.key?.fromMe) {
+    if (d?.key?.fromMe === true || d?.key?.fromMe === 'true') {
       const jid: string = d?.key?.remoteJid ?? ''
       const texto = d?.messageType === 'pollUpdateMessage' ? '' : textoDaMensagem(d?.message)
       if (jid && !jid.includes('@g.us') && texto) proprias.push({ telefone: '+' + jid.split('@')[0], texto, instancia: corpo?.instance ?? null, id: d?.key?.id ?? null })
     }
-    if (!d?.key?.fromMe) {
+    if (d?.key?.fromMe === false || d?.key?.fromMe === 'false') {
       const jid: string = d?.key?.remoteJid ?? ''
       // grupo não interessa
       if (jid && !jid.includes('@g.us')) {

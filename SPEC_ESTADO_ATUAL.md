@@ -925,3 +925,6 @@ Copiloto: correção de prazo HTTP no navegador. fetchResiliente antes abortava 
 
 
 Copiloto qualificação v2: separa score de interesse, compatibilidade, necessidade, intenção de compra e viabilidade operacional; objetivo comercial, lacuna crítica e risco. Estratégia distingue qualificação de cadastro, não reduz interesse por limitação interna, prioriza benefício declarado e correção transparente de promessas. IA max 3800 tokens e timeout de 40 s por tentativa só neste fluxo, diagnóstico de saída incompleta com stop_reason e tamanho. Sem migração (perfil JSONB). Não altera direção histórica sem evidência de provedor. Sem envio automático. B → 9 → A. Teste real pendente.
+
+
+327: reconciliação de autoria no Copiloto por ID do provedor, chip e destinatário, inclusive registros antigos comprovados; webhook exige fromMe explícito. Indicador de digitação opcional no envio aprovado via delay nativo da Evolution (1,2 a 9 s, depende do provedor); não sinaliza durante geração. Divisão manual do rascunho em duas partes, segunda exige novo clique de aprovação; sem envio automático. Timeout HTTP de abordagem_enviar 60 s, sem retry de envio. B → 9 → A. Build e teste real da presença e autoria pendentes.

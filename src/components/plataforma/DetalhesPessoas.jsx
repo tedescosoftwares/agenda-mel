@@ -32,7 +32,7 @@ export function linkPessoa(id, detalhe) {
 export function AppDaPessoa({ detalhe, erro }) {
   if (erro) return <span className="muted">Indisponível</span>
   if (!detalhe || detalhe.sistemas === null) return <span className="muted">—</span>
-  return <div><IndicadorInstalacao sistemas={detalhe.sistemas} />{detalhe.push_aparelhos !== undefined && <small style={{display:'block'}}><Link className="plat-link" to={'/plataforma/mensagens?aba=push&pessoa='+detalhe.id}>{Number(detalhe.push_aparelhos)>0 ? detalhe.push_aparelhos+' push disponível(is)' : 'Sem push'} →</Link></small>}</div>
+  return <div><IndicadorInstalacao sistemas={detalhe.sistemas} />{detalhe.push_aparelhos !== undefined && <small style={{display:'block'}}><Link className="plat-link" to={'/plataforma/mensagens?aba=push&pessoa='+detalhe.id}>{Number(detalhe.push_aparelhos)>0 ? (Number(detalhe.push_pro_confirmado)>0?detalhe.push_pro_confirmado+' push Pro':detalhe.push_aparelhos+' push legado') : 'Sem push'} →</Link></small>}</div>
 }
 const papeis = { dona: 'Dona', profissional: 'Profissional', admin: 'Administração', recepcao: 'Recepção', cliente: 'Cliente' }
 export function DestinosPessoa({ destinos }) {

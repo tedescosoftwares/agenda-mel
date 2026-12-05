@@ -25,7 +25,7 @@ export default function CentralPushPro({ pessoa }) {
     setErro('')
     if (isDemo) { setDados([]); return }
     try {
-      const { data, error } = await supabase.rpc('plataforma_publico_push_pro')
+      const { data, error } = await supabase.rpc('plataforma_publico_push_pro_v2')
       if (error) throw error
       setDados(data ?? [])
       const aptos = new Set((data ?? []).filter(p => Number(p.aparelhos)>0).map(p => p.user_id))
@@ -46,6 +46,7 @@ export default function CentralPushPro({ pessoa }) {
   const disponiveis = unicos.filter(p=>Number(p.aparelhos)>0)
   const instalados = unicos.filter(p=>p.sistemas?.length)
   const semPush = instalados.filter(p=>!Number(p.aparelhos))
+  const legado = disponiveis.filter(p=>!Number(p.confirmados)&&Number(p.legados)>0)
   function alternar(id) { setSel(s=>{ const n=new Set(s); if(n.has(id)) n.delete(id); else n.add(id); return n }) }
   function selecionar(ids) { setSel(s=>new Set([...s,...ids])) }
   async function enviar() {
@@ -68,6 +69,7 @@ export default function CentralPushPro({ pessoa }) {
       <div className="plat-grade-4 compacta" style={{marginBottom:'1rem'}}>
         {[['Pessoas no Pro',unicos.length],['Instalação identificada',instalados.length],['Com push disponível',disponiveis.length],['Instalou, sem push',semPush.length]].map(([r,n])=><div key={r} className="msg-regra"><small className="muted">{r}</small><h2>{dados===null?'—':n}</h2></div>)}
       </div>
+      {legado.length>0 && <p className="muted" style={{marginBottom:'.75rem'}}>{legado.length} pessoa(s) com push antigo recuperado. O envio usa o endereço Pro, mas a instalação de origem ainda não foi confirmada.</p>}
       <div className="msg-duas">
         <div>
           <div className="plat-filtros">
@@ -84,7 +86,7 @@ export default function CentralPushPro({ pessoa }) {
               {ps.map(p=><label key={p.user_id} className="msg-item" style={{display:'flex',alignItems:'center',gap:8}}>
                 <input type="checkbox" checked={sel.has(p.user_id)} disabled={enviando||!Number(p.aparelhos)} onChange={()=>alternar(p.user_id)}/>
                 <span style={{flex:1}}><strong>{p.nome||'Sem nome'}</strong><small className="muted" style={{display:'block'}}>{p.papel==='dona'?'Dona':'Profissional'}</small><IndicadorInstalacao sistemas={p.sistemas}/></span>
-                <Pilula tom={Number(p.aparelhos)>0?'menta':'cinza'}>{Number(p.aparelhos)>0?p.aparelhos+' push':'Sem push'}</Pilula>
+                <Pilula tom={Number(p.aparelhos)>0?'menta':'cinza'}>{Number(p.confirmados)>0?p.confirmados+' Pro':Number(p.aparelhos)>0?'Push legado · disponível':'Sem push'}</Pilula>
               </label>)}
             </div>})}
           </div>}
@@ -98,7 +100,7 @@ export default function CentralPushPro({ pessoa }) {
           <small className="muted">{texto.length}/300</small>
           <div className="msg-previa"><span className="msg-previa-tit">Prévia</span><div className="msg-notif"><img src="/pro-192.png" alt=""/><div className="msg-notif-corpo"><div className="msg-notif-topo"><span>MIMO Pro</span><span>agora</span></div><strong>{titulo||'Título do aviso'}</strong><span>{texto||'Sua mensagem'}</span></div></div></div>
           <button className="btn btn-primary" onClick={enviar} disabled={enviando||!escolhidos.length||escolhidos.length>500||titulo.trim().length<3||!texto.trim()}><Send size={15}/> {enviando?'Enviando…':'Enviar push para '+escolhidos.length+' pessoas'}</button>
-          <small className="muted">Usa apenas assinaturas Web Push identificadas no MIMO Pro. Aparelhos antigos precisam abrir o Pro para atualizar o cadastro; não confirma entrega. O aviso também fica no app. Não envia WhatsApp ou e-mail.</small>
+          <small className="muted">Prioriza assinaturas Pro. Se não houver Pro confirmado, usa assinatura antiga com destino Pro; o aviso pode aparecer no app antigo. Abrir o Pro atualizado confirma o ambiente. O aviso também fica no app. Não envia WhatsApp ou e-mail.</small>
         </div>
       </div>
     </Painel>

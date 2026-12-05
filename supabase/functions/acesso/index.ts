@@ -424,7 +424,14 @@ Deno.serve(async (req) => {
       const { data: pode } = await servico.rpc('acesso_tentativa', { chave_: `convite_whats:${prof}`, maximo: 3, minutos: 60 })
       if (pode === false) return json({ erro: 'Você já mandou o acesso dela algumas vezes agora há pouco. Espere um pouco ou copie o link.' }, 429)
       const { data: casa } = await servico.rpc('instancia_da_casa')
-      if (!casa) return json({ erro: 'O WhatsApp da MIMO não está conectado agora. Mande por e-mail ou copie o link.', sem_whats: true }, 503)
+      if (!casa) {
+        // 5.19.5: sem número da casa definido (config whatsapp_instancia_casa). Para a equipe da MIMO, o aviso diz
+        // onde resolver; para o salão, só que o envio por WhatsApp não está disponível (o número não é dele).
+        const { data: daMimo } = await dela.rpc('eh_plataforma')
+        return json({ erro: daMimo === true
+          ? 'O número da MIMO que manda os convites não está definido. Escolha em Plataforma › Mensagens › Código de entrada. Por enquanto, mande por e-mail ou copie o link.'
+          : 'O envio por WhatsApp não está disponível agora. Mande por e-mail ou copie o link.', sem_whats: true, sem_casa: true }, 503)
+      }
       const env = await enviarPor('evolution', { telefone: numero, corpo: String(conv.texto ?? ''), identificador: casa as string })
       if (!env.ok) {
         console.error('acesso convite_whats: não saiu:', env.erro)

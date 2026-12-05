@@ -1,669 +1,867 @@
 # MIMO — o que existe hoje
 
-Documento de passagem para quem vai olhar UX/UI, navegação e evolução do
-produto. Tudo aqui foi lido no código. Nada foi suposto.
+Documento de passagem para quem vai olhar produto, UX/UI, navegação e evolução.
+Retrato da versão **5.19.6-mimo** (migração **314**, commit `b4a1d4e`, 05/12/2026).
+
+Tudo aqui foi lido no código deste repositório. O que depende de valor gravado no
+banco de produção (chaves ligadas ou desligadas, número conectado) está marcado
+como **"depende do banco"**: o código mostra o padrão, não o que está no ar.
+
+A versão anterior deste arquivo descrevia o produto de antes do rebatismo (cerca
+da migração 048) e foi substituída por inteiro.
 
 ---
 
 ## LEIA ISTO PRIMEIRO
 
-**O produto se chama "Agenda Mel" em todo lugar do código.** A palavra
-"MIMO" não aparece em nenhum arquivo — nem no nome do app, nem na tela de
-login, nem no ícone. O rebatismo ainda não começou.
+**O produto se chama MIMO.** Para o salão e a profissional, **MIMO Pro**. O nome
+antigo, "Agenda Mel", sobrou em pontos isolados (lista na seção 9).
 
-E o mais importante para quem vai pensar evolução: **não existe marketplace,
-não existe busca, não existe atendimento domiciliar, não existe endereço da
-cliente, não existe mapa e não existe pagamento.** Nada disso está começado —
-não é "meio feito", é ausente. O código inteiro assume uma coisa só: *a
-cliente vai até a profissional, no salão.*
+**O que a MIMO é hoje**, em cinco frentes que convivem no mesmo repositório:
 
-O que existe é um **app de agenda para um salão de estética**, bem resolvido
-naquilo que faz, com um diferencial forte: **um bot de WhatsApp que marca
-horário sozinho**, conversando com a cliente.
+1. **App da cliente** (`mimo.com.vc`): ela entra pelo link ou QR do salão, marca,
+   remarca, cancela, avalia e recebe avisos.
+2. **MIMO Pro** (`pro.mimo.com.vc`): o painel do salão (dona, administração,
+   recepção) e o app da profissional.
+3. **Página pública de cada salão** (`nome.mimo.com.vc`): vitrine com serviços,
+   equipe, promoções e avaliações, de onde a cliente marca.
+4. **Assistente de WhatsApp por salão**: uma IA que atende no número do próprio
+   salão, consulta a agenda e marca, remarca e cancela.
+5. **Plataforma** (`/plataforma`): o painel interno da equipe MIMO, que inclui o
+   **guia público de salões** (`/saloes`), o site, o blog e a operação comercial.
+
+**O que está construído mas desligado** (detalhes na seção 9):
+
+- **Pagamento da cliente pelo app (sinal por PIX)**: todo o código existe, e está
+  desligado por decisão de produto (`PIX_LIGADO = false` e todos os salões em
+  `pagamento_modo = 'nao'`).
+- **Contrato de parceria e repasse com dinheiro**: o repasse é só relatório; o
+  contrato está atrás de `PARCERIA_LIGADA = false`.
+- **Plano gratuito de autônoma no cadastro**: `AUTONOMA_NO_CADASTRO = false`; hoje
+  todo cadastro novo é salão.
+- **Cobrança recorrente no cartão e Pix Automático**: a mensalidade do salão é só
+  por Pix avulso.
+
+**Regra de ouro para quem for mexer:** a lógica de negócio mora no banco (funções
+SQL `security definer`), não no front. O front chama RPCs.
 
 ---
 
 ## 1. VISÃO GERAL
 
-**O que o app faz hoje:** a cliente marca horário sozinha — pelo link da
-profissional ou conversando no WhatsApp — e a profissional aceita ou recusa.
-Ninguém precisa atender telefone.
-
-**Como é feito:**
-
-| | |
+| Item | Como é hoje |
 |---|---|
-| Plataforma | Web PWA (instalável no celular). Não existe app nativo. |
-| Framework | React 19 + Vite |
-| Linguagem | JavaScript (`.jsx`). **Não usa TypeScript no app** |
-| Navegação | React Router — todas as rotas num arquivo só (`src/App.jsx`) |
-| Estado | React Context (2 providers) + `useState` por tela. Sem Redux/Zustand/React Query |
-| Backend | Supabase. **Não existe servidor próprio** |
-| Banco | PostgreSQL (Supabase), 29 tabelas |
-| Autenticação | Supabase Auth — e-mail e senha. Sem Google, sem SMS, sem "esqueci a senha" |
-| Armazenamento | Supabase Storage — fotos de serviço e foto da profissional |
-| Hospedagem | Vercel |
+| Front | React 19 + Vite, JavaScript (sem TypeScript no app web), PWA com Workbox |
+| Dependências do app | 9, entre elas `lucide-react`, `leaflet`, `qrcode`, `jsqr`, `pdf-lib` |
+| Banco e servidor | Supabase: Postgres, Auth, Storage e 26 Edge Functions (Deno) |
+| Migrações | 314 arquivos numerados em `supabase/`, aplicados por `supabase/aplicar.sh` |
+| WhatsApp | Evolution API v2.3.7 numa VPS própria; canal Meta Cloud existe, incompleto |
+| IA | Claude Haiku (`claude-haiku-5-5`) como padrão do agente; Groq de reserva; Gemini opcional no guia |
+| Pagamentos | Asaas (Pix). Mensalidade do salão ativa; sinal da cliente desligado |
+| E-mail | Resend, por fila (`email_outbox`) |
+| Push | Web Push (VAPID) para o PWA e Expo Push para o app nativo |
+| Hospedagem | VPS EC2 (São Paulo) com Docker e Caddy; site estático gerado no build |
+| Domínios | `mimo.com.vc`, `pro.mimo.com.vc`, `*.mimo.com.vc` (um por salão), `img.mimo.com.vc` (fotos do guia) |
+| App nativo | `apps/mobile` (Expo 57), só para a cliente; não foi lido a fundo |
 
-**Dependências de produção — são só quatro:** React, React DOM, React Router
-e o cliente do Supabase. Não há biblioteca de UI, de ícones, de datas, de
-formulário ou de gráfico. **Tudo é feito à mão**: os 12 ícones são SVG
-escritos no código, os gráficos são CSS puro, o CSS é um arquivo único.
+**Como o ambiente é decidido** (`src/lib/ambiente.js`):
 
-**Onde mora a lógica:** quase toda no banco, em funções SQL. O app é uma
-casca fina que chama essas funções. Isso importa para quem for evoluir: mexer
-em regra de negócio quase sempre é mexer em SQL, não em React.
-
-**Serviços externos em uso:**
-- **Evolution API** numa máquina EC2 própria — é o que conversa com o WhatsApp
-- **Groq** (IA) — lê a mensagem da cliente e diz a intenção ("quer marcar",
-  "confirmar", "cancelar"). Nasce **desligada** em todo salão.
-
-**Não existe:** pagamento (nenhum gateway), mapa, GPS, push notification,
-chat, avaliação.
+- `mimo.com.vc` é o ambiente **cliente**; `pro.mimo.com.vc` é o ambiente **pro**.
+- `nome.mimo.com.vc` é o **endereço do salão**: ali só existem a página do salão e
+  a página de cada profissional; qualquer outro caminho volta ao domínio raiz.
+- `?ambiente=pro|cliente` força o ambiente em qualquer host. No localhost,
+  `?endereco=nome` simula o subdomínio.
+- A sessão é uma só entre os hosts: cookie em `.mimo.com.vc`.
 
 ---
 
 ## 2. ESTRUTURA DAS PASTAS
 
 ```
-agenda-mel/
-├── src/
-│   ├── App.jsx            todas as rotas, num arquivo
-│   ├── index.css          o sistema visual inteiro (~3.400 linhas, 1 arquivo)
-│   ├── context/           login/perfil  +  notificações
-│   ├── lib/               funções puras (datas, preço, horários livres)
-│   ├── components/        18 peças compartilhadas + os 2 menus de navegação
-│   └── pages/
-│       ├── cliente/       2 telas
-│       ├── pro/           10 telas
-│       ├── admin/         8 telas
-│       └── publico/       2 telas (sem login)
-│
-├── supabase/              48 migrações SQL + 2 funções de servidor (WhatsApp)
-└── evolution/             scripts da máquina que roda o WhatsApp
+src/
+  App.jsx                 rotas públicas e entrada das áreas
+  rotas/                  RotasCliente, RotasPro, RotasAdmin, RotasPlataforma, entrada
+  pages/
+    cliente/              18 telas do app da cliente
+    pro/                  20 telas do app da profissional
+    admin/                25 telas do painel do salão (+ pasta configuracao)
+    plataforma/           17 telas do painel interno
+    publico/              30 páginas públicas (vitrine, guia, site, links com token)
+  components/             shells, agenda, guia, plataforma, salão, instalar
+  context/                AuthContext, NotificacoesContext, DialogoContext
+  lib/                    regras do front, ambiente, demo (16 arquivos demo*.js)
+  conteudo/               páginas SEO, artigos e textos legais de reserva
+  *.css                   27 arquivos de estilo
+  sw.js                   service worker (push e precache)
+supabase/
+  NNN_*.sql               314 migrações
+  functions/              26 Edge Functions + _shared
+  aplicar.sh, publicar.sh aplicar migrações e publicar funções
+  catalogo/               catálogo de serviços sugeridos e briefing de imagens
+evolution/                tudo da VPS: docker-compose, Caddyfile, scripts, .bat
+scripts/                  geração do site estático, sitemaps, IndexNow, guia
+packages/core/            lógica JS compartilhada (planos, guia, pagamento, fone)
+apps/mobile/              app Expo da cliente
+public/                   logos, ícones, fontes, manifestos, vídeos do guia
+docs/                     roteiro da Mel do guia e modelo de e-mail
 ```
 
 ---
 
 ## 3. QUEM USA
 
+### Papéis no banco
+
+- `profiles.role`: `cliente`, `profissional`, `admin`, `plataforma`.
+- Dentro de um salão (`salon_members.papel` e `salons.owner_id`): **dona**,
+  **administração** e **recepção**.
+- Profissional pode ser **da equipe** (vinculada a um salão) ou **autônoma** (dona
+  do próprio negócio).
+
 ### Cliente
-Toda conta nova nasce cliente. Vê as profissionais, marca, cancela, entra em
-fila de espera e indica amigas para ganhar crédito.
-**Não tem:** edição do próprio perfil, histórico de atendimentos passados,
-avaliação, pagamento, endereço.
-**Navegação:** só um cabeçalho no topo — **é o único perfil sem menu de abas**.
 
-### Profissional
-Precisa que alguém crie a ficha dela no painel do salão. Se a conta existe mas
-a ficha não, ela vê uma tela dizendo "conta ainda não vinculada" e não faz mais
-nada.
-**Tem:** agenda do dia e da semana, pedidos para aceitar, encaixe manual,
-proposta de adiantar horário, seus horários e bloqueios, quais serviços faz,
-link público com foto e bio, números do mês, ferramenta para chamar cliente
-sumida de volta.
-**Não tem:** cadastro próprio, documentos, aprovação, preço próprio (o preço é
-do salão), ganhos, saque, área de atendimento.
-**Navegação:** menu de 5 abas — Agenda · Volta · O mês · Serviços · Ajustes.
+Marca horário, acompanha a agenda, avalia, indica. Só vê os salões a que está
+vinculada. Chega sempre por um salão (link, QR, WhatsApp ou guia).
 
-### Admin do salão
-Manda no salão: agenda de todas, equipe, serviços, horários, clientes, números
-e a configuração do WhatsApp.
-**Navegação:** menu de 6 abas — Agenda · O mês · Equipe · Serviços · Clientes ·
-WhatsApp.
+### Profissional da equipe
 
-### O que existe no banco mas não tem dono na tela
-- **Afiliada** — uma cliente pode indicar uma *profissional* e ganhar comissão
-  recorrente. O banco todo está pronto. A tela quase não existe.
-- **Dona da plataforma** — há tabela de taxa e comissão. **Nenhuma tela.**
+Vê a própria agenda em linha do tempo, **sem valores em reais**, os avisos e a
+conta. Só ganha a aba **Pedidos** quando o salão escolhe "cada profissional
+decide". Permissões por pessoa existem no banco (`confirmar`, `bloquear`,
+`servicos`, `clientes`, `ver_repasse`, `telefone`), mas a tela que as edita está
+escondida (seção 9).
+
+### Profissional autônoma
+
+Tem o negócio inteiro no app pro: encaixe, serviços, horários, números, clientes
+sumidas, fila de mensagens, recados, promoções, local e a assistente. Não entra
+mais por cadastro novo.
+
+### Dona e administração
+
+Painel completo. O front **não distingue** dona de administração; a diferença
+está só em quem é o `owner_id`.
+
+### Recepção
+
+Abre só agenda, clientes, comanda (PDV), fechar o dia, guia e link. Não vê
+Início, faturamento, assinatura nem a Mel do painel.
+
+### Equipe MIMO (plataforma)
+
+Entra em `/plataforma`. Pode abrir o painel de qualquer salão em **modo master**:
+uma aba própria (`/admin?mestre=<id>`), com faixa de aviso no topo, em que tudo
+que salva vale para o salão. Quem autoriza cada gravação é o banco.
 
 ---
 
 ## 4. O CAMINHO DA CLIENTE
 
-Não existe splash, onboarding, tour ou tela de boas-vindas. O app abre direto.
+### Como chega
 
-**1. Login** (`/login`)
-Duas abas: Entrar e Criar conta. Pede e-mail, senha e — no cadastro — nome e
-WhatsApp (opcional). Depois de entrar, cada perfil vai para a sua home.
+- **Endereço do salão**: `nome.mimo.com.vc`. Salão sem endereço próprio usa
+  `/v/CODIGO`.
+- **Link da profissional**: `nome.mimo.com.vc/profissionais/<slug>` ou `/p/<slug>`.
+- **QR Code**: é o mesmo endereço com `?via=qr`. Conta a leitura, mostra "Você
+  está no {salão}" e abre a folha de entrada sozinha.
+- **WhatsApp**: conversando com a assistente do salão, ou por link recebido.
+- **Guia de salões**: botão "Agendar pela MIMO" na página do lugar.
 
-**2. Home** (`/`)
-Mostra, de cima para baixo: ofertas de vaga que abriram, convites para
-adiantar horário, "Meus agendamentos" (só os futuros), "Estou esperando vaga",
-o atalho de crédito e, por último, **"Agendar com" — a lista de todas as
-profissionais ativas, em ordem alfabética.**
-> Essa lista é toda a "descoberta" que existe: sem busca, sem filtro, sem
-> categoria, sem foto grande, sem preço, sem avaliação. E ela **não filtra por
-> salão** — num cenário com vários salões, mistura todas as equipes.
+### Como se identifica
 
-**3. Página da profissional** (`/p/nome-dela`) — **a tela mais importante do produto**
-É pública, funciona sem login, e é o funil inteiro numa tela só:
-escolher serviço → escolher dia (14 dias à frente) → escolher hora → Confirmar.
-Se a pessoa não estiver logada, o login abre num modal **no meio do fluxo** e
-o agendamento se completa sozinho depois. Termina numa tela "Agendado!".
-Se não houver vaga, ela pode entrar na fila de espera.
+Há **três regimes**, e qual vale depende de duas chaves no banco:
 
-**4. Depois de marcado**
-O acompanhamento é a própria lista da home, com uma etiqueta de status.
-Não existe "a caminho", "em andamento" nem rastreio.
+1. **Código de 6 dígitos** (`entrar_por_codigo`): nome, sobrenome, WhatsApp e o
+   código que chega no WhatsApp. Entra sem senha. Padrão na migração: desligado.
+2. **Marcar sem cadastro** (`agendar_sem_cadastro`): nome, sobrenome e WhatsApp,
+   sem código nem senha. Padrão na migração: ligado.
+3. **Conta clássica**: e-mail e senha, ou Google.
 
-**5. Avisos** (`/avisos`) — as notificações, que chegam em tempo real.
+Regra em todos: **um WhatsApp, uma conta**. Número que já tem conta é levado a
+entrar, não a cadastrar de novo.
 
-**6. Indique e ganhe** (`/indique`) — código, links prontos para mandar no
-WhatsApp e extrato de crédito.
+Como a página do salão fica em outro subdomínio, a sessão criada ali viaja para
+o app pela rota `/visita`.
 
-**O que não existe no caminho da cliente:** pagamento, avaliação, histórico do
-que já passou, e escolha de local (é sempre no salão, implicitamente).
+### Como marca (`src/pages/cliente/Agendar.jsx`)
+
+1. **Serviço**: até 6 de uma vez; vários viram um atendimento só, com duração e
+   preço somados.
+2. **Profissional**: escolhida, ou "quem tem horário mais perto".
+3. **Data**: calendário com os dias abertos e três "datas disponíveis".
+4. **Hora**: só os horários livres. Horários que cruzam com outro compromisso
+   dela aparecem riscados, com o motivo.
+5. **Confirmar**: resumo, sugestões de "aproveita e adiciona" (mesma
+   profissional) e "no salão, aproveita e faz também" (outras profissionais em
+   sequência), observação opcional.
+6. **Sucesso**: "Pedido enviado!" quando o salão confirma, ou "Agendamento
+   confirmado!" quando entra direto.
+
+### Depois de marcar
+
+- **Aguardando**: o pedido tem prazo. Sem resposta do salão, o sistema decide
+  sozinho conforme a regra do salão (seção 12).
+- **Remarcar**: é um pedido de troca; o horário atual fica guardado até a
+  resposta. Some se o salão não permite remarcar.
+- **Cancelar**: direto, sem checar prazo. Cancelar ou faltar com menos de 24
+  horas abre uma tela de ciência que cobre o app até ela ler e concordar.
+- **Avaliar**: estrelas e comentário depois do atendimento; o convite sobe
+  sozinho.
+- **Vir mais cedo**: o salão pode oferecer adiantar o horário.
+
+### O que mais a cliente tem
+
+Agenda (próximos e histórico), perfil, avisos, indicação com créditos, posição
+na fila de espera, comprovante da comanda fechada no balcão e o convite para
+instalar o app.
+
+### Telas da cliente
+
+| Rota | Arquivo | Para que serve |
+|---|---|---|
+| `/cliente/home` | ClienteHome | Início: próximos horários, promoções, salões, destaques |
+| `/cliente/salao/:id` | ClienteSalao | Página do salão em modo logado |
+| `/cliente/salao/:id/categoria/:cat` | ClienteCategoria | Serviços da categoria |
+| `/cliente/servico/:id` | ClienteServico | Detalhe do serviço e "com quem" |
+| `/cliente/profissional/:id` | ClienteProfissional | Serviços, avaliações e sobre |
+| `/cliente/profissionais` | ClienteProfissionais | Lista de profissionais (sem link, ver seção 9) |
+| `/cliente/agendamento/...` | Agendar | Data, hora, confirmar e sucesso |
+| `/cliente/agendamento/:id` | ClienteAgendamento | Detalhe e ações de um horário |
+| `/cliente/meus-agendamentos` | ClienteAgenda | Próximos e histórico |
+| `/cliente/fila-espera` | FilaEspera | Posição na fila e sair |
+| `/cliente/perfil` | ClientePerfil | Dados, agendas, avisos, instalar, privacidade |
+| `/cliente/indicacao` | Indicacao | Código, amigas e créditos |
+| `/cliente/notificacoes` | Notificacoes | Central de avisos |
+| `/cliente/pagamento/:appt` | ClientePagamento | PIX do sinal (desligado, rota ainda existe) |
+| `/cliente/comanda/:id` | ClienteComanda | Comprovante do balcão |
+| `/cliente/entrar` | Entrar | Entrar numa agenda por QR, código ou link |
+| `/cliente/completar` | CompletarPerfil | Falta o WhatsApp (conta Google) |
+
+Navegação no celular: Início, Agenda, botão central de QR, Avisos, Perfil.
 
 ---
 
-## 5. O CAMINHO DA PROFISSIONAL
+## 5. O CAMINHO DO SALÃO
 
-**Antes de tudo: não existe cadastro de profissional pelo app.** Não há
-onboarding, upload de documento, verificação nem aprovação. Ela passa a
-existir quando o admin cria a ficha dela e vincula à conta. O campo "ativo" é
-um liga/desliga, não um fluxo de aprovação.
+### Cadastro (`/comecar` e `/onboarding`)
 
-**Agenda** (`/pro`) — a home dela.
-No topo ficam **fixados os pedidos esperando resposta**. Depois, um aviso de
-"mensagens pra enviar" quando houver. Então a agenda, em vista de dia ou
-semana. Dentro do dia ela pode: mudar o status, encaixar cliente na mão,
-propor um horário mais cedo, perdoar falta e usar o crédito da cliente.
+Três passos:
 
-**Pedidos de horário** — aceitar ou recusar, e configurar o próprio prazo
-(quanto tempo tem para responder, e o que acontece se o prazo vencer).
-⚠️ **A rota `/pro/pedidos` está quebrada** (ver seção 9). A função só funciona
-pelo bloco fixado na agenda.
+1. **Seu plano.**
+2. **Seus dados**: CNPJ ativo (consultado na Receita) ou CPF de maior de 18,
+   endereço fiscal, e-mail, WhatsApp, senha e termos.
+3. **Seu espaço**: identidade, contato, localização, horários e regras.
+   Obrigatório: nome, logo ou uma foto, **endereço próprio** (`nome.mimo.com.vc`,
+   checado ao vivo), WhatsApp, cidade com pino no mapa e ao menos um dia aberto.
 
-**Meus serviços** (`/pro/servicos`) — marca quais serviços do salão ela faz.
-Não cria serviço nem define preço.
+Regras sugeridas no cadastro: antecedência de 60 minutos, cancelamento
+"moderado" (12 horas), remarcar permitido, sinal desligado, a casa confirma os
+pedidos, 120 minutos para responder.
 
-**Meus horários** (`/pro/horarios`) — dias que atende, horário, intervalo entre
-atendimentos, e bloqueios (almoço, médico, folga — recorrentes ou em data
-específica).
+### Ativação
 
-**Meu link** (`/pro/link`) — o endereço público dela, a bio e a foto.
-**É o "perfil público" do produto.** Não tem galeria de trabalhos, nem
-especialidades, nem avaliações.
+Tela sem saída até escolher:
 
-**O mês** (`/pro/numeros`) — faturamento, ocupação, atendimentos, faturamento
-por serviço, melhores clientes.
-> É **relatório, não financeiro**: não há saldo, saque, extrato de repasse nem
-> comissão descontada. O valor mostrado é o preço cheio.
+- **Tamanho da equipe**: até 3 agendas ou mais de 3.
+- **Pagar agora por Pix**: mensal (20% de desconto na primeira), semestral (10%)
+  ou anual (15%).
+- **Ou 7 dias grátis**, sem cartão.
 
-**Volta pra cá** (`/pro/retorno`) — lista de clientes que sumiram, com um
-botão para chamar de volta (uma ou todas).
+### Configuração inicial (`/admin/configurar`)
 
-**Pra enviar** (`/pro/enviar`) — quando o salão não tem WhatsApp automático,
-as mensagens ficam escritas aqui e ela manda com um toque.
+Categorias → Serviços → Profissionais → Quem faz o quê → WhatsApp (opcional) →
+Revisão. As etapas travam por dependência. Na revisão, serviço sem profissional
+bloqueia; serviço sem preço só avisa.
 
-**Ajustes** (`/pro/ajustes`) — porta de entrada para Pedidos, Horários,
-Meu link e Pra enviar.
+Enquanto a configuração não termina, o Início é a "home de primeiro acesso"
+(quatro passos, link com QR, horário de teste). Depois vira a home do dia.
+
+### Plano e teste
+
+| Plano | Preço | Inclui |
+|---|---|---|
+| MIMO Pro | R$ 49,90 por mês | até 3 agendas; da 4ª à 10ª, R$ 9,90 cada |
+| MIMO Pro+ | R$ 149,90 por mês | até 11 agendas; da 12ª em diante, R$ 7,90 cada |
+| Autônoma | R$ 0 | fora do cadastro novo |
+
+- **Teste**: 7 dias, e o relógio só começa com serviços e equipe cadastrados.
+- **Depois do teste**: 7 dias em modo leitura, e então o painel pausa (só a tela
+  de assinatura fica acessível).
+- **Cobrança**: nada é recorrente. O Pix da próxima mensalidade aparece dias
+  antes do vencimento; só existe um Pix em aberto por vez.
+- **Acessos de administração e recepção**: até 3 por salão, não contam como
+  agenda.
 
 ---
 
 ## 6. O PAINEL DO SALÃO
 
-Existe administração **do salão**. Não existe administração **da plataforma**.
+### Navegação
 
-| Tela | O que faz |
+- **Barra de baixo (celular)**: Início, Agenda, botão "+" (novo horário ou nova
+  cliente, conforme a tela), Clientes, Menu.
+- **Folha "Menu"**: Equipe, Serviços, Link e QR, WhatsApp, Marketing, Números,
+  Horários, Assinatura, Ajustes, Ajuda.
+- **Lateral (computador)**: Início, Agenda, Clientes, Serviços, Profissionais,
+  Marketing, Relatórios, Configurações.
+- **Menu do avatar**: Guia MIMO, Página do salão, Plano e assinatura, Avisos.
+- **Topo**: busca, tema claro/escuro, sino, clima.
+
+### Telas
+
+| Rota | Arquivo | Para que serve |
+|---|---|---|
+| `/admin` | AdminDashboard | Início: faturamento do mês, hoje, ocupação, o que pede resposta, equipe |
+| `/admin/agenda` | AdminAgenda | Semana, Dia, Profissional; pedidos; encaixe |
+| `/admin/clientes` | AdminClientes | Carteira da casa, nova cliente, ficha |
+| `/admin/equipe` | AdminProfissionais | Equipe, convite, acessos ao painel |
+| `/admin/servicos` | AdminServices | Cardápio, categorias, combos |
+| `/admin/horarios` | AdminHours | Horário padrão do salão |
+| `/admin/numeros` | AdminNumeros | O mês por profissional e o QR do mês |
+| `/admin/whatsapp` | AdminWhatsapp | Assistente, Pedidos, Mensagens |
+| `/admin/promocoes` | AdminPromocoes | Promoções |
+| `/admin/recados` | AdminRecados | Recado para a carteira ou a equipe |
+| `/admin/ajustes` | AdminAjustes | Central de configuração |
+| `/admin/salao` | AdminSalao | Página pública do salão |
+| `/admin/link` | AdminLink | Link, QR e link de cada profissional |
+| `/admin/assinatura` | AdminAssinatura | Plano, Pix e histórico |
+| `/admin/pdv` | AdminPdv | Comanda e caixa (tela de computador) |
+| `/admin/repasses` | AdminRepasses | Soma por profissional (só relatório) |
+| `/admin/fechar-dia` | AdminFecharDia | Baixa do dia |
+| `/admin/guia` | AdminGuia | Guia de vídeos |
+| `/admin/configurar` | Configurar | Configuração inicial |
+| `/admin/receber` | AdminReceber | Só com PIX ligado |
+| `/admin/equipe/:id/parceria` | AdminParceria | Só com parceria ligada |
+| `/admin/bancada` | AdminBancada | Só em desenvolvimento |
+
+### Agenda do dia
+
+- **Visões**: Semana, Dia (uma coluna por profissional) e Profissional; lista no
+  celular. Arrastar remarca.
+- **Pedidos esperando**: faixa no topo, com Confirmar e Recusar.
+- **Ações num horário**: concluir (só depois que começou), não veio (só 15
+  minutos depois do início), remarcar, mandar WhatsApp, cancelar.
+- **Serviço "a combinar"**: ao concluir, pergunta "Quanto ficou?".
+- **Encaixe**: primeiro "para quem" (cliente cadastrada ou nova, com nome e
+  WhatsApp; dá para marcar "sem WhatsApp"), depois profissional, serviço e hora.
+- **Fechar o dia**: veio, não veio, remarcamos.
+
+### Equipe
+
+- **Cadastro em passos**: Dados, Serviços, Horários e, depois de salvar, Acesso.
+  WhatsApp e e-mail são únicos na MIMO; cada conta atende em um salão só.
+- **Convite**: por WhatsApp (sai pelo número da MIMO), por e-mail ou copiando o
+  link `/ativar/:token`. O e-mail dela é obrigatório nos três casos.
+- **Ativação**: ela cria a senha no próprio link e aceita os termos.
+- **Situações**: dados recebidos, na agenda mas falta ativar, ativa, inativa.
+- **Saída**: desativar ou excluir, cancelando ou remarcando os horários futuros.
+
+### Serviços
+
+- Categoria → subcategoria opcional → nome, com sugestões do catálogo.
+- **Preço nasce 0,00**: a cliente vê "a combinar". Existe "a partir de".
+- **Descrição por IA**: botão "Gerar com IA" em três tons (Elegante,
+  Descontraída, Ousada).
+- **Combo**: dois ou mais serviços com preço fechado.
+- Serviço sem profissional não aparece para a cliente. Serviço com histórico não
+  é apagado, só desativado.
+- A região do corpo vem da categoria, não é mais pedida no serviço.
+
+### Assistente de WhatsApp (`/admin/whatsapp`)
+
+- **Conectar**: digita o número do salão e recebe um código de pareamento (QR
+  como reserva). Sem número próprio conectado, a assistente não liga.
+- **Aba Assistente**:
+  - nome (padrão Mel; sugestões Mel, Bia, Luna, Clara, Lia, Sofia);
+  - tom (Acolhedora, Profissional, Descontraída);
+  - emojis, tratamento, tamanho das respostas e saudação;
+  - o que faz sozinha (marcar, remarcar, cancelar, em chaves separadas);
+  - como fala de preço;
+  - quando responde (sempre, só fora do horário, ou se a equipe não responder em
+    X minutos);
+  - "O que ela precisa saber da casa";
+  - números dos últimos 30 dias.
+- **Números que ela não responde**: a equipe por padrão, mais os adicionados à
+  mão ou por "Puxar das últimas conversas".
+- **Testar de verdade**: conversa com a agenda real, sem marcar nada.
+- **Aba Pedidos**: quem confirma os horários (a mesma regra dos Ajustes).
+- **Aba Mensagens**: o que saiu e o que chegou.
+- **Limites**: 200 respostas por dia; pacotes extras por Pix que não vencem.
+
+### Guia de vídeos (`/admin/guia`)
+
+13 guias, 12 com vídeo (arquivos em `public/videos`, 69 MB no repositório):
+
+| Guia | Duração |
 |---|---|
-| Agenda | agenda do dia com filtro por profissional |
-| O mês | faturamento, ocupação e atendimentos do salão |
-| Equipe | cria, edita e desativa profissionais; vincula à conta; define quais serviços cada uma faz |
-| Serviços | cria serviços com nome, descrição, duração, preço e fotos |
-| Horários | horário padrão do salão |
-| Clientes | lista de clientes com quantos agendamentos têm — **só leitura** |
-| WhatsApp | diagnóstico do canal, liga/desliga a IA e o bot |
-| Bancada | simula uma conversa de WhatsApp sem mandar nada (ferramenta interna) |
+| Boas-vindas à MIMO | 3:09 |
+| Como instalar no iPhone | 1:31 |
+| Como instalar no Android | 1:30 |
+| Como instalar no computador | 1:30 |
+| Usando a agenda no dia a dia | 2:54 |
+| Cadastrando serviços e categorias | 2:22 |
+| Adicionando uma profissional | 2:07 |
+| Ativando o seu acesso (para a profissional) | 1:30 |
+| O link e o QR Code do seu salão | 2:36 |
+| A assistente de WhatsApp na prática | 3:07 |
+| Como conectar o seu WhatsApp | 1:23 |
+| Como configurar a assistente | 5:23 |
+| Horários e configurações do salão | **sem vídeo** |
 
-**Não existe:** aprovação de profissional, documentos, categorias, gestão de
-pagamentos, comissões, avaliações, denúncias, suporte, promoções ou
-configurações globais (as regras de indicação e comissão só se mudam por SQL).
-
----
-
-## 7. TODAS AS TELAS
-
-| # | Tela | Rota | Quem vê | Arquivo | Status |
-|---|---|---|---|---|---|
-| 1 | Login / Criar conta | `/login` | público | `pages/Login.jsx` | FUNCIONAL |
-| 2 | Home da cliente | `/` | cliente | `pages/cliente/ClienteHome.jsx` | FUNCIONAL |
-| 3 | Indique e ganhe | `/indique` | cliente | `pages/cliente/IndiqueEGanhe.jsx` | PARCIAL |
-| 4 | Página da profissional | `/p/:slug` | público | `pages/publico/PaginaProfissional.jsx` | FUNCIONAL |
-| 5 | Convite para abrir salão | `/convite/:codigo` | público | `pages/publico/Convite.jsx` | FUNCIONAL |
-| 6 | Avisos | `/avisos` | qualquer logado | `pages/Avisos.jsx` | FUNCIONAL |
-| 7 | Mostruário visual | `/estilo` | público | `pages/Estilo.jsx` | FUNCIONAL (interna) |
-| 8 | Minha agenda | `/pro` | profissional | `pages/pro/ProAgenda.jsx` | FUNCIONAL |
-| 9 | Pedidos de horário | `/pro/pedidos` | profissional | `pages/pro/ProPedidos.jsx` | **INCOMPLETA — rota quebrada** |
-| 10 | Meus serviços | `/pro/servicos` | profissional | `pages/pro/ProServicos.jsx` | FUNCIONAL |
-| 11 | Meus horários | `/pro/horarios` | profissional | `pages/pro/ProHorarios.jsx` | FUNCIONAL |
-| 12 | Meu link | `/pro/link` | profissional | `pages/pro/ProLink.jsx` | FUNCIONAL |
-| 13 | O mês (profissional) | `/pro/numeros` | profissional | `pages/pro/ProNumeros.jsx` | FUNCIONAL |
-| 14 | Volta pra cá | `/pro/retorno` | profissional | `pages/pro/ProRetorno.jsx` | FUNCIONAL |
-| 15 | Pra enviar | `/pro/enviar` | profissional | `pages/pro/ProEnviar.jsx` | FUNCIONAL |
-| 16 | Ajustes | `/pro/ajustes` | profissional | `pages/pro/ProAjustes.jsx` | PARCIAL (1 link morto) |
-| 17 | Conta não vinculada | (sem rota) | profissional | `pages/pro/SemFicha.jsx` | FUNCIONAL |
-| 18 | Agenda do salão | `/admin` | admin | `pages/admin/AdminAgenda.jsx` | FUNCIONAL |
-| 19 | Equipe | `/admin/equipe` | admin | `pages/admin/AdminProfissionais.jsx` | FUNCIONAL |
-| 20 | Serviços | `/admin/servicos` | admin | `pages/admin/AdminServices.jsx` | FUNCIONAL |
-| 21 | Horário do salão | `/admin/horarios` | admin | `pages/admin/AdminHours.jsx` | FUNCIONAL |
-| 22 | Clientes | `/admin/clientes` | admin | `pages/admin/AdminClientes.jsx` | PARCIAL (só leitura) |
-| 23 | O mês (salão) | `/admin/numeros` | admin | `pages/admin/AdminNumeros.jsx` | FUNCIONAL |
-| 24 | WhatsApp | `/admin/whatsapp` | admin | `pages/admin/AdminWhatsapp.jsx` | FUNCIONAL |
-| 25 | Bancada de testes | `/admin/bancada` | admin | `pages/admin/AdminBancada.jsx` | FUNCIONAL (interna) |
-
-**25 telas · 21 rotas funcionando · 1 quebrada · 1 tela sem rota.**
+Os vídeos saem do próprio app. A troca para uma CDN está preparada em
+`src/lib/videos.js` (`BASE_DOS_VIDEOS`, vazia hoje).
 
 ---
 
-## 8. MAPA DE NAVEGAÇÃO
+## 7. O APP DA PROFISSIONAL
 
-```
-APP
-│
-├── SEM LOGIN
-│   ├── /login .................. Entrar | Criar conta
-│   ├── /p/:slug ................ Página da profissional
-│   │     serviço → dia → hora → Confirmar
-│   │       ├─ sem login → modal de login → conclui sozinho
-│   │       └─ sem vaga  → entrar na fila de espera
-│   ├── /convite/:codigo ........ Abrir seu próprio salão
-│   └── /estilo ................. Mostruário do design system
-│
-└── COM LOGIN
-    │
-    ├── CLIENTE                        [sem menu de abas — só cabeçalho]
-    │   ├── / ......................... Home
-    │   │     ├── ofertas de vaga (aceitar / recusar)
-    │   │     ├── convites para adiantar
-    │   │     ├── meus agendamentos → cancelar
-    │   │     ├── estou esperando vaga → sair da fila
-    │   │     ├── indique e ganhe
-    │   │     └── agendar com → /p/:slug
-    │   ├── /indique
-    │   └── /avisos
-    │
-    ├── PROFISSIONAL                   [menu de 5 abas]
-    │   │  sem ficha vinculada → tela "conta não vinculada"
-    │   ├── /pro ...................... [Agenda]
-    │   │     ├── pedidos pendentes (fixados no topo)
-    │   │     ├── "N mensagens pra enviar" → /pro/enviar
-    │   │     ├── vista dia → mudar status · encaixar · adiantar
-    │   │     ├── vista semana
-    │   │     └── fila de espera
-    │   ├── /pro/retorno .............. [Volta]
-    │   ├── /pro/numeros .............. [O mês]
-    │   ├── /pro/servicos ............. [Serviços]
-    │   ├── /pro/ajustes .............. [Ajustes]
-    │   │     ├── Pedidos → /pro/pedidos   ✗ QUEBRADO, joga para a home
-    │   │     ├── Horários → bloqueios
-    │   │     ├── Meu link → foto e bio
-    │   │     ├── Pra enviar
-    │   │     └── Sair
-    │   └── /avisos
-    │
-    └── ADMIN DO SALÃO                 [menu de 6 abas]
-        ├── /admin ..................... [Agenda] filtro por profissional
-        ├── /admin/numeros ............. [O mês]
-        ├── /admin/equipe .............. [Equipe]
-        ├── /admin/servicos ............ [Serviços]
-        ├── /admin/clientes ............ [Clientes]
-        ├── /admin/whatsapp ............ [WhatsApp] → bancada de testes
-        ├── /admin/horarios ............ (sem aba, só por link)
-        └── /avisos
+| Quem abre | Rotas |
+|---|---|
+| Toda profissional | `/pro/agenda`, `/pro/horarios`, `/pro/link`, `/pro/ajustes`, `/pro/avisos`, `/pro/conta`, `/pro/pedidos`, `/pro/fechar-dia` |
+| Só autônoma | `/pro/encaixe`, `/pro/servicos`, `/pro/numeros`, `/pro/retorno`, `/pro/enviar`, `/pro/recados`, `/pro/promocoes`, `/pro/local`, `/pro/configurar`, `/pro/assistente` |
+| Por chave desligada | `/pro/receber` (PIX), `/pro/contrato` (parceria) |
 
-    qualquer rota desconhecida → volta para a home
-```
-
-### E existe um caminho inteiro sem tela nenhuma: o WhatsApp
-
-```
-Cliente manda mensagem no WhatsApp do salão
-   ↓
-"porteiro" decide se vale gastar IA (7 filtros, IA desligada por padrão)
-   ↓
-IA lê e diz a intenção ("quer marcar")
-   ↓
-o bot conversa:  serviço → profissional → dia → hora → confere
-   ↓
-cria um PEDIDO e avisa a profissional no WhatsApp dela
-   ↓
-ela responde "1" (aceita) ou "2" (recusa) — ou resolve pela tela
-   ↓
-a cliente é avisada
-```
-
-Isso reflete na agenda do app como qualquer outro agendamento. **É o
-diferencial do produto e não aparece em nenhuma tela da cliente.**
+- **Abas da equipe**: Agenda, Avisos, Conta (e Pedidos, quando o salão deixa).
+- **Abas da autônoma**: Agenda, Volta, O mês, Serviços, Ajustes.
+- **Telas de espera**: "Aguardando" (cadastro em rascunho ou inativa) e "Sem
+  ficha".
+- A dona que também atende tem ficha própria e abre a área pro.
 
 ---
 
-## 9. O QUE ESTÁ QUEBRADO OU DESALINHADO
+## 8. A PLATAFORMA E O QUE É PÚBLICO
 
-**1. A rota `/pro/pedidos` não existe.**
-Por um erro de código em `src/App.jsx`, o trecho que registra essa rota foi
-colado dentro de outra rota. A tela existe e funciona, mas navegar até ela
-joga a pessoa para a home. O link em "Ajustes" está morto. A função sobrevive
-só porque o mesmo conteúdo aparece fixado no topo da agenda.
+### Painel interno (`/plataforma`)
 
-**2. Duas contas diferentes para o mesmo horário livre.**
-A página pública calcula os horários no navegador, e **não considera os
-bloqueios da profissional nem o intervalo entre atendimentos**. O bot de
-WhatsApp calcula no banco, e considera os dois. Ou seja: **o site pode
-oferecer um horário que o bot recusaria.**
+| Tela | Para que serve |
+|---|---|
+| Visão Geral | Indicadores, atividade e saúde da operação (filas e relógio) |
+| Salões | Lista, novo cadastro completo, ficha do salão, Pix aguardando com baixa manual, "Entrar no painel" (modo master) |
+| Montar salão | A equipe cadastra no lugar da cliente, com as telas do painel dela |
+| Cadastros | Quem se cadastrou e o que já montou |
+| Pessoas | Lista única, filtros, apagar em lote, números de teste |
+| Convites/Vínculos | Por qual canal cada cliente entrou |
+| Filas | WhatsApp e e-mail, logs, reprocessar |
+| Mensagens | Textos, Bot, Push, IA e Código de entrada (inclui o **número da MIMO**) |
+| Recados | Aviso manual para um público |
+| Promoções | Criativo da plataforma; pausar as dos salões |
+| Catálogo | Categorias, famílias, serviços e técnicas sugeridos aos salões |
+| Mel | Frases da Mel do painel |
+| Métricas | Séries de 12 semanas |
+| SEO e Conteúdo | Páginas, artigos, redirecionamentos, leads |
+| Termos e privacidade | Quatro documentos versionados |
+| Configurações | Relógio, promover conta, WhatsApp de suporte, "marcar sem cadastro" |
+| Guia de salões | 12 abas (abaixo) |
 
-**3. A lista de profissionais na home não filtra por salão.**
-Hoje, com um salão só, funciona. Com dois, mistura as equipes.
+### Guia público de salões (`/saloes`)
 
-**4. Lembretes dependem de alguém abrir o app.**
-Não há agendador no servidor. O lembrete de véspera é disparado quando
-qualquer pessoa logada abre o app. Se ninguém abrir, ninguém é lembrado.
-A fila do WhatsApp depende de um script rodando na máquina da EC2.
+- **O que é**: uma página pública por salão, aprovada uma a uma pela equipe.
+- **De onde vêm os lugares**: planilha gerada a partir do Google Places
+  (scripts locais), cadastro manual, ou espelho de um salão que já usa a MIMO.
+- **Texto**: montado a partir dos dados, sem IA; a IA é opcional e nada vai ao ar
+  sem aprovação.
+- **Endereços**: `/saloes`, `/saloes/regiao/:regiao`, `/saloes/:cidade`,
+  `/saloes/:cidade/:categoria`, `/saloes/:cidade/:salão`, coleções por bairro e
+  por horário.
+- **Página do lugar**: fotos, informações, sobre, dicas, perguntas frequentes,
+  "É o seu salão?", outros lugares por perto. O botão principal é sempre o da
+  MIMO ("Agendar pela MIMO" ou "Quero marcar aqui").
+- **Sem nota nem avaliação** na página pública; a nota do Google só serve à
+  triagem interna.
+- **Convite para seguir o Instagram da MIMO**: abre antes de qualquer saída da
+  página do salão (WhatsApp, ligar, rota, Instagram do salão, site,
+  compartilhar), em todo toque, até a pessoa tocar em "Seguir". No computador,
+  abre também quando o mouse sai pelo topo, mesmo para quem já seguiu.
+- **Dono do salão**: "Sou responsável" registra o interesse; ao confirmar, ele
+  recebe um link para enviar até 8 fotos, sem login. Também pode pedir correção
+  ou remoção.
+- **Operação comercial** (abas do guia na Plataforma): Revisar, Desempenho, Ao
+  vivo, Abordagem (mini-CRM), WhatsApp do guia (a Mel), Onboarding por WhatsApp,
+  Comercial (a Lia), Instagram, Publicadas, Importar, Páginas da cidade e
+  Interesses.
 
-**5. Dados de teste nascem junto com o banco.**
-Um banco novo já vem com salão, profissionais e clientes fictícios, além de
-dois meses de histórico inventado. Existe um script para limpar.
+### Site, blog e legal
+
+- **Landing** em `/` para quem não está logado; fala com o salão.
+- **18 páginas por intenção de busca** (`src/conteudo/paginasSeo.js`), que o
+  banco pode sobrescrever.
+- **Blog**: `/blog`, com artigos editados na Plataforma.
+- **Institucional**: `/planos`, `/sobre`, `/contato`.
+- **Legal**: `/termos` (cliente, profissional, salão) e `/privacidade`,
+  versionados; versão nova obriga novo aceite.
+- **Site estático**: o build gera um HTML por rota, com título, canonical, Open
+  Graph e sitemaps por cidade. Republica sozinho quando o conteúdo muda.
+- **AdSense**: só a identificação do site (`ads.txt` e meta); não há anúncio.
+- **Search Console**: sincronizado pela função `gsc-sincronizar`.
+
+### Links públicos com token
+
+| Rota | Para que serve |
+|---|---|
+| `/v/:codigo` | Link/QR antigo do salão |
+| `/p/:slug` | Página da profissional |
+| `/ativar/:token` | Profissional ativa o acesso |
+| `/acesso-painel/:token` | Administração ou recepção ativa o acesso |
+| `/equipe/:codigo` | Coleta de dados de quem vai entrar na equipe |
+| `/s/:token` | Criar senha (cadastro feito pelo WhatsApp) |
+| `/visita` | Passa a sessão do subdomínio para o app |
+| `/r/:token`, `/c/:token` | Links rastreados (pedido e disparo) |
+| `/instagram` | Conta o toque e leva ao Instagram |
 
 ---
 
-## 10. PRONTO NO BANCO, SEM TELA
+## 9. O QUE ESTÁ DESLIGADO, QUEBRADO OU DESALINHADO
 
-Coisas que já foram modeladas e funcionam por baixo, mas que ninguém consegue
-ver ou usar pela interface:
+### Construído e desligado por decisão
 
-- **Taxa da plataforma e comissão de afiliada** — 3% de taxa, 0,5% de
-  comissão, teto mensal, atribuição vitalícia. Tudo calculado.
-  **A função que registra a transação nunca é chamada por nenhuma tela.**
-- **Programa de afiliadas completo** — indicação de profissional, comissão
-  recorrente, extrato. No app existe só um resumo dentro de "Indique e ganhe".
-- **White-label** — o salão já tem campos de logo e cor da marca. Nada usa.
-- **Endereço do salão** — o campo existe e **nunca é escrito nem lido**.
-- **Botões interativos do WhatsApp** — suportados, sem tela para configurar.
-- **Agendamento de cliente sem conta** (nome e telefone soltos) — o encaixe
-  manual usa; a cliente nunca vê.
+| O quê | Como está desligado |
+|---|---|
+| Sinal por PIX da cliente | `PIX_LIGADO = false` esconde as telas do salão; a migração 264 pôs todos os salões em `pagamento_modo = 'nao'` |
+| Contrato de parceria | `PARCERIA_LIGADA = false` |
+| Vínculo, Repasse e Permissões no cadastro da profissional | `ETAPAS_COMPLETAS = false` |
+| Autônoma no cadastro novo | `AUTONOMA_NO_CADASTRO = false` |
+| Mensalidade no cartão e Pix Automático | travados no banco; a função ainda expõe as ações |
+| Bancada | só em ambiente de desenvolvimento |
+
+### Riscos e defeitos encontrados na leitura
+
+- **O PIX da cliente depende só de um dado.** Nenhuma tela da cliente lê
+  `PIX_LIGADO`. Um salão alterado no banco reativaria o pagamento para a cliente
+  com as telas do salão escondidas. A rota `/cliente/pagamento/:appt` continua
+  acessível.
+- **Fila de espera sem porta de entrada.** O formulário de entrar na fila
+  (`ListaEsperaForm.jsx`) não é usado por nenhuma tela; a cliente vê a posição,
+  mas não tem como entrar.
+- **Busca do topo do painel não funciona.** Leva a `/admin/clientes?busca=…`,
+  que não lê o parâmetro. O "Ctrl + K" é só rótulo.
+- **"Proprietário" e "Online" são textos fixos** no topo do painel, para
+  qualquer papel.
+- **Recepção sem caminho para a comanda.** A rota é permitida, mas o único link
+  fica em Ajustes, que ela não abre.
+- **`/cliente/profissionais` órfã**: nenhuma tela leva a ela, e ela lista
+  profissionais sem filtrar pelos salões da cliente.
+- **"Manter conectado" no login não tem efeito**: o valor é gravado e nunca lido.
+- **Indicação frágil**: o código fica guardado só na aba e se perde no salto
+  para o subdomínio do salão.
+- **Três regimes de identificação da cliente convivem** (código, sem cadastro,
+  senha). Cliente criada só por código não tem senha para trocar o e-mail.
+- **Atalho "Compartilhar" pode sumir no guia**: os atalhos são cortados em 4.
+- **Texto contra a regra do guia**: frases prontas prometem "os salões mais bem
+  avaliados", e o guia declara não publicar nota.
+- **Disparo da Plataforma depende da aba aberta**: fechou, para.
+- **Canal Meta Cloud incompleto**: sem modelo aprovado, lembrete fora da janela
+  de 24 horas não sai.
+- **Sino da Plataforma sem ação** e abas vazias em Mel (Estatísticas, Avatares).
+
+### Sobras do nome antigo e de outras fases
+
+- **"Agenda Mel" ainda aparece em**: nome do PWA da cliente
+  (`vite.config.js`, "MIMO — Agenda Mel"), assinatura sob o logo no login da
+  cliente, nome do aparelho conectado no WhatsApp (`docker-compose.yml`),
+  `package.json`, cabeçalhos de scripts e de migrações antigas, título do README.
+- **`setup_completo.sql` parou na migração 270.**
+- **`supabase/functions/LEIAME.md` e o topo do README** descrevem passos
+  antigos.
+- **`vercel.json` e `public/_redirects`**: restos de hospedagem anterior.
+- **Arquivos sem uso**: `Topbar.jsx`, `ListaEsperaForm.jsx`, `CategoriaCard.jsx`
+  e três arquivos de arte em `src/assets`.
+- **Três gerações de CSS de onboarding** carregadas juntas (7.410 linhas).
+- **`base.css` é cópia manual de trechos do `app.css`.**
+- **Tabelas sem tela**: afiliados (`affiliate_*`), `platform_transactions`,
+  `client_nudges`, `caixa_movimentos`.
+- **Produção roda numa branch de trabalho** fixada no `.bat`
+  (`claude/aesthetic-services-booking-app-b327z0`).
+
+---
+
+## 10. O QUE DEPENDE DO BANCO, NÃO DO CÓDIGO
+
+Chaves em `config_publica` que mudam o comportamento sem novo deploy:
+
+| Chave | O que controla |
+|---|---|
+| `entrar_por_codigo` | Cliente entra pelo código de 6 dígitos |
+| `agendar_sem_cadastro` | Cliente marca só com nome e WhatsApp |
+| `whatsapp_instancia_casa` | O número da MIMO (convites, código, reserva) |
+| `ia_agente`, `ia_provedor`, `ia_modelo` | Agente ligado, provedor e modelo |
+| `guia_instagram` | Convite do Instagram: ligado, textos, dias |
+| `whatsapp_suporte` | WhatsApp de suporte da MIMO |
+| `instagram` | O @ da MIMO |
+
+Por salão: `aceite_modo`, `minutos_para_aceitar`, `ao_expirar`,
+`antecedencia_min_minutos`, `permite_remarcar`, `politica_cancelamento`,
+`pagamento_modo`, limites por cliente e as opções da assistente.
 
 ---
 
 ## 11. IDENTIDADE VISUAL HOJE
 
-**Nome:** "Agenda Mel" em todas as superfícies. O ícone é um SVG desenhado no
-próprio código — não há arquivo de logo nem variações.
+- **Nome**: MIMO e MIMO Pro. Slogan "Beleza na palma da mão".
+- **Logo**: coração em traço rosa (`#FF2F73`) e nome em vinho (`#65142f`).
+  Arquivos `public/mimo-logo.svg` e `public/mimo-pro-logo.svg`.
+- **Tema**: claro, com cartões brancos e sombra suave. Botão principal em
+  gradiente rosa; pílulas; cabeçalho da home do painel em gradiente ameixa.
+- **Cores da interface** (`src/base.css`):
 
-**Tema:** escuro, e **só escuro**. Não existe tema claro.
+| Uso | Cor |
+|---|---|
+| Rosa principal | `#ff2d7a` |
+| Rosa claro | `#ff7baa` |
+| Rosa escuro | `#e0155f` |
+| Ameixa | `#3d0c4e` |
+| Roxo / violeta | `#aa4cff` / `#b8a7f7` |
+| Texto | `#1f2026`, apoio `#6b6f7a` |
+| Fundo | `#f8f7fa` |
+| Verde / azul / vermelho | `#12a06a` / `#3a6fd8` / `#b3123c` |
 
-**Paleta** (valores reais):
-```
-fundo            #0d0d0f    quase preto
-superfícies      #141419 · #1c1c23 · #24242c
-linhas           #26262f · #383843    (borda de 1px)
-texto            #f4f3f1 · #9d988f · #6b675f
-ACENTO           #e9a23b    âmbar/latão — "a lâmpada do espelho do salão"
-sucesso          #4fd1a0    verde menta
-informação       #7fa6f0    azul
-erro             #f0637e    carmim
-```
-
-**Tipografia** — três fontes, carregadas do próprio servidor:
-- **Archivo** para texto
-- **Archivo Narrow** para rótulos, abas e botões pequenos (sempre em
-  maiúsculas, com espaçamento entre letras)
-- **Azeret Mono** para **hora e dinheiro — sempre**
-
-**Cantos:** 6px em cartões, 4px em campos e botões, pílula em etiquetas.
-**Largura máxima do conteúdo:** 660px.
-
-**A decisão visual mais marcante:** **não existe sombra em lugar nenhum.**
-A profundidade vem de linha de 1px e de camadas de superfície. Está escrito
-como intenção no topo do CSS: *"studio noturno"*.
-
-**Consistência:** alta. Todas as telas usam as mesmas classes. O padrão de
-lista clicável (avatar + nome + linha cinza de detalhe + seta) se repete de
-"Equipe" a "Ajustes", em todos os perfis.
-
-**Existe design system?** Sim, de fato — tokens de cor e medida no CSS, e uma
-**página `/estilo` que mostra todas as peças numa tela só**. Não é uma
-biblioteca de componentes; é uma folha de estilo com convenções fortes.
-
-**Onde a consistência quebra:**
-- A cliente **não tem menu de abas**; profissional e admin têm. São dois
-  modelos de navegação convivendo no mesmo app.
-- As telas de WhatsApp e Bancada têm vocabulário visual próprio (são
-  ferramentas internas).
-- Não há componente de modal genérico — cada modal tem estilo próprio.
-- Não há escala de espaçamento definida; margens são valores soltos.
+- **Desalinho de cor**: o logo usa `#FF2F73` e `#65142f`; a interface usa
+  `#ff2d7a` e `#3d0c4e`.
+- **Tipografia**: Poppins (400 a 700) em tudo. No site e no cadastro, Anton nos
+  títulos e Caveat em detalhes manuscritos. Fontes locais em `public/fontes`.
+- **Ícones**: `lucide-react` e alguns SVGs próprios.
+- **Tema escuro**: opcional, só no painel do salão e na página pública do salão.
+  App da cliente, área pro, Plataforma e site são só claros.
+- **Vitrine de estilo**: a página `/estilo` mostra os componentes, sem banco.
+- **Raios**: cartão 16 px, controle 12 px.
 
 ---
 
 ## 12. AS REGRAS QUE O SISTEMA APLICA
 
-**Ao marcar**
-- Um agendamento feito pela cliente **sempre nasce "pendente"**
-- O banco **impede fisicamente** dois agendamentos sobrepostos da mesma
-  profissional (se der conflito, a tela avisa "esse horário acabou de ser
-  reservado")
-- Preço e nome do serviço são **congelados** no momento da marcação: mudar o
-  preço depois não altera agendamento antigo
-- Horários são gerados **de 30 em 30 minutos**, e só aparecem se o serviço
-  couber inteiro dentro do expediente
+### Quem confirma um pedido
 
-**Aprovação da profissional**
-- Cada profissional configura: se quer aprovar (padrão **sim**), em quantos
-  minutos (padrão **120**), e o que fazer se o prazo vencer (padrão
-  **confirmar**)
-- Cliente marcou + aprovação ligada → vira **pedido**
-- A dona do salão marcando pela agenda → **confirma direto** (a casa não pede
-  licença a si mesma)
+`salons.aceite_modo`:
 
-**Ao cancelar**
-- A cliente só cancela o próprio, e só se ainda não aconteceu
-- Cancelar **libera o horário** e oferece automaticamente para quem está na
-  fila de espera
-- Regra de ouro das mensagens: **quem age pela tela não recebe mensagem do
-  que acabou de fazer.** A profissional cancela → a cliente é avisada. E
-  vice-versa.
+- **automatico**: entra confirmado na hora.
+- **casa** (padrão): o salão confirma.
+- **profissional**: cada profissional decide.
 
-**Mensagens de madrugada**
-- Existe janela de silêncio (21h às 8h), mas ela **não vale para resposta**:
-  aceite, recusa, cancelamento e confirmação saem na hora. Lembrete, convite
-  e pós-atendimento esperam amanhecer.
+Prazo para responder de 5 minutos a 2 dias (padrão 120 minutos). No silêncio,
+`ao_expirar` decide: **confirma** (padrão) ou **cancela e avisa**. Pedido cujo
+horário já passou é cancelado.
 
-**Falta**
-- Existe status "faltou", com tolerância configurável, e é possível perdoar
+### Regras de agenda
 
-**Indicação**
-- Quem indica ganha R$ 20, quem é indicada ganha R$ 10, máximo 10 por mês,
-  crédito válido por 180 dias
-- **O crédito só nasce quando o primeiro atendimento é concluído**
-- **Mas o crédito nunca vira desconto sozinho** — a profissional aplica na mão
+- **Antecedência mínima**: padrão 60 minutos.
+- **Remarcar**: permitido por padrão; a troca feita pela cliente passa pela
+  confirmação.
+- **Cancelamento**: a política (6, 12 ou 24 horas) só tem efeito financeiro, e o
+  financeiro está desligado. Hoje a cliente cancela a qualquer momento.
+- **Limites por cliente**: horários futuros e faltas, de 1 a 5 (padrão 2).
+- **Primeiro horário de cliente nova**: igual às outras, a casa confirma, ou só
+  a equipe marca.
+- **Um WhatsApp, uma conta**; cada profissional atende em um salão só.
 
-**Não existe regra alguma sobre:** deslocamento, área atendida, distância,
-pagamento, avaliação ou aprovação de profissional.
+### Regras de mensagem
+
+- **Silêncio** das 21h às 8h para envios automáticos.
+- **Teto** de 300 mensagens por dia por salão.
+- **Um lembrete por atendimento**; novas tentativas em 2, 8 e 32 minutos.
+- A cliente desliga com `SAIR` ou pela preferência de lembretes.
+- **Sem número próprio conectado, nada sai sozinho** pelo número da MIMO em nome
+  do salão.
+
+### Regras da assistente
+
+- **Só marca depois do "sim"** da cliente.
+- **Ferramentas**: listar serviços, listar profissionais, horários livres,
+  marcar, cancelar, remarcar, chamar uma pessoa, encerrar a conversa.
+- **Chamar uma pessoa** pausa a assistente por 2 horas naquela conversa.
+- **Equipe respondeu pelo celular**: ela silencia 2 horas com aquela cliente.
+- **Encerrar**: 6 horas para assunto fora do salão, 24 horas para ofensa.
+- **Tetos**: 200 respostas por dia por salão e 10 por número.
+
+### Limites contra abuso
+
+| O quê | Limite |
+|---|---|
+| Entrar com senha | 8 tentativas a cada 15 minutos por número |
+| Pedir link de acesso | 3 por hora por número |
+| Marcar sem cadastro | 3 por hora por número |
+| Código de 6 dígitos | vale 10 minutos |
+| Convite da equipe por e-mail | 3 por hora por profissional |
+| Convite da equipe por WhatsApp | 3 por dia por número; o que não saiu não conta |
+| Convites por salão | 20 por hora |
+| Descrição por IA | 5 a cada 10 minutos por salão |
+
+### Regras de produto (privacidade e tom)
+
+- **Nada vai a um salão sem o "sim" da cliente** depois do resumo (guia).
+- **Sem IP e sem cookie** na contagem de visitas do site.
+- **Sem "responda SAIR"** nos textos de disparo.
+- **Sem nota ou avaliação** nas páginas públicas do guia.
+- **Sem linguagem de barbearia.**
+- **Termos publicados não se editam**; versão nova pede novo aceite.
 
 ---
 
 ## 13. OS ESTADOS DE UM AGENDAMENTO
 
-São cinco, com estes nomes exatos:
-`pendente` · `confirmado` · `cancelado` · `concluido` · `faltou`
+Os estados são texto com validação no banco (não há tipo enumerado).
 
-```
-                  cliente marca
-                       ↓
-                  [ pendente ]
-                       │
-        ┌──────────────┴───────────────┐
-        │                              │
- profissional pede aprovação    aprovação desligada,
-        │                       ou quem marcou foi o salão
-        │                              ↓
-        │                       [ confirmado ]
-        │
-        ├─ ela responde "1" (WhatsApp ou tela) → [ confirmado ] → avisa a cliente
-        ├─ ela responde "2"                     → [ cancelado ]  → avisa a cliente
-        └─ o prazo vence                        → confirma ou cancela,
-                                                   conforme ela configurou
+| Estado | Rótulo para a cliente | Como chega |
+|---|---|---|
+| `pendente` | Aguardando confirmação | pedido novo, quando o salão confirma |
+| `confirmado` | Confirmado | salão confirmou, entrou direto, ou o prazo venceu com "confirma" |
+| `concluido` | Concluído | baixa do salão, ou conclusão automática |
+| `faltou` | Não compareceu | sempre manual |
+| `cancelado` | Cancelado | cliente, salão, profissional ou prazo vencido |
+| `aguardando_pagamento` | Aguardando pagamento | só com PIX ligado; hoje não acontece |
 
-[ pendente ] ou [ confirmado ]
-        ├─ cliente cancela          → [ cancelado ]
-        └─ profissional muda na tela → [ confirmado ] [ concluido ] [ faltou ] [ cancelado ]
+**O que acontece sozinho:**
 
-[ concluido ]  → libera o crédito de indicação · manda o "obrigada pela visita"
-[ faltou ]     → pode ser perdoado, e volta para [ confirmado ]
-[ cancelado ] ou [ faltou ] → o horário é oferecido para a fila de espera
-```
+- **Pedido sem resposta**: confirma ou cancela, conforme a regra do salão.
+- **"Fulana veio?"**: pergunta 5 minutos depois do fim, nunca entre 22h e 7h.
+- **Conclusão automática**: 3 horas depois da pergunta; sem pergunta, 24 horas
+  depois do fim.
+- **Correção**: "não veio" pode desfazer uma conclusão automática por 72 horas.
+- **Falta contestada**: a cliente pode responder "Eu compareci".
 
-**Não existem** os estados "a caminho", "em atendimento", "aguardando
-pagamento" ou "avaliado".
+**Remarcação**: o pedido de troca é um `pendente` ligado ao horário antigo, que
+fica guardado até a resposta.
+
+**Relógio** (pg_cron no banco): fila de WhatsApp, e-mail e push a cada minuto;
+rotinas de agenda a cada 5 minutos.
 
 ---
 
-## 14. GEOLOCALIZAÇÃO E ATENDIMENTO DOMICILIAR
+## 14. ENDEREÇO, MAPA E LOCALIZAÇÃO
 
-Esta seção é curta porque **não há absolutamente nada**.
-
-Procurei em todo o repositório por latitude, longitude, GPS, mapa, distância,
-raio, deslocamento, rota, CEP, bairro e coordenada. **Zero ocorrências.**
-
-O que existe de "lugar":
-- `salons.city` — a cidade do salão, gravada quando alguém abre um salão.
-  **Nenhuma tela lê.**
-- `salons.address` — a coluna existe. **Nada escreve, nada lê.**
-
-Não existe: endereço da cliente, endereço no agendamento, permissão de GPS,
-biblioteca de mapa, cálculo de distância ou rota, raio de atendimento, taxa de
-deslocamento, localização de ninguém, nem qualquer distinção entre "no salão"
-e "em domicílio".
-
-**Para quem for desenhar atendimento domiciliar: não há nem o campo de
-endereço para partir.** É modelagem do zero.
+- Cada salão tem endereço, cidade, bairro, CEP e um pino no mapa (obrigatório no
+  cadastro).
+- A página do salão mostra o mapa e o botão de rota.
+- O guia tem "perto de você", regiões e coleções por bairro.
+- **A cliente vai ao salão.** Não existe atendimento em domicílio nem endereço
+  da cliente.
 
 ---
 
-## 15. RESUMO
+## 15. WHATSAPP EM UMA PÁGINA
 
-```
-TELAS:            25
-ROTAS:            21 funcionando · 1 quebrada
-FLUXO CLIENTE:    entrar → escolher profissional → serviço → dia → hora →
-                  marcado. Sem pagamento, sem avaliação, sem histórico.
-FLUXO PROFISSIONAL: agenda · aceitar pedidos · encaixe · horários · link ·
-                  números do mês. Sem cadastro próprio, sem ganhos.
-FLUXO ADMIN:      painel do salão completo. Painel da plataforma não existe.
-BACKEND:          Supabase, sem servidor próprio
-BANCO:            PostgreSQL, 29 tabelas
-AUTENTICAÇÃO:     e-mail e senha
-PAGAMENTO:        não existe
-GEOLOCALIZAÇÃO:   não existe
-CHAT:             não existe (o que existe é bot de WhatsApp)
-NOTIFICAÇÕES:     dentro do app (tempo real) + WhatsApp. Sem push.
-```
-
-| Área | |
-|---|---|
-| Login e perfis | 🟢 FUNCIONAL |
-| Agendar pelo app | 🟢 FUNCIONAL |
-| Agenda da profissional | 🟢 FUNCIONAL |
-| Aceitar / recusar pedido | 🟢 FUNCIONAL |
-| Painel do salão | 🟢 FUNCIONAL |
-| Bot de WhatsApp que marca | 🟢 FUNCIONAL |
-| Notificações no app | 🟢 FUNCIONAL |
-| Fila de espera e adiantamento | 🟢 FUNCIONAL |
-| Lembretes automáticos | 🟡 PARCIAL — dependem de alguém abrir o app |
-| Indique e ganhe | 🟡 PARCIAL — o crédito nunca vira desconto sozinho |
-| Programa de afiliadas | 🟡 PARCIAL — banco pronto, quase sem tela |
-| Multi-salão / white-label | 🟡 PARCIAL — banco pronto, sem descoberta nem marca |
-| Financeiro da profissional | 🟡 PARCIAL — é relatório, não financeiro |
-| Tela de pedidos | 🟡 PARCIAL — tela pronta, rota quebrada |
-| Taxa e comissão da plataforma | ⚪ SÓ ESTRUTURA — nunca é acionada |
-| Dados de teste | ⚪ MOCK — nascem junto com o banco |
-| Marketplace / busca / descoberta | 🔴 NÃO EXISTE |
-| Atendimento domiciliar | 🔴 NÃO EXISTE |
-| Geolocalização e mapas | 🔴 NÃO EXISTE |
-| Pagamento | 🔴 NÃO EXISTE |
-| Avaliações | 🔴 NÃO EXISTE |
-| Chat | 🔴 NÃO EXISTE |
-| Push notification | 🔴 NÃO EXISTE |
-| Cadastro e aprovação de profissional | 🔴 NÃO EXISTE |
-| Categorias de serviço | 🔴 NÃO EXISTE |
-| Painel da plataforma | 🔴 NÃO EXISTE |
-| Marca "MIMO" | 🔴 NÃO EXISTE NO CÓDIGO |
+- **Número do salão**: conectado pela dona na tela, por código de pareamento.
+  Por ele saem lembretes, confirmações, recusas, "Remarcado!", ofertas de vaga,
+  convites para avaliar e as respostas da assistente.
+- **Número da MIMO ("número da casa")**: escolhido em Plataforma › Mensagens ›
+  Código de entrada. Por ele saem o convite de acesso da profissional, o código
+  de 6 dígitos, o link de criar senha e a reserva quando o número de um salão
+  cai. **Sem ele definido, o convite da equipe por WhatsApp não sai.**
+- **Outros números na mesma Evolution**: a Mel do guia, a Lia (comercial) e os
+  chips de disparo.
+- **Canal manual**: salão sem número conectado; a equipe envia com um toque.
 
 ---
 
-## 16. ARQUIVOS PARA OLHAR PRIMEIRO
+## 16. COMO SE PUBLICA
 
-**Para entender o produto rápido**
-| Arquivo | Por quê |
-|---|---|
-| `src/App.jsx` | Todas as rotas num lugar. É onde está o defeito da rota quebrada. |
-| `src/pages/publico/PaginaProfissional.jsx` | **A tela mais importante**: o funil de conversão inteiro |
-| `src/pages/cliente/ClienteHome.jsx` | Tudo que a cliente vê logada |
-| `src/pages/pro/ProAgenda.jsx` + `src/components/AgendaDia.jsx` | O dia de trabalho da profissional |
-| `src/components/ProShell.jsx` e `AdminShell.jsx` | Os dois menus — a arquitetura de informação de cada perfil |
+Tudo pelo `evolution/Conectar_MIMO_VPS.bat`:
 
-**Para entender o visual**
-| Arquivo | Por quê |
+| Opção | O que faz |
 |---|---|
-| `src/index.css` (primeiras 125 linhas) | Todos os tokens de cor, fonte e medida, com a intenção escrita |
-| `src/pages/Estilo.jsx` | Mostruário vivo de todas as peças |
-| `src/components/icons.jsx` | Os 12 ícones do produto |
+| B | Aplica as migrações que faltam |
+| 9 | Publica as 26 funções |
+| 2 | Publicação completa: código, banco, app e guia |
+| A | Publicação rápida: só o app |
+| 1 | Terminal na VPS |
+| 3, 4, 5 | Estado dos serviços e logs |
+| 6, 7 | Empurrar a fila e diagnóstico |
+| 8, W | Conectar e religar o WhatsApp |
+| P | Configurar push |
+| N | Trocar o número da casa |
+| V, R | Pôr outra branch no ar e voltar |
 
-**Para entender as regras**
-| Arquivo | Por quê |
-|---|---|
-| `supabase/setup_completo.sql` | O modelo de dados inteiro num arquivo |
-| `supabase/035_bot_que_marca.sql` | A conversa do bot e o cálculo de horários livres |
-| `supabase/038_aceite_da_profissional.sql` | O ciclo de aprovação com prazo |
-| `supabase/017_afiliados.sql` | Todo o modelo econômico que ainda não tem tela |
+Ordem segura depois de mudança com migração: **B**, depois **9**, depois **A**.
 
-**Para entender o WhatsApp**
-| Arquivo | Por quê |
+A VPS roda Evolution, Postgres e Redis da Evolution, e o Caddy, que serve o site
+estático, os subdomínios dos salões (certificado curinga) e encaminha robôs para
+a função `pagina-publica`.
+
+---
+
+## 17. MODO DEMONSTRAÇÃO
+
+- Liga só no build com `VITE_DEMO=1`; nunca vai para produção.
+- `?demo=` escolhe a persona: `cliente`, `profissional`, `admin`, `plataforma`,
+  `google`, `google-dona`, `sair`.
+- O salão de exemplo é o "Studio Mel", em Santos.
+- Nada é gravado de verdade: as escritas "dão certo" e somem ao recarregar.
+- É o modo usado para gravar os vídeos do guia.
+
+---
+
+## 18. LINHA DO TEMPO
+
+| Versões | O que entrou |
 |---|---|
-| `supabase/functions/whatsapp-webhook/index.ts` | O caminho da mensagem, do recebimento à resposta |
-| `src/pages/admin/AdminBancada.jsx` | Como o time testa a conversa sem gastar telefone |
+| 2.x | Dois ambientes, sessão por cookie, endereço próprio do salão |
+| 3.2–3.16 | Site separado do app; guia de salões; HTML estático |
+| 3.17–3.50 | Guia em escala: IA opcional, regiões, "Publicar agora", site ao vivo, WhatsApp do guia |
+| 3.60–3.78 | Google, promover salão do guia, assistente comercial, só salão no cadastro |
+| 3.79–3.94 | Página pública do salão, ativação por Pix, área da equipe, planos e mensalidade |
+| 3.95–3.99 | Assistente de WhatsApp por salão, no número do salão; limites e respostas extras |
+| 4.0–4.18 | Agenda nova, fotos na AWS, disparo, marcar sem conta, push por conta |
+| 4.19–4.32 | Redesenho do painel, tema escuro, barra de baixo com Menu |
+| 4.33–4.66 | Convite de instalar, convite da profissional, administração e recepção, cadastro pela Plataforma |
+| 4.67–4.91 | Link e QR, entrada pelo QR, código de 6 dígitos, passe de instalação |
+| 4.92–4.99 | Modo master, categorias com capa e subcategoria |
+| 5.0–5.9 | Encaixe com cliente do salão, privacidade do WhatsApp, mensagens do salão |
+| 5.10–5.19.6 | Vídeos do guia, descrição por IA, puxar das conversas, Instagram em todas as saídas, número da MIMO pela tela |
+
+O histórico detalhado, versão a versão, está no `README.md`.
+
+---
+
+## 19. ARQUIVOS PARA OLHAR PRIMEIRO
+
+| Para entender | Abra |
+|---|---|
+| Rotas e travas de acesso | `src/App.jsx`, `src/rotas/*`, `src/components/ProtectedRoute.jsx` |
+| Ambiente e papéis | `src/lib/ambiente.js`, `src/context/AuthContext.jsx` |
+| Fluxo de marcar | `src/pages/cliente/Agendar.jsx` |
+| Página pública do salão | `src/pages/publico/VitrineDoSalao.jsx`, `src/components/salao/PaginaSalao.jsx` |
+| Navegação do painel | `src/components/AdminShell.jsx`, `src/components/ProShell.jsx` |
+| Agenda do salão | `src/pages/admin/AdminAgenda.jsx`, `src/lib/acoesDoHorario.js` |
+| Equipe e convites | `src/pages/admin/AdminProfissionais.jsx`, `src/lib/equipe.js`, `supabase/functions/acesso/index.ts` |
+| Planos e preços | `packages/core/planos.js`, `src/lib/acesso.js` |
+| Assistente (IA) | `supabase/functions/_shared/agente.ts`, `supabase/functions/whatsapp-webhook/index.ts` |
+| Fila de mensagens | `supabase/functions/enviar-whatsapp/index.ts` |
+| Regras de confirmação | `supabase/111_aceite_da_casa.sql`, `supabase/270_quem_fica_sabendo.sql` |
+| Guia público | `src/components/guia/PaginaDoLugar.jsx`, `packages/core/guiaTexto.js` |
+| Plataforma | `src/rotas/RotasPlataforma.jsx`, `src/components/plataforma/Shell.jsx` |
+| Chaves desligadas | `src/lib/pixLigado.js`, `src/lib/contratoParceria.js` |
+| Cores e fontes | `src/base.css`, página `/estilo` |
+| Publicação | `evolution/Conectar_MIMO_VPS.bat`, `evolution/Caddyfile`, `supabase/aplicar.sh`, `supabase/publicar.sh` |
 
 ---
 
 ## HANDOFF PARA DESIGN/PRODUTO
 
-O MIMO ainda se chama **Agenda Mel** no código — o rebatismo não começou.
+**O que está forte:**
 
-Hoje ele é um **app de agenda para um salão de estética**, não um
-marketplace. Funciona bem no que faz.
+- O caminho da cliente até o horário marcado, pelo link, pelo QR ou pelo
+  WhatsApp, tudo caindo na mesma agenda.
+- A assistente no número do próprio salão, com o jeito que a dona escolhe.
+- A regra de confirmação com prazo, que nunca deixa pedido sem resposta.
+- O guia de vídeos dentro do painel.
 
-**A cliente** entra, vê uma lista alfabética de profissionais, abre a página
-de uma delas e marca: serviço → dia → hora. Também pode entrar em fila de
-espera, aceitar um horário mais cedo e indicar amigas para ganhar crédito. Ela
-não paga, não avalia, não vê histórico e nunca escolhe onde será atendida.
+**Onde a experiência pede decisão:**
 
-**A profissional** tem uma agenda de dia e semana, aceita ou recusa pedidos
-com um prazo que ela mesma define, encaixa cliente na mão, monta seus horários
-e bloqueios, tem um link público com foto e bio, vê os números do mês e chama
-de volta quem sumiu. Ela não se cadastra sozinha, não manda documento, não
-define preço e não vê ganhos nem saque.
+1. **Como a cliente se identifica.** Três regimes convivem; escolher um e
+   aposentar os outros simplifica a entrada e resolve a conta sem senha.
+2. **Pagamento pelo app.** Está inteiro e desligado, à espera da regra do saque.
+   Enquanto isso, a política de cancelamento não tem efeito prático.
+3. **Fila de espera.** Falta a porta de entrada para a cliente.
+4. **Permissões da profissional.** Existem no banco e não têm tela.
+5. **Navegação do painel.** Celular e computador usam nomes diferentes para a
+   mesma coisa (Equipe/Profissionais, Números/Relatórios, Ajustes/Configurações),
+   e WhatsApp, Link e QR e Horários não estão na lateral do computador.
+6. **Recepção.** Tem permissão para a comanda, mas não tem caminho até ela.
+7. **Busca do painel.** Está na tela e não funciona.
+8. **Guia para a profissional.** Os vídeos vivem no painel do salão; a
+   profissional só recebe o de ativação por encaminhamento.
 
-**O grande diferencial não tem tela:** um bot de WhatsApp que conversa com a
-cliente e marca o horário sozinho — pergunta serviço, profissional, dia e
-hora, cria o pedido e avisa a profissional, que responde "1" ou "2" no próprio
-WhatsApp. Isso reflete na agenda como qualquer outro agendamento.
+**O que não foi verificado neste levantamento:**
 
-**Completos:** agendar (app e WhatsApp), aprovação da profissional, fila de
-espera, adiantar horário, indicação com crédito, lembrete de véspera, avisos
-no app, painel do salão.
-
-**Pela metade:** o programa de afiliadas tem banco inteiro e quase nenhuma
-tela; a taxa da plataforma é calculada mas nunca acionada; o "financeiro" da
-profissional é só relatório; a tela de pedidos existe mas a rota está
-quebrada; os lembretes só disparam quando alguém abre o app.
-
-**Não existem:** pagamento, avaliação, chat, push, busca, categorias,
-onboarding, cadastro e aprovação de profissional, painel da plataforma — e,
-principalmente, **nada de geolocalização**: não há endereço da cliente, mapa,
-distância, raio ou taxa de deslocamento. Para atendimento domiciliar, é
-modelagem do zero.
-
-**Visualmente** é um tema escuro, sem sombra nenhuma, com um único acento
-âmbar, tipografia condensada em maiúsculas para rótulos e fonte monoespaçada
-para hora e dinheiro. Consistente entre telas. A quebra mais visível: cliente
-não tem menu de abas, profissional e admin têm.
+- Os valores reais das chaves em produção (seção 10).
+- As políticas de acesso linha a linha no banco.
+- O app nativo em `apps/mobile`.
+- Se as tabelas listadas como "sem tela" são usadas só por função no banco.

@@ -865,3 +865,9 @@ O histórico detalhado, versão a versão, está no `README.md`.
 - As políticas de acesso linha a linha no banco.
 - O app nativo em `apps/mobile`.
 - Se as tabelas listadas como "sem tela" são usadas só por função no banco.
+
+---
+
+## Evolução pós-5.19.6: instalação do MIMO Pro (migração 315)
+
+A Plataforma › Salões mostra a instalação identificada da dona e a proporção das fichas profissionais ativas; a ficha do salão mostra os sistemas por profissional. A dona que atende aparece também na equipe. `instalacoes_pro` guarda uma evidência por conta e sistema (Android, iOS, computador). A RPC `registrar_instalacao_pro` usa `auth.uid()` e aceita apenas donas ou profissionais ativas com papel pro; a leitura `plataforma_instalacoes_pro` exige `eh_plataforma()`. O modo master e a demo não registram. No ambiente pro, `AuthContext` observa `appinstalled` ou a abertura standalone, sem registrar acessos comuns. Instalações antigas são identificadas ao abrir o app; ausência de evidência não significa desinstalação. Não se registra cliente, IP ou identificador físico. Aplicar 315 antes do build do app.

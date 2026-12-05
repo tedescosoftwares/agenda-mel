@@ -916,3 +916,6 @@ Abordagem: gerador Claude ampliado para 27 objetivos agrupados (primeiro contato
 
 
 Copiloto: som de novas respostas (Web Audio desbloqueado por interação), contagem de conversas novas e monitor único a cada 4 s enquanto Abordagem está montada; sem som no primeiro carregamento. Preferências locais de som e geração automática, esta apenas para conversa aberta, após 1,8 s de estabilidade, uma tentativa por ID de mensagem, preserva edição humana e permite regeneração manual. Nenhum envio automático. Sem migração ou Edge nova. Publicar A. Navegador pode suspender polling/áudio em segundo plano. Validação real pendente.
+
+
+326: Copiloto com treinamento comercial global editável, controle otimista de revisão, base injetada na análise, regra inicial de não oferecer demonstração inexistente. Registro das análises a partir desta migração (prompt comercial, contexto, modelo, revisão, resultado ou erro); exportação JSON da conversa registrada e diagnósticos, sem telefone explícito no cabeçalho, com limites declarados e aviso de revisão de dados pessoais. Interface em três colunas, compositor fixo, busca, navegação por abas em telas menores. Não altera envio manual. B → 9 → A. Testes de build, SQL e navegador pendentes.

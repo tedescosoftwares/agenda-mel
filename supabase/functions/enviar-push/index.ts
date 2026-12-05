@@ -21,7 +21,7 @@ import webpush from 'npm:web-push@3.6.7'
 const LOTE = 30
 const EXPO_PUSH = 'https://exp.host/--/api/v2/push/send'
 
-type Celular = { id: string; endpoint: string; p256dh: string; auth: string }
+type Celular = { id: string; endpoint: string; p256dh: string; auth: string; ambiente?: string | null; destino?: string | null }
 type Aparelho = { id: string; token: string; plataforma: string }
 type Bilhete = { status?: string; message?: string; details?: { error?: string } }
 
@@ -53,7 +53,11 @@ Deno.serve(async (req) => {
       try { const r = await db.rpc('push_iniciar_entrega', { aviso_: n.notification_id, assinatura_: c.id }); if (!r.error) rastreio = r.data; else console.warn('push_iniciar_entrega:', r.error.code, r.error.message) } catch { console.warn('push_iniciar_entrega: falha de rede') }
       // O próprio link carrega o token: funciona mesmo com SW anterior que só abre dados.url.
       const destino = n.action_url ?? '/'
-      const url = rastreio && /^\/(?!\/)/.test(destino) ? destino + (destino.includes('#') ? '&' : '#') + '_mimo_push_v2=' + rastreio : destino
+      const relativo = /^\/(?!\/)/.test(destino)
+      const rastreado = rastreio && relativo ? destino + (destino.includes('#') ? '&' : '#') + '_mimo_push_v2=' + rastreio : destino
+      // Legado: o endpoint pode pertencer ao outro domínio; o link aponta ao app correto.
+      const url = relativo && c.ambiente === null && c.destino
+        ? (c.destino === 'pro' ? 'https://pro.mimo.com.vc' : 'https://mimo.com.vc') + rastreado : rastreado
       const carga = JSON.stringify({ title: n.title, body: n.body ?? '', url, kind: n.kind, tag: n.kind === 'push_plataforma_pro' ? n.notification_id : n.kind, badge: n.nao_lidos ?? undefined, rastreio })
       let aceito = false
       try {

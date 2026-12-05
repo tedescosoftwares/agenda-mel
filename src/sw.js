@@ -74,6 +74,10 @@ self.addEventListener('notificationclick', (event) => {
   const url = alvo.href
   const clique = eventoPush(token, 'clicada')
   event.waitUntil(Promise.all([clique, (async () => {
+    if (alvo.origin !== self.location.origin) {
+      await self.clients.openWindow(url)
+      return
+    }
     const abertas = await self.clients.matchAll({ type: 'window', includeUncontrolled: true })
     for (const c of abertas) {
       if ('focus' in c) {

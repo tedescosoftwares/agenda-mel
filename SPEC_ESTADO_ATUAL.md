@@ -928,3 +928,6 @@ Copiloto qualificação v2: separa score de interesse, compatibilidade, necessid
 
 
 327: reconciliação de autoria no Copiloto por ID do provedor, chip e destinatário, inclusive registros antigos comprovados; webhook exige fromMe explícito. Indicador de digitação opcional no envio aprovado via delay nativo da Evolution (1,2 a 9 s, depende do provedor); não sinaliza durante geração. Divisão manual do rascunho em duas partes, segunda exige novo clique de aprovação; sem envio automático. Timeout HTTP de abordagem_enviar 60 s, sem retry de envio. B → 9 → A. Build e teste real da presença e autoria pendentes.
+
+
+Copiloto: SPEC_COMERCIAL_MIMO v1 em docs/SPEC_COMERCIAL_MIMO.md e módulo Edge compartilhado, injetada no gerador inicial e no copiloto. Planos consultados pela RPC comercial_planos e formatados pelo mesmo helper da Lia; corrige oferta antiga de autônoma grátis e demonstração. Treinamento editável complementar. Sem migração; B → 9 → A. Não verificado banco de produção/build.

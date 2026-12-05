@@ -490,7 +490,15 @@ Deno.serve(async (req) => {
       status_: status.map((s) => ({ id: s.id, status: s.status })),
       recebidas_: mensagens.map((m) => ({ telefone: m.telefone, nome: m.nome ?? null })),
     })
-    if (!ed && (dd as { extra?: boolean } | null)?.extra) return json({ ok: true, disparo: true })
+    if (!ed && (dd as { extra?: boolean } | null)?.extra) {
+      for (const m of mensagens) {
+        if(m.id) { const r=await db.rpc('abordagem_capturar',{instancia_:corpo.instance,telefone_:m.telefone,msg_:m.id,direcao_:'cliente',texto_:m.texto}); if(r.error)console.error('copiloto captura:',r.error.code) }
+      }
+      for (const m of proprias) {
+        if(m.id) { const r=await db.rpc('abordagem_capturar',{instancia_:corpo.instance,telefone_:m.telefone,msg_:m.id,direcao_:'equipe',texto_:m.texto}); if(r.error)console.error('copiloto captura:',r.error.code) }
+      }
+      return json({ ok: true, disparo: true })
+    }
   }
 
   const respostas: string[] = []

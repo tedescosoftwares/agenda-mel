@@ -3,6 +3,7 @@ import Portal from '../../Portal'
 import { Vazio, haQuanto } from '../Pecas'
 import { supabase, isDemo } from '../../../lib/supabase'
 import { disparo, ESTADO_NUMERO } from '../../../lib/disparo'
+import CopilotoAbordagem from './CopilotoAbordagem'
 import { categoriaDoGuia, semAcento, linkWhatsDoTel, linkInstagram, soDigitosTel } from '../../../lib/guia'
 import { urlDoAmbiente } from '../../../lib/ambiente'
 import { SITE_GUIA } from '../../../lib/guiaSeo'
@@ -267,6 +268,8 @@ export default function Abordagem({ g }) {
   const [selId, setSelId] = useState(null)
   const [folha, setFolha] = useState(false)      // celular: o salão aberto por cima da lista
   const [ocupado, setOcupadoJa] = useState(null) // a ação em andamento ('status', 'nota', 'desfazer'...)
+  const [copiloto,setCopiloto]=useState(false)
+  const [conversaCopiloto,setConversaCopiloto]=useState(null)
   const [mensagemId, setMensagemId] = useState(null) // o salão com a mensagem aberta
   const [historicos, setHistoricos] = useState({})
   const [verAtalhos, setVerAtalhos] = useState(false)
@@ -466,6 +469,7 @@ export default function Abordagem({ g }) {
   }, [largo])
   const envioDiretoConcluido = (it, r) => {
     setMensagemId(null)
+    if(r.conversa){setConversaCopiloto(r.conversa);setCopiloto(true)}
     if (r.item) trocarItem(it.lugar_id, r.item)
     else lerDeNovo()
     g.avisar(r.registrado ? `${it.nome}: mensagem aceita e abordagem registrada.` : { texto: 'Mensagem aceita, mas histórico não confirmado. Não reenvie sem conferir.', tom: 'erro' })
@@ -558,6 +562,7 @@ export default function Abordagem({ g }) {
       {erro && <div className="alert alert-error">{erro}</div>}
 
       <div className="pa-barra">
+        <button type="button" className="btn btn-primary btn-mini" onClick={()=>{setConversaCopiloto(null);setCopiloto(true)}}><MessageCircle size={16}/> Copiloto comercial</button>
         <div className="pa-seg" role="radiogroup" aria-label="Período dos números">
           {PERIODOS.map(([d, r]) => <button key={d} type="button" role="radio" aria-checked={dias === d} className={dias === d ? 'ativo' : ''} onClick={() => carregar(d)}>{r}</button>)}
         </div>
@@ -633,6 +638,7 @@ export default function Abordagem({ g }) {
         </Portal>
       )}
 
+      {copiloto&&<CopilotoAbordagem inicial={conversaCopiloto} dias={dados.dias} onFechar={()=>{setCopiloto(false);lerDeNovo()}}/>}
       {mensagemId && porId.get(mensagemId) && <ModalMensagem it={porId.get(mensagemId)} dias={dados.dias} hoje={hoje} semFotos={paginaSemFoto(g.lugarPorId(mensagemId))} onFechar={() => setMensagemId(null)} onEnviou={(o) => enviou(porId.get(mensagemId), o)} onDireto={(r) => envioDiretoConcluido(porId.get(mensagemId), r)} />}
     </div>
   )

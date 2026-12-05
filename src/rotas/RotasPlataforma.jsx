@@ -11,6 +11,7 @@ import Saloes, { Salao } from '../pages/plataforma/Saloes'
 import MontarSalao from '../pages/plataforma/MontarSalao'
 import Cadastros from '../pages/plataforma/Cadastros'
 import Pessoas from '../pages/plataforma/Pessoas'
+import Pessoa from '../pages/plataforma/Pessoa'
 import Vinculos from '../pages/plataforma/Vinculos'
 import Filas from '../pages/plataforma/Filas'
 import Metricas from '../pages/plataforma/Metricas'
@@ -36,6 +37,7 @@ export default function RotasPlataforma() {
       <Route path="saloes/:id/montar/:parte?" element={<T><MontarSalao /></T>} />
       <Route path="cadastros" element={<T><Cadastros /></T>} />
       <Route path="pessoas" element={<T><Pessoas /></T>} />
+      <Route path="pessoas/:id" element={<T><Pessoa /></T>} />
       <Route path="vinculos" element={<T><Vinculos /></T>} />
       <Route path="filas" element={<T><Filas /></T>} />
       <Route path="mensagens" element={<T><PlataformaMensagens /></T>} />

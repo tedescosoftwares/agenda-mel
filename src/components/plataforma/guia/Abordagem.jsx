@@ -972,7 +972,7 @@ function ModalMensagem({ it, dias, hoje, semFotos = false, onFechar, onEnviou, o
     return () => antes?.focus?.()
   }, [])
   useEffect(() => {
-    const tecla = (e) => { if (e.key === 'Escape') { e.preventDefault(); onFechar() } }
+    const tecla = (e) => { if (e.key === 'Escape' && !travaDireto.current) { e.preventDefault(); onFechar() } }
     window.addEventListener('keydown', tecla)
     return () => window.removeEventListener('keydown', tecla)
   }, [onFechar])
@@ -986,7 +986,7 @@ function ModalMensagem({ it, dias, hoje, semFotos = false, onFechar, onEnviou, o
     catch(e){setErroDireto(e.message||'Envio não confirmado.')}
     finally{travaDireto.current=false;setEnviandoDireto(false)}
   }
-  function trocarPara(p) { setPara(p); setTexto(montarMensagem(it, { dias, para: p, semFotos })) }
+  function trocarPara(p) { if(travaDireto.current)return; setPara(p); setTexto(montarMensagem(it, { dias, para: p, semFotos })) }
   async function copiar() {
     try { await navigator.clipboard.writeText(texto); setCopiado(true); setTimeout(() => setCopiado(false), 2000) } catch { /* sem área de transferência */ }
   }
@@ -1000,11 +1000,11 @@ function ModalMensagem({ it, dias, hoje, semFotos = false, onFechar, onEnviou, o
 
   return (
     <Portal>
-      <div className="modal-fundo plat-modal-fundo pa-modal-fundo" onClick={onFechar} role="presentation">
+      <div className="modal-fundo plat-modal-fundo pa-modal-fundo" onClick={() => {if(!travaDireto.current)onFechar()}} role="presentation">
         <div className="modal-caixa plat-modal pa-modal" role="dialog" aria-modal="true" aria-labelledby="pa-msg-t" onClick={(e) => e.stopPropagation()}>
           <div className="pa-modal-topo">
             <h3 id="pa-msg-t">Mensagem para {it.nome}</h3>
-            <button type="button" onClick={onFechar} aria-label="Fechar"><X size={16} /></button>
+            <button type="button" onClick={onFechar} disabled={enviandoDireto} aria-label="Fechar"><X size={16} /></button>
           </div>
           {temDono && (
             <div className="pa-seg pa-para" role="radiogroup" aria-label="Para quem">
@@ -1020,7 +1020,7 @@ function ModalMensagem({ it, dias, hoje, semFotos = false, onFechar, onEnviou, o
           {erroDireto && <div className="alert alert-error">{erroDireto}</div>}
           <textarea disabled={enviandoDireto} maxLength={2000} ref={caixa} className="pa-msg-texto" rows={10} value={texto} onChange={(e) => setTexto(e.target.value)} aria-label="Texto da mensagem" />
           <label className="pa-check">
-            <input type="checkbox" checked={comLembrete && !futuro} disabled={futuro} onChange={(e) => setComLembrete(e.target.checked)} />
+            <input type="checkbox" checked={comLembrete && !futuro} disabled={futuro||enviandoDireto} onChange={(e) => setComLembrete(e.target.checked)} />
             <span>{futuro ? `O lembrete de ${quando(it.proximo_contato, hoje)} continua.` : `Lembrar de voltar a falar em 3 dias (${quando(somaDias(hoje, 3), hoje)})`}</span>
           </label>
           <div className="pa-modal-botoes">
@@ -1037,7 +1037,7 @@ function ModalMensagem({ it, dias, hoje, semFotos = false, onFechar, onEnviou, o
               </div>
             </div>
           )}
-          <p className="pa-modal-pe muted">{zap ? 'No envio direto, o histórico só é registrado após aceite. Abrir WhatsApp manualmente registra a abordagem' : email ? 'Ao abrir o e-mail' : 'Ao registrar'}, o salão vira "abordado" e entra no histórico. Dá para desfazer no recado de baixo.</p>
+          <p className="pa-modal-pe muted">{zap ? 'No envio direto, o histórico só é registrado após aceite. Abrir WhatsApp manualmente registra a abordagem' : email ? 'Ao abrir o e-mail' : 'Ao registrar'}, o salão vira "abordado" e entra no histórico. O envio direto não pode ser desfeito.</p>
         </div>
       </div>
     </Portal>
@@ -1050,8 +1050,8 @@ function RemetenteAbordagem({onEscolher,bloqueado}) {
   const [numeros,setNumeros]=useState([]),[selecionado,setSelecionado]=useState(remetentePreferido),[erro,setErro]=useState(''),[ocupado,setOcupado]=useState(false),[form,setForm]=useState(false),[rotulo,setRotulo]=useState(''),[numero,setNumero]=useState(''),[qr,setQr]=useState(null)
   async function carregar(){
     if(isDemo)return
-    try{const r=await disparo('abordagem_estado');setNumeros(r.numeros??[]);setErro('')}
-    catch(e){setErro(e.message)}
+    try{const r=await disparo('abordagem_estado');setNumeros(r.numeros??[]);setSelecionado(v=>v||r.numeros?.find(n=>n.estado==='open')?.instancia||'');setErro('')}
+    catch(e){setErro(e.message);setNumeros([])}
   }
   useEffect(()=>{carregar();const t=setInterval(carregar,10000);return()=>clearInterval(t)},[])
   useEffect(()=>{const n=numeros.find(x=>x.instancia===selecionado);onEscolher(n?.estado==='open'?n.instancia:null);if(qr&&n?.estado==='open'){setQr(null);setForm(false)}},[numeros,selecionado,qr,onEscolher])

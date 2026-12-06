@@ -19,7 +19,7 @@ import { iaJsonDe } from '../_shared/ia_json.ts'
 import { MODELO_PADRAO } from '../_shared/guia_whats.ts'
 import { planosTexto, type Plano } from '../_shared/comercial.ts'
 import { SPEC_COMERCIAL_MIMO } from '../_shared/spec_comercial_mimo.ts'
-import { criarAnaliseComercial, sistemaComercial, politicaSupervisor } from '../_shared/copiloto_inteligencia.ts'
+import { criarAnaliseComercial, sistemaComercial, politicaSupervisor, aplicarGuardasComerciais } from '../_shared/copiloto_inteligencia.ts'
 import { portaAutomatica, respostaAutomatica, ofertaAntiga } from '../_shared/abordagem_guardas.ts'
 import { montarMensagem, linkDoEnvio, lerErroDoEnvio } from '../_shared/disparo_texto.js'
 
@@ -316,15 +316,7 @@ Deno.serve(async (req) => {
         }
         r.leitura=rev.leitura
       }
-      if(bloqueado || ultima?.de==='equipe'){r.leitura.viabilidade=bloqueado?'bloqueada':'aguardar';r.leitura.texto='';r.leitura.proximo_passo=bloqueado?'Respeitar o status de contato e não enviar.':'Aguardar resposta da cliente antes de sugerir novo contato.'}
-      if(porta&&!bloqueado){
-        r.leitura.texto=porta==='pedir'?'Oi! Aqui é da MIMO. Gostaria de falar com a pessoa responsável pela agenda e pelo atendimento do estabelecimento. É sobre o nosso guia de beleza e a organização dos agendamentos.':''
-        r.leitura.estrategia=porta==='pedir'?'Identificar a MIMO e pedir contato humano. Não apresentar preço, planos ou corrigir ofertas nesta resposta automática.':'Aguardar atendimento humano; não repetir mensagens para o bot.'
-        r.leitura.proximo_passo='Aguardar resposta humana; corrigir eventual oferta incorreta antes de adesão.'
-        r.leitura.viabilidade=porta==='pedir'?'disponivel':'aguardar';r.leitura.status='manter'
-        if(!mensagens.some(m=>m.de==='cliente'&&!respostaAutomatica(m.texto))){r.leitura.temperatura='desconhecida';r.leitura.score=0;r.leitura.intencao_compra='nao_confirmada'}
-      }
-      if(ofertaAntiga(r.leitura.texto)){r.leitura.texto='';r.leitura.risco_operacional='Rascunho bloqueado: oferta antiga de gratuidade. Regere com os planos atuais.'}
+      aplicarGuardasComerciais(r.leitura,mensagens,bloqueado)
       const {texto,...perfil}=r.leitura
       const {data:salvo,error:ep}=await servico.rpc('abordagem_salvar_perfil',{id_:id,ultimo_:ultimo,perfil_:perfil})
       const {error:elog}=await servico.from('abordagem_analises').insert({...log,resultado:{...perfil,texto,perfil_salvo:!ep&&salvo===true,supervisor}})

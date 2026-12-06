@@ -931,3 +931,6 @@ Copiloto qualificação v2: separa score de interesse, compatibilidade, necessid
 
 
 Copiloto: SPEC_COMERCIAL_MIMO v1 em docs/SPEC_COMERCIAL_MIMO.md e módulo Edge compartilhado, injetada no gerador inicial e no copiloto. Planos consultados pela RPC comercial_planos e formatados pelo mesmo helper da Lia; corrige oferta antiga de autônoma grátis e demonstração. Treinamento editável complementar. Sem migração; B → 9 → A. Não verificado banco de produção/build.
+
+
+Proteção comercial: PITCH_AGENDA compartilhado entre guiaMetricas e Abordagem; guardas de oferta antiga na geração e envio direto, saudação automática reconhecida por padrões conservadores e resposta fixa sem preço, segunda saudação na sequência aguarda humano. Não é detecção infalível. Sem migração. B → 9 → A.

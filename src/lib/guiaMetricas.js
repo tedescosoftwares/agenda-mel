@@ -5,6 +5,10 @@ import { categoriaDoGuia, linkWhatsDoTel, ehCelular, fotosDoLugar } from './guia
 import { rotuloDaColecao } from './guiaColecoes'
 import { REGRAS } from './acesso'
 
+export const PITCH_AGENDA = [
+  'Dá para receber clientes direto numa agenda online: elas escolhem serviço e horário, e a assistente pode atender e agendar pelo WhatsApp do salão.',
+  `Você pode testar por ${REGRAS.testeDias} dias, sem cartão e sem cobrança automática. Quer conhecer como funciona?`,
+]
 export const ROTULO_ORIGEM = {
   google: 'Google', bing: 'Bing', direto: 'Direto (link ou digitado)', interno: 'De outra página do site',
   instagram: 'Instagram', facebook: 'Facebook', whatsapp: 'WhatsApp', tiktok: 'TikTok', youtube: 'YouTube', outro: 'Outros sites',
@@ -84,8 +88,7 @@ export function mensagemParaDono(p, { dias, url, cidade, semFotos = false }) {
     numeros,
     pelaMel(p.mel),
     pedido,
-    'Dá para receber essas clientes direto numa agenda online: ela escolhe o serviço e o horário, e vocês recebem tudo organizado, com confirmação pelo WhatsApp.',
-    `Para autônoma é grátis para sempre; salão com equipe testa ${REGRAS.testeDias} dias, sem cartão. Posso te mostrar como fica?`,
+    ...PITCH_AGENDA,
     url ? `A página: ${url}` : '',
   ].filter(Boolean).join('\n\n')
 }

@@ -8,8 +8,7 @@ import { useCopilotoAvisos } from './useCopilotoAvisos'
 import { categoriaDoGuia, semAcento, linkWhatsDoTel, linkInstagram, soDigitosTel } from '../../../lib/guia'
 import { urlDoAmbiente } from '../../../lib/ambiente'
 import { SITE_GUIA } from '../../../lib/guiaSeo'
-import { REGRAS } from '../../../lib/acesso'
-import { mensagemParaDono, zapDoDono, formatar, n0, PEDIDO_DE_FOTOS, paginaSemFoto, pelaMel } from '../../../lib/guiaMetricas'
+import { mensagemParaDono, zapDoDono, formatar, n0, PEDIDO_DE_FOTOS, paginaSemFoto, pelaMel, PITCH_AGENDA } from '../../../lib/guiaMetricas'
 import { deixarRecado, pegarRecado } from '../../../lib/guiaPontes'
 import {
   Send, Phone, AtSign, Footprints, Mail, Search, X, ExternalLink, Copy, Check, LoaderCircle, Keyboard, RotateCcw, ArrowLeft,
@@ -86,10 +85,7 @@ function quando(dia, hoje) {
 const ehTelefone = (c) => !!c && !String(c).includes('@') && soDigitosTel(c).length >= 10
 const ehEmail = (c) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(c ?? '').trim())
 const juntar = (xs) => (xs.length <= 1 ? xs.join('') : `${xs.slice(0, -1).join(', ')} e ${xs.at(-1)}`)
-const PITCH = [
-  'Dá para receber clientes direto numa agenda online: ela escolhe o serviço e o horário, e vocês recebem tudo organizado, com confirmação pelo WhatsApp.',
-  `Você pode testar por ${REGRAS.testeDias} dias, sem cartão e sem cobrança automática. Quer conhecer como funciona?`,
-]
+const PITCH = PITCH_AGENDA
 
 // a mensagem: com os números do período quando a página está no ar e teve visita
 // (a mesma de Desempenho, mensagemParaDono); para quem pediu contato ("É o seu

@@ -937,3 +937,6 @@ Proteção comercial: PITCH_AGENDA compartilhado entre guiaMetricas e Abordagem;
 
 
 328: transferência manual da Abordagem para onboarding existente no mesmo chip. Consentimento revisado pelo operador e confirmação da cliente; lead vinculado à conversa, separado do roteamento original; sugestões revisáveis de serviços/equipe/horários confirmadas pelo agente. Modo persistente, lease de processamento, pausa/retomada na próxima mensagem, bloqueio de envio comercial enquanto ativo, captura de bolhas enviadas, tutoriais em links públicos por etapa. A implantação atual coleta e prepara cadastro; ainda não configura integralmente serviços com preços/duração, equipe, regras, assistente e fotos. Não confundir cadastro concluído com salão configurado. Sem simulação isolada nesta versão. B → 9 → A. Testes reais pendentes; URLs de vídeos não verificadas em produção.
+
+
+329: guia_onboarding_conferir respeita telefone_e_de_teste (lista telefones_que_repetem, Plataforma > Pessoas > Números de teste); implantação permite fichas distintas em outros chips para números de teste, sem duplicar a ficha da própria conversa. Mantém validação de e-mail, documento, nome, consentimento e opt-out. Números ficam no banco, nunca no Git público. Ensaio SQL com rollback disponível; execução pendente. Publicação: B.

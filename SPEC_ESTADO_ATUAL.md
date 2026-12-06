@@ -946,3 +946,6 @@ Proteção comercial: PITCH_AGENDA compartilhado entre guiaMetricas e Abordagem;
 
 
 331: reinício de conversa apenas para números autorizados em telefones_que_repetem. Operador confirma, RPC verifica sessão ativa, última mensagem e envio/implantação em andamento; arquiva sessão original e cria nova ID no mesmo chip/telefone, com ficha comercial e onboarding vazios. Histórico exportável (últimos 50 testes anteriores), link pendente invalidado, nenhum salão/conta removido e nenhum envio automático. Caixa mostra teste vazio, permite gerar primeira abordagem. Captura ignora ecos já registrados em sessão arquivada; reserva de envio bloqueia sessão arquivada. CRM, métricas do guia, opt-out e mensagens no aparelho não são zerados. B → 9 → A. Build/SQL em produção pendentes.
+
+
+SPEC comercial v2: treinamento a partir de simulação de venda com sistema e bot existentes. Deixa clara agenda própria desde cedo; evita escolha binária e encerramento prematuro; separa interesse de compatibilidade, esclarece requisito indispensável, avalia teste sem sugerir operação simultânea em produção. Recusa clara continua encerrando. Regresso manual documentado em docs/testes/REGRESSAO_COMERCIAL_SISTEMA_ATUAL.md; sem migração; B → 9 (A opcional, sem frontend). Não executado com Claude em produção.

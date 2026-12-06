@@ -934,3 +934,6 @@ Copiloto: SPEC_COMERCIAL_MIMO v1 em docs/SPEC_COMERCIAL_MIMO.md e módulo Edge c
 
 
 Proteção comercial: PITCH_AGENDA compartilhado entre guiaMetricas e Abordagem; guardas de oferta antiga na geração e envio direto, saudação automática reconhecida por padrões conservadores e resposta fixa sem preço, segunda saudação na sequência aguarda humano. Não é detecção infalível. Sem migração. B → 9 → A.
+
+
+328: transferência manual da Abordagem para onboarding existente no mesmo chip. Consentimento revisado pelo operador e confirmação da cliente; lead vinculado à conversa, separado do roteamento original; sugestões revisáveis de serviços/equipe/horários confirmadas pelo agente. Modo persistente, lease de processamento, pausa/retomada na próxima mensagem, bloqueio de envio comercial enquanto ativo, captura de bolhas enviadas, tutoriais em links públicos por etapa. A implantação atual coleta e prepara cadastro; ainda não configura integralmente serviços com preços/duração, equipe, regras, assistente e fotos. Não confundir cadastro concluído com salão configurado. Sem simulação isolada nesta versão. B → 9 → A. Testes reais pendentes; URLs de vídeos não verificadas em produção.

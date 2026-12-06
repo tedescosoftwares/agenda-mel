@@ -19,6 +19,7 @@ import { conversar, registroDaConversa } from '../_shared/agente.ts'
 import { atenderGuia, iaDe, avisoDemora, cutucadaSalao, resgatarCliente, textoOcioso, VOTO_ILEGIVEL, type Deps as DepsGuia, type Pedido } from '../_shared/guia_whats.ts'
 import { atenderOnboarding, iaOnbDe, consultarCnpjDe, consultarCepDe, consultarRuaDe, type Deps as DepsOnb } from '../_shared/guia_onboarding.ts'
 import { atenderComercial, iaComercialDe, textoCadencia, type Deps as DepsCom } from '../_shared/comercial.ts'
+import { seguirImplantacao } from '../_shared/implantacao_abordagem.ts'
 
 const db = createClient(
   Deno.env.get('SUPABASE_URL') ?? '',
@@ -492,7 +493,7 @@ Deno.serve(async (req) => {
     })
     if (!ed && (dd as { extra?: boolean } | null)?.extra) {
       for (const m of mensagens) {
-        if(m.id) { const r=await db.rpc('abordagem_capturar',{instancia_:corpo.instance,telefone_:m.telefone,msg_:m.id,direcao_:'cliente',texto_:m.texto}); if(r.error)console.error('copiloto captura:',r.error.code) }
+        if(m.id) { const r=await db.rpc('abordagem_capturar',{instancia_:corpo.instance,telefone_:m.telefone,msg_:m.id,direcao_:'cliente',texto_:m.texto}); if(r.error)console.error('copiloto captura:',r.error.code);else if(r.data===true)await seguirImplantacao(db as unknown as Parameters<typeof seguirImplantacao>[0],corpo.instance,m.telefone) }
       }
       for (const m of proprias) {
         if(m.id) { const r=await db.rpc('abordagem_capturar',{instancia_:corpo.instance,telefone_:m.telefone,msg_:m.id,direcao_:'equipe',texto_:m.texto}); if(r.error)console.error('copiloto captura:',r.error.code) }

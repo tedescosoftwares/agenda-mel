@@ -230,11 +230,45 @@ Deno.serve(async (req) => {
       if(et)return json({erro:et.message},500)
       return json({versao_exportacao:1,exportado_em:new Date().toISOString(),salao:l?.nome??null,perfil_atual:c.perfil_comercial??null,treinamento_atual:t,mensagens:m.itens,analises:a.itens,limitado:m.limitado||a.limitado,nota:'Mensagens realmente registradas e sugestões separadas. Análises anteriores à migração 326 não estão disponíveis. Revise dados pessoais no texto antes de compartilhar.'})
     }
+    if(acao==='implantacao_iniciar'||acao==='implantacao_controle'){
+      const id=String(corpo.conversa??'')
+      if(!/^[0-9a-f-]{36}$/i.test(id))return json({erro:'Conversa inválida.'},400)
+      const {data:c,error}=await quem.rpc('abordagem_conversa',{id_:id})
+      if(error||!c)return json({erro:'Conversa indisponível.'},404)
+      if(acao==='implantacao_controle'){
+        const modo=String(corpo.modo??'')
+        if(!['pausar','retomar'].includes(modo))return json({erro:'Ação inválida.'},400)
+        const r=await servico.rpc('implantacao_controle',{id_:id,acao_:modo})
+        return r.error||r.data!==true?json({erro:r.error?.message||'Não foi possível mudar o modo. Confira se há execução ou cadastro encerrado.'},409):json({ok:true})
+      }
+      if(corpo.confirmado!==true)return json({erro:'Confirme o aceite da cliente antes de ativar.'},400)
+      const {data:usuario}=await quem.auth.getUser()
+      if(!usuario?.user?.id)return json({erro:'Sessão inválida.'},401)
+      const {data:fila,error:ef}=await quem.rpc('guia_fila_abordagem',{dias:30,lugar_:c.lugar_id})
+      const it=(fila as {itens?:Record<string,unknown>[]})?.itens?.[0]
+      if(ef||!it||it.fora_motivo||it.na_mimo||it.status==='cliente'||(it.mel as Record<string,unknown>|null)?.sair)return json({erro:'Contato indisponível para implantação.'},409)
+      if(await estadoDe(c.instancia)!=='open')return json({erro:'Conecte o mesmo chip antes de ativar.'},409)
+      const s=(corpo.sugestoes??{}) as Record<string,unknown>
+      const sugestoes={profissionais:/^[1-9][0-9]{0,2}$/.test(String(s.profissionais??''))?String(s.profissionais):'',servicos:String(s.servicos??'').slice(0,600),horarios:String(s.horarios??'').slice(0,200)}
+      const texto="Que bom! Vamos iniciar sua adesão à MIMO. 💗 Sou a assistente de implantação e vou ajudar com o cadastro por aqui, aproveitando o que você já contou. Posso começar? Se precisar falar com a equipe, escreva ajuda."
+      const r=await servico.rpc('implantacao_iniciar',{id_:id,ultimo_:corpo.ultimo_id,autor_:usuario.user.id,intro_:texto,sugestoes_:sugestoes})
+      if(r.error||!r.data)return json({erro:r.error?.message||'Implantação não iniciada.'},409)
+      const envio=await mandar(c.instancia,c.telefone,texto,1800)
+      if(!envio.ok){
+        await servico.from('abordagem_conversas').update({implantacao_estado:'pausada',implantacao_erro:'Envio inicial incerto. Confira o WhatsApp antes de retomar.'}).eq('id',id).eq('implantacao_estado','iniciando')
+        return json({erro:'Envio inicial não confirmado. Implantação pausada; não reenvie sem conferir.'},502)
+      }
+      await servico.rpc('abordagem_capturar',{instancia_:c.instancia,telefone_:c.telefone,msg_:envio.id||crypto.randomUUID(),direcao_:'equipe',texto_:texto})
+      const fim=await servico.from('abordagem_conversas').update({implantacao_estado:'ativa'}).eq('id',id).eq('implantacao_estado','iniciando')
+      if(fim.error)return json({erro:'Mensagem enviada, mas ativação não confirmada. Confira o painel.'},502)
+      return json({ok:true})
+    }
     if(acao==='copiloto_analisar'){
       const modelo=String(corpo.modelo??''),id=String(corpo.conversa??'')
       if(!['claude-haiku-5-5','claude-sonnet-5-5','claude-opus-5-5'].includes(modelo)||!/^[0-9a-f-]{36}$/i.test(id))return json({erro:'Modelo ou conversa inválido.'},400)
       const {data:c,error}=await quem.rpc('abordagem_conversa',{id_:id})
       if(error||!c)return json({erro:'Conversa indisponível.'},404)
+      if(['ativa','iniciando','concluida'].includes(c.implantacao_estado))return json({erro:'Implantação em andamento ou cadastro concluído. Pause para atendimento humano.'},409)
       const dias=Math.min(90,Math.max(7,Number(corpo.dias)||30))
       const {data:fila}=await quem.rpc('guia_fila_abordagem',{dias,lugar_:c.lugar_id})
       const it=(fila as {itens?:Record<string,unknown>[]})?.itens?.[0]
@@ -246,11 +280,11 @@ Deno.serve(async (req) => {
       const ultima=mensagens.at(-1)
       const bloqueado=Boolean(it?.fora_motivo || (it?.mel as Record<string,unknown>|undefined)?.sair)
       const instrucao=String(corpo.instrucao??'').slice(0,600)
-      const camposTexto=['intencao','estrategia','texto','status','temperatura','etapa','resumo','proximo_passo','evidencias','necessidades','objecoes','desconhecido','forma_atendimento','responsavel','sistema_atual','compatibilidade','necessidade_nivel','intencao_compra','viabilidade','objetivo_comercial','lacuna_critica','risco_operacional'] as const
+      const camposTexto=['intencao','estrategia','texto','status','temperatura','etapa','resumo','proximo_passo','evidencias','necessidades','objecoes','desconhecido','forma_atendimento','responsavel','sistema_atual','compatibilidade','necessidade_nivel','intencao_compra','viabilidade','objetivo_comercial','lacuna_critica','risco_operacional','impl_profissionais','impl_servicos','impl_horarios'] as const
       type Perfil=Record<typeof camposTexto[number],string>&{score:number}
       const ia=iaJsonDe<Perfil>(Deno.env,fetch as unknown as Parameters<typeof iaJsonDe>[1],{
         esquema:{type:'object',additionalProperties:false,required:[...camposTexto,'score'],properties:{...Object.fromEntries(camposTexto.map(k=>[k,{type:'string'}])),score:{type:'integer'}}},
-        campos:'Retorne JSON com intencao, estrategia, texto (rascunho), status (respondeu, negociando, sem_interesse ou manter), temperatura (fria, morna, quente, desconhecida), score (0 a 100, índice heurístico de interesse, não probabilidade), etapa (abertura, descoberta, apresentacao, objecao, demonstracao, fechamento, retorno, encerrada), resumo (memória factual consolidada), proximo_passo, evidencias (sinais concretos da conversa), necessidades, objecoes, desconhecido, forma_atendimento, responsavel, sistema_atual. compatibilidade e necessidade_nivel (alta, media, baixa, desconhecida), intencao_compra (nao_confirmada, avaliando, quer_testar, quer_contratar, recusou), viabilidade (disponivel, depende_equipe, bloqueada, aguardar), objetivo_comercial, lacuna_critica, risco_operacional. Campos desconhecidos: Não identificado. Não invente. Seja conciso: resumo até 120 palavras, evidências até 80, demais campos até 40 palavras cada.',
+        campos:'Retorne JSON com intencao, estrategia, texto (rascunho), status (respondeu, negociando, sem_interesse ou manter), temperatura (fria, morna, quente, desconhecida), score (0 a 100, índice heurístico de interesse, não probabilidade), etapa (abertura, descoberta, apresentacao, objecao, demonstracao, fechamento, retorno, encerrada), resumo (memória factual consolidada), proximo_passo, evidencias (sinais concretos da conversa), necessidades, objecoes, desconhecido, forma_atendimento, responsavel, sistema_atual. compatibilidade e necessidade_nivel (alta, media, baixa, desconhecida), intencao_compra (nao_confirmada, avaliando, quer_testar, quer_contratar, recusou), viabilidade (disponivel, depende_equipe, bloqueada, aguardar), objetivo_comercial, lacuna_critica, risco_operacional. Campos impl_profissionais (número de profissionais declarado ou vazio), impl_servicos (lista declarada ou vazio), impl_horarios (horários declarados ou vazio) são sugestões de implantação, não confirmação cadastral. Campos desconhecidos: Não identificado. Não invente. Seja conciso: resumo até 120 palavras, evidências até 80, demais campos até 40 palavras cada.',
         maxTokens:{claude:3800,groq:3800}, timeoutMs:40000,
         montar:o=>{
           if(typeof o.texto!=='string'||typeof o.resumo!=='string'||!o.resumo.trim())return null
@@ -342,6 +376,8 @@ Deno.serve(async (req) => {
       const {data:conversa,error:ec}=await servico.rpc('abordagem_abrir_conversa',{instancia_:instancia,telefone_:telefone,lugar_:lugar,para_:para})
       if(ec||!conversa)return json({erro:ec?.message||'Não foi possível abrir a conversa.'},400)
       if(corpo.conversa && corpo.conversa!==conversa)return json({erro:'O contato mudou. Abra a conversa novamente.'},409)
+      const {data:modo,error:emodo}=await servico.from('abordagem_conversas').select('implantacao_estado,implantacao_lease').eq('id',conversa).single()
+      if(emodo||modo?.implantacao_lease||['ativa','iniciando'].includes(modo?.implantacao_estado))return json({erro:'Pause a implantação e aguarde a execução terminar antes de enviar.'},409)
       if(corpo.conversa){
         const {data:ult,error:eu}=await servico.from('abordagem_mensagens').select('id').eq('conversa_id',conversa).order('id',{ascending:false}).limit(1).maybeSingle()
         if(eu||String(ult?.id??'')!==String(corpo.ultimo_id??''))return json({erro:'A conversa mudou. Atualize e revise antes de enviar.'},409)

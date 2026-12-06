@@ -80,7 +80,7 @@ async function fetchResiliente(url, opts = {}) {
     // Só aumenta o prazo das ações de IA/exportação, sem repetir envios.
     let tempo = TEMPO_MAXIMO
     if (String(url).split('?')[0].endsWith('/functions/v1/disparo') && typeof opts.body === 'string') {
-      try { if (['copiloto_analisar','copiloto_exportar','abordagem_escrever','escrever'].includes(JSON.parse(opts.body).acao)) tempo = 95000; else if(JSON.parse(opts.body).acao==='abordagem_enviar') tempo=60000 } catch { /* corpo não JSON */ }
+      try { if (['copiloto_analisar','copiloto_exportar','abordagem_escrever','escrever'].includes(JSON.parse(opts.body).acao)) tempo = 95000; else if(['abordagem_enviar','implantacao_iniciar','implantacao_controle'].includes(JSON.parse(opts.body).acao)) tempo=60000 } catch { /* corpo não JSON */ }
     }
     const { opts: o, limpar } = comTempoMaximo(opts, tempo)
     try {

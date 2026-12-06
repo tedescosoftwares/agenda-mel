@@ -940,3 +940,6 @@ Proteção comercial: PITCH_AGENDA compartilhado entre guiaMetricas e Abordagem;
 
 
 329: guia_onboarding_conferir respeita telefone_e_de_teste (lista telefones_que_repetem, Plataforma > Pessoas > Números de teste); implantação permite fichas distintas em outros chips para números de teste, sem duplicar a ficha da própria conversa. Mantém validação de e-mail, documento, nome, consentimento e opt-out. Números ficam no banco, nunca no Git público. Ensaio SQL com rollback disponível; execução pendente. Publicação: B.
+
+
+330: exceção de duplicidade do CNPJ institucional da MIMO somente com telefone autorizado em telefones_que_repetem; o motor envia o telefone do remetente ao consultar documento. Mantém dígito verificador, Receita ativa, CPF, e-mail, nome, consentimento e opt-out. Documento já utilizado não encerra a coleta; permite correção/ajuda. Retomada manual reabre somente lead encerrado por ja_cadastrado na etapa documento antes de gerar link, preservando dados comerciais. Requer B → 9 → A. Ensaio SQL incluído, não executado; não altera unicidade do cadastro final ou regras de cobrança.

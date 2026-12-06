@@ -656,7 +656,6 @@ export async function atenderOnboarding(deps: Deps, e: Entrada, opcoes: { teste?
   }
   let passo = dados.passo && passos.includes(dados.passo) ? dados.passo : avancar(dados, passos)
   let resposta: string | null = null                    // uma resposta determinística dispensa a IA
-  let fimAgora: Saida | null = null                      // um desfecho determinístico (já tem conta) encerra antes da IA
   const pergunta = ehPergunta(texto, p)                  // ela perguntou algo: a IA responde e repete a pergunta do passo
 
   // as perguntas do sistema, por passo (3.61: nome, profissionais, serviços e horários também são do sistema)
@@ -733,8 +732,9 @@ export async function atenderOnboarding(deps: Deps, e: Entrada, opcoes: { teste?
 
   const tratarCnpj = async (d14: string): Promise<string> => {
     if (!validarCnpj(d14)) { dados.erros_cnpj = Number(dados.erros_cnpj ?? 0) + 1; return preencher(cfg.msg_cnpj_invalido, { motivo: 'o dígito verificador não bate (parece mal digitado)' }) }
-    const ja = await conferir({ documento_: d14 })
-    if (ja.documento?.em_uso) { fimAgora = await encerrar('ja_cadastrado', trocar(cfg.msg_documento_em_uso || 'Esse {documento} já está cadastrado na MIMO — então você já tem conta! 💗 Para entrar ou recuperar o acesso, fale com o atendimento: {atendimento}', { documento: 'CNPJ', atendimento: atendimento() }), true); return '' }
+    // O telefone é o remetente autenticado pelo webhook, nunca um valor extraído do texto.
+    const ja = await conferir({ tel_: tel, documento_: d14 })
+    if (ja.documento?.em_uso) { return 'Esse CNPJ já está cadastrado na MIMO. Se quiser cadastrar outro negócio, me envie o CNPJ dele. Se não tiver CNPJ, responda “não tenho”. Para recuperar acesso ou falar com a equipe, escreva ajuda.' }
     let c = await deps.consultarCnpj(d14)
     if (!c.ok && c.motivo === 'indisponivel') c = await deps.consultarCnpj(d14)
     if (!c.ok) {
@@ -752,7 +752,7 @@ export async function atenderOnboarding(deps: Deps, e: Entrada, opcoes: { teste?
   const tratarCpf = async (d11: string): Promise<string | null> => {
     if (!validarCpf(d11)) { dados.erros = Number(dados.erros ?? 0) + 1; return paragrafos(cfg.msg_cpf_invalido, 2000) }
     const ja = await conferir({ documento_: d11 })
-    if (ja.documento?.em_uso) { fimAgora = await encerrar('ja_cadastrado', trocar(cfg.msg_documento_em_uso || 'Esse {documento} já está cadastrado na MIMO — então você já tem conta! 💗 Para entrar ou recuperar o acesso, fale com o atendimento: {atendimento}', { documento: 'CPF', atendimento: atendimento() }), true); return '' }
+    if (ja.documento?.em_uso) { return 'Esse CPF já consta em um cadastro da MIMO. Confira se digitou corretamente. Se precisar recuperar o acesso ou continuar com ajuda da equipe, escreva ajuda.' }
     dados.cpf = d11; dados.sem_cnpj = true; delete dados.cnpj; dados.erros = 0
     return null
   }
@@ -961,7 +961,6 @@ export async function atenderOnboarding(deps: Deps, e: Entrada, opcoes: { teste?
       if (disseSim || NAO_CURTO.test(p) || /\b(sem duvida|nenhuma duvida|tudo certo|entendi|pode mandar|manda o link|pode enviar|ta otimo|perfeito|show)\b/.test(p)) dados.explicacoes_ok = true
     }
   }
-  if (fimAgora) return fimAgora
   if (!AUTONOMA_NO_CADASTRO) dados.tipo = 'salao'   // 3.78: todo cadastro é salão por enquanto
   if (dados.tipo === 'autonoma') dados.profissionais = 1   // autônoma é ela: não se pergunta
   passos = passosDe(cfg, dados)
@@ -1047,7 +1046,6 @@ export async function atenderOnboarding(deps: Deps, e: Entrada, opcoes: { teste?
       const c = so(lido.cnpj), f = so(lido.cpf)
       if (c.length === 14 && c !== dados.cnpj && !resposta) resposta = await tratarCnpj(c)
       else if (f.length === 11 && f !== dados.cpf && !resposta && (dados.sem_cnpj || noResumo)) resposta = await tratarCpf(f)
-      if (fimAgora) return fimAgora
     }
     const noEndereco = passo === 'endereco' && !dados.pedindo_cep && !dados.pedindo_rua && !dados.pedindo_numero && !dados.pedindo_complemento && !dados.confirmando_endereco_ok && !dados.empresa_qual && !dados.corrigindo
     if ((noEndereco || noResumo) && !resposta) {

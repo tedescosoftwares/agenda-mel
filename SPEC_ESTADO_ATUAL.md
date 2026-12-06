@@ -943,3 +943,6 @@ Proteção comercial: PITCH_AGENDA compartilhado entre guiaMetricas e Abordagem;
 
 
 330: exceção de duplicidade do CNPJ institucional da MIMO somente com telefone autorizado em telefones_que_repetem; o motor envia o telefone do remetente ao consultar documento. Mantém dígito verificador, Receita ativa, CPF, e-mail, nome, consentimento e opt-out. Documento já utilizado não encerra a coleta; permite correção/ajuda. Retomada manual reabre somente lead encerrado por ja_cadastrado na etapa documento antes de gerar link, preservando dados comerciais. Requer B → 9 → A. Ensaio SQL incluído, não executado; não altera unicidade do cadastro final ou regras de cobrança.
+
+
+331: reinício de conversa apenas para números autorizados em telefones_que_repetem. Operador confirma, RPC verifica sessão ativa, última mensagem e envio/implantação em andamento; arquiva sessão original e cria nova ID no mesmo chip/telefone, com ficha comercial e onboarding vazios. Histórico exportável (últimos 50 testes anteriores), link pendente invalidado, nenhum salão/conta removido e nenhum envio automático. Caixa mostra teste vazio, permite gerar primeira abordagem. Captura ignora ecos já registrados em sessão arquivada; reserva de envio bloqueia sessão arquivada. CRM, métricas do guia, opt-out e mensagens no aparelho não são zerados. B → 9 → A. Build/SQL em produção pendentes.

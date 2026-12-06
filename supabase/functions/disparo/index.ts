@@ -235,6 +235,7 @@ Deno.serve(async (req) => {
       if(!/^[0-9a-f-]{36}$/i.test(id))return json({erro:'Conversa inválida.'},400)
       const {data:c,error}=await quem.rpc('abordagem_conversa',{id_:id})
       if(error||!c)return json({erro:'Conversa indisponível.'},404)
+      if(c.arquivada_em)return json({erro:'Conversa arquivada. Selecione o teste atual.'},409)
       if(acao==='implantacao_controle'){
         const modo=String(corpo.modo??'')
         if(!['pausar','retomar'].includes(modo))return json({erro:'Ação inválida.'},400)
@@ -268,6 +269,7 @@ Deno.serve(async (req) => {
       if(!['claude-haiku-5-5','claude-sonnet-5-5','claude-opus-5-5'].includes(modelo)||!/^[0-9a-f-]{36}$/i.test(id))return json({erro:'Modelo ou conversa inválido.'},400)
       const {data:c,error}=await quem.rpc('abordagem_conversa',{id_:id})
       if(error||!c)return json({erro:'Conversa indisponível.'},404)
+      if(c.arquivada_em)return json({erro:'Conversa arquivada. Selecione o teste atual.'},409)
       if(['ativa','iniciando','concluida'].includes(c.implantacao_estado))return json({erro:'Implantação em andamento ou cadastro concluído. Pause para atendimento humano.'},409)
       const dias=Math.min(90,Math.max(7,Number(corpo.dias)||30))
       const {data:fila}=await quem.rpc('guia_fila_abordagem',{dias,lugar_:c.lugar_id})
@@ -382,7 +384,7 @@ Deno.serve(async (req) => {
         const {data:ult,error:eu}=await servico.from('abordagem_mensagens').select('id').eq('conversa_id',conversa).order('id',{ascending:false}).limit(1).maybeSingle()
         if(eu||String(ult?.id??'')!==String(corpo.ultimo_id??''))return json({erro:'A conversa mudou. Atualize e revise antes de enviar.'},409)
       }
-      const {error:reserva}=await servico.from('guia_abordagem_envios').insert({pedido,lugar_id:lugar,instancia,telefone,texto,autor})
+      const {error:reserva}=await servico.from('guia_abordagem_envios').insert({pedido,lugar_id:lugar,instancia,telefone,texto,autor,conversa_id:conversa})
       if(reserva) {
         if(reserva.code!=='23505')return json({erro:reserva.message},500)
         const {data:anterior}=await servico.from('guia_abordagem_envios').select('estado,acao_id,erro').eq('pedido',pedido).eq('autor',autor).maybeSingle()

@@ -63,7 +63,7 @@ const DIA_SEMANA = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb']
 
 // a última leitura fica guardada: voltar para a aba mostra na hora e atualiza por trás (se for da mesma cidade)
 let memoria = { dias: 30, dados: null, visao: 'fila', cidade: null }
-const POR_PAGINA = 500
+const POR_PAGINA = 100
 const BUSCA_ESPERA_MS = 350
 // o banco sem a 190 não conhece os parâmetros novos: a fila vem inteira, do jeito antigo
 const semParametrosNovos = (erro) => /could not find the function|schema cache|function .* does not exist/i.test(erro ?? '') && /cidade_|visao_|busca_|limite|depois/.test(erro ?? '')
@@ -315,14 +315,14 @@ export default function Abordagem({ g }) {
   }, [])
   // a fila: primeiro a cidade inteira (se couber numa página, é tudo e o resto é aqui); se não couber, o filtro e a
   // busca de agora vão ao banco
-  const ler = useCallback(async (d, { visao: v = filtroRef.current.visao, busca: b = filtroRef.current.busca, base = true } = {}) => {
+  const ler = useCallback(async (d, { visao: v = filtroRef.current.visao, busca: b = filtroRef.current.busca, base = Boolean(cidade) } = {}) => {
     const n = ++pedido.current
     emVoo.current = true
     const comum = { dias: d, cidade_: cidade, limite: POR_PAGINA, depois: 0 }
     ultimaConsulta.current = { d, v, b, base }
     let r = await chamar('guia_fila_abordagem', base ? { ...comum, visao_: 'todos', busca_: null } : { ...comum, visao_: v, busca_: b.trim() || null })
     if (n !== pedido.current) return
-    if (r.erro && semParametrosNovos(r.cru)) r = { ...(await chamar('guia_fila_abordagem', { dias: d })), antigo: true }
+    if (r.erro && semParametrosNovos(r.cru)) r = { ...r, erro: 'A versão paginada da fila não está disponível no banco. Atualize as migrações antes de consultar a fila; não foi feita uma consulta geral de fallback.' }
     else if (base && !r.erro && r.data?.mais && (v !== 'todos' || b.trim())) {
       r = await chamar('guia_fila_abordagem', { ...comum, visao_: v, busca_: b.trim() || null })
     }
@@ -480,9 +480,10 @@ export default function Abordagem({ g }) {
     setSelId(id)
     requestAnimationFrame(() => document.querySelector(`[data-lugar="${id}"]`)?.scrollIntoView({ block: 'nearest' }))
   }
-  const noBanco = !!dados && !dados.completo
+  const noBanco = !dados?.completo
   const trocarVisao = (v) => {
     setVisao(v); if (!largo) setFolha(false)
+    clearTimeout(esperaBusca.current)
     if (noBanco) { filtroRef.current = { visao: v, busca }; setCarregando(true); ler(dias, { visao: v, busca, base: false }) } else reordenar(v, busca)
   }
   const buscar = (t) => {
@@ -530,16 +531,20 @@ export default function Abordagem({ g }) {
     return () => window.removeEventListener('keydown', ouvir)
   }, [])
 
+  // O Copiloto depende da lista de conversas, não do sucesso da fila de salões.
+  const botaoCopiloto=<button type="button" className="btn btn-primary btn-mini" onClick={()=>{setConversaCopiloto(null);setCopiloto(true)}}><MessageCircle size={16}/> Copiloto comercial{Object.keys(avisosCopiloto.novas).length>0&&<span className="pa-copiloto-contador">{Object.keys(avisosCopiloto.novas).length}</span>}</button>
+  const modalCopiloto=copiloto?<CopilotoAbordagem key="copiloto" avisos={avisosCopiloto} inicial={conversaCopiloto} dias={dias} onFechar={()=>{setCopiloto(false);if(dados&&!emVoo.current)lerDeNovo()}}/>:null
   // ---- telas de espera e de erro ----
-  if (erro && !dados) return (
+  if (erro && !dados) return (<>
     <div className="pg-vazio-grande">
+      {botaoCopiloto}
       <Handshake size={28} />
       <h3>Ainda não dá para abrir a fila</h3>
       <p>{erro}</p>
       <button type="button" className="btn btn-ghost" onClick={() => carregar(dias)}><RotateCcw size={15} /> Tentar de novo</button>
-    </div>
-  )
-  if (!dados) return <div className="pg-carregando"><LoaderCircle className="pg-gira" size={18} /> Montando a fila…</div>
+    </div>{modalCopiloto}
+  </>)
+  if (!dados) return <><div className="pg-carregando">{botaoCopiloto}<LoaderCircle className="pg-gira" size={18} /> Montando a fila…</div>{modalCopiloto}</>
 
   const visoes = [['fila', 'Fila', ''], ['lembretes', 'Lembretes', contagem.lembretes ? 'ambar' : ''], ['pedidos', 'Com pedido', contagem.pedidos ? 'rosa' : ''],
     ['querem', 'Querem a MIMO', contagem.querem ? 'rosa' : ''], ['mel', 'Pela Mel', contagem.mel ? 'roxo' : ''], ['sem_resposta', 'Sem resposta', contagem.sem_resposta ? 'ambar' : '']]
@@ -555,12 +560,12 @@ export default function Abordagem({ g }) {
     />
   )
 
-  return (
+  return (<>
     <div className={'pa' + (carregando ? ' pa-recarregando' : '')} inert={folhaAberta || undefined}>
       {erro && <div className="alert alert-error">{erro}</div>}
 
       <div className="pa-barra">
-        <button type="button" className="btn btn-primary btn-mini" onClick={()=>{setConversaCopiloto(null);setCopiloto(true)}}><MessageCircle size={16}/> Copiloto comercial{Object.keys(avisosCopiloto.novas).length>0&&<span className="pa-copiloto-contador">{Object.keys(avisosCopiloto.novas).length}</span>}</button>
+        {botaoCopiloto}
         <div className="pa-seg" role="radiogroup" aria-label="Período dos números">
           {PERIODOS.map(([d, r]) => <button key={d} type="button" role="radio" aria-checked={dias === d} className={dias === d ? 'ativo' : ''} onClick={() => carregar(d)}>{r}</button>)}
         </div>
@@ -636,10 +641,10 @@ export default function Abordagem({ g }) {
         </Portal>
       )}
 
-      {copiloto&&<CopilotoAbordagem avisos={avisosCopiloto} inicial={conversaCopiloto} dias={dados.dias} onFechar={()=>{setCopiloto(false);lerDeNovo()}}/>}
+      
       {mensagemId && porId.get(mensagemId) && <ModalMensagem it={porId.get(mensagemId)} dias={dados.dias} hoje={hoje} semFotos={paginaSemFoto(g.lugarPorId(mensagemId))} onFechar={() => setMensagemId(null)} onEnviou={(o) => enviou(porId.get(mensagemId), o)} onDireto={(r) => envioDiretoConcluido(porId.get(mensagemId), r)} />}
-    </div>
-  )
+    </div>{modalCopiloto}
+  </>)
 }
 
 // ---- o funil: até onde a conversa chegou (a abordar → abordado → respondeu → cliente) ----

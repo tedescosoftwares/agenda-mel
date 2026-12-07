@@ -20,6 +20,7 @@ import { atenderGuia, iaDe, avisoDemora, cutucadaSalao, resgatarCliente, textoOc
 import { atenderOnboarding, iaOnbDe, consultarCnpjDe, consultarCepDe, consultarRuaDe, type Deps as DepsOnb } from '../_shared/guia_onboarding.ts'
 import { atenderComercial, iaComercialDe, textoCadencia, type Deps as DepsCom } from '../_shared/comercial.ts'
 import { seguirImplantacao } from '../_shared/implantacao_abordagem.ts'
+import { lerMidiaImplantacao } from '../_shared/implantacao_midia.ts'
 
 const db = createClient(
   Deno.env.get('SUPABASE_URL') ?? '',
@@ -410,7 +411,8 @@ Deno.serve(async (req) => {
       try {
         const {data: pendentes,error: ep}=await db.rpc('implantacao_v1_lembretes');if(ep)throw ep;
         for(const x of (pendentes??[]) as Array<{id:number;telefone:string;instancia:string;tentativa:string}>){
-          if(await calado(x.telefone))continue;
+          const {data:autorizado}=await db.rpc('implantacao_v1_lembrete_autorizado',{id_:x.id,tentativa_:x.tentativa});
+          if(!autorizado||await calado(x.telefone)){await db.rpc('implantacao_v1_lembrete_resultado',{id_:x.id,tentativa_:x.tentativa,ok_:false,texto_:''});continue;}
           const texto='Oi! Ficou alguma dúvida na configuração da sua agenda? Se quiser, continuamos de onde paramos. Se preferir não receber lembretes, é só dizer parar.';
           const env=await enviarPor('evolution',{telefone:x.telefone,corpo:texto,identificador:x.instancia});
           await db.rpc('implantacao_v1_lembrete_resultado',{id_:x.id,tentativa_:x.tentativa,ok_:env.ok,texto_:texto});if(env.ok)lembretesImplantacao++;
@@ -482,6 +484,18 @@ Deno.serve(async (req) => {
 
   const lido = daEvolution ? lerEvolution(corpo) : { ...lerCloud(corpo), proprias: [] as Propria[] }
   const { mensagens, status, proprias } = lido
+  // Mídias somente no chip e na etapa operacional de uma implantação autorizada.
+  if(daEvolution&&corpo?.event==='messages.upsert'&&mensagens.length===0){
+    const d=corpo?.data,k=d?.key,msg=d?.message??{},inst=String(corpo?.instance??''),jid=String(k?.remoteJid??'');
+    const midia=msg.imageMessage?'imagem':msg.audioMessage?'audio':null;
+    if(midia&&inst&&k?.id&&(k.fromMe===false||k.fromMe==='false')&&/^[0-9]+@s\.whatsapp\.net$/.test(jid)){
+      const tel='+'+jid.split('@')[0];const {data:autorizado,error}=await db.rpc('implantacao_v1_midia_permitida',{instancia_:inst,tel_:tel});
+      if(!error&&autorizado){
+        try{const leitura=await lerMidiaImplantacao(inst,k,midia,msg);mensagens.push({telefone:tel,texto:leitura,id:k.id,instancia:inst,nome:d?.pushName??null})}
+        catch{await enviarPor('evolution',{telefone:tel,corpo:'Não consegui ler essa mídia. Pode mandar a lista ou os dados por escrito? O que você já informou continua salvo.',identificador:inst});}
+      }
+    }
+  }
 
   for (const s of status) {
     await db.rpc('atualizar_status_envio', {

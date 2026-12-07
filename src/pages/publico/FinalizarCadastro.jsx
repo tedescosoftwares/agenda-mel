@@ -13,7 +13,7 @@ export default function FinalizarCadastro(){
  useEffect(()=>{let vivo=true;if(!ehPro){window.location.replace(urlDoAmbiente('pro','/finalizar-cadastro?c='+encodeURIComponent(token)));return}
  supabase.rpc('implantacao_v1_previa',{token_:token}).then(({data,error})=>{if(!vivo)return;if(error||!data?.ok)setErro('Link inválido, vencido ou já utilizado. Peça um novo acesso à implantação.');else setDados(data)});return()=>{vivo=false}},[token])
  async function criar(e){e.preventDefault();setErro('');if(!aceite||!docs||!forcaDaSenha(senha).ok||senha!==conf){setErro('Confira a senha, a confirmação e o aceite dos termos.');return}setBusy(true)
- try{const {data,error}=await supabase.auth.signUp({email:dados.email,password:senha,options:{data:{full_name:dados.responsavel,phone:dados.whatsapp},emailRedirectTo:window.location.origin+'/finalizar-cadastro?c='+encodeURIComponent(token)}})
+ try{const {data,error}=await supabase.auth.signUp({email:dados.email,password:senha,options:{data:{full_name:dados.responsavel},emailRedirectTo:window.location.origin+'/finalizar-cadastro?c='+encodeURIComponent(token)}})
  if(error||data?.user?.identities?.length===0)throw Error('Não foi possível criar a conta. Se já tiver acesso, entre com seu e-mail e senha pelo painel.')
  setSenha('');setConf('');setEnviado(!data?.session)
  }catch(e){setErro(e.message)}finally{setBusy(false)}}

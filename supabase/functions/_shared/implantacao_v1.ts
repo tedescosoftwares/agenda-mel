@@ -19,6 +19,7 @@ function resumo(o:OperacaoV1){return ['Foi isso que entendi:',...o.servicos.map(
 export async function atenderOperacaoV1(deps:Deps,cfg:Config,d:Dados,texto:string,historico:Mensagem[]):Promise<string>{
  const p=texto.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim()
  let o=d.operacao_v1??vazio()
+ if(!d.operacao_v1&&d.implantacao_sugestoes?.profissionais==='1')o={...o,quantidade:1}
  if(/^(pular tudo|configurar tudo depois|deixar tudo para o painel|quero ir direto para o painel)$/.test(p)&&!d.operacao_v1){d.operacao_v1={...vazio(),pendencias:['serviços','equipe','horários']};d.operacao_confirmada=true;return 'Tudo bem. Você poderá configurar esses itens no painel.'}
  if(d.operacao_revisao&&/^(sim|confirmar|confirmo|correto|tudo certo|esta correto|esta certo|pode seguir|pode continuar|isso mesmo)[.!]?$/.test(p)){
  const pend=new Set(o.pendencias);if(!o.servicos.length||o.servicos.some(s=>s.preco===null||s.duracao===null))pend.add('serviços, preços ou duração');if(o.horarios.length!==7)pend.add('horários gerais');if(!o.quantidade||o.equipe.length!==o.quantidade||o.equipe.some(p=>!p.telefone||p.herda===null||(!p.herda&&p.horarios.length!==7)||!p.servicos.length))pend.add('equipe, vínculos ou horários individuais')

@@ -206,6 +206,7 @@ const ROTULO: Record<string, string> = { nome: 'o nome do negócio', profissiona
 
 // ---- os passos ----------------------------------------------------------------------------------------------------
 export const NOME_PASSO: Record<string, string> = {
+  operacao: 'serviços, equipe e horários', responsavel:'nome do responsável', nascimento:'data de nascimento',
   tipo: 'tipo de conta (autônoma ou salão)', documento: 'CNPJ (ou CPF, se ela não tem CNPJ)', endereco: 'endereço de atendimento',
   nome: 'nome do negócio', profissionais: 'quantas profissionais atendem', servicos: 'serviços principais', horarios: 'horários de atendimento',
   email: 'e-mail da conta', telefone: 'o WhatsApp do salão (e um telefone extra)', explicacoes: 'explicar (link próprio, QR code, lembretes) e tirar dúvidas',
@@ -265,6 +266,7 @@ export function montarResumo(d: Dados): string {
     !autonoma && Number(d.profissionais) > 0 ? `• Profissionais: ${d.profissionais}` : null,
     d.servicos?.length ? `• Serviços: ${d.servicos.join(', ')}` : null,
     d.horarios ? `• Horários: ${d.horarios}` : null,
+    d.responsavel_nome ? `• Responsável: ${d.responsavel_nome}` : null,
     d.operacao_confirmada ? `• Configuração: ${d.operacao_v1?.servicos.length ?? 0} serviço(s), ${d.operacao_v1?.equipe.length ?? 0} profissional(is). Pendências: ${d.operacao_v1?.pendencias.join(', ') || 'nenhuma informada'}` : null,
     d.email ? `• E-mail: ${d.email}` : null,
     d.telefone_salao ? `• WhatsApp do salão: ${telefoneBonito(d.telefone_salao)}${d.telefone_extra ? ` · outro: ${telefoneBonito(d.telefone_extra)}` : ''}` : null,
@@ -292,7 +294,7 @@ function agoraTexto(d: Date): string {
 // os passos cuja pergunta é do sistema (não da IA): a IA só agradece e deixa a pergunta vir
 function perguntaDoSistema(p: string | null, d: Dados): boolean {
   if (!p) return false
-  if (['link', 'telefone', 'resumo', 'nome', 'profissionais', 'servicos', 'horarios'].includes(p)) return true
+  if (['link', 'telefone', 'resumo', 'nome', 'profissionais', 'servicos', 'horarios','responsavel','nascimento','operacao'].includes(p)) return true
   if (p === 'endereco' && !d.sem_cep) return true
   return false
 }
@@ -532,6 +534,7 @@ export async function atenderOnboarding(deps: Deps, e: Entrada, opcoes: { teste?
   const ctx = (await chamar(deps, 'guia_onboarding_contexto', { tel_: tel })) as { config: Config | null; mel: Mel | null; conversa: Conversa | null } | null
   const cfg = ctx?.config
   if (!cfg) return { responder: null, acao: 'passa' }
+  if(ctx?.conversa?.dados?.implantacao_v1 && !peloComercial)return {responder:null,acao:'passa'}
   // 3.76: o gatilho de quem ainda não tem conversa aberta vai para o comercial, se ele está ligado e a Mel encaminha
   // (mel.sobre_agenda, da 221; sem ela, vale ligado) — mesmo com este agente desligado: os gatilhos dizem "quero a MIMO
   // Agenda". No simulador da aba Onboarding, o agente atende como sempre.
@@ -844,6 +847,7 @@ export async function atenderOnboarding(deps: Deps, e: Entrada, opcoes: { teste?
     return null
   }
 
+  if(dados.implantacao_v1 && passo==='resumo' && dados.resumo_escolhido && /\b(servico|servicos|preco|precos|duracao|equipe|profissional|profissionais|horario|horarios|agenda)\b/.test(p) && !disseSim){dados.operacao_confirmada=false;dados.operacao_revisao=false;dados.resumo_ok=false;dados.resumo_mostrado=false;dados.resumo_escolhido=false;passo='operacao'}
   if(dados.implantacao_v1 && passo==='operacao' && estadoAntes!=='enviado'){
     const out=await atenderOperacaoV1(deps,cfg,dados,texto,historico(conversa,texto));
     const prox=dados.operacao_confirmada?'resumo':'operacao';if(dados.operacao_confirmada)dados.resumo_mostrado=true;
@@ -1167,7 +1171,7 @@ export async function atenderOnboarding(deps: Deps, e: Entrada, opcoes: { teste?
 }
 
 function historico(conversa: Conversa | null, texto: string): Mensagem[] {
-  const h: Mensagem[] = (conversa?.mensagens ?? []).slice(-12).map((m) => ({ role: m.q === 'cliente' ? 'user' as const : 'assistant' as const, content: String(m.t ?? '').slice(0, 600) }))
+  const h: Mensagem[] = (conversa?.mensagens ?? []).slice(-20).map((m) => ({ role: m.q === 'cliente' ? 'user' as const : 'assistant' as const, content: String(m.t ?? '').slice(0, conversa?.dados?.implantacao_v1 ? 3000 : 600) }))
   h.push({ role: 'user', content: texto })
   return h
 }

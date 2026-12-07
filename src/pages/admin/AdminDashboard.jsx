@@ -10,6 +10,7 @@ import { toISODate } from '../../lib/format'
 import { linkDoSalao } from '../../lib/endereco'
 import PrimeiroAcessoHome from './PrimeiroAcessoHome'
 import HomeDoDia from './HomeDoDia'
+import ImplantacaoProgresso from './ImplantacaoProgresso'
 import { ArrowRight, X, ChevronRight } from 'lucide-react'
 
 // Dashboard do salão (tela 23): o dia de hoje em quatro números, o
@@ -111,7 +112,7 @@ export default function AdminDashboard() {
     return (
       <AdminShell amplo primeiroAcesso>
         <TutorialPainel primeiroAcesso />
-        <PendenciasImplantacao salao={salao} navigate={navigate} />
+        <ImplantacaoProgresso salao={salao} />
         <PrimeiroAcessoHome
           saudacao={saudacao} nomePessoa={nomePessoa} capaSalao={capaSalao} logoSalao={logoSalao} iniciaisSalao={iniciaisSalao} nomeSalao={nomeSalao}
           feitosConfig={feitosConfig} categoriasProntas={categoriasProntas} servicosProntos={servicosProntos} equipePronta={equipePronta}
@@ -124,22 +125,13 @@ export default function AdminDashboard() {
   return (
     <AdminShell amplo>
       <TutorialPainel primeiroAcesso={primeiroAcesso} />
-      <PendenciasImplantacao salao={salao} navigate={navigate} />
+      <ImplantacaoProgresso salao={salao} />
       <HomeDoDia
         salao={salao} nomePessoa={nomePessoa} saudacao={saudacao} logoSalao={logoSalao || capaSalao} iniciaisSalao={iniciaisSalao} salaoAtivo={salaoAtivo}
         hoje={hoje} pendentes={pendentes} naFila={naFila} linhas={linhas} porDia={porDia} pagosMes={pagosMes} totalMes={totalMes} atendMes={atendMes} ocup={ocup} ocupacao={ocupacao} primeiros={primeiros}
       />
     </AdminShell>
   )
-}
-
-function PendenciasImplantacao({salao,navigate}){
-  const [oculto,setOculto]=useState(false);const [erro,setErro]=useState('');const [busy,setBusy]=useState(false)
-  useEffect(()=>{setOculto(false);setErro('')},[salao?.id])
-  const p=Array.isArray(salao?.implantacao_pendencias)?[...new Set(salao.implantacao_pendencias)]:[]
-  if(oculto||!p.length)return null
-  async function revisar(){setBusy(true);const {data,error}=await supabase.rpc('implantacao_v1_pendencias_revisadas',{salao_:salao.id});setBusy(false);if(error||data!==true)setErro('Não foi possível salvar a revisão.');else setOculto(true)}
-  return <section className="card" style={{marginBottom:16,padding:16}}><strong>Complete a configuração da sua agenda</strong><p className="muted">Na implantação pelo WhatsApp ficaram estes itens para revisar:</p><ul>{p.map(x=><li key={x}>{x}</li>)}</ul>{erro&&<p role="alert">{erro}</p>}<button className="btn btn-primary" onClick={()=>navigate('/admin/configurar')}>Configurar agora</button> <button className="btn btn-ghost" disabled={busy} onClick={revisar}>Já revisei</button></section>
 }
 
 const PASSOS_TOUR_DIA = [

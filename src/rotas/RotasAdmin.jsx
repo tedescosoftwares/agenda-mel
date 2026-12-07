@@ -7,6 +7,7 @@ import ProtectedRoute from '../components/ProtectedRoute'
 import { useAuth } from '../context/AuthContext'
 import NaoEncontrada from '../pages/publico/NaoEncontrada'
 import AdminDashboard from '../pages/admin/AdminDashboard'
+import AdminImplantacao from '../pages/admin/AdminImplantacao'
 import AdminGuia from '../pages/admin/AdminGuia'
 import AdminAgenda from '../pages/admin/AdminAgenda'
 import AdminProfissionais from '../pages/admin/AdminProfissionais'
@@ -50,6 +51,7 @@ export default function RotasAdmin() {
     <Routes>
       <Route index element={<A><AdminDashboard /></A>} />
       <Route path="dashboard" element={<Navigate to="/admin" replace />} />
+      <Route path="implantacao" element={<A><AdminImplantacao /></A>} />
       <Route path="guia" element={<A><AdminGuia /></A>} />
       <Route path="agenda" element={<A><AdminAgenda /></A>} />
       <Route path="equipe" element={<A><AdminProfissionais /></A>} />

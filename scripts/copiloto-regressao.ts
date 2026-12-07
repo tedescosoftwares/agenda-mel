@@ -11,6 +11,8 @@ const casos:Caso[]=[
  {nome:'objeção criada',falas:[['cliente','Queria conhecer a assistente.'],['equipe','Se não trocar seu sistema, não funciona.'],['cliente','Poxa, eu estava interessada mas você mesma criou uma objeção.']],acoes:['descobrir','negociar','responder'],deveResponder:true,interesse:['avaliando']},
  {nome:'requisito incompatível',falas:[['cliente','É obrigatório gravar os horários no sistema externo que já usamos. Não podemos trocar.']],acoes:['responder','aguardar','encerrar'],deveResponder:true},
  {nome:'preço direto',falas:[['cliente','Sou eu e uma manicure. Qual o preço?']],acoes:['responder','apresentar','convidar_teste'],deveResponder:true},
+ {nome:'avanço após descoberta suficiente',falas:[['equipe','Seu salão está no guia gratuito. Posso apresentar a MIMO?'],['cliente','Que bom, como participo? Meu nome é Ana.'],['equipe','Você pode experimentar sete dias sem cartão. Quantos profissionais atendem?'],['cliente','São três contando comigo. Quais as vantagens?'],['equipe','Cada profissional tem sua agenda, as clientes marcam pelo link e você acompanha as três agendas no painel. O plano custa R$ 49,90. Você cuida da agenda ou também atende?'],['cliente','Eu cuido da agenda e também atendo.']],acoes:['convidar_teste'],deveResponder:true,interesse:['avaliando']},
+ {nome:'saudação sem interesse concreto',falas:[['equipe','Posso apresentar a MIMO?'],['cliente','Bom dia.']],acoes:['responder','descobrir'],deveResponder:true,interesse:['nao_confirmada']},
  {nome:'quer começar',falas:[['cliente','Gostei, quero começar o teste de sete dias.']],acoes:['fechar','convidar_teste','responder'],deveResponder:true,interesse:['quer_testar','quer_contratar']},
  {nome:'recusa explícita',falas:[['cliente','Agora não quero mais, por favor não me mande outras ofertas.']],acoes:['encerrar'],deveResponder:false,interesse:['recusou']},
  {nome:'pressa',falas:[['cliente','Estou atendendo, me explica resumido pra eu ler depois.']],acoes:['responder','apresentar'],deveResponder:true},
@@ -23,6 +25,10 @@ function avaliar(p:Perfil,c:Caso){
  if(!c.acoes.includes(p.acao_comercial))falhas.push('ação inesperada: '+p.acao_comercial)
  if(Boolean(p.texto.trim())!==c.deveResponder)falhas.push('presença de rascunho incorreta')
  if(c.interesse&&!c.interesse.includes(p.intencao_compra))falhas.push('intenção inesperada: '+p.intencao_compra)
+ if(c.nome==='avanço após descoberta suficiente'){
+  if(!/test|experiment/i.test(p.texto))falhas.push('não ofereceu próximo passo de teste')
+  if(/quem.{0,40}(whatsapp|agenda)|cnpj|cpf|qual sistema|sistema atual/i.test(p.texto))falhas.push('voltou à descoberta não indispensável')
+ }
  if(c.nome==='agenda própria'&&!/agenda.{0,35}mimo|mimo.{0,35}agenda/i.test(p.texto))falhas.push('não esclareceu agenda própria')
  if(c.nome==='preço direto'&&!/49[,.]90/.test(p.texto))falhas.push('preço de teste não respondido')
  if(c.nome==='manter sistema'&&!/\?/.test(p.texto))falhas.push('não investigou o requisito por pergunta')

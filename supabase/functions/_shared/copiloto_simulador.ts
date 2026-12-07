@@ -33,7 +33,7 @@ export async function simularTurno(env:Ambiente,fetcher:Fetch,o:{modo:string;mod
  return {...r,motor,evidencias,modelo:modeloCliente,ms:Date.now()-inicio}
  }
  if(!conversa.length){
- const r=await chamar('JSON com texto da primeira abordagem.','Escreva a primeira abordagem comercial fictícia da MIMO para WhatsApp. Identifique a persona, explique o guia gratuito e a finalidade comercial com transparência, uma pergunta natural, até 450 caracteres. Não invente URL ou dados, use somente contexto de teste.\n'+SPEC_COMERCIAL_MIMO+'\n'+tabela+'\n'+academiaComercial(treino)+'\n'+(o.conhecimento??'')+vozPersona(persona),modelo,entrada.contexto,['texto'])
+ const r=await chamar('JSON com texto da primeira abordagem.','Escreva a primeira abordagem comercial fictícia da MIMO para WhatsApp. Identifique a persona, explique o guia gratuito e a finalidade comercial com transparência, uma pergunta natural, até 450 caracteres. Não invente URL ou dados, use somente contexto de teste.\n'+(o.conhecimento||SPEC_COMERCIAL_MIMO)+'\n'+tabela+'\n'+academiaComercial(o.conhecimento&&treino&&typeof treino==='object'?Object.fromEntries(Object.entries(treino).filter(([k])=>!['produto','condicoes','limites'].includes(k))):treino)+vozPersona(persona),modelo,entrada.contexto,['texto'])
  if(!String(r.texto).trim())throw Error('Abordagem vazia.')
  return {...r,motor,evidencias,modelo,ms:Date.now()-inicio}
  }

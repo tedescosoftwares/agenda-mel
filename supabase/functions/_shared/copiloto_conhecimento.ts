@@ -6,13 +6,14 @@ const aliases:Record<string,string>={guia:'guia google dados telefone cadastro l
 export function selecionarConhecimento(lista:Conhecimento[],conversa:{de:unknown;texto:string}[],instrucao=''){
  const atual=conversa.filter(m=>m.de==='cliente').at(-1)?.texto??''
  const recentes=conversa.slice(-4).map(m=>m.texto).join(' ')
- const fortes=new Set(termos(atual+' '+instrucao)),fracos=new Set(termos(recentes))
+ const fortes=new Set(termos(atual)),orientacao=new Set(termos(instrucao)),fracos=new Set(termos(recentes))
  const elegiveis=lista.filter(x=>x.estado!=='sugestao')
  const rank=elegiveis.map(x=>{
   const q=new Set(termos(x.pergunta)),a=new Set(termos(x.resposta)),c=new Set(termos(aliases[x.categoria]??''))
   let score=0
   for(const t of fortes){if(q.has(t))score+=8;if(a.has(t))score+=2;if(c.has(t))score+=3}
   for(const t of fracos){if(q.has(t))score+=2;if(a.has(t))score+=1}
+  for(const t of orientacao){if(q.has(t))score+=atual?1:8;if(a.has(t))score+=atual?1:2;if(c.has(t))score+=atual?1:3}
   if(!atual&&['empresa','guia','identidade'].includes(x.categoria))score+=4
   return {x,score}
  }).sort((a,b)=>b.score-a.score||a.x.id.localeCompare(b.x.id))

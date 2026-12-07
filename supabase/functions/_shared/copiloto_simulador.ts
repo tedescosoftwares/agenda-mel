@@ -6,10 +6,10 @@ import { vozPersona } from './copiloto_personas.ts'
 import type { Conhecimento } from './copiloto_conhecimento.ts'
 import { portaAutomatica } from './abordagem_guardas.ts'
 export async function simularTurno(env:Ambiente,fetcher:Fetch,o:{modo:string;modelo:string;modeloCliente:string;modeloAvaliador?:string;diagnosticos?:unknown[];fim?:string;cenario:string;conversa:MensagemComercial[];memoria:unknown;treino:unknown;tabela:string;persona:{nome:string;ajustes:Record<string,unknown>}|null;supervisor:boolean;estiloCliente:'curta'|'natural'|'detalhada';motor?:'v6'|'v7';conhecimento?:string;registros?:Conhecimento[]}){
- const inicio=Date.now(),{modo,modelo,modeloCliente,cenario,conversa,memoria,treino,tabela,persona}=o
+ const inicio=Date.now(),{modo,modelo,modeloCliente,cenario,conversa,treino,tabela,persona}=o
  const motor=o.motor??'v6',modeloAvaliador=o.modeloAvaliador??modeloCliente
  const evidencias=(o.registros??[]).map(({id,pergunta,estado,atualizado_em})=>({id,pergunta,estado,atualizado_em}))
- const entrada={contexto:{salao:'Studio Horizonte',cidade:'Cidade fictícia',visitas:12,eventos:{whatsapp:3},pagina_publicada:true,pagina:null,observacao:'Contexto sintético de laboratório. Página publicada fictícia, URL não disponível; não envie link nem diga que o contato é fictício dentro do papel.'},memoria_anterior:memoria,conversa}
+ const entrada={contexto:{salao:'Studio Horizonte',cidade:'Cidade fictícia',pagina_publicada:true,pagina:null,observacao:'Contexto sintético de laboratório. Página publicada fictícia, URL não disponível; não envie link nem diga que o contato é fictício dentro do papel.'},conversa}
  const chamar=async (campos:string,sistema:string,m:string,dados:unknown,keys:string[],validar?:(x:Record<string,unknown>)=>boolean)=>{
  const ia=iaJsonDe<Record<string,unknown>>(env,fetcher,{esquema:{type:'object',additionalProperties:false,required:keys,properties:Object.fromEntries(keys.map(k=>[k,{type:'string'}]))},campos,maxTokens:{claude:modo==='avaliar'?8192:1500,groq:1500},timeoutMs:modo==='avaliar'?65000:40000,montar:x=>keys.every(k=>typeof x[k]==='string')&&(!validar||validar(x))?x:null})
  const r=await ia({provedor:'claude',modelo:m,sistema,mensagens:[{role:'user',content:JSON.stringify(dados)}]})
@@ -43,7 +43,7 @@ export async function simularTurno(env:Ambiente,fetcher:Fetch,o:{modo:string;mod
  if(!r.leitura)throw Error(r.erro||'Análise indisponível')
  const candidato={...r.leitura}
  const revisar=o.supervisor&&conversa.at(-1)?.de==='cliente'&&!portaAutomatica(conversa)
- const rev=revisar?await ia({provedor:'claude',modelo,sistema:sistema+'\n\n'+politicaSupervisor+(motor==='v7'?'\nV7: preserve literalmente um rascunho adequado; só altere por erro factual, risco, omissão concreta ou desrespeito.':''),mensagens:[{role:'user',content:JSON.stringify({...entrada,candidato_preliminar:candidato})}]}):r
+ const rev=revisar?await ia({provedor:'claude',modelo,sistema:sistema+'\n\n'+politicaSupervisor+(motor==='v7'?'\nV7: preserve literalmente um rascunho adequado; só altere texto por erro factual, risco, omissão concreta ou desrespeito. Use os registros selecionados como evidência.':''),mensagens:[{role:'user',content:JSON.stringify({...entrada,candidato_preliminar:candidato})}]}):r
  if(!rev.leitura)throw Error(rev.erro||'Supervisor indisponível')
  const {texto,...perfil}=aplicarGuardasComerciais({...rev.leitura},conversa)
  return {texto,perfil,candidato,revisado:revisar,motor,evidencias,modelo,ms:Date.now()-inicio}

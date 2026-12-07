@@ -90,6 +90,7 @@ export type Dados = {
   ajudas?: number; pediu_ajuda_em?: string
   implantacao_contexto?: string; implantacao_sugestoes?: Record<string,string>
   etapas_puladas?: string[]; resumo_escolhido?: boolean
+  responsavel_nome?: string; responsavel_nascimento?: string; implantacao_v1?: boolean; ultimo_contato_em?: string; lembrete_optout?: boolean
 }
 export type Saida = { responder: string | null; acao: string; estado?: string; passo?: string; dados?: Dados; link?: string | null; previaAviso?: string | null; erro?: string; bolhas?: string[]; pausa?: number; pausas?: number[] }
 type Conversa = { id: number; telefone: string; origem: string; estado: string; dados: Dados; mensagens: Array<{ q: string; t: string; em?: string }>; token?: string }
@@ -210,8 +211,8 @@ export const NOME_PASSO: Record<string, string> = {
 }
 // 3.61: autônoma não passa por "quantas profissionais" (é ela)
 // 3.78: sem a autônoma no cadastro, nem se pergunta o tipo: é salão (quem atende sozinha diz 1 profissional)
-export function passosDe(cfg: Pick<Config, 'com_servicos' | 'com_horarios' | 'com_email' | 'com_explicacoes' | 'com_telefone' | 'com_resumo'>, d: Pick<Dados, 'tipo'> = {}): string[] {
-  return [...(AUTONOMA_NO_CADASTRO ? ['tipo'] : []), 'documento', 'endereco', 'nome', ...(d.tipo === 'autonoma' ? [] : ['profissionais']),
+export function passosDe(cfg: Pick<Config, 'com_servicos' | 'com_horarios' | 'com_email' | 'com_explicacoes' | 'com_telefone' | 'com_resumo'>, d: Pick<Dados, 'tipo' | 'implantacao_v1' | 'sem_cnpj'> = {}): string[] {
+  return [...(AUTONOMA_NO_CADASTRO ? ['tipo'] : []), 'documento', 'endereco', 'nome', ...(d.implantacao_v1 ? ['responsavel', ...(d.sem_cnpj ? ['nascimento'] : [])] : []), ...(d.tipo === 'autonoma' ? [] : ['profissionais']),
     ...(cfg.com_servicos ? ['servicos'] : []), ...(cfg.com_horarios ? ['horarios'] : []), ...(cfg.com_email ? ['email'] : []),
     ...(cfg.com_telefone !== false ? ['telefone'] : []), ...(cfg.com_explicacoes ? ['explicacoes'] : []), ...(cfg.com_resumo !== false ? ['resumo'] : []), 'link']
 }
@@ -225,6 +226,8 @@ export function passoFeito(d: Dados, passo: string): boolean {
     case 'profissionais': return d.tipo === 'autonoma' || Number(d.profissionais) > 0
     case 'servicos': return (d.servicos?.length ?? 0) > 0
     case 'horarios': return !!d.horarios
+    case 'responsavel': return !!d.responsavel_nome
+    case 'nascimento': return !!d.responsavel_nascimento
     case 'email': return !!d.email && !d.confirmando_email
     case 'telefone': return !!d.telefone_salao && !!d.telefones_ok
     case 'explicacoes': return !!d.explicacoes_ok
@@ -549,6 +552,7 @@ export async function atenderOnboarding(deps: Deps, e: Entrada, opcoes: { teste?
 
   const novas: Array<{ q: string; t: string; em: string }> = [{ q: 'cliente', t: texto, em }]
   const guardar = async (resposta: string | null, estado: string, dados: Dados) => {
+    if (dados.implantacao_v1) dados.ultimo_contato_em = em
     if (resposta) novas.push({ q: 'mel', t: resposta, em })
     const id = await chamar(deps, 'guia_onboarding_conversa_salvar', { id_: conversa?.id ?? null, tel_: tel, estado_: estado, dados_: dados, novas_: novas, origem_: origem ?? conversa?.origem ?? 'intencao', teste_: teste })
     if (!conversa) conversa = { id: Number(id), telefone: tel, origem: origem ?? 'intencao', estado, dados, mensagens: [] }
@@ -584,6 +588,7 @@ export async function atenderOnboarding(deps: Deps, e: Entrada, opcoes: { teste?
   const dados: Dados = { ...(conversa?.dados ?? {}) }
   // uma conversa de antes da 3.61 esperando o "sim" do endereço do CNPJ: vira a ficha
   if (dados.confirmando_endereco) { dados.confirmando_empresa = true; delete dados.confirmando_endereco }
+  if (peloComercial) dados.implantacao_v1 = true
   let passos = passosDe(cfg, dados)
   const tol = Math.max(1, Number(cfg.tolerancia) || 3)
   const tolCnpj = Math.max(1, Number(cfg.tolerancia_cnpj) || 3)
@@ -666,6 +671,8 @@ export async function atenderOnboarding(deps: Deps, e: Entrada, opcoes: { teste?
   const marcar = (pz: string) => { dados.perguntado = [...new Set([...(dados.perguntado ?? []), pz])] }
   const desmarcar = (pz: string) => { dados.perguntado = (dados.perguntado ?? []).filter((x) => x !== pz) }
   const textoPergunta = (pz: string): string | null => {
+    if (pz === 'responsavel') return 'Qual é o nome completo da pessoa responsável pelo salão?'
+    if (pz === 'nascimento') return 'Qual é a data de nascimento da pessoa responsável? Pode mandar no formato dia/mês/ano.'
     if (pz === 'nome') return dados.nome_fantasia && !dados.nome_recusado ? trocar(T('msg_nome_confirmar'), { nome: dados.nome_fantasia }) : T('msg_nome')
     if (pz === 'profissionais') return T('msg_profissionais')
     if (pz === 'servicos') return 'Quais serviços você oferece? Pode mandar a lista de uma vez. Se preferir configurar depois no painel, diga *pular*.'
@@ -692,6 +699,7 @@ export async function atenderOnboarding(deps: Deps, e: Entrada, opcoes: { teste?
       marcar(pz);dados.confirmando={campo:pz,valor:sug};return 'Na conversa anterior anotamos: '+sug+'. Está certo? Se precisar, pode me corrigir.'
     }
     if (pz === 'endereco' && !dados.endereco && !dados.endereco_cnpj && !dados.pedindo_cep && !dados.pedindo_rua && !dados.pedindo_numero && !dados.pedindo_complemento && !dados.sem_cep && !dados.confirmando_endereco_ok && !dados.corrigindo) { dados.pedindo_cep = true; return textoPergunta('endereco') }
+    if (['responsavel', 'nascimento'].includes(pz) && !perguntou(pz)) { marcar(pz); return textoPergunta(pz) }
     if (pz === 'nome' && !dados.nome && !perguntou('nome')) { marcar('nome'); return textoPergunta('nome') }
     if (pz === 'profissionais' && !perguntou('profissionais')) { marcar('profissionais'); return textoPergunta('profissionais') }
     if (pz === 'servicos' && !perguntou('servicos')) { marcar('servicos'); return textoPergunta('servicos') }
@@ -923,6 +931,16 @@ export async function atenderOnboarding(deps: Deps, e: Entrada, opcoes: { teste?
         else if (NAO_CURTO.test(p) || ERRADO.test(p)) { dados.confirmando_endereco_ok = false; delete dados.endereco; delete dados.sem_cep; dados.pedindo_cep = true; resposta = textoPergunta('endereco') }
       }
       // sem_cep (endereço escrito): a IA lê e anota em "endereco"; o sistema confirma de volta logo abaixo
+    } else if (passo === 'responsavel' && perguntou('responsavel') && !pergunta) {
+      const nome = limpo(texto, 120)
+      if (!curtoDemais(nome) && /^[\p{L}][\p{L}\s.'-]+$/u.test(nome) && nome.split(/\s+/).length >= 2) dados.responsavel_nome = nome
+      else resposta = textoPergunta('responsavel')
+    } else if (passo === 'nascimento' && perguntou('nascimento') && !pergunta) {
+      const m = texto.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})$/)
+      const iso = m ? `${m[3]}-${m[2].padStart(2,'0')}-${m[1].padStart(2,'0')}` : ''
+      const dt = new Date(iso + 'T00:00:00Z'); const limite = new Date(agora); limite.setUTCFullYear(limite.getUTCFullYear()-18)
+      if (iso && Number.isFinite(dt.getTime()) && dt.toISOString().slice(0,10) === iso && dt <= limite && Number(m![3]) >= 1900) dados.responsavel_nascimento = iso
+      else resposta = 'Preciso de uma data válida de uma pessoa maior de 18 anos. Pode mandar no formato DD/MM/AAAA?'
     } else if (passo === 'nome' && perguntou('nome') && !pergunta) {
       if (dados.nome_fantasia && !dados.nome_recusado && disseSim) resposta = await commit('nome', dados.nome_fantasia)
       else if (NAO_CURTO.test(p)) { dados.nome_recusado = true; resposta = T('msg_nome') }

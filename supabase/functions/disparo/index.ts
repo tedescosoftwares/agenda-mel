@@ -264,7 +264,10 @@ Deno.serve(async (req) => {
       const tabela=ep?'Preços indisponíveis; não invente valores.':planosTexto(planos as Plano[])||'Preços indisponíveis.'
       const persona=await carregarPersona()
       const memoria=corpo.memoria&&JSON.stringify(corpo.memoria).length<=24000?corpo.memoria:null
-      const r=await simularTurno(Deno.env,fetch as unknown as Parameters<typeof iaJsonDe>[1],{modo,modelo,modeloCliente,cenario,conversa,memoria,treino:treino.conteudo,tabela,persona,supervisor:corpo.supervisor!==false,estiloCliente})
+      const motor=corpo.motor??'v7'
+      if(motor!=='v6'&&motor!=='v7')return json({erro:'Motor inválido.'},400)
+      const base=motor==='v7'&&modo!=='cliente'?await conhecimentoV7(conversa):null
+      const r=await simularTurno(Deno.env,fetch as unknown as Parameters<typeof iaJsonDe>[1],{modo,modelo,modeloCliente,cenario,conversa,memoria,treino:treino.conteudo,tabela,persona,supervisor:corpo.supervisor!==false,estiloCliente,motor,conhecimento:base?.bloco,registros:base?.registros})
       return json({...r,revisao:treino.revisao})
     }
     if(acao==='copiloto_treinamento'){

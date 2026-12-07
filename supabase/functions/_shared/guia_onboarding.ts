@@ -36,7 +36,7 @@
 // Como a Mel, este arquivo não fala com a rede nem com o banco por conta própria: tudo vem em `Deps`.
 
 import { so, palavra, telefoneBonito, preencher, comercialLigado, RAIZ_SITE, MODELO_PADRAO, AUTONOMA_NO_CADASTRO } from './guia_whats.ts'
-import { atenderOperacaoV1, type OperacaoV1 } from './implantacao_v1.ts'
+import { atenderOperacaoV1, iaOperacaoV1De, type OperacaoV1 } from './implantacao_v1.ts'
 import { interpretarCadastroV1, guardarPendentesV1, controleDiretoV1, nascimentoV1, type CampoCadastroV1, type PendentesCadastroV1 } from './implantacao_cadastro_v1.ts'
 import { iaJsonDe, type Ambiente, type Fetch, type Mensagem } from './ia_json.ts'
 
@@ -63,7 +63,7 @@ export type LeituraOnb = {
   profissionais: string; servicos: string; horarios: string; email: string
   passo_concluido: boolean; nao_e_profissional: boolean; quer_apagar_dados: boolean
 }
-export type PedidoIa = { provedor: string; modelo: string; sistema: string; mensagens: Mensagem[] }
+export type PedidoIa = { provedor: string; modelo: string; sistema: string; mensagens: Mensagem[]; modo?: 'operacao_v1' }
 export type Deps = {
   rpc: (nome: string, args: Record<string, unknown>) => Promise<{ data: unknown; error: { message?: string } | null }>
   ia: (p: PedidoIa) => Promise<{ leitura: LeituraOnb | null; erro?: string; modelo?: string }>
@@ -93,6 +93,7 @@ export type Dados = {
   implantacao_contexto?: string; implantacao_sugestoes?: Record<string,string>
   etapas_puladas?: string[]; resumo_escolhido?: boolean
   implantacao_pendentes_v1?: PendentesCadastroV1; implantacao_contexto_operacional?: string[]
+  implantacao_operacao_pendentes?: string[]
   operacao_v1?: OperacaoV1; operacao_confirmada?: boolean; operacao_revisao?: boolean; implantacao_instancia?: string
   responsavel_nome?: string; responsavel_nascimento?: string; implantacao_v1?: boolean; ultimo_contato_em?: string; lembrete_optout?: boolean
 }
@@ -401,7 +402,9 @@ export function montarOnb(lido: Record<string, unknown>): LeituraOnb | null {
   }
 }
 export function iaOnbDe(env: Ambiente, fetcher: Fetch): Deps['ia'] {
-  return iaJsonDe<LeituraOnb>(env, fetcher, { esquema: ESQUEMA_ONB, campos: CAMPOS_ONB, montar: montarOnb, maxTokens: { claude: 1800, groq: 3000 } })
+  const cadastro=iaJsonDe<LeituraOnb>(env, fetcher, { esquema: ESQUEMA_ONB, campos: CAMPOS_ONB, montar: montarOnb, maxTokens: { claude: 1800, groq: 3000 } })
+  const operacao=iaOperacaoV1De(env,fetcher)
+  return (pedido)=>pedido.modo==='operacao_v1'?operacao(pedido):cadastro(pedido)
 }
 
 // ---- a consulta do CNPJ, a do CEP e a da rua (BrasilAPI e ViaCEP: grátis, sem chave; rodam no servidor) ------------------
@@ -735,7 +738,7 @@ export async function atenderOnboarding(deps: Deps, e: Entrada, opcoes: { teste?
   const perguntaDoPasso = (pz: string): string | null => {
     const pend=dados.implantacao_v1?dados.implantacao_pendentes_v1?.[pz as CampoCadastroV1]:undefined
     if(pend&&!passoFeito(dados,pz)&&!dados.confirmando&&!(pz==='email'&&dados.confirmando_email)){marcar(pz);if(dados.implantacao_pendentes_v1)delete dados.implantacao_pendentes_v1[pz as CampoCadastroV1];dados.confirmando={campo:pz,valor:pend};return `Você já me informou ${ROTULO[pz]||pz}: *${pend}*. Posso usar esse dado?`}
-    if(pz==='operacao'&&!perguntou(pz)){marcar(pz);return 'Vamos montar sua agenda. Quais serviços você oferece? Pode enviar a lista ou tabela com preços e duração, se tiver. Se preferir, podemos deixar qualquer parte para o painel.'}
+    if(pz==='operacao'&&!perguntou(pz)){marcar(pz);return 'Agora vamos montar sua agenda! Se você tiver uma tabela de preços, pode me mandar uma foto ou print dela. Também pode mandar um áudio me contando os serviços ou escrever por aqui. Eu organizo tudo com você, inclusive os valores e o tempo de cada atendimento. O que quiser, podemos deixar para depois.'}
     if(dados.implantacao_v1&&pz==='documento'&&dados.sem_cnpj&&!dados.cpf&&!perguntou('cpf')){marcar('cpf');return 'Sem problema, podemos cadastrar pelo CPF da pessoa responsável. Qual é o seu CPF?'}
     if(dados.implantacao_v1&&pz==='documento'&&!perguntou(pz)){marcar(pz);return 'Para começar, me informe o CNPJ do negócio. Se não tiver CNPJ, pode me dizer.'}
     if(dados.implantacao_v1&&pz==='nome'&&dados.implantacao_sugestoes?.nome&&!perguntou(pz)){marcar(pz);dados.confirmando={campo:'nome',valor:dados.implantacao_sugestoes.nome};return `O nome do salão que anotamos é ${dados.implantacao_sugestoes.nome}. Está correto?`}

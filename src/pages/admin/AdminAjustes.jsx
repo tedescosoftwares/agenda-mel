@@ -25,7 +25,13 @@ import { PIX_LIGADO } from '../../lib/pixLigado'
 const DIAS = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb']
 
 export default function AdminAjustes() {
-  const { salao, saloes, trocarSalao, acesso, recarregarPerfil } = useAuth()
+  const { salao, saloes, trocarSalao, acesso, recarregarPerfil, user } = useAuth()
+  const emailTecnico = String(user?.email ?? '').endsWith('@whatsapp.mimo.com.vc')
+  const [emailAcesso,setEmailAcesso]=useState('')
+  const [emailAviso,setEmailAviso]=useState('')
+  const [emailBusy,setEmailBusy]=useState(false)
+  useEffect(()=>{setEmailAcesso(salao?.email ?? '')},[salao?.email])
+  async function confirmarEmail(e){e.preventDefault();setEmailBusy(true);setEmailAviso('');try{const {error}=await supabase.auth.updateUser({email:emailAcesso.trim().toLowerCase()},{emailRedirectTo:window.location.origin+'/admin/ajustes'});if(error)throw error;setEmailAviso('Solicitação enviada. Confira sua caixa de entrada. Seu acesso pelo WhatsApp continua disponível.')}catch(e){setEmailAviso(e.message||'Não foi possível solicitar a confirmação.')}finally{setEmailBusy(false)}}
   const { confirmar } = useDialogo()
   // 4.73 (migração 292): a mesma cliente em dois serviços no mesmo horário. A chave só aparece com a coluna no banco.
   const [juntos, setJuntos] = useState(Boolean(salao?.servicos_juntos_ok))
@@ -144,6 +150,7 @@ export default function AdminAjustes() {
         )}
       </div>
 
+      {emailTecnico && user?.id===salao?.owner_id && <div className="card aj-codigo"><div className="aj-codigo-topo"><span className="aj-codigo-icone"><MessageCircle size={20}/></span><div className="aj-codigo-texto"><strong>Seu e-mail de acesso</strong><span className="muted">Opcional. Continue entrando pelo WhatsApp e senha. Confirme seu e-mail para habilitar a recuperação por e-mail.</span></div></div><form onSubmit={confirmarEmail}><label>E-mail<input type="email" autoComplete="email" required value={emailAcesso} onChange={e=>setEmailAcesso(e.target.value)}/></label><div className="aj-codigo-acoes"><button className="btn btn-primary btn-mini" disabled={emailBusy}>{emailBusy?'Enviando…':'Confirmar meu e-mail'}</button></div>{emailAviso&&<p role="status" className="muted">{emailAviso}</p>}</form></div>}
       {/* plano e assinatura (126) */}
       {salao?.tipo !== 'autonoma' && (
         <Link to="/admin/assinatura" className="card aj-salao aj-link">

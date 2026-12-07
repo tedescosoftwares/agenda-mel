@@ -89,6 +89,7 @@ export type Dados = {
   perguntado?: string[]; confirmando?: { campo: string; valor: string } | null; nome_recusado?: boolean
   ajudas?: number; pediu_ajuda_em?: string
   implantacao_contexto?: string; implantacao_sugestoes?: Record<string,string>
+  etapas_puladas?: string[]; resumo_escolhido?: boolean
 }
 export type Saida = { responder: string | null; acao: string; estado?: string; passo?: string; dados?: Dados; link?: string | null; previaAviso?: string | null; erro?: string; bolhas?: string[]; pausa?: number; pausas?: number[] }
 type Conversa = { id: number; telefone: string; origem: string; estado: string; dados: Dados; mensagens: Array<{ q: string; t: string; em?: string }>; token?: string }
@@ -215,6 +216,7 @@ export function passosDe(cfg: Pick<Config, 'com_servicos' | 'com_horarios' | 'co
     ...(cfg.com_telefone !== false ? ['telefone'] : []), ...(cfg.com_explicacoes ? ['explicacoes'] : []), ...(cfg.com_resumo !== false ? ['resumo'] : []), 'link']
 }
 export function passoFeito(d: Dados, passo: string): boolean {
+  if (['servicos', 'horarios'].includes(passo) && d.etapas_puladas?.includes(passo)) return true
   switch (passo) {
     case 'tipo': return !!d.tipo
     case 'documento': return !!d.cnpj || (!!d.sem_cnpj && !!d.cpf)
@@ -483,7 +485,7 @@ const CONSULTA_FORA = 'A consulta da Receita está fora do ar agora 😕 Me mand
 const limpo = (t: unknown, n: number) => String(t ?? '').replace(/\s+/g, ' ').trim().slice(0, n)
 const paragrafos = (t: unknown, n: number) => String(t ?? '').replace(/[ \t]+/g, ' ').replace(/\n{3,}/g, '\n\n').trim().slice(0, n)
 const trocar = (modelo: unknown, valores: Record<string, string>) => Object.entries(valores).reduce((t, [k, v]) => t.replaceAll(`{${k}}`, v), String(modelo ?? ''))
-const curtoDemais = (v: string) => SIM_CURTO.test(palavra(v)) || NAO_CURTO.test(palavra(v)) || palavra(v).length < 2   // "sim" não é nome de salão
+const curtoDemais = (v: string) => SIM_CURTO.test(palavra(v)) || NAO_CURTO.test(palavra(v)) || /^(?:sim |isso |certo |ok )?(?:isso mesmo|e isso mesmo|ta certo|esta certo|tudo certo|correto|exatamente|pode continuar)$/.test(palavra(v)) || palavra(v).length < 2   // "sim" não é nome de salão
 const ehPergunta = (texto: string, p: string) => /\?\s*$/.test(texto) || PERGUNTA.test(p)
 const pareceEndereco = (texto: string) => /\b(rua|r\.|av\.?|avenida|travessa|tv\.|alameda|al\.|estrada|rodovia|praca|praça|largo)\b/i.test(texto) && /\d/.test(texto)
 const listaDe = (texto: string) => String(texto ?? '').split(/[,;\n]|\s+e\s+/).map((s) => limpo(s, 60).replace(/^(e|o|a|os|as|de)\s+/i, '')).filter(Boolean).slice(0, 12)
@@ -665,10 +667,10 @@ export async function atenderOnboarding(deps: Deps, e: Entrada, opcoes: { teste?
   const textoPergunta = (pz: string): string | null => {
     if (pz === 'nome') return dados.nome_fantasia && !dados.nome_recusado ? trocar(T('msg_nome_confirmar'), { nome: dados.nome_fantasia }) : T('msg_nome')
     if (pz === 'profissionais') return T('msg_profissionais')
-    if (pz === 'servicos') return preencher(T('msg_servicos'), { exemplos: T('servicos_exemplos') })
-    if (pz === 'horarios') return T('msg_horarios')
+    if (pz === 'servicos') return 'Quais serviços você oferece? Pode mandar a lista de uma vez. Se preferir configurar depois no painel, diga *pular*.'
+    if (pz === 'horarios') return 'Quais dias e horários você atende? Pode mandar todos de uma vez, incluindo intervalos. Se preferir configurar no painel, diga *pular*.'
     if (pz === 'telefone') return !dados.telefone_salao ? trocar(cfg.msg_telefone || 'O WhatsApp do salão vai ser este número de onde você está falando, {numero}? Ele precisa ser o WhatsApp do salão, porque a MIMO se conecta a ele para mandar confirmações e lembretes. Responde *sim* ou me manda o número certo, com DDD.', { numero: telefoneBonito(numeroDela) }) : paragrafos(cfg.msg_telefone_extra || 'Quer cadastrar mais algum telefone (fixo ou outro WhatsApp)? Me manda o número com DDD, ou responde *não*.', 2000)
-    if (pz === 'resumo') return trocar(cfg.msg_resumo || PADRAO.msg_resumo, { resumo: montarResumo(dados) })
+    if (pz === 'resumo') return dados.resumo_escolhido ? trocar(cfg.msg_resumo || PADRAO.msg_resumo, { resumo: montarResumo(dados) }) : 'Terminamos esta parte! Você prefere receber um resumo para conferir ou receber o link de acesso agora? Responda *resumo* ou *link*.'
     if (pz === 'endereco') {
       if (dados.confirmando_empresa) return trocar(T('msg_empresa_confirmar'), { ficha: montarFicha(dados) })
       if (dados.empresa_qual) return T('msg_empresa_qual')
@@ -847,13 +849,16 @@ export async function atenderOnboarding(deps: Deps, e: Entrada, opcoes: { teste?
     // 2b. o que se decide sem IA, no passo atual
     const digitos = so(texto)
     const soNumero = /^[\d.\-/\s()+]+$/.test(texto)
-    if (dados.confirmando && !pergunta) {
+    if (['servicos', 'horarios'].includes(passo) && /^(pular|quero pular|deixar para depois|configurar depois|vou configurar no painel|prefiro configurar no painel)$/.test(p)) {
+      dados.etapas_puladas = [...new Set([...(dados.etapas_puladas ?? []), passo])]
+      dados.confirmando = null; dados.erros = 0
+    } else if (dados.confirmando && !pergunta) {
       // "Anotei X: Y. Está certo?" — sim vale; não pergunta de novo; outro texto é o valor certo
       const { campo, valor } = dados.confirmando
       if (disseSim) { dados.confirmando = null; resposta = await commit(campo, valor) }
       else if (NAO_CURTO.test(p)) { dados.confirmando = null; resposta = campo === 'nome' ? T('msg_nome') : textoPergunta(campo) }
       else {
-        const v = campo === 'profissionais' ? (numeroDe(p) ? String(numeroDe(p)) : '') : campo === 'servicos' ? listaDe(texto).join(', ') : limpo(texto, campo === 'nome' ? 80 : 200)
+        const v = campo === 'profissionais' ? (numeroDe(p) ? String(numeroDe(p)) : '') : campo === 'servicos' ? listaDe(texto).join(', ') : limpo(campo === 'nome' ? texto.replace(/^(?:o nome (?:do sal[aã]o )?[ée]|meu sal[aã]o se chama|se chama)\s*[:\-]?\s*/i, '') : texto, campo === 'nome' ? 80 : 200)
         if (v && (campo === 'profissionais' || !curtoDemais(v))) resposta = confirmarDado(campo, v)
         else { dados.erros = Number(dados.erros ?? 0) + 1; resposta = `Não entendi 😅 ${textoPergunta(campo) ?? ''}`.trim() }
       }
@@ -920,14 +925,14 @@ export async function atenderOnboarding(deps: Deps, e: Entrada, opcoes: { teste?
     } else if (passo === 'nome' && perguntou('nome') && !pergunta) {
       if (dados.nome_fantasia && !dados.nome_recusado && disseSim) resposta = await commit('nome', dados.nome_fantasia)
       else if (NAO_CURTO.test(p)) { dados.nome_recusado = true; resposta = T('msg_nome') }
-      else if (!curtoDemais(texto)) resposta = confirmarDado('nome', limpo(texto, 80))
+      else if (!curtoDemais(texto)) resposta = confirmarDado('nome', limpo(texto.replace(/^(?:o nome (?:do sal[aã]o )?[ée]|meu sal[aã]o se chama|se chama)\s*[:\-]?\s*/i, ''), 80))
     } else if (passo === 'profissionais' && perguntou('profissionais') && !pergunta) {
       const n = numeroDe(p)
       if (n) resposta = confirmarDado('profissionais', String(n))
       else { dados.erros = Number(dados.erros ?? 0) + 1; resposta = 'Me diz um número: quantas profissionais atendem aí, contando você?' }
     } else if (passo === 'servicos' && perguntou('servicos') && !pergunta) {
       const lista = listaDe(texto)
-      if (lista.length) resposta = confirmarDado('servicos', lista.join(', '))
+      if (lista.length && !curtoDemais(texto)) resposta = confirmarDado('servicos', lista.join(', '))
     } else if (passo === 'horarios' && perguntou('horarios') && !pergunta) {
       if (!curtoDemais(texto)) resposta = confirmarDado('horarios', limpo(texto, 200))
     } else if (passo === 'email') {
@@ -953,7 +958,11 @@ export async function atenderOnboarding(deps: Deps, e: Entrada, opcoes: { teste?
         else if (soNumero) { dados.erros = Number(dados.erros ?? 0) + 1; resposta = paragrafos(cfg.msg_telefone_invalido || 'Esse número não parece certo 😅 Me manda com DDD.', 2000) }
       }
     } else if (passo === 'resumo' && dados.resumo_mostrado) {
-      if (disseSim) dados.resumo_ok = true
+      if (!dados.resumo_escolhido) {
+        if (/^(link|painel|quero o link|quero acessar|acessar o painel|manda o link|pode mandar o link)$/.test(p)) dados.resumo_ok = true
+        else if (/\b(resumo|conferir|revisar)\b/.test(p)) { dados.resumo_escolhido = true; resposta = textoPergunta('resumo') }
+        else resposta = textoPergunta('resumo')
+      } else if (disseSim) dados.resumo_ok = true
     } else if (passo === 'tipo') {
       if (AUTONOMA.test(p) && !SALAO.test(p)) dados.tipo = 'autonoma'
       else if (SALAO.test(p) && !AUTONOMA.test(p)) dados.tipo = 'salao'
@@ -1065,7 +1074,7 @@ export async function atenderOnboarding(deps: Deps, e: Entrada, opcoes: { teste?
     if (t(lido.email) && (passo === 'email' || noResumo) && t(lido.email).toLowerCase() !== dados.email && !resposta) resposta = await tratarEmail(t(lido.email).replace(/[.,;!?]+$/, ''))
     if (noResumo && !resposta) { const tf = (texto.match(/(?:\+?55\s*)?\(?\d{2}\)?\s*9?\s*\d{4}[-\s]?\d{4}/) ?? [])[0]; if (tf && telefoneDe(tf) && telefoneDe(tf) !== dados.telefone_salao) resposta = await tratarTelefone(tf, false) }
     if (passo === 'explicacoes' && dados.explicou && lido.passo_concluido) dados.explicacoes_ok = true
-    if (noResumo && lido.passo_concluido && JSON.stringify(dados) === antes) dados.resumo_ok = true
+    if (noResumo && dados.resumo_escolhido && lido.passo_concluido && JSON.stringify(dados) === antes) dados.resumo_ok = true
   }
   if (passo === 'explicacoes' && !perguntaFeita) dados.explicou = true   // esta resposta da IA é a explicação (ou a volta a ela)
   if (dados.tipo === 'autonoma') dados.profissionais = 1

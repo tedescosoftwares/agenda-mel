@@ -8,9 +8,9 @@ import { supabase, isDemo } from './supabase'
 export { MODOS, SINAIS, POLITICAS, CREDITO_DIAS, TERMOS_VERSAO, TAXA_PIX_TEXTO, textoPolitica, textoSinal, COMO_FUNCIONA, formatCents } from '../../packages/core/pagamento.js'
 
 // chama uma Edge Function com o token da pessoa logada
-export async function chamar(nome, corpo) {
+export async function chamar(nome, corpo, opcoes = {}) {
   if (isDemo) return demoFuncao(nome, corpo)
-  const { data, error } = await supabase.functions.invoke(nome, { body: corpo })
+  const { data, error } = await supabase.functions.invoke(nome, { body: corpo, ...opcoes })
   if (error) {
     // a função respondeu com erro e um corpo explicando
     let detalhe = error.message

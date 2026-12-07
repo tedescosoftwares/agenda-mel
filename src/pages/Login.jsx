@@ -41,7 +41,7 @@ export default function Login({ ambiente = AMBIENTE }) {
   // o link de acesso que o salão mandou (119): a conta nasce ligada à ficha já configurada
   const ativar = (q.get('ativar') || '').toLowerCase().replace(/[^a-f0-9]/g, '').slice(0, 16)
   const [modo, setModo] = useState(q.get('modo') === 'cadastro' ? 'cadastro' : q.get('modo') === 'esqueci' ? 'esqueci' : 'login') // login | cadastro | esqueci
-  const porNumero = !pro && modo === 'login'   // 3.98: no app da cliente, entrar com o e-mail ou com o WhatsApp
+  const porNumero = modo === 'login'   // 3.98: no app da cliente, entrar com o e-mail ou com o WhatsApp
   const [email, setEmail] = useState(q.get('email') || '')
   const [senha, setSenha] = useState('')
   const [nome, setNome] = useState('')

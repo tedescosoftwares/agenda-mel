@@ -242,6 +242,8 @@ Deno.serve(async (req) => {
       const modo=String(corpo.modo??''),modelo=String(corpo.modelo??MODELO_COPILOTO),modeloCliente=String(corpo.modeloCliente??MODELO_COPILOTO)
       const permitidos=['claude-haiku-5-5','claude-sonnet-5-5','claude-opus-5-5']
       const cenario=String(corpo.cenario??'').trim()
+      const estiloCliente=corpo.estiloCliente??'curta'
+      if(estiloCliente!=='curta'&&estiloCliente!=='natural'&&estiloCliente!=='detalhada')return json({erro:'Estilo de cliente inválido.'},400)
       if(!['vendedora','cliente','avaliar'].includes(modo)||!permitidos.includes(modelo)||!permitidos.includes(modeloCliente)||!cenario||cenario.length>2000||!Array.isArray(corpo.conversa)||corpo.conversa.length>24)return json({erro:'Simulação inválida.'},400)
       const conversa=corpo.conversa.map((m,i)=>({id:String(i+1),de:m?.de,texto:String(m?.texto??'')}))
       if(conversa.some((m,i)=>!['cliente','equipe'].includes(m.de)||!m.texto.trim()||m.texto.length>2000||(i>0&&m.de===conversa[i-1].de)))return json({erro:'Histórico fictício inválido.'},400)
@@ -253,7 +255,7 @@ Deno.serve(async (req) => {
       const tabela=ep?'Preços indisponíveis; não invente valores.':planosTexto(planos as Plano[])||'Preços indisponíveis.'
       const persona=await carregarPersona()
       const memoria=corpo.memoria&&JSON.stringify(corpo.memoria).length<=24000?corpo.memoria:null
-      const r=await simularTurno(Deno.env,fetch as unknown as Parameters<typeof iaJsonDe>[1],{modo,modelo,modeloCliente,cenario,conversa,memoria,treino:treino.conteudo,tabela,persona,supervisor:corpo.supervisor!==false})
+      const r=await simularTurno(Deno.env,fetch as unknown as Parameters<typeof iaJsonDe>[1],{modo,modelo,modeloCliente,cenario,conversa,memoria,treino:treino.conteudo,tabela,persona,supervisor:corpo.supervisor!==false,estiloCliente})
       return json({...r,revisao:treino.revisao})
     }
     if(acao==='copiloto_treinamento'){

@@ -746,9 +746,12 @@ function PassoDados({ s, seguir, voltar, salvando, setErro, user, autonoma, publ
   async function criarConta() {
     if (!f.whatsapp.trim()) { setErro('Informe seu WhatsApp para receber avisos importantes da conta.'); return }
     if (!f.email.trim()) { setErro('Informe seu e-mail. Ele será usado para entrar na MIMO.'); return }
-    if (!forcaDaSenha(conta.senha).ok) { setErro('A senha precisa ser forte: pelo menos 8 caracteres, com maiúscula, minúscula, número e símbolo.'); return }
-    if (conta.confirma !== conta.senha) { setErro('As senhas não são iguais. Confira a confirmação.'); return }
-    if (!conta.termos) { setErro('Para criar a conta, é preciso aceitar os Termos e a Política de privacidade.'); return }
+    // A conta já autenticada não passa pela criação de senha de uma conta nova.
+    if (!user) {
+      if (!forcaDaSenha(conta.senha).ok) { setErro('A senha precisa ser forte: pelo menos 8 caracteres, com maiúscula, minúscula, número e símbolo.'); return }
+      if (conta.confirma !== conta.senha) { setErro('As senhas não são iguais. Confira a confirmação.'); return }
+      if (!conta.termos) { setErro('Para criar a conta, é preciso aceitar os Termos e a Política de privacidade.'); return }
+    }
     setCriando(true); setErro('')
     try {
       const { data: livre } = await supabase.rpc('telefone_disponivel', { fone: f.whatsapp.trim() })

@@ -6,8 +6,8 @@ import { chamar } from './pagamento'
 // mesmo arquivo que a função usa para mandar (supabase/functions/_shared/disparo_texto.js): a prévia é o que sai.
 export { montarMensagem, linkDoEnvio, proximaEspera, primeiroNome, VARIAVEIS, MAX_MENSAGEM } from '../../supabase/functions/_shared/disparo_texto.js'
 
-export async function disparo(acao, corpo = {}) {
-  try { return await chamar('disparo', { acao, ...corpo }) }
+export async function disparo(acao, corpo = {}, opcoes = {}) {
+  try { return await chamar('disparo', { acao, ...corpo }, opcoes) }
   catch(e) {
     if (/failed to send a request to the edge function|failed to fetch|load failed|networkerror/i.test(e?.message ?? '')) {
       const ia = ['copiloto_analisar','abordagem_escrever','escrever','copiloto_simular'].includes(acao)

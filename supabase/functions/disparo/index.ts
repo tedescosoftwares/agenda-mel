@@ -249,11 +249,12 @@ Deno.serve(async (req) => {
     }
     if(acao==='copiloto_simular'){
       const modo=String(corpo.modo??''),modelo=String(corpo.modelo??MODELO_COPILOTO),modeloCliente=String(corpo.modeloCliente??MODELO_COPILOTO)
+      const modeloAvaliador=String(corpo.modeloAvaliador??modeloCliente)
       const permitidos=['claude-haiku-5-5','claude-sonnet-5-5','claude-opus-5-5']
       const cenario=String(corpo.cenario??'').trim()
       const estiloCliente=corpo.estiloCliente??'curta'
       if(estiloCliente!=='curta'&&estiloCliente!=='natural'&&estiloCliente!=='detalhada')return json({erro:'Estilo de cliente inválido.'},400)
-      if(!['vendedora','cliente','avaliar'].includes(modo)||!permitidos.includes(modelo)||!permitidos.includes(modeloCliente)||!cenario||cenario.length>2000||!Array.isArray(corpo.conversa)||corpo.conversa.length>24)return json({erro:'Simulação inválida.'},400)
+      if(!['vendedora','cliente','avaliar'].includes(modo)||!permitidos.includes(modelo)||!permitidos.includes(modeloCliente)||!permitidos.includes(modeloAvaliador)||!cenario||cenario.length>2000||!Array.isArray(corpo.conversa)||corpo.conversa.length>24)return json({erro:'Simulação inválida.'},400)
       const conversa=corpo.conversa.map((m,i)=>({id:String(i+1),de:m?.de,texto:String(m?.texto??'')}))
       if(conversa.some((m,i)=>!['cliente','equipe'].includes(m.de)||!m.texto.trim()||m.texto.length>2000||(i>0&&m.de===conversa[i-1].de)))return json({erro:'Histórico fictício inválido.'},400)
       if(modo==='cliente'&&conversa.at(-1)?.de!=='equipe'||modo==='vendedora'&&conversa.length&&conversa.at(-1)?.de!=='cliente'||modo==='avaliar'&&!conversa.length)return json({erro:'Turno inválido.'},400)
@@ -267,7 +268,9 @@ Deno.serve(async (req) => {
       const motor=corpo.motor??'v7'
       if(motor!=='v6'&&motor!=='v7')return json({erro:'Motor inválido.'},400)
       const base=motor==='v7'&&modo!=='cliente'?await conhecimentoV7(conversa):null
-      const r=await simularTurno(Deno.env,fetch as unknown as Parameters<typeof iaJsonDe>[1],{modo,modelo,modeloCliente,cenario,conversa,memoria,treino:treino.conteudo,tabela,persona,supervisor:corpo.supervisor!==false,estiloCliente,motor,conhecimento:base?.bloco,registros:base?.registros})
+      const diagnosticos=modo==='avaliar'?(corpo.diagnosticos??[]):[]
+      if(!Array.isArray(diagnosticos)||diagnosticos.length>13||JSON.stringify(diagnosticos).length>180000||diagnosticos.some(x=>!x||typeof x!=='object'||Array.isArray(x)))return json({erro:'Diagnósticos da simulação inválidos.'},400)
+      const r=await simularTurno(Deno.env,fetch as unknown as Parameters<typeof iaJsonDe>[1],{modo,modelo,modeloCliente,modeloAvaliador,diagnosticos,fim:String(corpo.fim??'').slice(0,500),cenario,conversa,memoria,treino:treino.conteudo,tabela,persona,supervisor:corpo.supervisor!==false,estiloCliente,motor,conhecimento:base?.bloco,registros:base?.registros})
       return json({...r,revisao:treino.revisao})
     }
     if(acao==='copiloto_treinamento'){

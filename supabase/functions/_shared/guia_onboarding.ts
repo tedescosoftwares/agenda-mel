@@ -1094,7 +1094,7 @@ export async function atenderOnboarding(deps: Deps, e: Entrada, opcoes: { teste?
     const link = linkDoCadastro(token, !!dados.implantacao_v1)
     const msg = preencher(cfg.msg_link, { link, nome: dados.nome || dados.nome_fantasia || dados.razao_social || 'seu negócio', dias: String(cfg.link_dias ?? 7) })
     const antes = dados.implantacao_v1 ? '' : [prefixo, paragrafos(T('msg_criando'), 600)].filter(Boolean).join('\n\n')
-    const depois = dados.implantacao_v1 ? `Sua implantação está preparada! Crie sua senha e confirme o e-mail para acessar a MIMO. O que ficou pendente poderá completar no painel.\n\n${link}` : [msg, paragrafos(T('msg_final'), 1500)].filter(Boolean).join('\n\n')
+    const depois = dados.implantacao_v1 ? `Sua implantação está preparada! Crie sua senha para acessar a MIMO. Depois, entre com o WhatsApp que você usou nesta conversa e sua senha. O que ficou pendente poderá completar no painel.\n\n${link}` : [msg, paragrafos(T('msg_final'), 1500)].filter(Boolean).join('\n\n')
     const resposta = [antes, depois].filter(Boolean).join('\n\n')
     const b1 = cfg.bolhas === false ? (antes ? [antes] : []) : dividir(antes, cfg)
     const b2 = cfg.bolhas === false ? [depois] : dividir(depois, cfg)

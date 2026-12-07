@@ -347,6 +347,9 @@ Deno.serve(async (req) => {
       const {data:l}=await servico.from('guia_lugares').select('nome').eq('id',c.lugar_id).maybeSingle()
       const mensagens=(c.mensagens??[]).slice(-60).map((m:Record<string,unknown>)=>({id:m.id,de:m.direcao,texto:String(m.texto??'').slice(0,2000),em:m.em}))
       const ultimo=c.mensagens?.at(-1)?.id??null
+      const mudou=async()=>{const {data:ult,error:eu}=await servico.from('abordagem_mensagens').select('id').eq('conversa_id',id).order('id',{ascending:false}).limit(1).maybeSingle();return !!eu||String(ult?.id??'')!==String(ultimo??'')}
+      const obsoleta=()=>json({ok:true,obsoleta:true,ultimo_id:ultimo})
+      if(Object.hasOwn(corpo,'ultimo_id')&&String(corpo.ultimo_id??'')!==String(ultimo??''))return obsoleta()
       if(!mensagens.length)return json({erro:'Sem mensagens para analisar.'},400)
       const contexto=it?{salao:it.nome,cidade:it.cidade,pagina_publicada:it.status_pagina==='publicado',pagina:it.status_pagina==='publicado'?it.pagina:null}: {salao:l?.nome}
       const ultima=mensagens.at(-1)
@@ -363,8 +366,10 @@ Deno.serve(async (req) => {
       const entrada={contexto,persona:persona?{id:persona.id,nome:persona.nome,ajustes:persona.ajustes}:null,conversa:mensagens,motor:'v7',conhecimento_ids:base.registros.map(x=>x.id)}
       const {data:usuario}=await quem.auth.getUser()
       const inicioIa=Date.now()
+      if(await mudou())return obsoleta()
       const r=await ia({provedor:'claude',modelo,sistema,mensagens:[{role:'user',content:JSON.stringify(entrada)}]})
       console.info('copiloto_analisar', {modelo, duracao_ms:Date.now()-inicioIa, ok:!!r.leitura})
+      if(await mudou())return obsoleta()
       const log={conversa_id:id,ultimo_id:ultimo,modelo,instrucao,treinamento_revisao:treino.revisao,treinamento:treino.conteudo,prompt:sistema,contexto:entrada,autor:usuario?.user?.id??null}
       if(!r.leitura){await servico.from('abordagem_analises').insert({...log,erro:r.erro||'IA indisponível.'});return json({erro:r.erro||'IA indisponível.'},502)}
       // Segunda avaliação independente: o candidato da primeira IA é hipótese, não fonte de verdade.
@@ -376,6 +381,7 @@ Deno.serve(async (req) => {
       if(revisar){
         const inicioRevisao=Date.now()
         const rev=await ia({provedor:'claude',modelo,sistema:sistema+'\n\n'+politicaSupervisor+'\nV7: preserve literalmente um rascunho adequado; só altere texto por erro factual, risco, omissão concreta ou desrespeito. Use os registros selecionados como evidência.',mensagens:[{role:'user',content:JSON.stringify({...entrada,candidato_preliminar:candidato})}]})
+        if(await mudou())return obsoleta()
         const duracao_ms=Date.now()-inicioRevisao
         supervisor={estado:rev.leitura?'revisado':'falhou',duracao_ms,modelo,politica:politicaSupervisor,candidato}
         console.info('copiloto_supervisor',{modelo,duracao_ms,ok:!!rev.leitura})
@@ -386,8 +392,10 @@ Deno.serve(async (req) => {
         r.leitura=rev.leitura
       }
       aplicarGuardasComerciais(r.leitura,mensagens,bloqueado)
+      if(await mudou())return obsoleta()
       const {texto,...perfil}=r.leitura
       const {data:salvo,error:ep}=await servico.rpc('abordagem_salvar_perfil',{id_:id,ultimo_:ultimo,perfil_:perfil})
+      if(await mudou())return obsoleta()
       const {error:elog}=await servico.from('abordagem_analises').insert({...log,resultado:{...perfil,texto,perfil_salvo:!ep&&salvo===true,supervisor}})
       return json({ok:true,...perfil,texto,modelo:r.modelo||modelo,ultimo_id:ultimo,perfil_salvo:!ep&&salvo===true,diagnostico_salvo:!elog})
     }

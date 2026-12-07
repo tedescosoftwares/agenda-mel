@@ -83,7 +83,15 @@ export async function atenderOperacaoV1(deps:Deps,cfg:Config,d:Dados,texto:strin
   d.operacao_v1={...o,pendencias:pendenciasDe(o)};d.operacao_confirmada=true;d.operacao_revisao=false;d.profissionais=o.quantidade??undefined;d.servicos=o.servicos.map(s=>s.nome);return 'Pronto, essa parte ficou combinada!'
  }
  // Persiste os trechos ainda não processados; se a IA falhar, não pede que o cliente repita a tabela.
- const anteriores=d.implantacao_operacao_pendentes??[]
+ // Recupera inclusive as mensagens que falharam antes desta versão, sem exigir reenvio.
+ const recuperadas:string[]=[]
+ if(d.implantacao_operacao_pendentes===undefined){
+  for(let i=0;i<historico.length-1;i++){
+   const m=historico[i],resp=historico[i+1];if(m.role==='user'&&resp.role==='assistant'&&/^Não consegui organizar (essa mensagem|a lista)/i.test(resp.content))recuperadas.push(m.content.slice(0,12000))
+  }
+ }
+ const anteriores=[...new Set([...(d.implantacao_operacao_pendentes??[]),...recuperadas])]
+ d.operacao_revisao=false
  const retomar=/^(continuar|continua|vamos continuar|pode continuar|tenta de novo|tente novamente)$/.test(p)
  const fila=[...new Set([...anteriores,...(retomar&&anteriores.length?[]:[texto.slice(0,12000)])])].slice(-8)
  d.implantacao_operacao_pendentes=fila

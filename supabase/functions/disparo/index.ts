@@ -19,6 +19,7 @@ import { iaJsonDe } from '../_shared/ia_json.ts'
 import { MODELO_PADRAO } from '../_shared/guia_whats.ts'
 import { planosTexto, type Plano } from '../_shared/comercial.ts'
 import { SPEC_COMERCIAL_MIMO } from '../_shared/spec_comercial_mimo.ts'
+import { simularTurno } from '../_shared/copiloto_simulador.ts'
 import { MODELO_COPILOTO, validarPersona, vozPersona } from '../_shared/copiloto_personas.ts'
 import { criarAnaliseComercial, sistemaComercial, politicaSupervisor, aplicarGuardasComerciais, academiaComercial } from '../_shared/copiloto_inteligencia.ts'
 import { portaAutomatica, respostaAutomatica, ofertaAntiga } from '../_shared/abordagem_guardas.ts'
@@ -236,6 +237,24 @@ Deno.serve(async (req) => {
       if(!r.leitura)return json({erro:r.erro||'Claude não devolveu uma mensagem.'},502)
       if(ofertaAntiga(r.leitura.texto))return json({erro:'Rascunho contém oferta antiga de gratuidade. Gere novamente.'},422)
       return json({ok:true,texto:r.leitura.texto,modelo:r.modelo})
+    }
+    if(acao==='copiloto_simular'){
+      const modo=String(corpo.modo??''),modelo=String(corpo.modelo??MODELO_COPILOTO),modeloCliente=String(corpo.modeloCliente??MODELO_COPILOTO)
+      const permitidos=['claude-haiku-5-5','claude-sonnet-5-5','claude-opus-5-5']
+      const cenario=String(corpo.cenario??'').trim()
+      if(!['vendedora','cliente','avaliar'].includes(modo)||!permitidos.includes(modelo)||!permitidos.includes(modeloCliente)||!cenario||cenario.length>2000||!Array.isArray(corpo.conversa)||corpo.conversa.length>24)return json({erro:'Simulação inválida.'},400)
+      const conversa=corpo.conversa.map((m,i)=>({id:String(i+1),de:m?.de,texto:String(m?.texto??'')}))
+      if(conversa.some((m,i)=>!['cliente','equipe'].includes(m.de)||!m.texto.trim()||m.texto.length>2000||(i>0&&m.de===conversa[i-1].de)))return json({erro:'Histórico fictício inválido.'},400)
+      if(modo==='cliente'&&conversa.at(-1)?.de!=='equipe'||modo==='vendedora'&&conversa.length&&conversa.at(-1)?.de!=='cliente'||modo==='avaliar'&&!conversa.length)return json({erro:'Turno inválido.'},400)
+      const {data:treino,error:et}=await servico.from('abordagem_treinamento').select('conteudo,revisao').eq('id',1).single()
+      if(et||!treino)return json({erro:'Academia indisponível.'},500)
+      if(String(corpo.revisao)!==String(treino.revisao))return json({erro:'A Academia mudou. Inicie uma nova simulação com a revisão atual.'},409)
+      const {data:planos,error:ep}=await servico.rpc('comercial_planos')
+      const tabela=ep?'Preços indisponíveis; não invente valores.':planosTexto(planos as Plano[])||'Preços indisponíveis.'
+      const persona=await carregarPersona()
+      const memoria=corpo.memoria&&JSON.stringify(corpo.memoria).length<=24000?corpo.memoria:null
+      const r=await simularTurno(Deno.env,fetch as unknown as Parameters<typeof iaJsonDe>[1],{modo,modelo,modeloCliente,cenario,conversa,memoria,treino:treino.conteudo,tabela,persona,supervisor:corpo.supervisor!==false})
+      return json({...r,revisao:treino.revisao})
     }
     if(acao==='copiloto_treinamento'){
       const {data,error}=await servico.from('abordagem_treinamento').select('conteudo,revisao,atualizado_em').eq('id',1).single()

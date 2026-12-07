@@ -10,7 +10,7 @@ export async function disparo(acao, corpo = {}) {
   try { return await chamar('disparo', { acao, ...corpo }) }
   catch(e) {
     if (/failed to send a request to the edge function|failed to fetch|load failed|networkerror/i.test(e?.message ?? '')) {
-      const ia = ['copiloto_analisar','abordagem_escrever','escrever'].includes(acao)
+      const ia = ['copiloto_analisar','abordagem_escrever','escrever','copiloto_simular'].includes(acao)
       throw new Error(ia ? 'A conexão com a função de IA foi interrompida. A resposta não foi recebida; tente Gerar resposta novamente. Nenhuma mensagem foi enviada.' : acao==='abordagem_enviar' ? 'Não foi possível confirmar o envio. Confira o WhatsApp antes de tentar novamente.' : 'A conexão com a função de disparo foi interrompida. Confira a rede e a publicação da Edge Function.')
     }
     throw e

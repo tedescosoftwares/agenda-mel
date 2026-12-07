@@ -26,12 +26,25 @@ const DIAS = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb']
 
 export default function AdminAjustes() {
   const { salao, saloes, trocarSalao, acesso, recarregarPerfil, user } = useAuth()
-  const emailTecnico = String(user?.email ?? '').endsWith('@whatsapp.mimo.com.vc')
+  const emailTecnico = !!user?.app_metadata?.clara_lead_id && String(user?.email ?? '').endsWith('@whatsapp.mimo.com.vc')
   const [emailAcesso,setEmailAcesso]=useState('')
   const [emailAviso,setEmailAviso]=useState('')
   const [emailBusy,setEmailBusy]=useState(false)
+  const [emailSenha,setEmailSenha]=useState('')
+  const [emailCodigo,setEmailCodigo]=useState('')
+  const [emailEnviado,setEmailEnviado]=useState(false)
   useEffect(()=>{setEmailAcesso(salao?.email ?? '')},[salao?.email])
-  async function confirmarEmail(e){e.preventDefault();setEmailBusy(true);setEmailAviso('');try{const {error}=await supabase.auth.updateUser({email:emailAcesso.trim().toLowerCase()},{emailRedirectTo:window.location.origin+'/admin/ajustes'});if(error)throw error;setEmailAviso('Solicitação enviada. Confira sua caixa de entrada. Seu acesso pelo WhatsApp continua disponível.')}catch(e){setEmailAviso(e.message||'Não foi possível solicitar a confirmação.')}finally{setEmailBusy(false)}}
+  async function confirmarEmail(e){
+    e.preventDefault();setEmailBusy(true);setEmailAviso('')
+    try{
+      const {data,error}=await supabase.functions.invoke('acesso',{body:{acao:emailEnviado?'clara_email_confirmar':'clara_email_enviar',email:emailAcesso,senha:emailSenha,codigo:emailCodigo}})
+      if(error||!data?.ok){let detalhe=data?.erro;try{if(error?.context)detalhe=(await error.context.json())?.erro||detalhe}catch{/* sem JSON */}throw Error(detalhe||'Não foi possível confirmar o e-mail.')}
+      if(emailEnviado){
+        setEmailSenha('');setEmailCodigo('');setEmailAviso('E-mail confirmado! Você já pode usá-lo para entrar e recuperar a senha.')
+        await supabase.auth.refreshSession();await recarregarPerfil?.()
+      }else{setEmailEnviado(true);setEmailAviso('Enviamos um código de 8 dígitos para o seu e-mail. Ele vale por 15 minutos.')}
+    }catch(e){setEmailAviso(e.message||'Não foi possível confirmar o e-mail.')}finally{setEmailBusy(false)}
+  }
   const { confirmar } = useDialogo()
   // 4.73 (migração 292): a mesma cliente em dois serviços no mesmo horário. A chave só aparece com a coluna no banco.
   const [juntos, setJuntos] = useState(Boolean(salao?.servicos_juntos_ok))
@@ -150,7 +163,7 @@ export default function AdminAjustes() {
         )}
       </div>
 
-      {emailTecnico && user?.id===salao?.owner_id && <div className="card aj-codigo"><div className="aj-codigo-topo"><span className="aj-codigo-icone"><MessageCircle size={20}/></span><div className="aj-codigo-texto"><strong>Seu e-mail de acesso</strong><span className="muted">Opcional. Continue entrando pelo WhatsApp e senha. Confirme seu e-mail para habilitar a recuperação por e-mail.</span></div></div><form onSubmit={confirmarEmail}><label>E-mail<input type="email" autoComplete="email" required value={emailAcesso} onChange={e=>setEmailAcesso(e.target.value)}/></label><div className="aj-codigo-acoes"><button className="btn btn-primary btn-mini" disabled={emailBusy}>{emailBusy?'Enviando…':'Confirmar meu e-mail'}</button></div>{emailAviso&&<p role="status" className="muted">{emailAviso}</p>}</form></div>}
+      {emailTecnico && user?.id===salao?.owner_id && <div className="card aj-codigo"><div className="aj-codigo-topo"><span className="aj-codigo-icone"><MessageCircle size={20}/></span><div className="aj-codigo-texto"><strong>Seu e-mail de acesso</strong><span className="muted">Opcional. Continue entrando pelo WhatsApp e senha. Confirme seu e-mail para habilitar a recuperação por e-mail.</span></div></div><form onSubmit={confirmarEmail}><label>E-mail<input type="email" autoComplete="email" required disabled={emailEnviado||emailBusy} value={emailAcesso} onChange={e=>setEmailAcesso(e.target.value)}/></label><label>Senha atual<input type="password" autoComplete="current-password" required value={emailSenha} onChange={e=>setEmailSenha(e.target.value)}/></label>{emailEnviado&&<label>Código de confirmação<input type="text" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{8}" maxLength={8} required value={emailCodigo} onChange={e=>setEmailCodigo(e.target.value.replace(/\D/g,''))}/></label>}<div className="aj-codigo-acoes"><button className="btn btn-primary btn-mini" disabled={emailBusy}>{emailBusy?'Aguarde…':emailEnviado?'Confirmar código':'Enviar código'}</button>{emailEnviado&&<button type="button" className="btn btn-ghost btn-mini" disabled={emailBusy} onClick={()=>{setEmailEnviado(false);setEmailCodigo('');setEmailAviso('')}}>Alterar e-mail ou reenviar</button>}</div>{emailAviso&&<p role="status" className="muted">{emailAviso}</p>}</form></div>}
       {/* plano e assinatura (126) */}
       {salao?.tipo !== 'autonoma' && (
         <Link to="/admin/assinatura" className="card aj-salao aj-link">

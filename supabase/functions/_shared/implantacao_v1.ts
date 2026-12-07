@@ -114,6 +114,20 @@ export async function atenderOperacaoV1(deps:Deps,cfg:Config,d:Dados,texto:strin
  if(/^(pular tudo|configurar tudo depois|deixar tudo para o painel|quero ir direto para o painel)$/.test(p)&&!o.servicos.length&&!o.equipe.length&&!o.horarios.length&&!d.implantacao_operacao_pendentes?.length){d.operacao_v1={...o,pendencias:['serviços','equipe','horários']};d.operacao_confirmada=true;d.resumo_ok=true;return 'Tudo bem! Você pode configurar esses itens no painel depois.'}
  const terminar=/^(link|painel|quero o link|manda o link|pode mandar o link|quero acessar|acessar o painel|quero ir direto para o painel|finalizar|quero finalizar|concluir|quero concluir|pular tudo|deixar tudo para o painel|configurar tudo depois)$/.test(p)
  const confirma=/^(sim|confirmar|confirmo|correto|certinho|tudo certo|tudo certinho|tudo correto|esta tudo certo|esta tudo correto|esta correto|esta certo|pode seguir|pode continuar|isso mesmo)$/.test(p)
+ // A confirmação se refere à pergunta imediatamente anterior, nunca só à quantidade de agendas.
+ const ultima=historico.filter(m=>m.role==='assistant').at(-1)?.content??''
+ if(d.dona_atende===undefined && o.quantidade===1 && ultima.includes('Posso vincular a agenda à sua conta de responsável')){
+  if(confirma||/^(sou eu|eu mesma|sim sou eu|sim eu mesma)$/.test(p)){
+   d.dona_atende=true
+   const nome=d.responsavel_nome!
+   const existente=o.equipe.find(q=>chaveNome(q.nome)===chaveNome(nome))
+   o={...o,equipe:[{nome,telefone:d.telefone_salao??existente?.telefone??null,servicos:o.servicos.map(s=>s.nome),herda:existente?.herda??(o.horarios.length===7?true:null),horarios:existente?.horarios??[]}]}
+   d.operacao_v1=o
+   return 'Perfeito! Sua administração e sua agenda ficarão no mesmo acesso. '+(o.horarios.length===7?'Podemos conferir o que já organizamos?':'Quais são seus dias e horários de atendimento?')
+  }
+  if(/^(nao|nao sou eu|outra pessoa)$/.test(p)){d.dona_atende=false;return 'Entendi! Qual é o nome da profissional que realiza os atendimentos?'}
+  return 'Só para confirmar o acesso: é você mesma quem realiza os atendimentos ou é outra profissional? Responda sim se for você, ou não se for outra pessoa.'
+ }
  const adiar=/^(deixar para o painel|deixa para o painel|deixar tudo para o painel|pode deixar para depois|deixa para depois|vou completar no painel|sim deixar para depois|sim pode deixar|quero finalizar assim)$/.test(p)
  if(d.operacao_revisao&&(terminar||confirma||adiar)&&!d.implantacao_operacao_pendentes?.length){
   if(d.operacao_v1&&pendenciasDe(o).length&&!d.implantacao_adiar_confirmado){
@@ -164,7 +178,7 @@ export async function atenderOperacaoV1(deps:Deps,cfg:Config,d:Dados,texto:strin
  catch{console.warn('implantacao_v1_operacao',{motivo:'estrutura_invalida',modelo});return 'Recebi e guardei as informações. Não precisa mandar novamente; me diga “continuar” para eu organizar o que você já enviou.'}
  d.implantacao_operacao_pendentes=fila.slice(lote.length)
  // A quantidade de agendas não comprova que a responsável também atende.
- if(o.quantidade===1&&!o.equipe.length&&d.responsavel_nome){d.operacao_v1={...o,pendencias:pendenciasDe(o)};return `A única profissional que atende é você mesma, ${d.responsavel_nome}, ou é outra pessoa?`}
+ if(o.quantidade===1&&d.dona_atende===undefined&&d.responsavel_nome){d.operacao_v1={...o,pendencias:pendenciasDe(o)};return `Só para confirmar: você também realiza os atendimentos? Posso vincular a agenda à sua conta de responsável, ${d.responsavel_nome}? Responda sim ou não.`}
  o={...o,pendencias:pendenciasDe(o)};d.operacao_v1=o
  const pedidoRevisao=/^(revisar|resumo|quero conferir|quero o resumo)$/.test(p)
  const pedidoFim=terminar||adiar||/\b(quero|prefiro|pode) (finalizar|concluir|deixar tudo para depois|deixar o restante para o painel)\b/.test(p)

@@ -494,6 +494,8 @@ const ERRADO = /\b(errad|incorret|nao e ess|nao esta cert|nao ta cert|nao confer
 const PERGUNTA = /^(o que|oq|o q|como|qual|quais|quanto|quanta|quantos|quantas|por que|pq|porque|pode|posso|tem como|voce|vc|vcs|e se|preciso|sera|isso e|precisa|da pra|da para|e obrigatorio|obrigatorio|o cnpj|cnpj e|mas)\b/
 const CONSULTA_FORA = 'A consulta da Receita está fora do ar agora 😕 Me manda o CNPJ de novo daqui a alguns minutos que eu confiro, tá?'
 const limpo = (t: unknown, n: number) => String(t ?? '').replace(/\s+/g, ' ').trim().slice(0, n)
+// Remove apenas marcadores de resposta, inclusive erros comuns de digitação, sem alterar o nome escolhido.
+export const nomeInformadoV1 = (texto: string) => limpo(texto.replace(/^(?:(?:o\s+)?(?:nom[eé]|nomne|nomee|noem)\s*(?:(?:do|da)\s+(?:sal[aã]o|empresa|neg[oó]cio)\s*)?(?:[ée]\s*|[:=]\s*)|(?:meu|minha|o|a)\s+(?:sal[aã]o|empresa|neg[oó]cio)\s+(?:se\s+chama|[ée])\s*|se\s+chama\s*)[:\-]?\s*/i,''),80)
 const paragrafos = (t: unknown, n: number) => String(t ?? '').replace(/[ \t]+/g, ' ').replace(/\n{3,}/g, '\n\n').trim().slice(0, n)
 const trocar = (modelo: unknown, valores: Record<string, string>) => Object.entries(valores).reduce((t, [k, v]) => t.replaceAll(`{${k}}`, v), String(modelo ?? ''))
 const curtoDemais = (v: string) => SIM_CURTO.test(palavra(v)) || NAO_CURTO.test(palavra(v)) || /^(?:sim |isso |certo |ok )?(?:isso mesmo|e isso mesmo|ta certo|esta certo|tudo certo|correto|exatamente|pode continuar)$/.test(palavra(v)) || palavra(v).length < 2   // "sim" não é nome de salão
@@ -674,6 +676,10 @@ export async function atenderOnboarding(deps: Deps, e: Entrada, opcoes: { teste?
   let passo = dados.passo && passos.includes(dados.passo) ? dados.passo : avancar(dados, passos)
   let resposta: string | null = null                    // uma resposta determinística dispensa a IA
   const pergunta = ehPergunta(texto, p)                  // ela perguntou algo: a IA responde e repete a pergunta do passo
+  // A apresentação do chip já pediu o documento; uma saudação não deve disparar a mesma pergunta nem consumir um dado.
+  if(dados.implantacao_v1 && passo==='documento' && !dados.sem_cnpj && !so(texto) && /^(?:(?:oi|ola|opa|bom dia|boa tarde|boa noite|ta bom|tudo bem|beleza|ok|clara|sim|certo)\s*)+$/.test(p)){
+    dados.perguntado=[...new Set([...(dados.perguntado??[]),'documento'])];const fala=/tudo bem|como vai/.test(p)?'Tudo bem, e você? Pode mandar quando estiver com o documento em mãos.':'Perfeito, estou por aqui.';await guardar(fala,'coletando',{...dados,passo:'documento'});return fim({responder:fala,acao:'conversa',estado:'coletando',passo:'documento',dados});
+  }
 
   // as perguntas do sistema, por passo (3.61: nome, profissionais, serviços e horários também são do sistema)
   const perguntou = (pz: string) => (dados.perguntado ?? []).includes(pz)
@@ -704,7 +710,7 @@ export async function atenderOnboarding(deps: Deps, e: Entrada, opcoes: { teste?
   // a pergunta do sistema ao entrar no passo (sem IA), uma vez por passo
   const perguntaDoPasso = (pz: string): string | null => {
     if(pz==='operacao'&&!perguntou(pz)){marcar(pz);return 'Vamos montar sua agenda. Quais serviços você oferece? Pode enviar a lista ou tabela com preços e duração, se tiver. Se preferir, podemos deixar qualquer parte para o painel.'}
-    if(dados.implantacao_v1&&pz==='documento'&&!perguntou(pz)){marcar(pz);return 'Para começar, me informe o CNPJ do negócio. Se não tiver CNPJ, pode me dizer.'}
+    if(dados.implantacao_v1&&pz==='documento'&&!perguntou(pz)){marcar(pz);return dados.sem_cnpj?'Sem problema. Podemos cadastrar pelo seu CPF. Qual é o CPF da pessoa responsável?':'Para começar, me informe o CNPJ do negócio. Se não tiver CNPJ, pode me dizer.'}
     if(dados.implantacao_v1&&pz==='nome'&&dados.implantacao_sugestoes?.nome&&!perguntou(pz)){marcar(pz);dados.confirmando={campo:'nome',valor:dados.implantacao_sugestoes.nome};return `O nome do salão que anotamos é ${dados.implantacao_sugestoes.nome}. Está correto?`}
     const sug=dados.implantacao_sugestoes?.[pz]
     if(sug&&['profissionais','servicos','horarios'].includes(pz)&&!perguntou(pz)&&!passoFeito(dados,pz)){
@@ -886,7 +892,7 @@ export async function atenderOnboarding(deps: Deps, e: Entrada, opcoes: { teste?
       if (disseSim) { dados.confirmando = null; resposta = await commit(campo, valor) }
       else if (NAO_CURTO.test(p)) { dados.confirmando = null; resposta = campo === 'nome' ? T('msg_nome') : textoPergunta(campo) }
       else {
-        const v = campo === 'profissionais' ? (numeroDe(p) ? String(numeroDe(p)) : '') : campo === 'servicos' ? listaDe(texto).join(', ') : limpo(campo === 'nome' ? texto.replace(/^(?:o nome (?:do sal[aã]o )?[ée]|meu sal[aã]o se chama|se chama)\s*[:\-]?\s*/i, '') : texto, campo === 'nome' ? 80 : 200)
+        const v = campo === 'profissionais' ? (numeroDe(p) ? String(numeroDe(p)) : '') : campo === 'servicos' ? listaDe(texto).join(', ') : limpo(campo === 'nome' ? (dados.implantacao_v1 ? nomeInformadoV1(texto) : texto.replace(/^(?:o nome (?:do sal[aã]o )?[ée]|meu sal[aã]o se chama|se chama)\s*[:\-]?\s*/i, '')) : texto, campo === 'nome' ? 80 : 200)
         if (v && (campo === 'profissionais' || !curtoDemais(v))) resposta = confirmarDado(campo, v)
         else { dados.erros = Number(dados.erros ?? 0) + 1; resposta = `Não entendi 😅 ${textoPergunta(campo) ?? ''}`.trim() }
       }
@@ -951,7 +957,7 @@ export async function atenderOnboarding(deps: Deps, e: Entrada, opcoes: { teste?
       }
       // sem_cep (endereço escrito): a IA lê e anota em "endereco"; o sistema confirma de volta logo abaixo
     } else if (passo === 'responsavel' && perguntou('responsavel') && !pergunta) {
-      const nome = limpo(texto, 120)
+      const nome = limpo(dados.implantacao_v1 ? texto.replace(/^(?:meu\s+nome\s+[ée]|me\s+chamo|sou\s+a|sou\s+o|sou)\s+/i,'') : texto, 120)
       if (!curtoDemais(nome) && /^[\p{L}][\p{L}\s.'-]+$/u.test(nome) && nome.split(/\s+/).length >= 2) dados.responsavel_nome = nome
       else resposta = textoPergunta('responsavel')
     } else if (passo === 'nascimento' && perguntou('nascimento') && !pergunta) {
@@ -963,7 +969,7 @@ export async function atenderOnboarding(deps: Deps, e: Entrada, opcoes: { teste?
     } else if (passo === 'nome' && perguntou('nome') && !pergunta) {
       if (dados.nome_fantasia && !dados.nome_recusado && disseSim) resposta = await commit('nome', dados.nome_fantasia)
       else if (NAO_CURTO.test(p)) { dados.nome_recusado = true; resposta = T('msg_nome') }
-      else if (!curtoDemais(texto)) resposta = confirmarDado('nome', limpo(texto.replace(/^(?:o nome (?:do sal[aã]o )?[ée]|meu sal[aã]o se chama|se chama)\s*[:\-]?\s*/i, ''), 80))
+      else if (!curtoDemais(texto)) resposta = confirmarDado('nome', limpo((dados.implantacao_v1 ? nomeInformadoV1(texto) : texto.replace(/^(?:o nome (?:do sal[aã]o )?[ée]|meu sal[aã]o se chama|se chama)\s*[:\-]?\s*/i, '')), 80))
     } else if (passo === 'profissionais' && perguntou('profissionais') && !pergunta) {
       const n = numeroDe(p)
       if (n) resposta = confirmarDado('profissionais', String(n))

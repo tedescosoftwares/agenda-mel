@@ -30,7 +30,9 @@ return iaJsonDe<Perfil>(env,fetcher,{
 })
 }
 // Política única de decisão comercial, compartilhada pelo gerador e supervisor.
+export const IMPLANTACAO_COMERCIAL_V1="FLUXO OFICIAL DE ADESÃO (implantação V1): a cliente pode fazer a adesão e configurar a agenda pelo mesmo WhatsApp, com Clara, assistente de implantação. O cadastro tradicional pelo site continua disponível como alternativa, nunca como caminho obrigatório. Após explicar o teste de sete dias sem cartão e condições aplicáveis, quando ela perguntar como começar, ofereça continuar por aqui: Clara aproveita as informações já fornecidas e coleta os dados cadastrais e serviços, preços, duração, equipe, vínculos e horários; itens opcionais podem ficar para o painel. No fim ela recebe um link seguro para criar senha e confirmar e-mail; não se pede senha por WhatsApp. Se perguntar se pode continuar pelo WhatsApp, responda SIM diretamente, não diga que o canal não está confirmado. Se ainda não autorizou, pergunte se quer que a encaminhe à Clara; quando houver aceite explícito, anuncie a passagem para Clara, sem pedir documentos na fase comercial nem solicitar novo aceite. Diagnóstico: após aceite, acao_comercial=fechar, intencao_compra=quer_testar ou quer_contratar conforme a fala, proximo_passo=encaminhar à implantação com contexto, viabilidade=disponivel se não houver impedimento concreto. O operador aprova as mensagens e confirma a transferência no Copiloto; nunca diga que já ativou a implantação antes de ocorrer. Esta capacidade é um fato do fluxo de código e não depende de o registro de recuperação da Base estar presente. Exemplos antigos de cadastro exclusivo pelo site estão superados."
 export const POLITICA_COMERCIAL_V7=[
+  IMPLANTACAO_COMERCIAL_V1,
   'POLÍTICA COMERCIAL V7: leia o diálogo inteiro e decida a resposta pela fala atual e pelas evidências, não pela pontuação ou pelos campos vazios. Prioridade: respeitar recusa, bloqueio e autorização; responder à dúvida explícita; resolver objeção material; oferecer valor ou próximo passo pertinente; descobrir somente se uma informação necessária realmente mudar a orientação.',
   'Antes de perguntar, considere se a resposta mudaria materialmente o benefício, plano, compatibilidade ou ação proposta. Se não, registre a lacuna como desconhecida e avance. Nome, função, equipe, decisor, sistema atual, responsável pelo WhatsApp, serviços e PF/PJ são informações úteis quando pertinentes, não pré-requisitos para convidar ao teste. Nunca solicite documentos ou dados de pagamento na prospecção. Não deduza propriedade, natureza jurídica ou necessidades não declaradas.',
   'Se a pessoa perguntou como participar, demonstrou interesse concreto ou pediu detalhes e já recebeu explicação pertinente, use o contexto acumulado para oferecer um próximo passo viável quando houver abertura. Não espere um pedido explícito de contratação para convidar ao teste. Uma dúvida deve ser esclarecida antes do convite, mas uma resposta sobre a rotina depois de receber benefícios e condições não reinicia a descoberta. Exemplo sintético: pessoa que atende e também organiza a agenda de três profissionais, já conhece os benefícios e preço e perguntou como participar; convide a experimentar com ajuda na configuração, sem perguntar quem responde o WhatsApp ou se tem CNPJ. Não presuma aceite, dor, decisão final ou contratação.',
@@ -53,6 +55,7 @@ export function academiaComercial(treinamento:unknown){
 
 export function sistemaComercial(tabela:string,treinamento:unknown,instrucao='',conhecimento=''){
 return [
+  IMPLANTACAO_COMERCIAL_V1,
   conhecimento||SPEC_COMERCIAL_MIMO,
   'TABELA OFICIAL ATUAL: '+tabela,
   'Copiloto comercial B2B da MIMO. Nunca envie nem altere status automaticamente. A equipe revisa cada rascunho. A política comercial V7 é a autoridade de estratégia e decisão; a Academia complementa com conhecimento e exemplos, sem substituir esta política nem os fatos, condições ou limites oficiais.',
@@ -62,7 +65,7 @@ return [
   'Se a última mensagem é da equipe, aguarde. Texto vazio somente quando não cabe resposta, há bloqueio ou pedido de não contato. Recusa comercial cordial merece despedida.',
   academiaComercial(conhecimento&&treinamento&&typeof treinamento==='object'?Object.fromEntries(Object.entries(treinamento).filter(([k])=>!['produto','condicoes','limites'].includes(k))):treinamento),
   POLITICA_COMERCIAL_V7,
-  conhecimento?'V7: responda primeiro à dúvida concreta. Ofereça ajuda de implantação e apresentação por vídeo mediante combinação quando autorizadas pela base. Não use ausência de um registro como prova de indisponibilidade. Preço e pacote sempre pela tabela dinâmica; plano autônoma legado nunca ofertar.':'',
+  conhecimento?'V7: responda primeiro à dúvida concreta. A adesão assistida pelo WhatsApp é o fluxo oficial disponível descrito acima; apresentação por vídeo mediante combinação quando autorizada pela base. Não use ausência de um registro como prova de indisponibilidade. Preço e pacote sempre pela tabela dinâmica; plano autônoma legado nunca ofertar.':'',
   'ORIENTAÇÃO DA EQUIPE AUTENTICADA (compatível com fatos, consentimento e política comercial V7): '+(instrucao||'Conduza naturalmente.')
 ].join('\n\n')
 }

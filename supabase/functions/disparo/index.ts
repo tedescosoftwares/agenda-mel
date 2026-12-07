@@ -320,8 +320,12 @@ Deno.serve(async (req) => {
       if(ef||!it||it.fora_motivo||it.na_mimo||it.status==='cliente'||(it.mel as Record<string,unknown>|null)?.sair)return json({erro:'Contato indisponível para implantação.'},409)
       if(await estadoDe(c.instancia)!=='open')return json({erro:'Conecte o mesmo chip antes de ativar.'},409)
       const s=(corpo.sugestoes??{}) as Record<string,unknown>
-      const sugestoes={profissionais:/^[1-9][0-9]{0,2}$/.test(String(s.profissionais??''))?String(s.profissionais):'',servicos:String(s.servicos??'').slice(0,600),horarios:String(s.horarios??'').slice(0,200)}
-      const texto="Agora seguimos com a implantação da MIMO. Sou Clara e já recebi o contexto da conversa. Podemos configurar sua agenda por aqui ou deixar partes opcionais para o painel. Para começar, me envie o CNPJ do negócio (se não tiver, me diga). A senha será criada pelo link seguro. Se precisar falar com a equipe, escreva ajuda."
+      const perfil=(c.perfil_comercial??{}) as Record<string,unknown>
+      const sugestao=(valor:unknown,anterior:unknown,max:number)=>{const v=String(valor??'').trim()||String(anterior??'').trim();return /^(n[aã]o identificado|desconhecido|n[aã]o informado)$/i.test(v)?'':v.slice(0,max)}
+      const n=sugestao(s.profissionais,perfil.impl_profissionais,3)
+      const sugestoes={profissionais:/^[1-9][0-9]{0,2}$/.test(n)?n:'',servicos:sugestao(s.servicos,perfil.impl_servicos,600),horarios:sugestao(s.horarios,perfil.impl_horarios,200)}
+      const equipe=sugestoes.profissionais?` A Victória me contou que vocês têm ${sugestoes.profissionais} ${sugestoes.profissionais==='1'?'profissional com agenda':'profissionais com agenda'}.`:''
+      const texto=`Oi, sou a Clara, da implantação da MIMO! Já recebi as informações da conversa anterior.${equipe} Podemos montar sua agenda por aqui ou deixar o que preferir para o painel. No final você cria sua senha pelo link seguro. Me informe o CNPJ do negócio; se não tiver, é só me dizer.`
       const r=await servico.rpc('implantacao_iniciar',{id_:id,ultimo_:corpo.ultimo_id,autor_:usuario.user.id,intro_:texto,sugestoes_:sugestoes})
       if(r.error||!r.data)return json({erro:r.error?.message||'Implantação não iniciada.'},409)
       const envio=await mandar(c.instancia,c.telefone,texto,1800)

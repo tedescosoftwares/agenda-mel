@@ -36,6 +36,7 @@
 // Como a Mel, este arquivo não fala com a rede nem com o banco por conta própria: tudo vem em `Deps`.
 
 import { so, palavra, telefoneBonito, preencher, comercialLigado, RAIZ_SITE, MODELO_PADRAO, AUTONOMA_NO_CADASTRO } from './guia_whats.ts'
+import { atenderOperacaoV1, type OperacaoV1 } from './implantacao_v1.ts'
 import { iaJsonDe, type Ambiente, type Fetch, type Mensagem } from './ia_json.ts'
 
 export type Resultado = { ok: true; providerId: string | null } | { ok: false; erro: string }
@@ -90,13 +91,14 @@ export type Dados = {
   ajudas?: number; pediu_ajuda_em?: string
   implantacao_contexto?: string; implantacao_sugestoes?: Record<string,string>
   etapas_puladas?: string[]; resumo_escolhido?: boolean
+  operacao_v1?: OperacaoV1; operacao_confirmada?: boolean; operacao_revisao?: boolean; implantacao_instancia?: string
   responsavel_nome?: string; responsavel_nascimento?: string; implantacao_v1?: boolean; ultimo_contato_em?: string; lembrete_optout?: boolean
 }
 export type Saida = { responder: string | null; acao: string; estado?: string; passo?: string; dados?: Dados; link?: string | null; previaAviso?: string | null; erro?: string; bolhas?: string[]; pausa?: number; pausas?: number[] }
 type Conversa = { id: number; telefone: string; origem: string; estado: string; dados: Dados; mensagens: Array<{ q: string; t: string; em?: string }>; token?: string }
 type Mel = { ligado: boolean; numero: string | null; instancia: string; numero_avisos: string | null; sobre_agenda?: boolean | null }
 export type Config = {
-  ligado: boolean; provedor: string; modelo: string | null; orientacao: string; gatilhos: string[]
+  ligado: boolean; provedor: string; modelo: string | null; orientacao: string; gatilhos: string[]; implantacao_nome?: string
   tolerancia: number; tolerancia_cnpj: number; link_dias: number
   com_servicos: boolean; com_horarios: boolean; com_email: boolean; com_explicacoes: boolean
   passo_tipo: string; passo_documento: string; passo_endereco: string; passo_nome: string; passo_profissionais: string
@@ -212,6 +214,7 @@ export const NOME_PASSO: Record<string, string> = {
 // 3.61: autônoma não passa por "quantas profissionais" (é ela)
 // 3.78: sem a autônoma no cadastro, nem se pergunta o tipo: é salão (quem atende sozinha diz 1 profissional)
 export function passosDe(cfg: Pick<Config, 'com_servicos' | 'com_horarios' | 'com_email' | 'com_explicacoes' | 'com_telefone' | 'com_resumo'>, d: Pick<Dados, 'tipo' | 'implantacao_v1' | 'sem_cnpj'> = {}): string[] {
+  if (d.implantacao_v1) return ['documento','endereco','nome','responsavel',...(d.sem_cnpj ? ['nascimento'] : []),'email','telefone','operacao','resumo','link']
   return [...(AUTONOMA_NO_CADASTRO ? ['tipo'] : []), 'documento', 'endereco', 'nome', ...(d.implantacao_v1 ? ['responsavel', ...(d.sem_cnpj ? ['nascimento'] : [])] : []), ...(d.tipo === 'autonoma' ? [] : ['profissionais']),
     ...(cfg.com_servicos ? ['servicos'] : []), ...(cfg.com_horarios ? ['horarios'] : []), ...(cfg.com_email ? ['email'] : []),
     ...(cfg.com_telefone !== false ? ['telefone'] : []), ...(cfg.com_explicacoes ? ['explicacoes'] : []), ...(cfg.com_resumo !== false ? ['resumo'] : []), 'link']
@@ -226,6 +229,7 @@ export function passoFeito(d: Dados, passo: string): boolean {
     case 'profissionais': return d.tipo === 'autonoma' || Number(d.profissionais) > 0
     case 'servicos': return (d.servicos?.length ?? 0) > 0
     case 'horarios': return !!d.horarios
+    case 'operacao': return !!d.operacao_confirmada
     case 'responsavel': return !!d.responsavel_nome
     case 'nascimento': return !!d.responsavel_nascimento
     case 'email': return !!d.email && !d.confirmando_email
@@ -261,6 +265,7 @@ export function montarResumo(d: Dados): string {
     !autonoma && Number(d.profissionais) > 0 ? `• Profissionais: ${d.profissionais}` : null,
     d.servicos?.length ? `• Serviços: ${d.servicos.join(', ')}` : null,
     d.horarios ? `• Horários: ${d.horarios}` : null,
+    d.operacao_confirmada ? `• Configuração: ${d.operacao_v1?.servicos.length ?? 0} serviço(s), ${d.operacao_v1?.equipe.length ?? 0} profissional(is). Pendências: ${d.operacao_v1?.pendencias.join(', ') || 'nenhuma informada'}` : null,
     d.email ? `• E-mail: ${d.email}` : null,
     d.telefone_salao ? `• WhatsApp do salão: ${telefoneBonito(d.telefone_salao)}${d.telefone_extra ? ` · outro: ${telefoneBonito(d.telefone_extra)}` : ''}` : null,
   ].filter(Boolean).join('\n')
@@ -511,18 +516,18 @@ async function chamar(deps: Deps, nome: string, args: Record<string, unknown>): 
   return data
 }
 
-export function linkDoCadastro(token: string): string {
-  return `https://${RAIZ_SITE}/comecar?c=${token}`
+export function linkDoCadastro(token: string, v1 = false): string {
+  return v1 ? `https://pro.${RAIZ_SITE}/finalizar-cadastro?c=${token}` : `https://${RAIZ_SITE}/comecar?c=${token}`
 }
 
-export async function atenderOnboarding(deps: Deps, e: Entrada, opcoes: { teste?: boolean; origem?: Origem; comercial?: boolean } = {}): Promise<Saida> {
+export async function atenderOnboarding(deps: Deps, e: Entrada, opcoes: { teste?: boolean; origem?: Origem; comercial?: boolean; instancia?: string; contexto?: string; sugestoes?: Record<string,string> } = {}): Promise<Saida> {
   const teste = !!opcoes.teste
   // 4.60: chamado pelo número comercial. A Lia é quem decide a hora de começar (origem vem dela); aqui não vale gatilho,
   // nem o desvio "vá falar com o comercial", nem a chave ligado/desligado deste agente no número da Mel.
   const peloComercial = !!opcoes.comercial
   const agora = deps.agora?.() ?? new Date()
   const tel = teste ? e.telefone : so(e.telefone)
-  const texto = String(e.texto ?? '').trim().slice(0, 1500)
+  const texto = String(e.texto ?? '').trim().slice(0, peloComercial ? 12000 : 1500)
   if (!tel || !texto) return { responder: null, acao: 'vazio' }
   const ctx = (await chamar(deps, 'guia_onboarding_contexto', { tel_: tel })) as { config: Config | null; mel: Mel | null; conversa: Conversa | null } | null
   const cfg = ctx?.config
@@ -584,11 +589,12 @@ export async function atenderOnboarding(deps: Deps, e: Entrada, opcoes: { teste?
     return fim({ responder: resposta, acao: 'ajuda', estado: conversa.estado, passo: d.passo, dados: d, previaAviso: teste ? aviso : null })
   }
 
-  const estadoAntes = conversa?.estado ?? (origem === 'intencao' ? 'confirmando' : 'coletando')
+  const estadoAntes = peloComercial && conversa?.estado === 'confirmando' ? 'coletando' : conversa?.estado ?? (origem === 'intencao' ? 'confirmando' : 'coletando')
   const dados: Dados = { ...(conversa?.dados ?? {}) }
   // uma conversa de antes da 3.61 esperando o "sim" do endereço do CNPJ: vira a ficha
   if (dados.confirmando_endereco) { dados.confirmando_empresa = true; delete dados.confirmando_endereco }
-  if (peloComercial) dados.implantacao_v1 = true
+  if (peloComercial) { dados.implantacao_v1=true; dados.tipo='salao'; if(opcoes.instancia)dados.implantacao_instancia=opcoes.instancia; if(opcoes.contexto)dados.implantacao_contexto=opcoes.contexto; if(opcoes.sugestoes)dados.implantacao_sugestoes={...dados.implantacao_sugestoes,...opcoes.sugestoes}; if(!dados.passo)dados.passo='documento' }
+  if(dados.implantacao_v1 && /^(pare|parar|sair|desisto|cancelar cadastro|nao quero receber|nao me mande)( |$)/.test(p)){dados.lembrete_optout=true;const fala='Tudo bem, não vou enviar mais lembretes.';await guardar(fala,'encerrada',dados);return fim({responder:fala,acao:'encerrou_optout',estado:'encerrada',dados})}
   let passos = passosDe(cfg, dados)
   const tol = Math.max(1, Number(cfg.tolerancia) || 3)
   const tolCnpj = Math.max(1, Number(cfg.tolerancia_cnpj) || 3)
@@ -694,6 +700,9 @@ export async function atenderOnboarding(deps: Deps, e: Entrada, opcoes: { teste?
   }
   // a pergunta do sistema ao entrar no passo (sem IA), uma vez por passo
   const perguntaDoPasso = (pz: string): string | null => {
+    if(pz==='operacao'&&!perguntou(pz)){marcar(pz);return 'Vamos montar sua agenda. Quais serviços você oferece? Pode enviar a lista ou tabela com preços e duração, se tiver. Se preferir, podemos deixar qualquer parte para o painel.'}
+    if(dados.implantacao_v1&&pz==='documento'&&!perguntou(pz)){marcar(pz);return 'Para começar, me informe o CNPJ do negócio. Se não tiver CNPJ, pode me dizer.'}
+    if(dados.implantacao_v1&&pz==='nome'&&dados.implantacao_sugestoes?.nome&&!perguntou(pz)){marcar(pz);dados.confirmando={campo:'nome',valor:dados.implantacao_sugestoes.nome};return `O nome do salão que anotamos é ${dados.implantacao_sugestoes.nome}. Está correto?`}
     const sug=dados.implantacao_sugestoes?.[pz]
     if(sug&&['profissionais','servicos','horarios'].includes(pz)&&!perguntou(pz)&&!passoFeito(dados,pz)){
       marcar(pz);dados.confirmando={campo:pz,valor:sug};return 'Na conversa anterior anotamos: '+sug+'. Está certo? Se precisar, pode me corrigir.'
@@ -835,13 +844,19 @@ export async function atenderOnboarding(deps: Deps, e: Entrada, opcoes: { teste?
     return null
   }
 
+  if(dados.implantacao_v1 && passo==='operacao' && estadoAntes!=='enviado'){
+    const out=await atenderOperacaoV1(deps,cfg,dados,texto,historico(conversa,texto));
+    const prox=dados.operacao_confirmada?'resumo':'operacao';if(dados.operacao_confirmada)dados.resumo_mostrado=true;
+    const fala=out+(dados.operacao_confirmada?'\n\n'+textoPergunta('resumo'):'');
+    await guardar(fala,'coletando',{...dados,passo:prox});return fim({responder:fala,acao:'operacao',estado:'coletando',passo:prox,dados})
+  }
   const antesDet = JSON.stringify(dados)   // o que o sistema decidir sozinho abaixo "consome" a mensagem: a IA então só pergunta, não relê
   // 2a. depois do link: dúvidas (poucas) e o reenvio
   if (estadoAntes === 'enviado') {
     const posLink = Number(dados.pos_link ?? 0)
     if (REENVIAR.test(p)) {
       const token = String(await chamar(deps, 'guia_onboarding_gerar_link', { id_: conversa!.id }))
-      const link = linkDoCadastro(token)
+      const link = linkDoCadastro(token, !!dados.implantacao_v1)
       resposta = preencher(cfg.msg_link, { link, nome: dados.nome || dados.nome_fantasia || dados.razao_social || 'seu negócio', dias: String(cfg.link_dias ?? 7) })
       await guardar(resposta, 'enviado', { ...dados, pos_link: posLink + 1 })
       return fim({ responder: resposta, acao: 'link_reenviado', estado: 'enviado', passo: 'link', dados, link })
@@ -1015,14 +1030,14 @@ export async function atenderOnboarding(deps: Deps, e: Entrada, opcoes: { teste?
   passo = avancar(dados, passos)
   const mandarLink = async (prefixo: string | null): Promise<Saida> => {
     const token = String(await chamar(deps, 'guia_onboarding_gerar_link', { id_: conversa!.id }))
-    const link = linkDoCadastro(token)
+    const link = linkDoCadastro(token, !!dados.implantacao_v1)
     const msg = preencher(cfg.msg_link, { link, nome: dados.nome || dados.nome_fantasia || dados.razao_social || 'seu negócio', dias: String(cfg.link_dias ?? 7) })
-    const antes = [prefixo, paragrafos(T('msg_criando'), 600)].filter(Boolean).join('\n\n')
-    const depois = [msg, paragrafos(T('msg_final'), 1500)].filter(Boolean).join('\n\n')
+    const antes = dados.implantacao_v1 ? '' : [prefixo, paragrafos(T('msg_criando'), 600)].filter(Boolean).join('\n\n')
+    const depois = dados.implantacao_v1 ? `Sua implantação está preparada! Crie sua senha e confirme o e-mail para acessar a MIMO. O que ficou pendente poderá completar no painel.\n\n${link}` : [msg, paragrafos(T('msg_final'), 1500)].filter(Boolean).join('\n\n')
     const resposta = [antes, depois].filter(Boolean).join('\n\n')
     const b1 = cfg.bolhas === false ? (antes ? [antes] : []) : dividir(antes, cfg)
     const b2 = cfg.bolhas === false ? [depois] : dividir(depois, cfg)
-    const espera = Math.max(0, Math.min(90, Number(cfg.criar_espera_seg ?? PADRAO.criar_espera_seg) || 0))
+    const espera = dados.implantacao_v1 ? 0 : Math.max(0, Math.min(90, Number(cfg.criar_espera_seg ?? PADRAO.criar_espera_seg) || 0))
     const bolhas = [...b1, ...b2]
     const pausas = bolhas.map((_, i) => (i === b1.length ? Math.max(pausa, espera) : pausa))
     const d = { ...dados, passo: 'link', link_enviado: true, pos_link: 0 }
@@ -1130,7 +1145,7 @@ export async function atenderOnboarding(deps: Deps, e: Entrada, opcoes: { teste?
     const pd = perguntaDoPasso(passoDepois)
     if (pd) {
       const dica = inicio ? paragrafos(T('msg_ajuda_dica'), 600) : ''
-      const fala = [inicio ? paragrafos(cfg.msg_boas_vindas, 2000) : '', dica, agradece && !/\?/.test(agradece) ? agradece : '', pd].filter(Boolean).join('\n\n')
+      const fala = [inicio ? (dados.implantacao_v1 ? `Sou ${cfg.implantacao_nome || 'Clara'}, da implantação da MIMO. Podemos configurar sua agenda por aqui ou deixar as partes opcionais para o painel. A senha será criada somente pelo link seguro.` : paragrafos(cfg.msg_boas_vindas, 2000)) : '', dica, agradece && !/\?/.test(agradece) ? agradece : '', pd].filter(Boolean).join('\n\n')
       await guardar(fala, 'coletando', { ...dados, passo: passoDepois })
       return fim({ responder: fala, acao: 'pergunta', estado: 'coletando', passo: passoDepois, dados })
     }
@@ -1144,7 +1159,7 @@ export async function atenderOnboarding(deps: Deps, e: Entrada, opcoes: { teste?
 
   let fala = paragrafos(lido.resposta, 1800) || 'Me conta mais um pouquinho?'
   // a dica da ajuda humana: na entrada (depois das boas-vindas) e logo depois do "sim" de quem veio por intenção
-  if (inicio) fala = `${paragrafos(cfg.msg_boas_vindas, 2000)}\n\n${paragrafos(T('msg_ajuda_dica'), 600)}\n\n${fala}`
+  if (inicio) fala = `${dados.implantacao_v1 ? `Sou ${cfg.implantacao_nome || 'Clara'}, da implantação da MIMO. Podemos configurar sua agenda por aqui ou deixar as partes opcionais para o painel. A senha será criada somente pelo link seguro.` : paragrafos(cfg.msg_boas_vindas, 2000)}\n\n${paragrafos(T('msg_ajuda_dica'), 600)}\n\n${fala}`
 
   const estado = estadoAntes === 'enviado' ? 'enviado' : 'coletando'
   await guardar(fala, estado, { ...dados, passo: passoDepois })

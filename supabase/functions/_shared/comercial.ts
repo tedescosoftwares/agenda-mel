@@ -403,6 +403,7 @@ export async function atenderComercial(deps: Deps, e: Entrada, opcoes: { teste?:
     situacao = 'quer_comecar'
     if (li.quer_comecar && !li.quer_humano && cfg.cadastro_pelo_whats !== false) {
       cadastro = true
+      bolhas.push('Agora vou te encaminhar para Clara, nossa assistente de implantação, que vai continuar daqui com você.')
       chamouEquipe = !jaEstava
     } else if (!jaEstava || li.quer_humano) {
       chamouEquipe = true

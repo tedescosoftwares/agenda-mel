@@ -321,7 +321,7 @@ Deno.serve(async (req) => {
       if(await estadoDe(c.instancia)!=='open')return json({erro:'Conecte o mesmo chip antes de ativar.'},409)
       const s=(corpo.sugestoes??{}) as Record<string,unknown>
       const sugestoes={profissionais:/^[1-9][0-9]{0,2}$/.test(String(s.profissionais??''))?String(s.profissionais):'',servicos:String(s.servicos??'').slice(0,600),horarios:String(s.horarios??'').slice(0,200)}
-      const texto="Que bom! Vamos iniciar sua adesão à MIMO. 💗 Sou a assistente de implantação e vou ajudar com o cadastro por aqui, aproveitando o que você já contou. Posso começar? Se precisar falar com a equipe, escreva ajuda."
+      const texto="Agora seguimos com a implantação da MIMO. Sou Clara e já recebi o contexto da conversa. Podemos configurar sua agenda por aqui ou deixar partes opcionais para o painel. Para começar, me envie o CNPJ do negócio (se não tiver, me diga). A senha será criada pelo link seguro. Se precisar falar com a equipe, escreva ajuda."
       const r=await servico.rpc('implantacao_iniciar',{id_:id,ultimo_:corpo.ultimo_id,autor_:usuario.user.id,intro_:texto,sugestoes_:sugestoes})
       if(r.error||!r.data)return json({erro:r.error?.message||'Implantação não iniciada.'},409)
       const envio=await mandar(c.instancia,c.telefone,texto,1800)

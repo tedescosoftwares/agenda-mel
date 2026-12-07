@@ -26,3 +26,5 @@ export { default as Onboarding } from '../pages/Onboarding'
 export { default as RedeDeProtecao } from '../components/RedeDeProtecao'
 export { default as ProtectedRoute } from '../components/ProtectedRoute'
 export { NoEndereco } from '../pages/publico/EnderecoDoSalao'
+
+export { default as FinalizarCadastro } from '../pages/publico/FinalizarCadastro'

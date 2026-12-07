@@ -36,7 +36,7 @@ export async function seguirImplantacao(db:DB,instancia:string,tel:string){
     consultarCep:consultarCepDe(fetch as unknown as Parameters<typeof consultarCepDe>[0]),
     consultarRua:consultarRuaDe(fetch as unknown as Parameters<typeof consultarRuaDe>[0])
    }
-   const o=await atenderOnboarding(deps,{telefone:p.telefone,texto:p.texto},{comercial:true})
+   const o=await atenderOnboarding(deps,{telefone:p.telefone,texto:p.texto},{comercial:true,instancia})
    const bolhas=o.bolhas?.length?o.bolhas:o.responder?[o.responder]:[]
    const enviar=async(texto:string)=>{
     if(!await consultar())throw Error('Atendimento pausado antes do envio.')

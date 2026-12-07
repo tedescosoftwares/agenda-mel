@@ -406,6 +406,16 @@ Deno.serve(async (req) => {
       } catch (e) {
         console.error('cadência comercial: não deu para varrer (a migração 218 está aplicada?)', e)
       }
+      let lembretesImplantacao=0
+      try {
+        const {data: pendentes,error: ep}=await db.rpc('implantacao_v1_lembretes');if(ep)throw ep;
+        for(const x of (pendentes??[]) as Array<{id:number;telefone:string;instancia:string;tentativa:string}>){
+          if(await calado(x.telefone))continue;
+          const texto='Oi! Ficou alguma dúvida na configuração da sua agenda? Se quiser, continuamos de onde paramos. Se preferir não receber lembretes, é só dizer parar.';
+          const env=await enviarPor('evolution',{telefone:x.telefone,corpo:texto,identificador:x.instancia});
+          await db.rpc('implantacao_v1_lembrete_resultado',{id_:x.id,tentativa_:x.tentativa,ok_:env.ok,texto_:texto});if(env.ok)lembretesImplantacao++;
+        }
+      }catch(e){console.error('lembrete implantação',e)}
       // 3.95: a espera pela equipe (número próprio, "se ninguém responder em X min", migração 235): venceu sem a equipe
       // responder pelo celular, a assistente responde agora. Num banco sem a 235, nada.
       let esperas = 0
@@ -427,7 +437,7 @@ Deno.serve(async (req) => {
       } catch (e) {
         console.error('esperas da assistente: não deu para varrer (a migração 235 está aplicada?)', e)
       }
-      return json({ ok: true, ativo: !!o.ativo, perguntou, encerrou, pedidos: pedidosAtivo, avisou_demora: avisouDemora, cutucou, resgatou, comercial: comercialAtivo, cadencia, esperas })
+      return json({ ok: true, ativo: !!o.ativo, perguntou, encerrou, pedidos: pedidosAtivo, avisou_demora: avisouDemora, cutucou, resgatou, comercial: comercialAtivo, cadencia, esperas, lembretesImplantacao })
     } catch (e) {
       return json({ erro: String((e as Error)?.message ?? e).slice(0, 300) }, 500)
     }
@@ -613,7 +623,7 @@ Deno.serve(async (req) => {
       // cadastro já em andamento com este número: é o agente de onboarding que continua (a Lia volta quando ele termina)
       let noCadastro = false
       try {
-        const o = await atenderOnboarding(depsOnb(), { telefone: m.telefone, texto: m.texto, nomePerfil: m.nome ?? null }, { comercial: true })
+        const o = await atenderOnboarding(depsOnb(), { telefone: m.telefone, texto: m.texto, nomePerfil: m.nome ?? null }, { comercial: true, instancia: m.instancia as string })
         if (o.acao !== 'passa' && o.acao !== 'vazio') {
           noCadastro = true
           respostas.push(`comercial[cadastro:${o.acao}]`)
@@ -635,7 +645,7 @@ Deno.serve(async (req) => {
         // ela quer contratar: o cadastro começa agora, por aqui (a equipe já foi avisada pela Lia)
         if (r.cadastro) {
           try {
-            const o = await atenderOnboarding(depsOnb(), { telefone: m.telefone, texto: r.semente || 'Quero criar a minha conta na MIMO Agenda.', nomePerfil: m.nome ?? null }, { comercial: true, origem: 'cta' })
+            const o = await atenderOnboarding(depsOnb(), { telefone: m.telefone, texto: r.semente || 'Quero criar a minha conta na MIMO Agenda.', nomePerfil: m.nome ?? null }, { comercial: true, origem: 'cta', instancia: m.instancia as string, contexto: r.semente, sugestoes: {...(r.dados?.salao ? {nome:r.dados.salao}:{}),...(r.dados?.autonoma ? {profissionais:'1'}:{})} })
             respostas.push(`comercial[cadastro começou:${o.acao}]`)
             if (o.erro) console.error('cadastro pelo comercial:', o.erro)
             await mandarCadastro(o)

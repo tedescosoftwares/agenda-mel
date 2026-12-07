@@ -48,6 +48,7 @@ const BemVinda = pegar("BemVinda");
 const Estilo = pegar("Estilo");
 const Avisos = pegar("Avisos");
 const Onboarding = pegar("Onboarding");
+const FinalizarCadastro = pegar("FinalizarCadastro");
 const RedeDeProtecao = pegar("RedeDeProtecao");
 const ProtectedRoute = pegar("ProtectedRoute");
 const NoEndereco = pegar("NoEndereco");
@@ -133,6 +134,7 @@ export default function App() {
             {/* o QR/link de entrar numa agenda, e a porta de quem vai atender */}
             <Route path="/v/:codigo" element={<EntrarPorCodigo />} />
             <Route path="/comecar" element={<RedeDeProtecao><Onboarding publico /></RedeDeProtecao>} />
+            <Route path="/finalizar-cadastro" element={<RedeDeProtecao><FinalizarCadastro /></RedeDeProtecao>} />
             <Route path="/equipe/:codigo" element={<ConviteEquipe />} />
             <Route path="/ativar/:token" element={<AtivarAcesso />} />
             <Route path="/acesso-painel/:token" element={<AtivarPainel />} />

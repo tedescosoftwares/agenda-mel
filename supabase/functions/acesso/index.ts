@@ -75,6 +75,40 @@ Deno.serve(async (req) => {
   const acao = String(corpo.acao ?? '')
 
   try {
+    // A conta da Clara usa uma identidade técnica, não confirma um e-mail real
+    // sem comprovação. O número de login é o destinatário do link da implantação.
+    if (acao === 'implantacao_criar') {
+      const token = String(corpo.token ?? '')
+      const senha = String(corpo.senha ?? '')
+      const ruim = senhaValida(senha)
+      if (ruim) return json({ erro: ruim }, 400)
+      if (!/^[A-Za-z0-9_-]{20,128}$/.test(token)) return json({ erro: 'Link inválido.' }, 400)
+      const { data: limite, error: el } = await servico.rpc('acesso_tentativa', { chave_: 'clara:'+await hashDoToken(token), maximo: 6, minutos: 15 })
+      if (el || limite !== true) return json({ erro: 'Tente novamente mais tarde.' }, 429)
+      const { data: lead, error: er } = await servico.from('guia_onboarding_leads').select('id,telefone,dados,estado,token_expira,teste').eq('token',token).maybeSingle()
+      if(er || !lead || lead.teste || lead.estado!=='enviado' || !(Date.parse(lead.token_expira)>Date.now()) || lead.dados?.implantacao_v1!==true || lead.dados?.operacao_confirmada!==true || lead.dados?.lembrete_optout===true) return json({erro:'Link indisponível. Solicite outro à equipe.'},410)
+      const numero=numeroCompleto(lead.telefone)
+      if(!numero) return json({erro:'Não foi possível validar o destinatário.'},400)
+      const {data: existente,error: ec}=await servico.rpc('conta_para_link',{tel:numero})
+      if(ec || existente) return json({erro:'Já existe um acesso para este número. Fale com a equipe para vinculá-lo com segurança.'},409)
+      const email=emailDoWhatsapp(numero)
+      const {data: novo,error: en}=await servico.auth.admin.createUser({email,password:senha,email_confirm:true,user_metadata:{full_name:lead.dados.responsavel_nome},app_metadata:{clara_lead_id:String(lead.id)}})
+      if(en || !novo?.user?.id) return json({erro:'Não foi possível criar o acesso. Se já possui conta, fale com a equipe.'},409)
+      const id=novo.user.id
+      const sessao=await sessaoDe(id,senha)
+      if(!sessao){await servico.auth.admin.deleteUser(id);return json({erro:'Não foi possível iniciar a sessão. Tente novamente.'},500)}
+      const cliente=createClient(URL_SUPABASE,CHAVE_ANON,{auth:{persistSession:false,autoRefreshToken:false},global:{headers:{Authorization:'Bearer '+sessao.access_token}}})
+      const {data: fim,error: ef}=await cliente.rpc('implantacao_v1_finalizar',{token_:token,aceites_:corpo.aceites})
+      if(ef || !fim?.ok){
+        // Só remove a conta recém-criada se a transação não gerou negócio.
+        const {data: negocio,error: eb}=await servico.from('salons').select('id').eq('owner_id',id).maybeSingle()
+        if(!eb&&!negocio) await servico.auth.admin.deleteUser(id)
+        return json({erro:'Não conseguimos concluir o cadastro. Confira os dados com a equipe.'},409)
+      }
+      await servico.rpc('conta_conferida_pelo_link',{conta:id})
+      return json({ok:true,sessao})
+    }
+
     if (acao === 'ver' || acao === 'criar_senha') {
       if (!tokenValido(corpo.token)) return json({ erro: LINK_RUIM.nao_existe }, 400)
       const hash = await hashDoToken(String(corpo.token))

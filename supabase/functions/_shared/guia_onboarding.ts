@@ -94,7 +94,7 @@ export type Dados = {
   etapas_puladas?: string[]; resumo_escolhido?: boolean
   implantacao_pendentes_v1?: PendentesCadastroV1; implantacao_contexto_operacional?: string[]
   implantacao_operacao_pendentes?: string[]; implantacao_adiar_confirmado?: boolean
-  operacao_v1?: OperacaoV1; operacao_confirmada?: boolean; operacao_revisao?: boolean; implantacao_instancia?: string
+  dona_atende?: boolean; subdominio?: string; subdominio_sugerido?: string; operacao_v1?: OperacaoV1; operacao_confirmada?: boolean; operacao_revisao?: boolean; implantacao_instancia?: string
   responsavel_nome?: string; responsavel_nascimento?: string; implantacao_v1?: boolean; ultimo_contato_em?: string; lembrete_optout?: boolean
 }
 export type Saida = { responder: string | null; acao: string; estado?: string; passo?: string; dados?: Dados; link?: string | null; previaAviso?: string | null; erro?: string; bolhas?: string[]; pausa?: number; pausas?: number[] }
@@ -218,7 +218,7 @@ export const NOME_PASSO: Record<string, string> = {
 // 3.61: autônoma não passa por "quantas profissionais" (é ela)
 // 3.78: sem a autônoma no cadastro, nem se pergunta o tipo: é salão (quem atende sozinha diz 1 profissional)
 export function passosDe(cfg: Pick<Config, 'com_servicos' | 'com_horarios' | 'com_email' | 'com_explicacoes' | 'com_telefone' | 'com_resumo'>, d: Pick<Dados, 'tipo' | 'implantacao_v1' | 'sem_cnpj'> = {}): string[] {
-  if (d.implantacao_v1) return ['documento','endereco','nome','responsavel',...(d.sem_cnpj ? ['nascimento'] : []),'email','telefone','operacao','resumo','link']
+  if (d.implantacao_v1) return ['documento','endereco','nome','responsavel',...(d.sem_cnpj ? ['nascimento'] : []),'email','telefone','operacao','subdominio','resumo','link']
   return [...(AUTONOMA_NO_CADASTRO ? ['tipo'] : []), 'documento', 'endereco', 'nome', ...(d.implantacao_v1 ? ['responsavel', ...(d.sem_cnpj ? ['nascimento'] : [])] : []), ...(d.tipo === 'autonoma' ? [] : ['profissionais']),
     ...(cfg.com_servicos ? ['servicos'] : []), ...(cfg.com_horarios ? ['horarios'] : []), ...(cfg.com_email ? ['email'] : []),
     ...(cfg.com_telefone !== false ? ['telefone'] : []), ...(cfg.com_explicacoes ? ['explicacoes'] : []), ...(cfg.com_resumo !== false ? ['resumo'] : []), 'link']
@@ -234,6 +234,7 @@ export function passoFeito(d: Dados, passo: string): boolean {
     case 'servicos': return (d.servicos?.length ?? 0) > 0
     case 'horarios': return !!d.horarios
     case 'operacao': return !!d.operacao_confirmada
+    case 'subdominio': return !!d.subdominio
     case 'responsavel': return !!d.responsavel_nome
     case 'nascimento': return !!d.responsavel_nascimento
     case 'email': return !!d.email && !d.confirmando_email
@@ -297,7 +298,7 @@ function agoraTexto(d: Date): string {
 // os passos cuja pergunta é do sistema (não da IA): a IA só agradece e deixa a pergunta vir
 function perguntaDoSistema(p: string | null, d: Dados): boolean {
   if (!p) return false
-  if (['link', 'telefone', 'resumo', 'nome', 'profissionais', 'servicos', 'horarios','responsavel','nascimento','operacao'].includes(p)) return true
+  if (['link', 'subdominio', 'telefone', 'resumo', 'nome', 'profissionais', 'servicos', 'horarios','responsavel','nascimento','operacao'].includes(p)) return true
   if (p === 'endereco' && !d.sem_cep) return true
   return false
 }
@@ -720,6 +721,7 @@ export async function atenderOnboarding(deps: Deps, e: Entrada, opcoes: { teste?
     if (pz === 'servicos') return 'Quais serviços você oferece? Pode mandar a lista de uma vez. Se preferir configurar depois no painel, diga *pular*.'
     if (pz === 'horarios') return 'Quais dias e horários você atende? Pode mandar todos de uma vez, incluindo intervalos. Se preferir configurar no painel, diga *pular*.'
     if (pz === 'telefone') return !dados.telefone_salao ? trocar(cfg.msg_telefone || 'O WhatsApp do salão vai ser este número de onde você está falando, {numero}? Ele precisa ser o WhatsApp do salão, porque a MIMO se conecta a ele para mandar confirmações e lembretes. Responde *sim* ou me manda o número certo, com DDD.', { numero: telefoneBonito(numeroDela) }) : paragrafos(cfg.msg_telefone_extra || 'Quer cadastrar mais algum telefone (fixo ou outro WhatsApp)? Me manda o número com DDD, ou responde *não*.', 2000)
+    if (pz === 'subdominio') return 'Agora vamos escolher seu link exclusivo de agendamentos. Posso sugerir um endereço com o nome do seu espaço?'
     if (pz === 'resumo') return dados.resumo_escolhido ? trocar(cfg.msg_resumo || PADRAO.msg_resumo, { resumo: montarResumo(dados) }) : 'Terminamos esta parte! Você prefere receber um resumo para conferir ou receber o link de acesso agora? Responda *resumo* ou *link*.'
     if (pz === 'endereco') {
       if (dados.confirmando_empresa) return trocar(T('msg_empresa_confirmar'), { ficha: montarFicha(dados) })
@@ -894,9 +896,19 @@ export async function atenderOnboarding(deps: Deps, e: Entrada, opcoes: { teste?
   if(dados.implantacao_v1 && passo==='resumo' && dados.resumo_escolhido && /\b(servico|servicos|preco|precos|duracao|equipe|profissional|profissionais|horario|horarios|agenda)\b/.test(p) && !disseSim){dados.operacao_confirmada=false;dados.operacao_revisao=false;dados.resumo_ok=false;dados.resumo_mostrado=false;dados.resumo_escolhido=false;passo='operacao'}
   if(dados.implantacao_v1 && passo==='operacao' && estadoAntes!=='enviado'){
     const out=await atenderOperacaoV1(deps,cfg,dados,textoOriginal,historico(conversa,textoOriginal));
-    const prox=dados.operacao_confirmada?'resumo':'operacao';if(dados.operacao_confirmada)dados.resumo_mostrado=true;
-    if(dados.operacao_confirmada&&dados.resumo_ok){/* segue para o mesmo emissor de link abaixo, sem segundo resumo */passo='link'}
-    else {const fala=formatarClara(out+(dados.operacao_confirmada?'\n\n'+textoPergunta('resumo'):''));await guardar(fala,'coletando',{...dados,passo:prox});return fim({responder:fala,acao:'operacao',estado:'coletando',passo:prox,dados})}
+    const prox=dados.operacao_confirmada?'subdominio':'operacao';if(dados.operacao_confirmada)dados.resumo_mostrado=true;
+    if(dados.operacao_confirmada&&dados.resumo_ok){passo=avancar(dados,passos)}
+    else {const fala=formatarClara(out);await guardar(fala,'coletando',{...dados,passo:prox});return fim({responder:fala,acao:'operacao',estado:'coletando',passo:prox,dados})}
+  }
+  if(dados.implantacao_v1 && passo==='subdominio' && estadoAntes!=='enviado'){
+    const confirmar=!!dados.subdominio_sugerido && (disseSim || /^(gostei|pode ser|pode ser esse|esse mesmo|perfeito|tudo certo|isso mesmo)$/.test(p));
+    const base=String(dados.nome||'meuespaco').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'').slice(0,32);
+    const informado=dados.subdominio_sugerido&&!confirmar ? textoOriginal.trim().toLowerCase().replace(/^https?:\/\//,'').replace(/\.mimo\.com\.vc\/?$/,'') : '';
+    const candidato=confirmar?dados.subdominio_sugerido!: /^[a-z0-9-]{3,40}$/.test(informado)?informado:base.length>=3?base:'meuespaco';
+    let escolhido='';
+    for(let i=0;i<6;i++){const nome=i?`${candidato.slice(0,32)}-${i+1}`:candidato; const chk=await deps.rpc('subdominio_disponivel',{nome,salao:null});if(chk.data?.ok){escolhido=String(chk.data.nome);break}if(chk.error)break;}
+    if(confirmar&&escolhido===dados.subdominio_sugerido){dados.subdominio=escolhido;passo=avancar(dados,passos)}
+    else {dados.subdominio_sugerido=escolhido||undefined;const fala=escolhido?`🔗 *Seu link exclusivo de agendamentos*\n\n${escolhido}.mimo.com.vc\n\nVocê poderá divulgar esse endereço no Instagram e no WhatsApp. Gostou ou prefere outro nome?`:'Não consegui consultar um endereço disponível agora. Pode me sugerir outro nome curto para o seu link?';await guardar(fala,'coletando',{...dados,passo:'subdominio'});return fim({responder:fala,acao:'subdominio',estado:'coletando',passo:'subdominio',dados})}
   }
   const antesDet = JSON.stringify(dados)   // o que o sistema decidir sozinho abaixo "consome" a mensagem: a IA então só pergunta, não relê
   // 2a. depois do link: dúvidas (poucas) e o reenvio

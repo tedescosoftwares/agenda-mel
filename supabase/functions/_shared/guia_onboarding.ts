@@ -36,7 +36,7 @@
 // Como a Mel, este arquivo não fala com a rede nem com o banco por conta própria: tudo vem em `Deps`.
 
 import { so, palavra, telefoneBonito, preencher, comercialLigado, RAIZ_SITE, MODELO_PADRAO, AUTONOMA_NO_CADASTRO } from './guia_whats.ts'
-import { atenderOperacaoV1, iaOperacaoV1De, type OperacaoV1 } from './implantacao_v1.ts'
+import { atenderOperacaoV1, iaOperacaoV1De, resumoOperacaoV1, formatarClara, type OperacaoV1 } from './implantacao_v1.ts'
 import { interpretarCadastroV1, guardarPendentesV1, controleDiretoV1, nascimentoV1, type CampoCadastroV1, type PendentesCadastroV1 } from './implantacao_cadastro_v1.ts'
 import { iaJsonDe, type Ambiente, type Fetch, type Mensagem } from './ia_json.ts'
 
@@ -93,7 +93,7 @@ export type Dados = {
   implantacao_contexto?: string; implantacao_sugestoes?: Record<string,string>
   etapas_puladas?: string[]; resumo_escolhido?: boolean
   implantacao_pendentes_v1?: PendentesCadastroV1; implantacao_contexto_operacional?: string[]
-  implantacao_operacao_pendentes?: string[]
+  implantacao_operacao_pendentes?: string[]; implantacao_adiar_confirmado?: boolean
   operacao_v1?: OperacaoV1; operacao_confirmada?: boolean; operacao_revisao?: boolean; implantacao_instancia?: string
   responsavel_nome?: string; responsavel_nascimento?: string; implantacao_v1?: boolean; ultimo_contato_em?: string; lembrete_optout?: boolean
 }
@@ -270,7 +270,7 @@ export function montarResumo(d: Dados): string {
     d.servicos?.length ? `• Serviços: ${d.servicos.join(', ')}` : null,
     d.horarios ? `• Horários: ${d.horarios}` : null,
     d.responsavel_nome ? `• Responsável: ${d.responsavel_nome}` : null,
-    d.operacao_confirmada ? `• Configuração: ${d.operacao_v1?.servicos.length ?? 0} serviço(s), ${d.operacao_v1?.equipe.length ?? 0} profissional(is). Pendências: ${d.operacao_v1?.pendencias.join(', ') || 'nenhuma informada'}` : null,
+    d.operacao_confirmada && d.operacao_v1 ? resumoOperacaoV1(d.operacao_v1) : null,
     d.email ? `• E-mail: ${d.email}` : null,
     d.telefone_salao ? `• WhatsApp do salão: ${telefoneBonito(d.telefone_salao)}${d.telefone_extra ? ` · outro: ${telefoneBonito(d.telefone_extra)}` : ''}` : null,
   ].filter(Boolean).join('\n')
@@ -895,8 +895,8 @@ export async function atenderOnboarding(deps: Deps, e: Entrada, opcoes: { teste?
   if(dados.implantacao_v1 && passo==='operacao' && estadoAntes!=='enviado'){
     const out=await atenderOperacaoV1(deps,cfg,dados,textoOriginal,historico(conversa,textoOriginal));
     const prox=dados.operacao_confirmada?'resumo':'operacao';if(dados.operacao_confirmada)dados.resumo_mostrado=true;
-    const fala=out+(dados.operacao_confirmada?'\n\n'+textoPergunta('resumo'):'');
-    await guardar(fala,'coletando',{...dados,passo:prox});return fim({responder:fala,acao:'operacao',estado:'coletando',passo:prox,dados})
+    if(dados.operacao_confirmada&&dados.resumo_ok){/* segue para o mesmo emissor de link abaixo, sem segundo resumo */passo='link'}
+    else {const fala=formatarClara(out+(dados.operacao_confirmada?'\n\n'+textoPergunta('resumo'):''));await guardar(fala,'coletando',{...dados,passo:prox});return fim({responder:fala,acao:'operacao',estado:'coletando',passo:prox,dados})}
   }
   const antesDet = JSON.stringify(dados)   // o que o sistema decidir sozinho abaixo "consome" a mensagem: a IA então só pergunta, não relê
   // 2a. depois do link: dúvidas (poucas) e o reenvio

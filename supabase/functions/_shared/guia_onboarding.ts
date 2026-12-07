@@ -37,6 +37,7 @@
 
 import { so, palavra, telefoneBonito, preencher, comercialLigado, RAIZ_SITE, MODELO_PADRAO, AUTONOMA_NO_CADASTRO } from './guia_whats.ts'
 import { atenderOperacaoV1, type OperacaoV1 } from './implantacao_v1.ts'
+import { interpretarCadastroV1, guardarPendentesV1, controleDiretoV1, nascimentoV1, type CampoCadastroV1, type PendentesCadastroV1 } from './implantacao_cadastro_v1.ts'
 import { iaJsonDe, type Ambiente, type Fetch, type Mensagem } from './ia_json.ts'
 
 export type Resultado = { ok: true; providerId: string | null } | { ok: false; erro: string }
@@ -91,6 +92,7 @@ export type Dados = {
   ajudas?: number; pediu_ajuda_em?: string
   implantacao_contexto?: string; implantacao_sugestoes?: Record<string,string>
   etapas_puladas?: string[]; resumo_escolhido?: boolean
+  implantacao_pendentes_v1?: PendentesCadastroV1; implantacao_contexto_operacional?: string[]
   operacao_v1?: OperacaoV1; operacao_confirmada?: boolean; operacao_revisao?: boolean; implantacao_instancia?: string
   responsavel_nome?: string; responsavel_nascimento?: string; implantacao_v1?: boolean; ultimo_contato_em?: string; lembrete_optout?: boolean
 }
@@ -202,7 +204,7 @@ export function cfgTexto(cfg: Config, k: keyof typeof PADRAO): string {
   const v = (cfg as unknown as Record<string, unknown>)[k]
   return typeof v === 'string' && v.trim() ? v : String(PADRAO[k])
 }
-const ROTULO: Record<string, string> = { nome: 'o nome do negócio', profissionais: 'o número de profissionais', servicos: 'os serviços', horarios: 'os horários' }
+const ROTULO: Record<string, string> = { responsavel: 'o nome da pessoa responsável', nascimento: 'a data de nascimento', email: 'o e-mail de acesso', telefone: 'o WhatsApp do salão', nome: 'o nome do negócio', profissionais: 'o número de profissionais', servicos: 'os serviços', horarios: 'os horários' }
 
 // ---- os passos ----------------------------------------------------------------------------------------------------
 export const NOME_PASSO: Record<string, string> = {
@@ -531,7 +533,8 @@ export async function atenderOnboarding(deps: Deps, e: Entrada, opcoes: { teste?
   const peloComercial = !!opcoes.comercial
   const agora = deps.agora?.() ?? new Date()
   const tel = teste ? e.telefone : so(e.telefone)
-  const texto = String(e.texto ?? '').trim().slice(0, peloComercial ? 12000 : 1500)
+  let texto = String(e.texto ?? '').trim().slice(0, peloComercial ? 12000 : 1500)
+  const textoOriginal = texto
   if (!tel || !texto) return { responder: null, acao: 'vazio' }
   const ctx = (await chamar(deps, 'guia_onboarding_contexto', { tel_: tel })) as { config: Config | null; mel: Mel | null; conversa: Conversa | null } | null
   const cfg = ctx?.config
@@ -543,7 +546,7 @@ export async function atenderOnboarding(deps: Deps, e: Entrada, opcoes: { teste?
   if (!teste && !peloComercial && !ctx?.conversa && ctx?.mel?.sobre_agenda !== false && gatilhoDe(texto, cfg.gatilhos) && (await comercialLigado(deps))) return { responder: null, acao: 'comercial' }
   if (!cfg.ligado && !teste && !peloComercial) return { responder: null, acao: 'passa' }
   const mel: Mel = ctx?.mel ?? { ligado: false, numero: null, instancia: 'mimo-guia', numero_avisos: null }
-  const p = palavra(texto)
+  let p = palavra(texto)
   const em = agora.toISOString()
   let conversa: Conversa | null = ctx?.conversa ?? null
   const T = (k: keyof typeof PADRAO) => cfgTexto(cfg, k)
@@ -667,7 +670,7 @@ export async function atenderOnboarding(deps: Deps, e: Entrada, opcoes: { teste?
   const inicio = !conversa                               // a primeira mensagem, vinda pelo botão: a saudação vai antes
   if (inicio) nota = '- É a primeira mensagem dela (veio pelo botão do site). NÃO cumprimente nem se apresente: a saudação já vai antes da sua resposta. Faça direto a pergunta do passo atual, curta.'
   const emojiSo = !p && SIM_EMOJI.test(texto)
-  const disseSim = SIM_CURTO.test(p) || emojiSo
+  let disseSim = SIM_CURTO.test(p) || emojiSo
   if (!p && !emojiSo) {
     const resposta = 'Só consigo ler texto por aqui 😅 Me escreve?'
     await guardar(resposta, estadoAntes === 'enviado' ? 'enviado' : 'coletando', dados)
@@ -675,10 +678,31 @@ export async function atenderOnboarding(deps: Deps, e: Entrada, opcoes: { teste?
   }
   let passo = dados.passo && passos.includes(dados.passo) ? dados.passo : avancar(dados, passos)
   let resposta: string | null = null                    // uma resposta determinística dispensa a IA
-  const pergunta = ehPergunta(texto, p)                  // ela perguntou algo: a IA responde e repete a pergunta do passo
-  // A apresentação do chip já pediu o documento; uma saudação não deve disparar a mesma pergunta nem consumir um dado.
-  if(dados.implantacao_v1 && passo==='documento' && !dados.sem_cnpj && !so(texto) && /^(?:(?:oi|ola|opa|bom dia|boa tarde|boa noite|ta bom|tudo bem|beleza|ok|clara|sim|certo)\s*)+$/.test(p)){
-    dados.perguntado=[...new Set([...(dados.perguntado??[]),'documento'])];const fala=/tudo bem|como vai/.test(p)?'Tudo bem, e você? Pode mandar quando estiver com o documento em mãos.':'Perfeito, estou por aqui.';await guardar(fala,'coletando',{...dados,passo:'documento'});return fim({responder:fala,acao:'conversa',estado:'coletando',passo:'documento',dados});
+  let pergunta = ehPergunta(texto, p)                  // ela perguntou algo: a IA responde e repete a pergunta do passo
+  // A V1 interpreta toda fala livre antes das regras de validação. Não usa a frase inteira como valor cadastral.
+  if(dados.implantacao_v1 && estadoAntes!=='enviado' && !['operacao','resumo','link'].includes(passo) && !emojiSo && !controleDiretoV1(dados,passo,textoOriginal)){
+    const ultimaPergunta=(conversa?.mensagens??[]).filter(m=>m.q==='mel').at(-1)?.t??''
+    const leitura=await interpretarCadastroV1(deps,cfg,dados,passo,textoOriginal,historico(conversa,textoOriginal),ultimaPergunta)
+    if(!leitura){
+      const fala='Não consegui interpretar essa mensagem agora. Pode me dizer de outra forma? As informações anteriores continuam guardadas.'
+      await guardar(fala,'coletando',{...dados,passo});return fim({responder:fala,acao:'interpretacao_indisponivel',estado:'coletando',passo,dados})
+    }
+    guardarPendentesV1(dados,leitura,passo)
+    if(leitura.acao==='conversar'){
+      const fala=leitura.fala||'Entendi. Pode me explicar um pouco melhor?'
+      await guardar(fala,'coletando',{...dados,passo});return fim({responder:fala,acao:'conversa',estado:'coletando',passo,dados})
+    }
+    if(leitura.acao==='confirmar')texto='sim'
+    else if(leitura.acao==='negar')texto='não'
+    else if(leitura.acao==='sem_cnpj'&&passo==='documento')texto='não tenho CNPJ'
+    else if(leitura.acao==='responder'){
+      const campo=(dados.confirmando?.campo??passo) as CampoCadastroV1
+      // Nome e responsável só entram com campo semântico específico e evidência literal.
+      const valor=['nome','responsavel'].includes(campo)?leitura.campos[campo]:leitura.atual
+      if(!valor){const fala=leitura.fala||'Não ficou claro qual é a informação que você quer usar. Pode me explicar?';await guardar(fala,'coletando',{...dados,passo});return fim({responder:fala,acao:'conversa',estado:'coletando',passo,dados})}
+      texto=valor
+    }else{const fala=leitura.fala||'Entendi. Vamos continuar quando você puder.';await guardar(fala,'coletando',{...dados,passo});return fim({responder:fala,acao:'conversa',estado:'coletando',passo,dados})}
+    p=palavra(texto);disseSim=leitura.acao==='confirmar';pergunta=false
   }
 
   // as perguntas do sistema, por passo (3.61: nome, profissionais, serviços e horários também são do sistema)
@@ -709,8 +733,11 @@ export async function atenderOnboarding(deps: Deps, e: Entrada, opcoes: { teste?
   }
   // a pergunta do sistema ao entrar no passo (sem IA), uma vez por passo
   const perguntaDoPasso = (pz: string): string | null => {
+    const pend=dados.implantacao_v1?dados.implantacao_pendentes_v1?.[pz as CampoCadastroV1]:undefined
+    if(pend&&!passoFeito(dados,pz)&&!dados.confirmando&&!(pz==='email'&&dados.confirmando_email)){marcar(pz);if(dados.implantacao_pendentes_v1)delete dados.implantacao_pendentes_v1[pz as CampoCadastroV1];dados.confirmando={campo:pz,valor:pend};return `Você já me informou ${ROTULO[pz]||pz}: *${pend}*. Posso usar esse dado?`}
     if(pz==='operacao'&&!perguntou(pz)){marcar(pz);return 'Vamos montar sua agenda. Quais serviços você oferece? Pode enviar a lista ou tabela com preços e duração, se tiver. Se preferir, podemos deixar qualquer parte para o painel.'}
-    if(dados.implantacao_v1&&pz==='documento'&&!perguntou(pz)){marcar(pz);return dados.sem_cnpj?'Sem problema. Podemos cadastrar pelo seu CPF. Qual é o CPF da pessoa responsável?':'Para começar, me informe o CNPJ do negócio. Se não tiver CNPJ, pode me dizer.'}
+    if(dados.implantacao_v1&&pz==='documento'&&dados.sem_cnpj&&!dados.cpf&&!perguntou('cpf')){marcar('cpf');return 'Sem problema, podemos cadastrar pelo CPF da pessoa responsável. Qual é o seu CPF?'}
+    if(dados.implantacao_v1&&pz==='documento'&&!perguntou(pz)){marcar(pz);return 'Para começar, me informe o CNPJ do negócio. Se não tiver CNPJ, pode me dizer.'}
     if(dados.implantacao_v1&&pz==='nome'&&dados.implantacao_sugestoes?.nome&&!perguntou(pz)){marcar(pz);dados.confirmando={campo:'nome',valor:dados.implantacao_sugestoes.nome};return `O nome do salão que anotamos é ${dados.implantacao_sugestoes.nome}. Está correto?`}
     const sug=dados.implantacao_sugestoes?.[pz]
     if(sug&&['profissionais','servicos','horarios'].includes(pz)&&!perguntou(pz)&&!passoFeito(dados,pz)){
@@ -734,6 +761,14 @@ export async function atenderOnboarding(deps: Deps, e: Entrada, opcoes: { teste?
       const ja = await conferir({ nome_: valor })
       if (ja.nome?.em_uso) { dados.nome_recusado = true; delete dados.nome; return trocar(cfg.msg_nome_em_uso || 'Já existe um salão chamado *{nome}* na MIMO{cidade}, e o endereço nome.mimo.com.vc precisa ser único. Quer usar outro nome, ou acrescentar o bairro ou a cidade?', { nome: valor, cidade: ja.nome.cidade ? ` (em ${ja.nome.cidade})` : '' }) }
       dados.nome = valor.slice(0, 80)
+    } else if(dados.implantacao_v1&&campo==='responsavel'){
+      const n=limpo(valor,120);if(!/^[\p{L}][\p{L}\s.'-]+$/u.test(n)||n.split(/\s+/).length<2)return textoPergunta('responsavel');dados.responsavel_nome=n
+    } else if(dados.implantacao_v1&&campo==='nascimento'){
+      const iso=nascimentoV1(valor,agora);if(!iso)return 'Preciso de uma data válida de uma pessoa maior de 18 anos, no formato DD/MM/AAAA.';dados.responsavel_nascimento=iso
+    } else if(dados.implantacao_v1&&campo==='email'){
+      const aviso=await tratarEmail(valor);if(dados.email===valor.toLowerCase()&&dados.confirmando_email){dados.confirmando_email=false;return null}return aviso
+    } else if(dados.implantacao_v1&&campo==='telefone'){
+      const aviso=await tratarTelefone(valor,false);if(!aviso&&dados.telefone_salao)dados.telefones_ok=true;return aviso
     } else if (campo === 'profissionais') dados.profissionais = Number(valor)
     else if (campo === 'servicos') dados.servicos = listaDe(valor)
     else if (campo === 'horarios') dados.horarios = limpo(valor, 200)
@@ -855,7 +890,7 @@ export async function atenderOnboarding(deps: Deps, e: Entrada, opcoes: { teste?
 
   if(dados.implantacao_v1 && passo==='resumo' && dados.resumo_escolhido && /\b(servico|servicos|preco|precos|duracao|equipe|profissional|profissionais|horario|horarios|agenda)\b/.test(p) && !disseSim){dados.operacao_confirmada=false;dados.operacao_revisao=false;dados.resumo_ok=false;dados.resumo_mostrado=false;dados.resumo_escolhido=false;passo='operacao'}
   if(dados.implantacao_v1 && passo==='operacao' && estadoAntes!=='enviado'){
-    const out=await atenderOperacaoV1(deps,cfg,dados,texto,historico(conversa,texto));
+    const out=await atenderOperacaoV1(deps,cfg,dados,textoOriginal,historico(conversa,textoOriginal));
     const prox=dados.operacao_confirmada?'resumo':'operacao';if(dados.operacao_confirmada)dados.resumo_mostrado=true;
     const fala=out+(dados.operacao_confirmada?'\n\n'+textoPergunta('resumo'):'');
     await guardar(fala,'coletando',{...dados,passo:prox});return fim({responder:fala,acao:'operacao',estado:'coletando',passo:prox,dados})
@@ -958,7 +993,7 @@ export async function atenderOnboarding(deps: Deps, e: Entrada, opcoes: { teste?
       // sem_cep (endereço escrito): a IA lê e anota em "endereco"; o sistema confirma de volta logo abaixo
     } else if (passo === 'responsavel' && perguntou('responsavel') && !pergunta) {
       const nome = limpo(dados.implantacao_v1 ? texto.replace(/^(?:meu\s+nome\s+[ée]|me\s+chamo|sou\s+a|sou\s+o|sou)\s+/i,'') : texto, 120)
-      if (!curtoDemais(nome) && /^[\p{L}][\p{L}\s.'-]+$/u.test(nome) && nome.split(/\s+/).length >= 2) dados.responsavel_nome = nome
+      if (!curtoDemais(nome) && /^[\p{L}][\p{L}\s.'-]+$/u.test(nome) && nome.split(/\s+/).length >= 2) {if(dados.implantacao_v1)resposta=confirmarDado('responsavel',nome);else dados.responsavel_nome=nome}
       else resposta = textoPergunta('responsavel')
     } else if (passo === 'nascimento' && perguntou('nascimento') && !pergunta) {
       const m = texto.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})$/)
@@ -1020,6 +1055,7 @@ export async function atenderOnboarding(deps: Deps, e: Entrada, opcoes: { teste?
 
   // a mensagem foi lida pelo sistema (um dado entrou, um erro contou, um "sim" confirmou): a IA não extrai nada dela —
   // só agradece e faz a pergunta do passo seguinte (senão "sim" vira nome de salão, "somos 4" vira serviço)
+  if(dados.implantacao_v1&&dados.telefone_salao&&!dados.confirmando&&passo==='telefone')dados.telefones_ok=true
   const consumida = JSON.stringify(dados) !== antesDet
   if (consumida && !resposta) nota = `${nota ? `${nota}\n` : ''}- O que ela acabou de escrever o sistema já anotou (${NOME_PASSO[passo] ?? passo}). NÃO extraia dado nenhum desta mensagem: agradeça em poucas palavras e faça a pergunta do passo atual.`
 
@@ -1162,7 +1198,7 @@ export async function atenderOnboarding(deps: Deps, e: Entrada, opcoes: { teste?
   }
 
   // sem andar: a conversa não avança há várias mensagens (ela só conversa, ou a IA não entende) → encerra com carinho
-  if (!mudou && !consumida && passo === passoDepois && estadoAntes !== 'enviado' && !inicio && !nota && !perguntaFeita) {
+  if (!dados.implantacao_v1 && !mudou && !consumida && passo === passoDepois && estadoAntes !== 'enviado' && !inicio && !nota && !perguntaFeita) {
     dados.sem_avanco = Number(dados.sem_avanco ?? 0) + 1
     if (dados.sem_avanco >= tol + 3) return encerrar('sem_avanco')
   } else dados.sem_avanco = 0

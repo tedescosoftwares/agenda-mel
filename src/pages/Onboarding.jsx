@@ -154,7 +154,7 @@ export default function Onboarding({ publico = false }) {
     if (publico || lendoMel || !salao?.id) return
     const token = tokenGuardado()
     if (!token) return
-    supabase.rpc('guia_onboarding_concluir', { token_: token, salao_: salao.id }).then(esquecerToken, () => {})
+    supabase.rpc('guia_onboarding_concluir', { token_: token, salao_: salao.id }).then(({ data, error }) => { if (!error && data === true) esquecerToken() }, () => {})
   }, [publico, lendoMel, salao?.id])
 
   useEffect(() => {

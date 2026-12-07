@@ -53,7 +53,7 @@ revoke all on function public.implantacao_v1_importar(uuid,jsonb) from public,an
 -- de perguntas que a IA acumulou. Função interna, não exposta pela Data API.
 create or replace function public.implantacao_v1_estado_interno(salao_ uuid) returns jsonb
 language plpgsql stable security definer set search_path=public as $$
-declare l public.guia_onboarding_leads; o jsonb; it jsonb; p jsonb; sv public.services%rowtype; prof public.professionals%rowtype; ls jsonb:='[]'; lp jsonb:='[]'; falta jsonb; nserv integer; nprof integer; hrs boolean; pronta boolean; prevista integer; teste timestamptz;
+declare l public.guia_onboarding_leads; o jsonb; it jsonb; p jsonb; sv public.services%rowtype; prof public.professionals%rowtype; ls jsonb:='[]'; lp jsonb:='[]'; falta jsonb; nserv integer; nprof integer; hrs boolean; pronta boolean; prevista integer; inicio_teste timestamptz;
 begin
  select * into l from public.guia_onboarding_leads where salao_id=salao_ and estado='concluido' and not teste and dados->>'implantacao_v1'='true' order by concluido_em desc nulls last,id desc limit 1;
  if l.id is null then return null;end if;
@@ -71,6 +71,9 @@ begin
    if p->>'herda' is null or (p->>'herda'='false' and jsonb_array_length(coalesce(p->'horarios','[]'::jsonb))<>7) then falta:=falta||jsonb_build_array('Horários');end if;
    if falta='[]'::jsonb then falta:=jsonb_build_array('Concluir cadastro');end if;
   elsif not prof.active or prof.situacao not in ('configurada','ativa') then falta:=falta||jsonb_build_array('Concluir cadastro');
+  else
+   if not exists(select 1 from public.professional_services ps join public.services sv on sv.id=ps.service_id and sv.salon_id=salao_ and sv.active where ps.professional_id=prof.id) or exists(select 1 from jsonb_array_elements_text(coalesce(p->'servicos','[]'::jsonb)) v where not exists(select 1 from public.professional_services ps join public.services sv on sv.id=ps.service_id and sv.salon_id=salao_ and sv.active where ps.professional_id=prof.id and lower(btrim(sv.name))=lower(btrim(v)))) then falta:=falta||jsonb_build_array('Serviços');end if;
+   if (select count(distinct weekday) from public.professional_hours where professional_id=prof.id)<>7 or not exists(select 1 from public.professional_hours where professional_id=prof.id and open and start_time<end_time) then falta:=falta||jsonb_build_array('Horários');end if;
   end if;
   if falta<>'[]'::jsonb then lp:=lp||jsonb_build_array(p||jsonb_build_object('telefone',coalesce(prof.phone,p->>'telefone'),'existe',prof.id is not null,'faltam',falta));end if;
  end loop;
@@ -79,8 +82,8 @@ begin
  hrs:=(select count(distinct weekday)=7 and coalesce(bool_or(open and start_time<end_time),false) from public.business_hours where salon_id=salao_);
  pronta:=hrs and exists(select 1 from public.professionals p join public.professional_services ps on ps.professional_id=p.id join public.services s on s.id=ps.service_id and s.salon_id=salao_ where p.salon_id=salao_ and p.active and p.situacao in ('configurada','ativa') and public.telefone_e164(p.phone) is not null and s.active and s.duration_minutes>0 and exists(select 1 from public.professional_hours h join public.business_hours b on b.salon_id=salao_ and b.weekday=h.weekday where h.professional_id=p.id and h.open and b.open and extract(epoch from (least(h.end_time,b.end_time)-greatest(h.start_time,b.start_time)))/60>=coalesce(ps.duracao_minutos,s.duration_minutes)));
  prevista:=greatest(coalesce((o->>'quantidade')::int,0),jsonb_array_length(coalesce(o->'equipe','[]'::jsonb)));
- select teste_comecou_em into teste from public.assinaturas where salon_id=salao_;
- return jsonb_build_object('servicos',ls,'equipe',lp,'servicos_prontos',nserv,'equipe_pronta',nprof,'equipe_prevista',prevista,'horarios_ok',hrs,'agenda_utilizavel',pronta,'teste_comecou_em',teste,'parcial_autorizado',coalesce((l.dados->>'implantacao_iniciar_parcial')::boolean,false));
+ select teste_comecou_em into inicio_teste from public.assinaturas where salon_id=salao_;
+ return jsonb_build_object('servicos',ls,'equipe',lp,'servicos_prontos',nserv,'equipe_pronta',nprof,'equipe_prevista',prevista,'horarios_ok',hrs,'agenda_utilizavel',pronta,'teste_comecou_em',inicio_teste,'parcial_autorizado',coalesce((l.dados->>'implantacao_iniciar_parcial')::boolean,false));
 end $$;
 revoke all on function public.implantacao_v1_estado_interno(uuid) from public,anon,authenticated;
 create or replace function public.implantacao_v1_estado(salao_ uuid) returns jsonb
@@ -133,8 +136,155 @@ begin
     if jsonb_typeof(valores_->'herda') is distinct from 'boolean' then raise exception 'Confira o horário.';end if;
     item:=item||jsonb_build_object('herda',valores_->'herda');
    end if;
+   if valores_?'horarios' then
+    if jsonb_typeof(valores_->'horarios') is distinct from 'array' or jsonb_array_length(valores_->'horarios')<>7 then raise exception 'Informe os sete dias da semana.';end if;
+    if (select count(distinct (h->>'weekday')::int) from jsonb_array_elements(valores_->'horarios') h)<>7 or exists(select 1 from jsonb_array_elements(valores_->'horarios') h where (h->>'weekday')::int not between 0 and 6 or jsonb_typeof(h->'open') is distinct from 'boolean' or h->>'start_time' !~ '^([01][0-9]|2[0-3]):[0-5][0-9]
+  end if;
+  o:=jsonb_set(o,array[campo,idx::text],item);
+  update public.guia_onboarding_leads set dados=jsonb_set(dados,'{operacao_v1}',o) where id=l.id;
+ elsif tipo_='atualizar' then null;
+ elsif tipo_='iniciar' then
+  e:=public.implantacao_v1_estado_interno(salao_);
+  if not coalesce((e->>'agenda_utilizavel')::boolean,false) then raise exception 'Primeiro conclua pelo menos um serviço com profissional e horários disponíveis.';end if;
+  update public.guia_onboarding_leads set dados=jsonb_set(dados,'{implantacao_iniciar_parcial}','true'::jsonb) where id=l.id;
+ else raise exception 'Ação inválida.';end if;
+ if tipo_<>'iniciar' then perform public.implantacao_v1_importar(salao_,o);end if;
+ perform public.teste_relogio(salao_);
+ return public.implantacao_v1_estado_interno(salao_);
+end $$;
+revoke all on function public.implantacao_v1_completar(uuid,text,text,jsonb) from public,anon;
+grant execute on function public.implantacao_v1_completar(uuid,text,text,jsonb) to authenticated;
+
+-- Quando horários ou vínculos são concluídos nas áreas normais do painel,
+-- reavaliar a prontidão do relógio também sem depender de um botão de atualização.
+create or replace function public.implantacao_v1_relogio_config() returns trigger
+language plpgsql security definer set search_path=public as $
+declare sid uuid;
+begin
+ if tg_table_name='business_hours' then sid:=new.salon_id;
+ elsif tg_table_name='professional_hours' then select salon_id into sid from public.professionals where id=new.professional_id;
+ else select salon_id into sid from public.professionals where id=new.professional_id;end if;
+ if sid is not null and exists(select 1 from public.guia_onboarding_leads l where l.salao_id=sid and l.estado='concluido' and not l.teste and l.dados->>'implantacao_v1'='true') then perform public.teste_relogio(sid);end if;
+ return new;
+end $;
+revoke all on function public.implantacao_v1_relogio_config() from public,anon,authenticated;
+drop trigger if exists zz_implantacao_relogio on public.business_hours;
+create trigger zz_implantacao_relogio after insert or update on public.business_hours for each row execute function public.implantacao_v1_relogio_config();
+drop trigger if exists zz_implantacao_relogio on public.professional_services;
+create trigger zz_implantacao_relogio after insert or update on public.professional_services for each row execute function public.implantacao_v1_relogio_config();
+drop trigger if exists zz_implantacao_relogio on public.professional_hours;
+create trigger zz_implantacao_relogio after insert or update on public.professional_hours for each row execute function public.implantacao_v1_relogio_config();
+
+-- A página pública recebe apenas o necessário para criar a senha.
+create or replace function public.implantacao_v1_previa(token_ text) returns jsonb language sql stable security definer set search_path=public as $$
+ select coalesce((select jsonb_build_object('ok',true,'nome',l.dados->>'nome','responsavel',l.dados->>'responsavel_nome','email',l.dados->>'email') from public.guia_onboarding_leads l where l.token=token_ and not l.teste and l.estado='enviado' and l.token_expira>now() and l.dados->>'implantacao_v1'='true' and l.dados->>'operacao_confirmada'='true' and not coalesce((l.dados->>'lembrete_optout')::boolean,false)),jsonb_build_object('ok',false))
+$$;
+revoke all on function public.implantacao_v1_previa(text) from public;
+grant execute on function public.implantacao_v1_previa(text) to anon,authenticated;
+
+create or replace function public.implantacao_v1_finalizar(token_ text,aceites_ jsonb) returns jsonb language plpgsql security definer set search_path=public as $$
+declare l public.guia_onboarding_leads; d jsonb; o jsonb; e jsonb; f jsonb; s uuid; u uuid:=auth.uid(); mail text; it jsonb; pro jsonb; categoria uuid; cat uuid; vinc jsonb; pend jsonb; quant integer;
+begin
+ if u is null then raise exception 'Entre na conta antes de finalizar.';end if;
+ select lower(email) into mail from auth.users where id=u and email_confirmed_at is not null;
+ if mail is null then raise exception 'Confirme seu e-mail.';end if;
+ select * into l from public.guia_onboarding_leads where token=token_ and not teste for update;
+ if l.id is null or l.dados->>'implantacao_v1'<>'true' or lower(l.dados->>'email') is distinct from mail then raise exception 'Link inválido para esta conta.';end if;
+ if l.estado='concluido' and exists(select 1 from public.salons where id=l.salao_id and owner_id=u) then return jsonb_build_object('ok',true,'salao_id',l.salao_id);end if;
+ if l.estado<>'enviado' or l.token_expira is null or l.token_expira<=now() or l.dados->>'operacao_confirmada' is distinct from 'true' or coalesce((l.dados->>'lembrete_optout')::boolean,false) then raise exception 'Link vencido ou cadastro indisponível.';end if;
+ d:=l.dados;o:=coalesce(d->'operacao_v1','{}'::jsonb);e:=d->'endereco';f:=coalesce(d->'endereco_cnpj',e);
+ if nullif(d->>'nome','') is null or nullif(d->>'responsavel_nome','') is null or nullif(d->>'telefone_salao','') is null or (nullif(d->>'cnpj','') is null and (nullif(d->>'cpf','') is null or nullif(d->>'responsavel_nascimento','') is null)) or nullif(e->>'cidade','') is null then raise exception 'Dados obrigatórios incompletos. Retome a implantação.';end if;
+ if jsonb_typeof(aceites_) is distinct from 'object' or aceites_='{}'::jsonb then raise exception 'Aceite os documentos.';end if;
+ perform pg_advisory_xact_lock(hashtextextended(u::text,335));
+ if exists(select 1 from public.salons where owner_id=u) then raise exception 'Esta conta já possui negócio. Fale com o suporte.';end if;
+ if exists(select 1 from public.salons x where (nullif(d->>'cnpj','') is not null and x.cnpj=d->>'cnpj') or (nullif(d->>'cpf','') is not null and x.responsavel_cpf=d->>'cpf')) then raise exception 'Documento já cadastrado.';end if;
+ update public.profiles set phone=d->>'telefone_salao' where id=u; s:=(public.abrir_negocio_interno(u,'salao',d->>'nome',e->>'cidade')->>'salao_id')::uuid;
+ quant:=coalesce(nullif(o->>'quantidade','')::integer,1);
+ perform public.onboarding_salvar_interno(s,jsonb_build_object('name',d->>'nome','nome_fantasia',d->>'nome','documento_tipo',case when nullif(d->>'cnpj','') is null then 'cpf' else 'cnpj' end,'cnpj',d->>'cnpj','responsavel_cpf',d->>'cpf','razao_social',d->>'razao_social','responsavel_nome',d->>'responsavel_nome','responsavel_nascimento',d->>'responsavel_nascimento','email',mail,'whatsapp',d->>'telefone_salao','address',coalesce(nullif(concat_ws(', ',nullif(e->>'logradouro',''),nullif(e->>'numero',''),nullif(e->>'complemento','')),''),e->>'texto'),'city',e->>'cidade','bairro',e->>'bairro','uf',e->>'uf','cep',e->>'cep','endereco_fiscal',jsonb_build_object('address',coalesce(nullif(concat_ws(', ',nullif(f->>'logradouro',''),nullif(f->>'numero','')),''),f->>'texto'),'city',f->>'cidade','bairro',f->>'bairro','uf',f->>'uf','cep',f->>'cep'),'equipe_prevista',quant),3);
+ -- Vincular a ficha primeiro: a prontidão do teste já enxerga esta implantação.
+ update public.guia_onboarding_leads set estado='concluido',salao_id=s,concluido_em=now(),atualizada_em=now() where id=l.id;
+ if jsonb_array_length(coalesce(o->'horarios','[]'::jsonb))=7 then perform public.onboarding_horarios(s,o->'horarios');end if;
+ perform public.implantacao_v1_importar(s,o);
+ pend:='[]'::jsonb;
+ update public.salons set implantacao_pendencias=pend where id=s;
+ perform public.aceitar_documentos(aceites_,'implantacao');
+ perform public.concluir_primeiro_acesso();
+ perform public.onboarding_concluir(s);
+ perform public.ativacao_inicial_preparar(s);
+ perform public.ativacao_inicial_teste(s);
+ update public.guia_onboarding_leads set estado='concluido',salao_id=s,concluido_em=now(),atualizada_em=now() where id=l.id;
+ return jsonb_build_object('ok',true,'salao_id',s,'pendencias',pend);
+end $$;
+
+revoke all on function public.implantacao_v1_finalizar(text,jsonb) from public,anon;
+grant execute on function public.implantacao_v1_finalizar(text,jsonb) to authenticated;
+notify pgrst,'reload schema';
+ or h->>'end_time' !~ '^([01][0-9]|2[0-3]):[0-5][0-9]
+  end if;
+  o:=jsonb_set(o,array[campo,idx::text],item);
+  update public.guia_onboarding_leads set dados=jsonb_set(dados,'{operacao_v1}',o) where id=l.id;
+ elsif tipo_='atualizar' then null;
+ elsif tipo_='iniciar' then
+  e:=public.implantacao_v1_estado_interno(salao_);
+  if not coalesce((e->>'agenda_utilizavel')::boolean,false) then raise exception 'Primeiro conclua pelo menos um serviço com profissional e horários disponíveis.';end if;
+  update public.guia_onboarding_leads set dados=jsonb_set(dados,'{implantacao_iniciar_parcial}','true'::jsonb) where id=l.id;
+ else raise exception 'Ação inválida.';end if;
+ if tipo_<>'iniciar' then perform public.implantacao_v1_importar(salao_,o);end if;
+ perform public.teste_relogio(salao_);
+ return public.implantacao_v1_estado_interno(salao_);
+end $$;
+revoke all on function public.implantacao_v1_completar(uuid,text,text,jsonb) from public,anon;
+grant execute on function public.implantacao_v1_completar(uuid,text,text,jsonb) to authenticated;
+
+-- A página pública recebe apenas o necessário para criar a senha.
+create or replace function public.implantacao_v1_previa(token_ text) returns jsonb language sql stable security definer set search_path=public as $$
+ select coalesce((select jsonb_build_object('ok',true,'nome',l.dados->>'nome','responsavel',l.dados->>'responsavel_nome','email',l.dados->>'email') from public.guia_onboarding_leads l where l.token=token_ and not l.teste and l.estado='enviado' and l.token_expira>now() and l.dados->>'implantacao_v1'='true' and l.dados->>'operacao_confirmada'='true' and not coalesce((l.dados->>'lembrete_optout')::boolean,false)),jsonb_build_object('ok',false))
+$$;
+revoke all on function public.implantacao_v1_previa(text) from public;
+grant execute on function public.implantacao_v1_previa(text) to anon,authenticated;
+
+create or replace function public.implantacao_v1_finalizar(token_ text,aceites_ jsonb) returns jsonb language plpgsql security definer set search_path=public as $$
+declare l public.guia_onboarding_leads; d jsonb; o jsonb; e jsonb; f jsonb; s uuid; u uuid:=auth.uid(); mail text; it jsonb; pro jsonb; categoria uuid; cat uuid; vinc jsonb; pend jsonb; quant integer;
+begin
+ if u is null then raise exception 'Entre na conta antes de finalizar.';end if;
+ select lower(email) into mail from auth.users where id=u and email_confirmed_at is not null;
+ if mail is null then raise exception 'Confirme seu e-mail.';end if;
+ select * into l from public.guia_onboarding_leads where token=token_ and not teste for update;
+ if l.id is null or l.dados->>'implantacao_v1'<>'true' or lower(l.dados->>'email') is distinct from mail then raise exception 'Link inválido para esta conta.';end if;
+ if l.estado='concluido' and exists(select 1 from public.salons where id=l.salao_id and owner_id=u) then return jsonb_build_object('ok',true,'salao_id',l.salao_id);end if;
+ if l.estado<>'enviado' or l.token_expira is null or l.token_expira<=now() or l.dados->>'operacao_confirmada' is distinct from 'true' or coalesce((l.dados->>'lembrete_optout')::boolean,false) then raise exception 'Link vencido ou cadastro indisponível.';end if;
+ d:=l.dados;o:=coalesce(d->'operacao_v1','{}'::jsonb);e:=d->'endereco';f:=coalesce(d->'endereco_cnpj',e);
+ if nullif(d->>'nome','') is null or nullif(d->>'responsavel_nome','') is null or nullif(d->>'telefone_salao','') is null or (nullif(d->>'cnpj','') is null and (nullif(d->>'cpf','') is null or nullif(d->>'responsavel_nascimento','') is null)) or nullif(e->>'cidade','') is null then raise exception 'Dados obrigatórios incompletos. Retome a implantação.';end if;
+ if jsonb_typeof(aceites_) is distinct from 'object' or aceites_='{}'::jsonb then raise exception 'Aceite os documentos.';end if;
+ perform pg_advisory_xact_lock(hashtextextended(u::text,335));
+ if exists(select 1 from public.salons where owner_id=u) then raise exception 'Esta conta já possui negócio. Fale com o suporte.';end if;
+ if exists(select 1 from public.salons x where (nullif(d->>'cnpj','') is not null and x.cnpj=d->>'cnpj') or (nullif(d->>'cpf','') is not null and x.responsavel_cpf=d->>'cpf')) then raise exception 'Documento já cadastrado.';end if;
+ update public.profiles set phone=d->>'telefone_salao' where id=u; s:=(public.abrir_negocio_interno(u,'salao',d->>'nome',e->>'cidade')->>'salao_id')::uuid;
+ quant:=coalesce(nullif(o->>'quantidade','')::integer,1);
+ perform public.onboarding_salvar_interno(s,jsonb_build_object('name',d->>'nome','nome_fantasia',d->>'nome','documento_tipo',case when nullif(d->>'cnpj','') is null then 'cpf' else 'cnpj' end,'cnpj',d->>'cnpj','responsavel_cpf',d->>'cpf','razao_social',d->>'razao_social','responsavel_nome',d->>'responsavel_nome','responsavel_nascimento',d->>'responsavel_nascimento','email',mail,'whatsapp',d->>'telefone_salao','address',coalesce(nullif(concat_ws(', ',nullif(e->>'logradouro',''),nullif(e->>'numero',''),nullif(e->>'complemento','')),''),e->>'texto'),'city',e->>'cidade','bairro',e->>'bairro','uf',e->>'uf','cep',e->>'cep','endereco_fiscal',jsonb_build_object('address',coalesce(nullif(concat_ws(', ',nullif(f->>'logradouro',''),nullif(f->>'numero','')),''),f->>'texto'),'city',f->>'cidade','bairro',f->>'bairro','uf',f->>'uf','cep',f->>'cep'),'equipe_prevista',quant),3);
+ -- Vincular a ficha primeiro: a prontidão do teste já enxerga esta implantação.
+ update public.guia_onboarding_leads set estado='concluido',salao_id=s,concluido_em=now(),atualizada_em=now() where id=l.id;
+ if jsonb_array_length(coalesce(o->'horarios','[]'::jsonb))=7 then perform public.onboarding_horarios(s,o->'horarios');end if;
+ perform public.implantacao_v1_importar(s,o);
+ pend:='[]'::jsonb;
+ update public.salons set implantacao_pendencias=pend where id=s;
+ perform public.aceitar_documentos(aceites_,'implantacao');
+ perform public.concluir_primeiro_acesso();
+ perform public.onboarding_concluir(s);
+ perform public.ativacao_inicial_preparar(s);
+ perform public.ativacao_inicial_teste(s);
+ update public.guia_onboarding_leads set estado='concluido',salao_id=s,concluido_em=now(),atualizada_em=now() where id=l.id;
+ return jsonb_build_object('ok',true,'salao_id',s,'pendencias',pend);
+end $$;
+
+revoke all on function public.implantacao_v1_finalizar(text,jsonb) from public,anon;
+grant execute on function public.implantacao_v1_finalizar(text,jsonb) to authenticated;
+notify pgrst,'reload schema';
+ or (h->>'open'='true' and (h->>'start_time')::time >= (h->>'end_time')::time)) or not exists(select 1 from jsonb_array_elements(valores_->'horarios') h where h->>'open'='true') then raise exception 'Confira os horários de atendimento.';end if;
+    item:=item||jsonb_build_object('horarios',valores_->'horarios');
+   end if;
    if valores_?'servicos' then
-    if jsonb_typeof(valores_->'servicos') is distinct from 'array' or exists(select 1 from jsonb_array_elements_text(valores_->'servicos') v where not exists(select 1 from public.services s where s.salon_id=salao_ and s.active and s.name=v)) then raise exception 'Confira os serviços selecionados.';end if;
+    if jsonb_typeof(valores_->'servicos') is distinct from 'array' or exists(select 1 from jsonb_array_elements_text(valores_->'servicos') v where not exists(select 1 from public.services s where s.salon_id=salao_ and s.active and s.name=v) and not exists(select 1 from jsonb_array_elements(coalesce(o->'servicos','[]'::jsonb)) sv where sv->>'nome'=v)) then raise exception 'Confira os serviços selecionados.';end if;
     item:=item||jsonb_build_object('servicos',valores_->'servicos');
    end if;
   end if;

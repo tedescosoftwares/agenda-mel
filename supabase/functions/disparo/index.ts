@@ -178,7 +178,7 @@ Deno.serve(async (req) => {
       ] : [] })
     }
     if (acao === 'abordagem_escrever') {
-      const modelo=corpo.copiloto===true?MODELO_COPILOTO:String(corpo.modelo??''), lugar=String(corpo.lugar??''), para=String(corpo.para??'salao')
+      const modelo=String(corpo.modelo??(corpo.copiloto===true?MODELO_COPILOTO:'')), lugar=String(corpo.lugar??''), para=String(corpo.para??'salao')
       const intencao=String(corpo.intencao??''), instrucao=String(corpo.instrucao??'').trim().slice(0,600)
       const atual=String(corpo.atual??'').slice(0,2000)
       const dias=Math.min(90,Math.max(7,Number(corpo.dias)||30))
@@ -299,7 +299,7 @@ Deno.serve(async (req) => {
       return json({ok:true})
     }
     if(acao==='copiloto_analisar'){
-      const modelo=MODELO_COPILOTO,id=String(corpo.conversa??'')
+      const modelo=String(corpo.modelo??MODELO_COPILOTO),id=String(corpo.conversa??'')
       if(!['claude-haiku-5-5','claude-sonnet-5-5','claude-opus-5-5'].includes(modelo)||!/^[0-9a-f-]{36}$/i.test(id))return json({erro:'Modelo ou conversa inválido.'},400)
       const {data:c,error}=await quem.rpc('abordagem_conversa',{id_:id})
       if(error||!c)return json({erro:'Conversa indisponível.'},404)
@@ -352,7 +352,7 @@ Deno.serve(async (req) => {
       const {texto,...perfil}=r.leitura
       const {data:salvo,error:ep}=await servico.rpc('abordagem_salvar_perfil',{id_:id,ultimo_:ultimo,perfil_:perfil})
       const {error:elog}=await servico.from('abordagem_analises').insert({...log,resultado:{...perfil,texto,perfil_salvo:!ep&&salvo===true,supervisor}})
-      return json({ok:true,...perfil,texto,ultimo_id:ultimo,perfil_salvo:!ep&&salvo===true,diagnostico_salvo:!elog})
+      return json({ok:true,...perfil,texto,modelo:r.modelo||modelo,ultimo_id:ultimo,perfil_salvo:!ep&&salvo===true,diagnostico_salvo:!elog})
     }
     if (acao === 'abordagem_estado') {
       const { data: p, error } = await quem.rpc('disparo_painel')

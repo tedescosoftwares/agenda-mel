@@ -77,6 +77,44 @@ Deno.serve(async (req) => {
   try {
     // A conta da Clara usa uma identidade técnica, não confirma um e-mail real
     // sem comprovação. O número de login é o destinatário do link da implantação.
+    if (acao === 'clara_email_enviar' || acao === 'clara_email_confirmar') {
+      const bearer=(req.headers.get('Authorization')??'').replace(/^Bearer\s+/i,'').trim()
+      const anon=createClient(URL_SUPABASE,CHAVE_ANON,{auth:{persistSession:false,autoRefreshToken:false}})
+      const {data: auth,error: ea}=await anon.auth.getUser(bearer)
+      const u=auth?.user
+      if(ea||!u?.id||!u.app_metadata?.clara_lead_id||!String(u.email??'').endsWith('@whatsapp.mimo.com.vc'))return json({erro:'Este procedimento exige a conta de implantação ativa.'},403)
+      const {data: dono,error: ed}=await servico.from('salons').select('id').eq('owner_id',u.id).limit(1).maybeSingle()
+      if(ed||!dono)return json({erro:'Conta sem salão vinculado.'},403)
+      const {data:pode,error:el}=await servico.rpc('acesso_tentativa',{chave_:'clara-email:'+acao+':'+u.id,maximo:acao==='clara_email_enviar'?3:8,minutos:60})
+      if(el||pode!==true)return json({erro:'Muitas tentativas. Tente mais tarde.'},429)
+      const senha=String(corpo.senha??'')
+      if(!senha)return json({erro:'Informe sua senha atual.'},400)
+      const {data:reauth,error:es}=await anon.auth.signInWithPassword({email:u.email!,password:senha})
+      if(es||reauth?.user?.id!==u.id)return json({erro:'Senha atual incorreta.'},401)
+      await anon.auth.signOut({scope:'local'})
+      if(acao==='clara_email_enviar'){
+        const email=String(corpo.email??'').trim().toLowerCase()
+        if(!emailValido(email)||email.length>254)return json({erro:'Confira o e-mail informado.'},400)
+        const chave=Deno.env.get('RESEND_API_KEY')??''
+        if(!chave)return json({erro:'O envio de e-mail está temporariamente indisponível.'},503)
+        const codigo=String(crypto.getRandomValues(new Uint32Array(1))[0]%100000000).padStart(8,'0')
+        const hash=await hashDoToken('clara-email:'+u.id+':'+codigo+':'+CHAVE_SERVICO)
+        const {error:eg}=await servico.from('clara_email_verificacao').upsert({user_id:u.id,email,codigo_hash:hash,expira_em:new Date(Date.now()+15*60*1000).toISOString(),tentativas:0,criado_em:new Date().toISOString()})
+        if(eg)return json({erro:'Não foi possível preparar a confirmação.'},500)
+        const envio=await fetch('https://api.resend.com/emails',{method:'POST',headers:{Authorization:'Bearer '+chave,'Content-Type':'application/json'},body:JSON.stringify({from:Deno.env.get('EMAIL_DE')??'MIMO <oi@mimo.com.vc>',to:[email],subject:'Confirme seu e-mail na MIMO',text:'Seu código de confirmação é '+codigo+'. Ele vale por 15 minutos. Digite-o somente no painel da MIMO. Se você não solicitou, ignore esta mensagem.'})}).catch(()=>null)
+        if(!envio?.ok){await servico.from('clara_email_verificacao').delete().eq('user_id',u.id).eq('codigo_hash',hash);return json({erro:'Não foi possível enviar o código. Tente mais tarde.'},502)}
+        return json({ok:true})
+      }
+      const codigo=String(corpo.codigo??'').trim()
+      if(!/^\d{8}$/.test(codigo))return json({erro:'Informe os 8 dígitos do código.'},400)
+      const hash=await hashDoToken('clara-email:'+u.id+':'+codigo+':'+CHAVE_SERVICO)
+      const {data:email,error:ev}=await servico.rpc('clara_email_consumir',{conta_:u.id,hash_:hash})
+      if(ev||!email)return json({erro:'Código incorreto, expirado ou já utilizado. Solicite outro se necessário.'},400)
+      const {error:eu}=await servico.auth.admin.updateUserById(u.id,{email:String(email),email_confirm:true})
+      if(eu)return json({erro:'Não foi possível vincular este e-mail. Ele pode já pertencer a outra conta. Solicite um novo código para outro endereço.'},409)
+      return json({ok:true})
+    }
+
     if (acao === 'implantacao_criar') {
       const token = String(corpo.token ?? '')
       const senha = String(corpo.senha ?? '')

@@ -1001,3 +1001,7 @@ Laboratório da Academia refeito.
 ## Evolução 5.21.1
 
 Laboratório: `simular_onboarding` com `clara` passa `origem: 'cta'` (sem ela a Clara devolvia `passa` e não respondia); execução sem resposta da Clara conta como erro no resumo. Sem migração.
+
+## Evolução 5.21.2
+
+Laboratório: download em JSON da conversa, do lote ou de uma rodada do histórico (`baixar` em `Laboratorio.jsx`). Só front.

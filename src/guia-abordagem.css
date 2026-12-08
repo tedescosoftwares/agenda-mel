@@ -455,7 +455,7 @@
 .lab-selos { display: inline-flex; gap: 4px; flex-wrap: wrap; }
 .lab-selo { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 999px; font-size: .74rem; font-weight: 600; white-space: nowrap; }
 .lab-selo.ruim { background: #fde8e8; color: #a61b1b; } .lab-selo.medio { background: #fdf3d7; color: #7a5200; } .lab-selo.bom { background: #e3f5e9; color: #17663a; }
-.lab-resumo { border: 1px solid var(--fio); border-radius: 12px; padding: 10px 12px; flex-shrink: 0; } .lab-resumo > p { margin: 0 0 8px; font-size: .88rem; }
+.lab-resumo { border: 1px solid var(--fio); border-radius: 12px; padding: 10px 12px; flex-shrink: 0; } .lab-resumo > p { margin: 0 0 8px; font-size: .88rem; display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; } .lab-selos { align-items: center; }
 .lab-tabela td { padding: .5rem .7rem; } .lab-tabela td small { display: block; } .lab-tabela tbody tr[tabindex] { cursor: pointer; } .lab-tabela tr.on td { background: color-mix(in srgb, var(--rosa) 6%, transparent); }
 .lab-vazio { display: grid; gap: 6px; padding: 22px; border: 1px dashed var(--fio); border-radius: 12px; color: var(--texto-2); font-size: .88rem; line-height: 1.5; flex-shrink: 0; } .lab-vazio > b { color: var(--texto); font-size: .95rem; }
 .lab-conversa { border: 1px solid var(--fio); border-radius: 12px; display: flex; flex-direction: column; flex: 1 0 auto; min-height: 260px; }

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Play, Square, FlaskConical, History, ListChecks, Pencil, Trash2, Upload, Plus, AlertTriangle, CheckCircle2, XCircle, ArrowLeft } from 'lucide-react'
+import { Play, Square, FlaskConical, History, ListChecks, Pencil, Trash2, Upload, Download, Plus, AlertTriangle, CheckCircle2, XCircle, ArrowLeft } from 'lucide-react'
 import { disparo } from '../../../lib/disparo'
 import { isDemo } from '../../../lib/supabase'
 import { MODELOS, ESTILOS, TIPOS, CONFIG_PADRAO, executar, listarCenarios, salvarCenario, excluirCenario, guardarExecucao, listarExecucoes, lerExecucao, excluirExecucoes, roteiroDeExportacao, mediaDasNotas } from '../../../lib/lab'
@@ -12,6 +12,16 @@ import SimuladorComercial from './SimuladorComercial'
 const ABAS = [['executar', 'Executar', Play], ['historico', 'Histórico', History], ['cenarios', 'Cenários', ListChecks], ['detalhada', 'Venda detalhada', FlaskConical]]
 const hora = (iso) => { try { return new Date(iso).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) } catch { return '' } }
 const tempo = (ms) => (ms == null ? '' : ms < 60000 ? `${Math.round(ms / 1000)} s` : `${Math.floor(ms / 60000)} min ${Math.round((ms % 60000) / 1000)} s`)
+
+// 5.21.2: baixar a conversa (ou a rodada inteira) num arquivo, para mandar a quem vai corrigir
+const paraArquivo = (e) => ({ cenario: e.cenario_nome, tipo: e.tipo, quando: e.criado_em, fim: e.fim, erro: e.erro || null, erros: e.erros || 0, alertas: e.alertas || 0, checagens: e.checagens ?? [], notas: e.notas ?? null, config: e.config ?? null, conversa: (e.conversa ?? []).map((m, i) => ({ turno: i + 1, de: m.de === 'cliente' ? 'cliente' : e.tipo === 'clara' ? 'clara' : 'vendedora', texto: m.texto })) })
+function baixar(execucoes) {
+  const lista = execucoes.filter(Boolean)
+  if (!lista.length) return
+  const url = URL.createObjectURL(new Blob([JSON.stringify({ origem: 'laboratorio-mimo', execucoes: lista.map(paraArquivo) }, null, 2)], { type: 'application/json' }))
+  const a = document.createElement('a'); a.href = url; a.download = `laboratorio-${new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-')}.json`
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 1000)
+}
 
 function Selos({ e }) {
   if (e.erro) return <span className="lab-selo ruim"><XCircle size={13} aria-hidden="true" /> erro</span>
@@ -36,7 +46,7 @@ function Conversa({ e, aoVivo }) {
     <div className="lab-conversa" data-teste="lab-conversa">
       <header>
         <div><b>{e.cenario_nome}</b><small>{TIPOS[e.tipo]} · {e.turnos ?? e.conversa?.length ?? 0} falas{e.ms ? ` · ${tempo(e.ms)}` : ''}{e.config?.comRoteiro ? ' · cliente por roteiro' : ''}</small></div>
-        {!aoVivo && <Selos e={e} />}
+        {!aoVivo && <span className="lab-selos"><Selos e={e} /><button type="button" className="btn btn-ghost btn-sm" onClick={() => baixar([e])} data-teste="lab-baixar"><Download size={14} aria-hidden="true" /> Baixar conversa</button></span>}
       </header>
       {e.fim && <p className={'lab-fim' + (/link de acesso\.$/.test(e.fim) || /encerrou/.test(e.fim) ? '' : ' atencao')}>{e.fim}{e.erro ? ` ${e.erro}` : ''}</p>}
       {media !== null && <p className="lab-notas">Avaliação por IA: média <b>{media}</b> · {Object.entries(e.notas).map(([k, v]) => `${k} ${v}`).join(' · ')}</p>}
@@ -142,7 +152,7 @@ function Executar({ revisao, cenarios, aoGuardar }) {
         {erro && <div className="alert alert-error">{erro}</div>}
         {(resultados.length > 0 || rodando) && (
           <div className="lab-resumo" data-teste="lab-resumo">
-            <p>{rodando ? `Rodando ${resultados.length + 1} de ${escolhidos.length}…` : `${resultados.length} ${resultados.length === 1 ? 'execução' : 'execuções'} · ${totalErros ? `${totalErros} ${totalErros === 1 ? 'erro encontrado' : 'erros encontrados'}` : 'nenhum erro encontrado'}`}</p>
+            <p>{rodando ? `Rodando ${resultados.length + 1} de ${escolhidos.length}…` : `${resultados.length} ${resultados.length === 1 ? 'execução' : 'execuções'} · ${totalErros ? `${totalErros} ${totalErros === 1 ? 'erro encontrado' : 'erros encontrados'}` : 'nenhum erro encontrado'}`}{!rodando && resultados.length > 1 && <button type="button" className="plat-link" onClick={() => baixar(resultados)} data-teste="lab-baixar-tudo"><Download size={14} aria-hidden="true" /> Baixar todas</button>}</p>
             <table className="plat-tabela lab-tabela"><thead><tr><th>Cenário</th><th>Resultado</th><th>Falas</th><th>Nota</th><th>Tempo</th></tr></thead><tbody>
               {resultados.map((r) => (
                 <tr key={r.id} className={aberto === r.id && !vivo ? 'on' : ''} onClick={() => setAberto(r.id)} tabIndex={0} onKeyDown={(ev) => ev.key === 'Enter' && setAberto(r.id)}>
@@ -174,6 +184,7 @@ function Historico({ versao }) {
   }, [lista])
   async function abrir(id) { try { setAberta(await lerExecucao(id)) } catch (e) { setErro(e.message) } }
   async function apagar(r) { if (!window.confirm(`Apagar ${r.itens.length === 1 ? 'esta execução' : `as ${r.itens.length} execuções desta rodada`} do histórico?`)) return; try { await excluirExecucoes(r.itens.map((x) => x.id)); setAberta(null); setComparar((c) => c.filter((x) => x !== r.id)); carregar() } catch (e) { setErro(e.message) } }
+  async function baixarRodada(r) { try { baixar(await Promise.all(r.itens.map((x) => lerExecucao(x.id)))) } catch (e) { setErro(e.message) } }
   const alternarComparar = (id) => setComparar((c) => (c.includes(id) ? c.filter((x) => x !== id) : [...c, id].slice(-2)))
   const [a, b] = comparar.map((id) => rodadas.find((r) => r.id === id)).filter(Boolean).sort((x, y) => new Date(x.quando) - new Date(y.quando))
   const nomes = a && b ? [...new Set([...a.itens, ...b.itens].map((x) => x.cenario_nome))] : []
@@ -191,6 +202,7 @@ function Historico({ versao }) {
             <header>
               <label><input type="checkbox" checked={comparar.includes(r.id)} onChange={() => alternarComparar(r.id)} aria-label="Comparar esta rodada" /> <b>{hora(r.quando)}</b></label>
               <Selos e={r} />
+              <button type="button" className="lab-icone" onClick={() => baixarRodada(r)} aria-label="Baixar esta rodada"><Download size={14} /></button>
               <button type="button" className="lab-icone" onClick={() => apagar(r)} aria-label="Apagar do histórico"><Trash2 size={14} /></button>
             </header>
             {r.itens.map((x) => <button key={x.id} type="button" className={'lab-item' + (aberta?.id === x.id ? ' on' : '')} onClick={() => abrir(x.id)}><span>{x.cenario_nome}</span><Selos e={x} /></button>)}

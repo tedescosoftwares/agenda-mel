@@ -335,7 +335,11 @@ export default function Abordagem({ g, periodo }) {
   }, [])
   // a fila: primeiro a cidade inteira (se couber numa página, é tudo e o resto é aqui); se não couber, o filtro e a
   // busca de agora vão ao banco
-  const ler = useCallback(async (d, { visao: v = filtroRef.current.visao, busca: b = filtroRef.current.busca, base = Boolean(cidade) } = {}) => {
+  // 5.40: cidade que não cabe numa página já vai direto ao banco com o filtro (antes eram duas consultas seguidas:
+  // a cidade inteira, para descobrir que não cabia, e depois a do filtro)
+  const grandeRef = useRef(false)
+  grandeRef.current = Array.isArray(g.resumo) && Number(g.resumo.find((r) => r.cidade_slug === cidade)?.total ?? 0) > POR_PAGINA
+  const ler = useCallback(async (d, { visao: v = filtroRef.current.visao, busca: b = filtroRef.current.busca, base = Boolean(cidade) && !grandeRef.current } = {}) => {
     const n = ++pedido.current
     emVoo.current = true
     const saiu = Date.now()

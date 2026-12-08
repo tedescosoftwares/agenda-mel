@@ -1,0 +1,67 @@
+// O seletor de cidade do Comercial (5.40): no lugar da caixa do navegador, um botão com a cidade e o total, e uma
+// lista com busca, agrupada por região, com o número de salões alinhado à direita.
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { MapPin, ChevronDown, Search, Check } from 'lucide-react'
+
+const normal = (t) => String(t ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
+const nf = (n) => Number(n ?? 0).toLocaleString('pt-BR')
+
+export default function SeletorCidade({ grupos, valor, onEscolher, lendo = false }) {
+  const [aberto, setAberto] = useState(false)
+  const [busca, setBusca] = useState('')
+  const caixa = useRef(null)
+  const campo = useRef(null)
+  const todas = useMemo(() => grupos.flatMap((g) => g.cidades), [grupos])
+  const atual = todas.find((c) => c.slug === valor)
+  const total = todas.reduce((n, c) => n + Number(c.total ?? 0), 0)
+  const q = normal(busca).trim()
+  const vistos = useMemo(() => grupos.map((g) => ({ ...g, cidades: g.cidades.filter((c) => !q || normal(c.nome).includes(q)) })).filter((g) => g.cidades.length), [grupos, q])
+
+  useEffect(() => {
+    if (!aberto) return
+    const fora = (e) => { if (caixa.current && !caixa.current.contains(e.target)) setAberto(false) }
+    const tecla = (e) => { if (e.key === 'Escape') setAberto(false) }
+    document.addEventListener('mousedown', fora); document.addEventListener('keydown', tecla)
+    const t = setTimeout(() => campo.current?.focus(), 30)
+    return () => { document.removeEventListener('mousedown', fora); document.removeEventListener('keydown', tecla); clearTimeout(t) }
+  }, [aberto])
+
+  const escolher = (slug) => { setAberto(false); setBusca(''); if (slug !== valor) onEscolher(slug) }
+  const primeira = vistos[0]?.cidades[0]
+
+  return (
+    <div className="sc" ref={caixa} data-teste="seletor-cidade">
+      <button type="button" className={'sc-botao' + (aberto ? ' aberto' : '')} onClick={() => setAberto((v) => !v)} aria-haspopup="listbox" aria-expanded={aberto}>
+        <MapPin size={16} aria-hidden="true" />
+        <span className="sc-nome">{valor === '' ? 'Todas as cidades' : atual?.nome ?? 'Escolher cidade'}</span>
+        <span className="sc-total">{nf(valor === '' ? total : atual?.total)} {Number(valor === '' ? total : atual?.total) === 1 ? 'salão' : 'salões'}</span>
+        <ChevronDown size={16} className={'sc-seta' + (lendo ? ' sc-lendo' : '')} aria-hidden="true" />
+      </button>
+      {aberto && (
+        <div className="sc-lista" role="listbox" aria-label="Cidade">
+          <label className="sc-busca"><Search size={14} aria-hidden="true" /><input ref={campo} value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar cidade" onKeyDown={(e) => { if (e.key === 'Enter' && primeira) escolher(primeira.slug) }} /></label>
+          <div className="sc-rolagem">
+            {vistos.length === 0 && <p className="sc-vazio">Nenhuma cidade com esse nome.</p>}
+            {vistos.map((g) => (
+              <div key={g.regiao.slug} className="sc-grupo">
+                <h5>{g.regiao.slug === 'outras' ? 'Sem região' : g.regiao.nome}</h5>
+                {g.cidades.map((c) => (
+                  <button key={c.slug} type="button" role="option" aria-selected={c.slug === valor} className={'sc-item' + (c.slug === valor ? ' ativo' : '')} onClick={() => escolher(c.slug)}>
+                    <span>{c.nome}</span>
+                    {c.slug === valor && <Check size={14} aria-hidden="true" />}
+                    <b>{nf(c.total)}</b>
+                  </button>
+                ))}
+              </div>
+            ))}
+            {!q && (
+              <button type="button" role="option" aria-selected={valor === ''} className={'sc-item sc-todas' + (valor === '' ? ' ativo' : '')} onClick={() => escolher('')}>
+                <span>Todas as cidades</span><b>{nf(total)}</b>
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}

@@ -1077,3 +1077,7 @@ Só front. `Guia.jsx`: no modo comercial o efeito da lista da cidade grava `carg
 ## Evolução 5.39.0 (migração 356)
 
 Responder solicitações. Migração 356: tabela `guia_interesse_contatos` (canal `email`/`whatsapp`, assunto, texto, `email_id`, `conversa_id`, `por`; leitura só para `eh_plataforma()`), `guia_solicitacao_email(interesse_, assunto_, mensagem_)` (valida, monta com `email_layout`, enfileira com `enfileirar_email` kind `solicitacao`, anota), `guia_solicitacao_whats(interesse_, texto_, conversa_)` (anota) e `guia_solicitacao_contatos()` (lista com a situação do e-mail). Função `disparo`: ação `solicitacao_escrever` ({ interesse, canal, instrucao?, atual? } devolve { assunto, texto }), com objetivo por tipo e as regras de honestidade. Front: `ResponderSolicitacao.jsx` (painel; WhatsApp usa `enviarAbordagem` com `novo`, como a conversa por número do Copiloto) e `Interesses.jsx` (botão Responder, etiqueta "respondido", recado `conversas` que `ConversasComercial` lê para abrir a conversa).
+
+## Evolução 5.40.0 (migração 357)
+
+Migração 357: em `guia_fila_abordagem`, os CTEs `ev` e `mel` ganham `cid is null or lugar_id in (select id from guia_lugares where cidade_slug = cid)`; índice `guia_lugares_cidade_slug`. Front: `resumoVivo` devolve `resumo` no modo comercial; `SeletorCidade.jsx` (botão + lista com busca por região) substitui o `select` no Comercial; `Abordagem.ler` usa `base = false` quando o total da cidade em `g.resumo` passa de `POR_PAGINA`.

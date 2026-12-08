@@ -14,6 +14,7 @@ import PaginasCidade from '../../components/plataforma/guia/PaginasCidade'
 import Interesses from '../../components/plataforma/guia/Interesses'
 import NumerosDeVendas from '../../components/plataforma/guia/NumerosDeVendas'
 import ConfigurarComercial from '../../components/plataforma/guia/ConfigurarComercial'
+import SeletorCidade from '../../components/plataforma/guia/SeletorCidade'
 import ConversasComercial from '../../components/plataforma/guia/ConversasComercial'
 import Desempenho from '../../components/plataforma/guia/Desempenho'
 import Abordagem from '../../components/plataforma/guia/Abordagem'
@@ -856,9 +857,10 @@ export default function Guia({ modo = 'guia' }) {
   // os totais por cidade, com a cidade carregada contada ao vivo (aprovar, descartar e importar mexem na hora)
   const resumoVivo = useMemo(() => {
     // 3.36: em "todas" a lista é só a fila, e uma lista parcial ainda não conta: valem os totais do banco
-    if (!Array.isArray(resumo) || !lugares || cidade === '' || carga.parcial) return resumo
+    // 5.40: no Comercial a lista da cidade não é lida (5.38), então o total da cidade vem sempre do banco (senão vira 0)
+    if (comercial || !Array.isArray(resumo) || !lugares || cidade === '' || carga.parcial) return resumo
     return resumo.map((r) => (r.cidade_slug === cidade ? contarFases(lugares, r) : r))
-  }, [resumo, lugares, cidade, carga.parcial])
+  }, [resumo, lugares, cidade, carga.parcial, comercial])
   // as cidades do guia, para o seletor e para as abas (nome por slug)
   const cidades = useMemo(() => {
     const base = Array.isArray(resumoVivo)
@@ -929,7 +931,10 @@ export default function Guia({ modo = 'guia' }) {
     <Shell>
       <div className="pg-topo">
         <Cabecalho titulo={comercial ? 'Comercial' : 'Guia de salões'} sub={comercial ? 'Salões para abordar, solicitações, pedidos do guia e os números de WhatsApp, num lugar só.' : 'Uma página pública para cada salão da região, montada com os dados dele (de graça). Você aprova.'} direita={comercial ? <div className="pc-periodo" data-teste="comercial-periodo"><span className="pc-vivo" title="Os números desta página se atualizam sozinhos"><i aria-hidden="true" /> ao vivo</span><div className="pa-seg" role="radiogroup" aria-label="Período do Comercial">{PERIODOS_COMERCIAL.map(([d, r]) => <button key={d} type="button" role="radio" aria-checked={periodo === d} className={periodo === d ? 'ativo' : ''} onClick={() => mudarPeriodo(d)}>{r}</button>)}</div></div> : <div className="pg-topo-botoes"><button type="button" className="btn btn-ghost pg-novo-botao" onClick={abrirNovoSalao} data-teste="guia-novo-salao"><Plus size={16} aria-hidden="true" /> Novo salão</button><PublicarAgora avisar={avisar} /></div>} />
-        {Array.isArray(resumo) && cidades.length > 1 && (
+        {comercial && Array.isArray(resumo) && cidades.length > 1 && (
+          <SeletorCidade grupos={agruparPorRegiao(cidades, (c) => c.slug, listaRegioes ?? undefined)} valor={cidade ?? ''} onEscolher={escolherCidade} lendo={cidade === null} />
+        )}
+        {!comercial && Array.isArray(resumo) && cidades.length > 1 && (
           <div className="pg-cidade" data-teste="cidade">
             <label className="pg-cidade-sel">
               <MapPin size={15} aria-hidden="true" />

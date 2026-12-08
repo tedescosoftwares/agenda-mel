@@ -51,7 +51,9 @@ export default function NumerosDeVendas({ onConfigurar, periodo = 7 }) {
     if (a.status === 'fulfilled') for (const n of a.value?.numeros ?? []) if (n.tipo === 'chip') lista.push({ id: n.instancia, tipo: 'abordagem', nome: n.rotulo || n.instancia, papel: 'Abordagem (Copiloto)', numero: n.numero, estado: n.estado })
     if (c.status === 'fulfilled') lista.push({ id: 'comercial', tipo: 'comercial', nome: 'Assistente comercial', papel: 'Atende quem chama o comercial', numero: c.value?.numero ?? null, estado: c.value?.estado ?? 'desconhecido' })
     const falhas = [a, c].filter((x) => x.status === 'rejected').map((x) => x.reason?.message).filter(Boolean)
-    setErro(falhas.join(' · ')); setChips(lista)
+    if (falhas.length) setErro(`Não deu para conferir os chips agora: ${falhas.join(' · ')}`)
+    // 5.45: se uma das leituras falhou (banco lento), os chips dela que já estavam na tela continuam
+    setChips((antes) => { const veio = new Set(lista.map((n) => n.tipo)); return [...lista, ...(antes ?? []).filter((n) => !veio.has(n.tipo) && ((n.tipo === 'abordagem' && a.status === 'rejected') || (n.tipo === 'comercial' && c.status === 'rejected')))] })
   }, [])
   useEffect(() => { ler() }, [ler])
   const pareando = Object.keys(pares).length > 0
@@ -65,7 +67,10 @@ export default function NumerosDeVendas({ onConfigurar, periodo = 7 }) {
     setOcupado(marca); setErro('')
     const r = await Promise.all(lista.map(async (n) => { try { return [n.id, await pedirConexao(n)] } catch (e) { return [n.id, { erro: e.message }] } }))
     if (!vivo.current) return
-    setPares((p) => ({ ...p, ...Object.fromEntries(r.filter(([, x]) => x?.estado !== 'open')) })); setOcupado(''); ler()
+    setPares((p) => ({ ...p, ...Object.fromEntries(r.filter(([, x]) => x?.estado !== 'open')) })); setOcupado('')
+    const falhou = r.filter(([, x]) => x?.erro && !x.qr && !x.pairingCode).map(([id, x]) => `${lista.find((n) => n.id === id)?.nome ?? id}: ${x.erro}`)
+    if (falhou.length) setErro(`Não deu para conectar. ${falhou.join(' · ')}`)
+    ler()
   }
   async function desconectar(n) {
     if (!window.confirm(`Desconectar o ${n.nome}? Ele para de mandar e receber por aqui até conectar de novo.`)) return
@@ -84,7 +89,7 @@ export default function NumerosDeVendas({ onConfigurar, periodo = 7 }) {
       if (!vivo.current) return
       if (r?.instancia && r.estado !== 'open') setPares((p) => ({ ...p, [r.instancia]: r }))
       setNovo({ rotulo: '', numero: '' }); setAbrir(false); await ler()
-    } catch (e2) { if (vivo.current) setErro(e2.message) } finally { if (vivo.current) setOcupado('') }
+    } catch (e2) { if (vivo.current) setErro(`Não deu para adicionar o chip: ${e2.message}`) } finally { if (vivo.current) setOcupado('') }
   }
   async function remover(n) {
     if (!window.confirm(`Remover o ${n.nome}? O WhatsApp dele é desconectado daqui e o chip sai da lista. As conversas que já existem continuam guardadas.`)) return
@@ -117,6 +122,14 @@ export default function NumerosDeVendas({ onConfigurar, periodo = 7 }) {
           <small>Este é um chip de abordagem (o que o Copiloto usa para falar com os salões). Ao adicionar, aparece o código para parear com o celular do chip. O número da assistente comercial se define em Configurar.</small>
         </form>
       )}
+      {Object.entries(pares).filter(([id]) => !chips.some((n) => n.id === id)).map(([id, par]) => (
+        <div key={id} className="pg-num-par pg-num-par-solto" data-teste="pareamento-solto">
+          <b>Pareie o chip novo</b>
+          {par.qr && <img src={par.qr} alt="QR code do chip novo" width={180} height={180} />}
+          {par.pairingCode && <p>No celular do chip: WhatsApp → Aparelhos conectados → Conectar aparelho → Conectar com número de telefone → <code>{par.pairingCode}</code></p>}
+          {!par.qr && !par.pairingCode && <p className="pg-nums-erro">{par.erro || 'A Evolution não devolveu QR nem código. Toque em Conferir e depois em Conectar no cartão do chip.'}</p>}
+        </div>
+      ))}
       {semUso && <p className="pg-nums-vazio">O movimento de cada chip (mensagens enviadas e recebidas) aparece depois da migração 358: rode o bat B.</p>}
       {chips.length === 0 && !erro && <p className="pg-nums-vazio">Nenhum chip de vendas cadastrado ainda.</p>}
       <div className="pg-nums-lista">

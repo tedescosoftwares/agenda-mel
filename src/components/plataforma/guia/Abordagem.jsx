@@ -368,7 +368,8 @@ export default function Abordagem({ g, periodo }) {
   // a primeira leitura e a troca de cidade no topo
   // 5.38: com o período do topo, a primeira leitura já sai com ele (antes saíam duas: a de 30 dias e a do período)
   const periodoRef = useRef(periodo); periodoRef.current = periodo
-  useEffect(() => { const d = periodoRef.current ?? memoria.dias; memoria = { ...memoria, dias: d }; ler(d) }, [ler])
+  // 5.45: no Comercial (com período do topo) a fila nunca é pedida sem cidade
+  useEffect(() => { if (periodoRef.current != null && !cidade) return; const d = periodoRef.current ?? memoria.dias; memoria = { ...memoria, dias: d }; ler(d) }, [ler, cidade])
   const carregar = (d) => { setDias(d); setCarregando(true); ler(d) }
   // 5.36: no Comercial o período vem do topo da página, e a fila se renova sozinha a cada 30 s (só a primeira página,
   // sem ação em andamento, sem nota sendo escrita e com a aba à vista)

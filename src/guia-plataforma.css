@@ -1332,3 +1332,6 @@
 .pg-num-movimento { display: flex; flex-wrap: wrap; gap: 0.2rem 0.9rem; margin-top: 0.35rem; font-size: 0.8rem; color: var(--texto-2); }
 .pg-num-movimento b { font-size: 1.05rem; color: var(--texto); font-variant-numeric: tabular-nums; }
 .pg-num-movimento small { flex-basis: 100%; font-size: 0.74rem; color: var(--texto-3); }
+
+/* 5.45: o pareamento de um chip que ainda não apareceu na lista */
+.pg-num-par-solto { border: 1px dashed #ffc2d8; border-radius: 14px; padding: 0.9rem; background: #fff8fb; }

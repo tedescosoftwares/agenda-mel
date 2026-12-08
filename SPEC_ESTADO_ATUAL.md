@@ -1093,3 +1093,7 @@ Só front. `PedidosDoGuia.jsx`: `situacaoDoPedido` passa a devolver `grupo` pela
 ## Evolução 5.43.0
 
 Só front. `Abordagem.jsx`: `selecionar` liga `folha` também no computador; `fichaAberta = largo && folha && atual` mostra o mesmo `detalhe` num `Portal` (`pa-ficha-fundo` > `pa-ficha`), e a coluna lateral fica com o vazio enquanto o modal está aberto (uma instância só da ficha). Esc já fechava `folha`.
+
+## Evolução 5.44.0 (migração 358)
+
+Migração 358: `comercial_numeros_uso(dias_)` devolve `{ dias, instancia_comercial, chips: { <instancia>: { enviadas, recebidas, hoje_enviadas, hoje_recebidas, conversas, novas, disparos, ultima } } }` a partir de `abordagem_mensagens`, `disparo_envios` e `comercial_conversas.mensagens` (campo `q`: `lead`/`ia`/`equipe`). Front: `NumerosDeVendas.jsx` ganha adicionar (`disparo('conectar', { rotulo, numero })`), remover (`disparo('remover')`), `periodo` e o bloco de movimento; `PecasLista.jsx` (`ListaPd`, `LinhaPd`) é usado em `WhatsAppGuia` (clientes, conversas, sem resposta), `ComercialGuia` e `OnboardingGuia` (os `Lead`). Vídeos: `src/lib/guiasMimo.jsx` (dados), `pages/publico/Tutoriais.jsx` + `.css`, rotas `/tutoriais` e `/tutoriais/:id` em `App.jsx`, e `CopiarLinkPublico` no modal de `AdminGuia.jsx`.

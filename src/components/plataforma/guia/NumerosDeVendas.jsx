@@ -2,11 +2,12 @@
 // (os que o Copiloto usa para falar com os salões) e o chip da assistente comercial. Aqui só se vê o estado e se
 // conecta ou desconecta; cadastrar um chip novo e a configuração de cada um continuam onde já estavam.
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Plug, Unplug, RefreshCw, LoaderCircle, TriangleAlert } from 'lucide-react'
+import { Plug, Unplug, RefreshCw, LoaderCircle, TriangleAlert, Plus, Trash2, SlidersHorizontal } from 'lucide-react'
 import { chamar } from '../../../lib/pagamento'
 import { disparo, ESTADO_NUMERO } from '../../../lib/disparo'
-import { isDemo } from '../../../lib/supabase'
-import { tel } from '../../../lib/guiaWa'
+import { supabase, isDemo } from '../../../lib/supabase'
+import { haQuanto } from '../Pecas'
+import { tel, telValido } from '../../../lib/guiaWa'
 
 const DEMO = [
   { id: 'mimo-disparo', tipo: 'abordagem', nome: 'Chip 1', papel: 'Abordagem (Copiloto)', numero: '5513990000001', estado: 'open' },
@@ -14,11 +15,31 @@ const DEMO = [
   { id: 'comercial', tipo: 'comercial', nome: 'Assistente comercial', papel: 'Atende quem chama o comercial', numero: '5513990000003', estado: 'open' },
 ]
 
-export default function NumerosDeVendas() {
+const DEMO_USO = { 'mimo-disparo': { enviadas: 84, recebidas: 31, hoje_enviadas: 12, hoje_recebidas: 5, conversas: 46, novas: 22, disparos: 0, ultima: new Date(Date.now() - 6 * 60000).toISOString() }, 'mimo-disparo-2': { enviadas: 9, recebidas: 2, hoje_enviadas: 0, hoje_recebidas: 0, conversas: 7, novas: 4, disparos: 0, ultima: new Date(Date.now() - 26 * 3600000).toISOString() }, comercial: { enviadas: 37, recebidas: 29, hoje_enviadas: 6, hoje_recebidas: 5, conversas: 11, novas: 4, disparos: 0, ultima: new Date(Date.now() - 40 * 60000).toISOString() } }
+const n0 = (v) => Number(v ?? 0)
+const nf = (v) => n0(v).toLocaleString('pt-BR')
+
+export default function NumerosDeVendas({ onConfigurar, periodo = 7 }) {
   const [chips, setChips] = useState(null)
   const [erro, setErro] = useState('')
   const [ocupado, setOcupado] = useState('')
   const [pares, setPares] = useState({})
+  // 5.44 (358): o movimento de cada chip no período escolhido no topo
+  const [uso, setUso] = useState(null)
+  const [semUso, setSemUso] = useState(false)
+  const lerUso = useCallback(async () => {
+    if (isDemo) { setUso(DEMO_USO); return }
+    const { data, error } = await supabase.rpc('comercial_numeros_uso', { dias_: periodo })
+    if (!vivo.current) return
+    if (error) { setSemUso(true); return }
+    const chips = { ...(data?.chips ?? {}) }
+    if (data?.instancia_comercial && chips[data.instancia_comercial]) chips.comercial = chips[data.instancia_comercial]
+    setSemUso(false); setUso(chips)
+  }, [periodo])
+  useEffect(() => { lerUso(); const t = setInterval(() => { if (document.visibilityState === 'visible') lerUso() }, 30000); return () => clearInterval(t) }, [lerUso])
+  // 5.44: cadastrar um chip de abordagem novo daqui (antes só dava para conectar os que já existiam)
+  const [abrir, setAbrir] = useState(false)
+  const [novo, setNovo] = useState({ rotulo: '', numero: '' })
   const vivo = useRef(true)
   useEffect(() => { vivo.current = true; return () => { vivo.current = false } }, [])
 
@@ -53,6 +74,25 @@ export default function NumerosDeVendas() {
     catch (e) { setErro(e.message) } finally { if (vivo.current) setOcupado('') }
   }
 
+  async function adicionar(e) {
+    e.preventDefault()
+    const numero = novo.numero.replace(/\D/g, '')
+    if (!telValido(numero)) return
+    setOcupado('novo'); setErro('')
+    try {
+      const r = isDemo ? { instancia: 'mimo-disparo-9', pairingCode: 'ABCD-1234' } : await disparo('conectar', { rotulo: novo.rotulo.trim() || `Chip ${(chips ?? []).filter((n) => n.tipo === 'abordagem').length + 1}`, numero })
+      if (!vivo.current) return
+      if (r?.instancia && r.estado !== 'open') setPares((p) => ({ ...p, [r.instancia]: r }))
+      setNovo({ rotulo: '', numero: '' }); setAbrir(false); await ler()
+    } catch (e2) { if (vivo.current) setErro(e2.message) } finally { if (vivo.current) setOcupado('') }
+  }
+  async function remover(n) {
+    if (!window.confirm(`Remover o ${n.nome}? O WhatsApp dele é desconectado daqui e o chip sai da lista. As conversas que já existem continuam guardadas.`)) return
+    setOcupado('r:' + n.id); setErro('')
+    try { if (!isDemo) await disparo('remover', { instancia: n.id }); await ler() }
+    catch (e) { setErro(e.message) } finally { if (vivo.current) setOcupado('') }
+  }
+
   if (!chips) return null
   const fora = chips.filter((n) => n.estado !== 'open' && n.numero)
   return (
@@ -64,10 +104,20 @@ export default function NumerosDeVendas() {
         </div>
         <div className="pg-nums-acoes">
           {fora.length > 1 && <button type="button" className="btn btn-primary pg-nums-btn" onClick={() => conectar(fora, 'todos')} disabled={!!ocupado}>{ocupado === 'todos' ? <LoaderCircle size={14} className="girando" /> : <Plug size={14} />} Conectar todos ({fora.length})</button>}
+          <button type="button" className="btn btn-ghost btn-mini" onClick={() => setAbrir((v) => !v)} disabled={!!ocupado} data-teste="vendas-adicionar"><Plus size={14} /> Adicionar chip</button>
           <button type="button" className="plat-link" onClick={ler}><RefreshCw size={13} /> Conferir</button>
         </div>
       </header>
       {erro && <p className="pg-nums-erro"><TriangleAlert size={14} /> {erro}</p>}
+      {abrir && (
+        <form className="pg-nums-novo pg-nums-novo-2" onSubmit={adicionar} data-teste="vendas-novo">
+          <label>Nome do chip <input value={novo.rotulo} maxLength={40} onChange={(e) => setNovo((v) => ({ ...v, rotulo: e.target.value }))} placeholder="Ex.: Chip da Maria" autoFocus /></label>
+          <label>WhatsApp do chip, com DDI e DDD <input inputMode="numeric" value={novo.numero} onChange={(e) => setNovo((v) => ({ ...v, numero: e.target.value }))} placeholder="55 13 99999-0000" /></label>
+          <button className="btn btn-primary pg-nums-btn" disabled={!!ocupado || !telValido(novo.numero.replace(/\D/g, ''))}>{ocupado === 'novo' ? <LoaderCircle size={14} className="girando" /> : <Plus size={14} />} Adicionar e conectar</button>
+          <small>Este é um chip de abordagem (o que o Copiloto usa para falar com os salões). Ao adicionar, aparece o código para parear com o celular do chip. O número da assistente comercial se define em Configurar.</small>
+        </form>
+      )}
+      {semUso && <p className="pg-nums-vazio">O movimento de cada chip (mensagens enviadas e recebidas) aparece depois da migração 358: rode o bat B.</p>}
       {chips.length === 0 && !erro && <p className="pg-nums-vazio">Nenhum chip de vendas cadastrado ainda.</p>}
       <div className="pg-nums-lista">
         {chips.map((n) => {
@@ -79,11 +129,25 @@ export default function NumerosDeVendas() {
                 <span className={'pg-wa-luz ' + cor} aria-hidden="true" />
                 <div className="pg-num-quem"><b>{n.nome}</b><small>{n.numero ? tel(n.numero) : 'sem número salvo'} · {rotulo}</small></div>
               </div>
-              <div className="pg-num-uso"><small className="muted">{n.papel}</small></div>
+              <div className="pg-num-uso">
+                <small className="muted">{n.papel}</small>
+                {(() => { const u = uso?.[n.id]; if (semUso) return null; return (
+                  <div className="pg-num-movimento" data-teste="chip-uso">
+                    <span><b>{nf(u?.enviadas)}</b> enviadas</span>
+                    <span><b>{nf(u?.recebidas)}</b> recebidas</span>
+                    <span><b>{nf(u?.conversas)}</b> {n0(u?.conversas) === 1 ? 'conversa' : 'conversas'}</span>
+                    <small>{periodo === 1 ? 'hoje' : `em ${periodo} dias`}{n0(u?.novas) ? ` · ${nf(u.novas)} ${n0(u.novas) === 1 ? 'conversa nova' : 'conversas novas'}` : ''}{n0(u?.disparos) ? ` · ${nf(u.disparos)} disparos` : ''}</small>
+                    {periodo !== 1 && <small>hoje: {nf(u?.hoje_enviadas)} enviadas · {nf(u?.hoje_recebidas)} recebidas</small>}
+                    <small>{u?.ultima ? `última mensagem ${haQuanto(u.ultima)}` : 'sem mensagens no período'}</small>
+                  </div>
+                ) })()}
+              </div>
               <div className="pg-num-botoes">
                 {n.estado !== 'open'
-                  ? <button type="button" className="btn btn-primary pg-nums-btn" onClick={() => conectar([n], 'c:' + n.id)} disabled={!!ocupado || (n.tipo === 'abordagem' && !n.numero)}>{ocupado === 'c:' + n.id ? <LoaderCircle size={14} className="girando" /> : <Plug size={14} />} Conectar</button>
+                  ? <button type="button" className="btn btn-primary pg-nums-btn" onClick={() => conectar([n], 'c:' + n.id)} disabled={!!ocupado || !n.numero} title={n.numero ? undefined : 'Defina o número antes de conectar'}>{ocupado === 'c:' + n.id ? <LoaderCircle size={14} className="girando" /> : <Plug size={14} />} Conectar</button>
                   : <button type="button" className="btn btn-ghost btn-mini" onClick={() => desconectar(n)} disabled={!!ocupado}><Unplug size={14} /> Desconectar</button>}
+                {n.tipo === 'abordagem' && <button type="button" className="btn btn-ghost btn-mini pg-num-remover" onClick={() => remover(n)} disabled={!!ocupado} aria-label={`Remover o ${n.nome}`} title="Remover este chip"><Trash2 size={14} /></button>}
+                {n.tipo === 'comercial' && onConfigurar && <button type="button" className="btn btn-ghost btn-mini" onClick={onConfigurar} title="O número e as regras da assistente ficam em Configurar"><SlidersHorizontal size={14} /> {n.numero ? 'Configurar' : 'Definir o número'}</button>}
               </div>
               {par && n.estado !== 'open' && (
                 <div className="pg-num-par">

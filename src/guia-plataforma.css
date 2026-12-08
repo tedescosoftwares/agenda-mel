@@ -1317,3 +1317,18 @@
   .pd-colunas { grid-template-columns: 1fr; }
   .pd-busca { width: 100%; }
 }
+
+/* 5.44: o botão neutro da lista e os títulos dentro do detalhe fora de .pd */
+.pd-passo.neutro { border-color: var(--fio); background: #fff; color: var(--texto-2); }
+.pd-detalhe h5 { margin: 0 0 0.45rem; font-size: 0.68rem; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; color: var(--texto-3); }
+
+/* 5.44: o formulário de chip novo, com nome e número lado a lado */
+.pg-nums-novo-2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; gap: 0.6rem; align-items: end; }
+.pg-nums-novo-2 label { display: flex; flex-direction: column; gap: 0.3rem; font-size: 0.78rem; font-weight: 600; color: var(--texto-2); }
+.pg-nums-novo-2 small { grid-column: 1 / -1; }
+@media (max-width: 700px) { .pg-nums-novo-2 { grid-template-columns: 1fr; } }
+
+/* 5.44 (358): o movimento de cada chip de vendas */
+.pg-num-movimento { display: flex; flex-wrap: wrap; gap: 0.2rem 0.9rem; margin-top: 0.35rem; font-size: 0.8rem; color: var(--texto-2); }
+.pg-num-movimento b { font-size: 1.05rem; color: var(--texto); font-variant-numeric: tabular-nums; }
+.pg-num-movimento small { flex-basis: 100%; font-size: 0.74rem; color: var(--texto-3); }

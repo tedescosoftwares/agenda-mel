@@ -5,6 +5,7 @@ import { Painel, Vazio, haQuanto, Iniciais } from '../Pecas'
 import { MODELOS } from '../../../lib/guiaIa'
 import { tel, telCanon, mascararTel, telValido, quando, normal, lerSecao, guardarSecao, useIndice } from '../../../lib/guiaWa'
 import { Pilula, Chave, Tile, Funil, Nav, Bloco, Indice, BarraSalvar, Chat } from './PecasWa'
+import { ListaPd, LinhaPd } from './PecasLista'
 import {
   LoaderCircle, Send, RotateCcw, Save, Bot, Check, RefreshCw, TriangleAlert, Smartphone, MessagesSquare, X, Unplug, Sparkles, SlidersHorizontal,
   Search, Users, Clock, Timer, BookOpen, Tag, MapPinned, Pause, Play, Undo2, Heart, UserCheck, Ban, Flame, HandCoins, Phone,
@@ -210,9 +211,9 @@ export default function ComercialGuia({ g, modo = 'tudo', periodo }) {
           </div>
           {conversas.length === 0 ? <Vazio>Nenhuma conversa no período. Quando alguém escrever para o número comercial (pelo botão do site, pela Mel ou direto), aparece aqui.</Vazio>
             : filtradas.length === 0 ? <Vazio>Nenhuma conversa com esse filtro.</Vazio> : (
-              <ul className="pg-wa-peds" data-teste="com-conversas">
+              <ListaPd teste="com-conversas" cab={['Situação', 'Quem', 'Última mensagem', 'Quando']}>
                 {filtradas.map((c) => <Lead key={c.id} c={c} onAbrir={abrirConversa} />)}
-              </ul>
+              </ListaPd>
             )}
         </section>
       )}
@@ -353,26 +354,16 @@ export default function ComercialGuia({ g, modo = 'tudo', periodo }) {
 
 // uma conversa na lista: quem é, de onde veio, a situação, a última mensagem, e se está com a equipe
 function Lead({ c, onAbrir }) {
-  const tom = c.situacao === 'quer_comecar' || c.situacao === 'cliente' ? 'ok' : c.situacao === 'perdido' || c.situacao === 'sem_interesse' ? 'nao' : c.situacao === 'interessada' ? 'quer' : 'neutro'
+  const grupo = c.situacao === 'quer_comecar' || c.situacao === 'cliente' ? 'sim' : c.situacao === 'perdido' || c.situacao === 'sem_interesse' ? 'nao' : c.situacao === 'interessada' ? 'quer' : 'espera'
   const quem = c.nome || c.nome_perfil || 'Sem nome ainda'
   const negocio = c.lugar_nome || c.salao || (c.autonoma === 'true' ? 'autônoma' : '')
+  const equipe = c.pausada ? 'pausada' : c.humano_ate && new Date(c.humano_ate) > new Date() ? `com a equipe até ${hora(c.humano_ate)}` : null
   return (
-    <li className={'pg-wa-ped ' + tom + (comEquipe(c) ? ' atendido' : '')} data-teste="com-conversa">
-      <button type="button" className="pg-com-item" onClick={() => onAbrir(c.id)}>
-        <div className="pg-wa-ped-cab">
-          <Iniciais nome={quem} />
-          <div className="pg-wa-ped-quem">
-            <b>{quem}</b>
-            <span className="muted">{tel(c.telefone)}{negocio ? ` · ${negocio}` : ''}{c.cidade ? ` · ${c.cidade}` : ''}</span>
-          </div>
-          <div className="pg-wa-ped-dir">
-            <span className="pg-wa-ped-pilulas"><Pilula par={SITUACAO[c.situacao]} /><Pilula par={ORIGEM[c.origem]} />{c.lugar_id ? <Pilula par={['No guia ✨', 'verde']} /> : null}{c.pausada ? <Pilula par={['Pausada', 'cinza']} /> : c.humano_ate && new Date(c.humano_ate) > new Date() ? <Pilula par={[`Com a equipe até ${hora(c.humano_ate)}`, 'ambar']} /> : null}</span>
-            <small className="muted" title={quando(c.atualizada_em)}>{haQuanto(c.atualizada_em)}</small>
-          </div>
-        </div>
-        {c.ultima && <p className="pg-wa-ped-pedido muted">{c.ultima_de === 'lead' ? 'Ela: ' : c.ultima_de === 'equipe' ? 'Equipe: ' : ''}“{String(c.ultima).slice(0, 140)}”{c.n ? ` · ${c.n} ${c.n === 1 ? 'mensagem' : 'mensagens'}` : ''}{c.cadencia_etapa ? ` · ${c.cadencia_etapa}ª cutucada` : ''}</p>}
-      </button>
-    </li>
+    <LinhaPd teste="com-conversa" grupo={grupo} rotulo={String(SITUACAO[c.situacao]?.[0] ?? c.situacao).replace(/\s*[^\p{L}\p{N}\s().,-]+\s*$/u, '')} sub={equipe ?? String(ORIGEM[c.origem]?.[0] ?? '').toLowerCase()}
+      titulo={quem} subtitulo={[negocio, c.cidade, tel(c.telefone)].filter(Boolean).join(' · ')}
+      texto={c.ultima ? `${c.ultima_de === 'lead' ? 'Ela: ' : c.ultima_de === 'equipe' ? 'Equipe: ' : ''}“${String(c.ultima).slice(0, 140)}”` : 'Sem mensagens'}
+      textoSub={[c.n ? `${c.n} ${c.n === 1 ? 'mensagem' : 'mensagens'}` : null, c.cadencia_etapa ? `${c.cadencia_etapa}ª cutucada` : null, c.lugar_id ? 'salão do guia' : null].filter(Boolean).join(' · ')}
+      quando={haQuanto(c.atualizada_em)} quandoTitulo={quando(c.atualizada_em)} aoClicar={() => onAbrir(c.id)} apagado={comEquipe(c)} />
   )
 }
 

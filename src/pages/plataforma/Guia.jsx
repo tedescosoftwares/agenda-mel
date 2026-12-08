@@ -988,7 +988,7 @@ export default function Guia({ modo = 'guia' }) {
       {aba === 'conversas' && <ConversasComercial g={g} periodo={periodo} />}
       {aba === 'whatsapp' && <WhatsAppGuia g={g} periodo={comercial ? periodo : undefined} modo={comercial ? 'pedidos' : 'tudo'} />}
       {aba === 'numeros' && <NumerosDoGuia />}
-      {aba === 'numeros' && comercial && <NumerosDeVendas />}
+      {aba === 'numeros' && comercial && <NumerosDeVendas onConfigurar={() => setAba('configurar')} periodo={periodo} />}
       {aba === 'configurar' && <ConfigurarComercial g={g} />}
       {aba === 'onboarding' && <OnboardingGuia />}
       {aba === 'comercial' && <ComercialGuia g={g} />}

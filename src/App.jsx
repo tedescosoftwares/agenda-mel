@@ -57,6 +57,7 @@ const legal = () => import("./pages/publico/Legal");
 const Termos = lazy(() => legal().then((m) => ({ default: m.Termos })));
 const Privacidade = lazy(() => legal().then((m) => ({ default: m.Privacidade })));
 const PaginaLegal = lazy(() => legal().then((m) => ({ default: m.PaginaLegal })));
+const Tutoriais = lazy(() => import("./pages/publico/Tutoriais"));
 const RotasCliente = lazy(() => import("./rotas/RotasCliente"));
 const RotasPro = lazy(() => import("./rotas/RotasPro"));
 const RotasAdmin = lazy(() => import("./rotas/RotasAdmin"));
@@ -166,6 +167,9 @@ export default function App() {
             <Route path="/blog/categoria/:slug" element={<Blog />} />
             <Route path="/blog/:slug" element={<Artigo />} />
             <Route path="/planos" element={<Planos />} />
+            {/* 5.44: os vídeos do Guia, abertos a quem ainda não tem acesso */}
+            <Route path="/tutoriais" element={<Tutoriais />} />
+            <Route path="/tutoriais/:id" element={<Tutoriais />} />
             <Route path="/sobre" element={<Sobre />} />
             <Route path="/contato" element={<Contato />} />
             <Route path="/saloes" element={<GuiaRota />} />

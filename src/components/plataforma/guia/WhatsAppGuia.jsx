@@ -11,6 +11,7 @@ import DisparoGuia from './DisparoGuia'
 import NaoResponderGuia from './NaoResponderGuia'
 import NumerosDoGuia from './NumerosDoGuia'
 import PedidosDoGuia from './PedidosDoGuia'
+import { ListaPd, LinhaPd } from './PecasLista'
 import {
   MessageCircle, LoaderCircle, Send, RotateCcw, Save, Bot, Inbox, Check, RefreshCw, TriangleAlert, Smartphone, MessagesSquare, MousePointerClick, X, Unplug,
   ThumbsUp, ThumbsDown, Clock, Vote, Users, Shield, Search, Globe, SlidersHorizontal, Circle, Phone, Sparkles, Zap, Handshake, UserX,
@@ -268,33 +269,24 @@ export default function WhatsAppGuia({ g, periodo, modo = 'tudo' }) {
           {clientes === null ? <div className="pg-carregando"><LoaderCircle className="pg-gira" size={16} /> Lendo as clientes…</div>
             : clientes.length === 0 ? <Vazio>Nenhuma cliente no período.</Vazio>
               : clientesLista.length === 0 ? <Vazio>Nenhuma cliente com esse filtro.</Vazio> : (
-                <ul className="pg-wa-peds pg-wa-clis" data-teste="wa-clientes">
-                  {clientesLista.map((c) => (
-                    <li key={c.chave} className={'pg-wa-ped ' + (c.atendida ? 'ok' : c.sem_dono > 0 ? 'nao' : c.aguardando > 0 ? 'falha' : 'neutro')} data-teste="wa-cliente">
-                      <div className="pg-wa-ped-cab">
-                        <Iniciais nome={c.nome || '?'} />
-                        <div className="pg-wa-ped-quem">
-                          <b>{c.nome || 'sem nome'}</b>
-                          <span className="muted">{tel(c.telefone)}{c.servico ? ` · ${c.servico}` : ''}</span>
-                        </div>
-                        <div className="pg-wa-ped-dir">
-                          {c.atendida ? <Pilula par={['Vai ser atendida ✅', 'verde']} /> : c.sem_dono > 0 ? <Pilula par={['Sem dono', 'carmim']} /> : c.aguardando > 0 ? <Pilula par={['Aguardando o salão', 'ambar']} /> : <Pilula par={['Pediu', 'cinza']} />}
-                          <small className="muted" title={quando(c.ultimo)}>{haQuanto(c.ultimo)}</small>
-                        </div>
-                      </div>
-                      <p className="pg-wa-ped-pedido"><b>{c.pedidos}</b> {c.pedidos === 1 ? 'pedido' : 'pedidos'} em <b>{c.saloes_n}</b> {c.saloes_n === 1 ? 'salão' : 'salões'}: {(c.saloes ?? []).map((x) => x.nome).join(', ')}</p>
-                      <ol className="pg-wa-passos">
-                        <li className={'pg-wa-passo ' + (c.abriram ? 'ok' : 'espera')}><span className="pg-wa-passo-ic"><MousePointerClick size={12} /></span><span className="pg-wa-passo-txt">{c.abriram ? 'Algum salão abriu o link' : 'Nenhum salão abriu o link'}</span></li>
-                        <li className={'pg-wa-passo ' + (c.atendida ? 'ok' : c.recusados > 0 ? 'nao' : 'espera')}><span className="pg-wa-passo-ic">{c.atendida ? <ThumbsUp size={12} /> : c.recusados > 0 ? <ThumbsDown size={12} /> : <Circle size={12} />}</span><span className="pg-wa-passo-txt">{c.atendida ? 'Um salão disse que vai atender' : c.recusados > 0 ? `${c.recusados} ${c.recusados === 1 ? 'salão disse' : 'salões disseram'} que não` : 'Ninguém respondeu ainda'}</span></li>
-                        {c.sem_dono > 0 && <li className="pg-wa-passo nao"><span className="pg-wa-passo-ic"><UserX size={12} /></span><span className="pg-wa-passo-txt">{c.sem_dono} {c.sem_dono === 1 ? 'pedido ficou' : 'pedidos ficaram'} sem dono</span></li>}
-                      </ol>
-                      <div className="pg-wa-ped-acoes">
-                        <a className="plat-link" href={`https://wa.me/${String(c.telefone).replace(/\D/g, '')}`} target="_blank" rel="noopener noreferrer"><MessageCircle size={13} /> Falar com a cliente</a>
-                        {c.sem_dono > 0 && <span className="muted">Sem dono: ofereça outro salão (um da MIMO ali perto, se tiver) — na mão.</span>}
-                      </div>
-                    </li>
-                  ))}
-                </ul>
+                <ListaPd teste="wa-clientes" cab={['Situação', 'Cliente', 'Pedidos', 'Último']}>
+                  {clientesLista.map((c) => {
+                    const sit = c.atendida ? ['sim', 'Vai ser atendida', 'um salão confirmou'] : c.sem_dono > 0 ? ['nao', 'Sem salão', `${c.sem_dono} ${c.sem_dono === 1 ? 'pedido sem dono' : 'pedidos sem dono'}`] : c.aguardando > 0 ? ['espera', 'Aguardando o salão', c.abriram ? 'algum salão abriu' : 'ninguém abriu ainda'] : ['espera', 'Pediu', null]
+                    return (
+                      <LinhaPd key={c.chave} teste="wa-cliente" grupo={sit[0]} rotulo={sit[1]} sub={sit[2]}
+                        titulo={c.nome || 'Sem nome'} subtitulo={`${tel(c.telefone)}${c.servico ? ` · ${c.servico}` : ''}`}
+                        texto={`${c.pedidos} ${c.pedidos === 1 ? 'pedido' : 'pedidos'} em ${c.saloes_n} ${c.saloes_n === 1 ? 'salão' : 'salões'}`} textoSub={(c.saloes ?? []).map((x) => x.nome).join(', ')}
+                        quando={haQuanto(c.ultimo)} quandoTitulo={quando(c.ultimo)}
+                        passo={c.sem_dono > 0 && !c.atendida ? <button type="button" className="pd-passo" onClick={() => falarComCliente({ cliente_tel: c.telefone, cliente_nome: c.nome })}><MessageCircle size={13} /> Falar com a cliente</button> : null}
+                        detalhe={() => (<>
+                          <p className="pd-explica">{c.atendida ? 'Um salão disse que vai atender esta cliente.' : c.sem_dono > 0 ? 'Nenhum salão ficou com o pedido. Vale oferecer outro salão à cliente (um da MIMO ali perto, se tiver).' : c.recusados > 0 ? `${c.recusados} ${c.recusados === 1 ? 'salão disse' : 'salões disseram'} que não; os outros ainda não responderam.` : 'Os salões ainda não responderam.'}</p>
+                          <div className="pd-acoes">
+                            <button type="button" className="plat-link" onClick={() => falarComCliente({ cliente_tel: c.telefone, cliente_nome: c.nome })}><MessageCircle size={13} /> Falar com a cliente</button>
+                          </div>
+                        </>)} />
+                    )
+                  })}
+                </ListaPd>
               )}
         </section>
       )}
@@ -305,20 +297,13 @@ export default function WhatsAppGuia({ g, periodo, modo = 'tudo' }) {
         <section className="pg-wa-secao">
           <p className="muted pg-wa-secao-sub">As últimas conversas no número do guia (as de teste não entram). Toque para ler.</p>
           {(dados.conversas ?? []).length === 0 ? <Vazio>Nenhuma conversa no período.</Vazio> : (
-            <ul className="pg-wa-convs" data-teste="wa-conversas">
-              {dados.conversas.map((c) => (
-                <li key={c.id}>
-                  <button type="button" onClick={() => abrirConversa(c.id)}>
-                    <Iniciais nome={c.salao || 'Sem salão'} cor={{ conversando: 'azul', confirmando: 'ambar', enviado: 'menta', encerrada: 'cinza' }[c.estado]} />
-                    <span className="pg-wa-conv-meio">
-                      <span className="pg-wa-conv-topo"><b>{c.salao || 'sem salão'}</b>{c.cidade && <span className="muted"> · {c.cidade}</span>} <Pilula par={{ conversando: ['Conversando', 'azul'], confirmando: ['Confirmando', 'ambar'], enviado: ['Pedido enviado', 'verde'], encerrada: ['Encerrada', 'cinza'] }[c.estado]} /></span>
-                      <span className="pg-wa-conv-ultima">{tel(c.telefone)} · {c.n} {c.n === 1 ? 'mensagem' : 'mensagens'}{c.ultima ? ` · “${String(c.ultima).slice(0, 110)}”` : ''}</span>
-                    </span>
-                    <small className="muted">{haQuanto(c.atualizada_em)}</small>
-                  </button>
-                </li>
-              ))}
-            </ul>
+            <ListaPd teste="wa-conversas" cab={['Situação', 'Salão e cliente', 'Última mensagem', 'Quando']}>
+              {dados.conversas.map((c) => {
+                const sit = { conversando: ['espera', 'Conversando'], confirmando: ['quer', 'Confirmando o pedido'], enviado: ['sim', 'Pedido enviado'], encerrada: ['espera', 'Encerrada'] }[c.estado] ?? ['espera', c.estado]
+                return <LinhaPd key={c.id} grupo={sit[0]} rotulo={sit[1]} sub={`${c.n} ${c.n === 1 ? 'mensagem' : 'mensagens'}`} titulo={c.salao || 'Sem salão ainda'} subtitulo={`${c.cidade ? `${c.cidade} · ` : ''}${tel(c.telefone)}`}
+                  texto={c.ultima ? `“${String(c.ultima).slice(0, 110)}”` : 'Sem mensagens'} quando={haQuanto(c.atualizada_em)} aoClicar={() => abrirConversa(c.id)} apagado={c.estado === 'encerrada'} />
+              })}
+            </ListaPd>
           )}
         </section>
       )}
@@ -569,34 +554,29 @@ function SemResposta({ dias, onAbordagem }) {
       </div>
       {erro && <p className="pg-wa-erro"><TriangleAlert size={13} /> {erro}</p>}
       {lista === null ? <Vazio>Carregando…</Vazio> : vistos.length === 0 ? <Vazio>Nenhum salão deixou cliente sem resposta no período. 💗</Vazio> : (
-        <ul className="pg-wa-peds pg-wa-sr-lista">
-          {vistos.map((l) => (
-            <li key={l.lugar_id} className={'pg-wa-ped pg-wa-sr ' + (l.conferido_em ? 'neutro' : 'falha')} data-teste="wa-sem-resposta-item">
-              <div className="pg-wa-ped-cab">
-                <Iniciais nome={l.nome} />
-                <div className="pg-wa-ped-quem">
-                  <b>{l.nome}</b>
-                  <span className="muted">{[l.bairro, l.cidade].filter(Boolean).join(' · ')}{l.numero ? ` · ${tel(l.numero)}` : ' · sem celular no cadastro'}{l.invalido ? ' · número marcado sem WhatsApp' : ''}</span>
-                </div>
-                <div className="pg-wa-ped-dir"><small className="muted">último pedido {haQuanto(l.ultimo)}</small></div>
-              </div>
-              <p className="pg-wa-sr-numeros">
-                <b>{l.sem_resposta + l.nao_chegou}</b> {l.sem_resposta + l.nao_chegou === 1 ? 'cliente ficou' : 'clientes ficaram'} sem resposta
-                {l.nao_chegou > 0 && <span className="muted"> ({l.nao_chegou} nem {l.nao_chegou === 1 ? 'chegou' : 'chegaram'} ao salão)</span>}
-                <span className="muted"> · {l.pedidos} {l.pedidos === 1 ? 'pedido' : 'pedidos'} no período{l.responderam > 0 ? ` · respondeu ${l.responderam}` : ''}{l.ofereceu_outro > 0 ? ` · a Mel ofereceu outro salão ${l.ofereceu_outro}×` : ''}</span>
-              </p>
-              {l.conferido_em && <p className="pg-wa-sr-conferido"><ShieldCheck size={13} /> Conferido {haQuanto(l.conferido_em)}{l.conferido_nota ? `: ${l.conferido_nota}` : ''}</p>}
-              <div className="pg-wa-ped-acoes">
-                {l.numero && <a className="plat-link" href={`https://wa.me/${l.numero}`} target="_blank" rel="noopener noreferrer"><MessageCircle size={13} /> Testar no WhatsApp</a>}
-                {(l.telefone || l.numero) && <a className="plat-link" href={`tel:+${String(l.numero || l.telefone).replace(/\D/g, '').replace(/^(?!55)/, '55')}`}><Phone size={13} /> Ligar</a>}
-                <button type="button" className="plat-link" onClick={() => conferir(l)} disabled={ocupado === l.lugar_id} data-teste="wa-conferir"><ShieldCheck size={13} /> {l.conferido_em ? 'Conferir de novo' : 'Marcar como conferido'}</button>
-                {l.conferido_em && <button type="button" className="plat-link" onClick={() => conferir(l, true)} disabled={ocupado === l.lugar_id}><Undo2 size={13} /> Desfazer</button>}
-                <a className="plat-link" href={`/saloes/${l.cidade_slug}/${l.slug}`} target="_blank" rel="noopener noreferrer"><Globe size={13} /> A página</a>
-                <button type="button" className="plat-link" onClick={() => onAbordagem(l.nome)}><Handshake size={13} /> Ver na Abordagem</button>
-              </div>
-            </li>
-          ))}
-        </ul>
+        <ListaPd cab={['Situação', 'Salão', 'No período', 'Último pedido']}>
+          {vistos.map((l) => {
+            const n = l.sem_resposta + l.nao_chegou
+            return (
+              <LinhaPd key={l.lugar_id} teste="wa-sem-resposta-item" grupo={l.conferido_em ? 'espera' : !l.numero || l.invalido ? 'semzap' : 'nao'} apagado={!!l.conferido_em}
+                rotulo={`${n} ${n === 1 ? 'cliente' : 'clientes'} sem resposta`} sub={l.conferido_em ? `conferido ${haQuanto(l.conferido_em)}` : l.nao_chegou > 0 ? `${l.nao_chegou} nem ${l.nao_chegou === 1 ? 'chegou' : 'chegaram'} ao salão` : 'não abriu nem respondeu'}
+                titulo={l.nome} subtitulo={`${[l.bairro, l.cidade].filter(Boolean).join(' · ')}${l.numero ? ` · ${tel(l.numero)}` : ' · sem celular no cadastro'}${l.invalido ? ' · número sem WhatsApp' : ''}`}
+                texto={`${l.pedidos} ${l.pedidos === 1 ? 'pedido' : 'pedidos'}${l.responderam > 0 ? ` · respondeu ${l.responderam}` : ''}`} textoSub={l.ofereceu_outro > 0 ? `a Mel ofereceu outro salão ${l.ofereceu_outro}×` : null}
+                quando={haQuanto(l.ultimo)}
+                passo={<button type="button" className="pd-passo venda" onClick={() => onAbordagem(l.nome, l.lugar_id)}><Handshake size={13} /> Abordar o salão</button>}
+                detalhe={() => (<>
+                  <p className="pd-explica">{!l.numero || l.invalido ? 'O pedido nem chegou: o salão está sem um WhatsApp que funcione no cadastro.' : 'O salão recebeu os pedidos e não abriu, não votou nem escreveu. Vale conferir se o número atende; as clientes perdidas são o argumento na abordagem.'}{l.conferido_em && l.conferido_nota ? ` Conferido: ${l.conferido_nota}.` : ''}</p>
+                  <div className="pd-acoes">
+                    {l.numero && <a className="plat-link" href={`https://wa.me/${l.numero}`} target="_blank" rel="noopener noreferrer"><MessageCircle size={13} /> Testar o número no WhatsApp</a>}
+                    {(l.telefone || l.numero) && <a className="plat-link" href={`tel:+${String(l.numero || l.telefone).replace(/\D/g, '').replace(/^(?!55)/, '55')}`}><Phone size={13} /> Ligar</a>}
+                    <button type="button" className="plat-link" onClick={() => conferir(l)} disabled={ocupado === l.lugar_id} data-teste="wa-conferir"><ShieldCheck size={13} /> {l.conferido_em ? 'Conferir de novo' : 'Marcar como conferido'}</button>
+                    {l.conferido_em && <button type="button" className="plat-link" onClick={() => conferir(l, true)} disabled={ocupado === l.lugar_id}><Undo2 size={13} /> Desfazer</button>}
+                    <a className="plat-link" href={`/saloes/${l.cidade_slug}/${l.slug}`} target="_blank" rel="noopener noreferrer"><Globe size={13} /> Ver a página</a>
+                  </div>
+                </>)} />
+            )
+          })}
+        </ListaPd>
       )}
     </section>
   )

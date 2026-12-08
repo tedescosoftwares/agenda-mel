@@ -5,8 +5,9 @@ import { Painel, Vazio, haQuanto, Iniciais } from '../Pecas'
 import { MODELOS } from '../../../lib/guiaIa'
 import { tel, telCanon, mascararTel, quando, normal, lerSecao, guardarSecao, useIndice } from '../../../lib/guiaWa'
 import { Pilula, Chave, Tile, Funil, Nav, Bloco, Indice, BarraSalvar, Chat } from './PecasWa'
+import { ListaPd, LinhaPd } from './PecasLista'
 import {
-  UserPlus, LoaderCircle, Send, RotateCcw, Bot, Inbox, Check, TriangleAlert, X, Link2, MousePointerClick, Sparkles, SlidersHorizontal, Search, Zap, ListChecks,
+  UserPlus, Circle, LoaderCircle, Send, RotateCcw, Bot, Inbox, Check, TriangleAlert, X, Link2, MousePointerClick, Sparkles, SlidersHorizontal, Search, Zap, ListChecks,
   MessageSquareText, Timer, Phone, DoorOpen, CircleCheck, UserCheck, Ban, Eye, MessageCircleMore, Cpu, MapPin, ClipboardList, Hourglass, Handshake,
 } from 'lucide-react'
 
@@ -236,9 +237,9 @@ export default function OnboardingGuia({ modo = 'tudo', periodo }) {
           </div>
           {leads.length === 0 ? <Vazio>Ninguém no período. Quando uma profissional chegar pelo botão das landings (ou escrever um gatilho), ela aparece aqui.</Vazio>
             : filtrados.length === 0 ? <Vazio>Ninguém com esse filtro.</Vazio> : (
-              <ul className="pg-wa-peds" data-teste="onb-leads">
+              <ListaPd teste="onb-leads" cab={['Situação', 'Quem', 'Onde está', 'Entrou']}>
                 {filtrados.map((l) => <Lead key={l.id} l={l} onAtendido={atendido} onConversa={abrirLead} />)}
-              </ul>
+              </ListaPd>
             )}
         </section>
       )}
@@ -353,36 +354,44 @@ export default function OnboardingGuia({ modo = 'tudo', periodo }) {
 // uma profissional que entrou: quem é, por onde veio, e a linha do tempo (entrou → confirmou → link → abriu → conta)
 function Lead({ l, onAtendido, onConversa }) {
   const confirmou = l.estado !== 'confirmando' && !(l.estado === 'encerrada' && !l.passo)
-  const tom = l.estado === 'concluido' ? 'ok' : l.estado === 'encerrada' ? 'nao' : l.estado === 'enviado' ? 'quer' : 'neutro'
+  const grupo = l.estado === 'concluido' ? 'sim' : l.estado === 'encerrada' ? 'nao' : l.estado === 'enviado' ? 'quer' : 'espera'
+  const onde = l.concluido_em ? 'Conta criada' : l.token_expira ? (l.aberto_em ? 'Abriu o link; falta criar a senha' : 'Link enviado; ainda não abriu') : l.estado === 'encerrada' ? `Parou em: ${PASSO[l.passo] ?? l.passo ?? 'início'}` : l.estado === 'coletando' ? `Está em: ${PASSO[l.passo] ?? l.passo}` : 'Perguntamos se é profissional'
   const passos = [
-    { k: 'entrou', Icon: UserPlus, tom: 'ok', rotulo: `Entrou ${ORIGEM[l.origem]?.[0]?.toLowerCase() ?? ''}`, quando: l.criado_em },
-    { k: 'confirmou', Icon: UserCheck, tom: confirmou ? 'ok' : l.estado === 'encerrada' ? 'nao' : 'espera', rotulo: confirmou ? 'Confirmou que é profissional' : l.estado === 'encerrada' ? 'Não confirmou' : 'Perguntamos se é profissional' },
-    { k: 'link', Icon: Link2, tom: l.token_expira ? 'ok' : l.estado === 'encerrada' ? 'nao' : 'espera', rotulo: l.token_expira ? `Link enviado · vale até ${quando(l.token_expira)}` : l.estado === 'encerrada' ? `Parou em: ${PASSO[l.passo] ?? l.passo ?? 'início'}` : l.estado === 'coletando' ? `Está em: ${PASSO[l.passo] ?? l.passo}` : 'Ainda sem link' },
-  ]
-  if (l.token_expira) passos.push({ k: 'abriu', Icon: MousePointerClick, tom: l.aberto_em ? 'ok' : 'espera', rotulo: l.aberto_em ? 'Abriu o link' : 'Ainda não abriu o link', quando: l.aberto_em })
-  if (l.token_expira) passos.push({ k: 'conta', Icon: CircleCheck, tom: l.concluido_em ? 'ok' : 'espera', rotulo: l.concluido_em ? 'Conta criada 💗' : 'Esperando ela criar a senha', quando: l.concluido_em })
+    [true, `Entrou ${ORIGEM[l.origem]?.[0]?.toLowerCase() ?? ''} · ${haQuanto(l.criado_em)}`],
+    [confirmou, confirmou ? 'Confirmou que é profissional' : l.estado === 'encerrada' ? 'Não confirmou que é profissional' : 'Ainda não confirmou que é profissional'],
+    [!!l.token_expira, l.token_expira ? `Link enviado · vale até ${quando(l.token_expira)}` : 'Ainda sem link'],
+    l.token_expira ? [!!l.aberto_em, l.aberto_em ? `Abriu o link · ${haQuanto(l.aberto_em)}` : 'Ainda não abriu o link'] : null,
+    l.token_expira ? [!!l.concluido_em, l.concluido_em ? `Conta criada · ${haQuanto(l.concluido_em)}` : 'Ainda não criou a senha'] : null,
+  ].filter(Boolean)
   return (
-    <li className={'pg-wa-ped ' + tom + (l.atendido ? ' atendido' : '')} data-teste="onb-lead">
-      <div className="pg-wa-ped-cab">
-        <Iniciais nome={l.nome || (l.tipo === 'autonoma' ? 'A' : l.tipo ? 'S' : '?')} />
-        <div className="pg-wa-ped-quem">
-          <b>{l.nome || (l.tipo ? (l.tipo === 'autonoma' ? 'Autônoma' : 'Salão') + ' sem nome ainda' : 'Sem nome ainda')}</b>
-          <span className="muted">{tel(l.telefone)}{l.tipo ? ` · ${l.tipo === 'autonoma' ? 'autônoma' : 'salão'}` : ''}{l.cidade ? ` · ${l.cidade}` : ''}{l.cnpj ? ` · CNPJ ${cnpjBonito(l.cnpj)}` : ''}{l.email ? ` · ${l.email}` : ''}</span>
+    <LinhaPd teste="onb-lead" grupo={grupo} apagado={!!l.atendido} rotulo={String(ESTADO[l.estado]?.[0] ?? l.estado).replace(/\s*[^\p{L}\p{N}\s().,-]+\s*$/u, '')} sub={l.atendido ? 'atendida pela equipe' : String(ORIGEM[l.origem]?.[0] ?? '').toLowerCase()}
+      titulo={l.nome || (l.tipo ? (l.tipo === 'autonoma' ? 'Autônoma' : 'Salão') + ' sem nome ainda' : 'Sem nome ainda')}
+      subtitulo={[tel(l.telefone), l.tipo ? (l.tipo === 'autonoma' ? 'autônoma' : 'salão') : null, l.cidade].filter(Boolean).join(' · ')}
+      texto={onde} textoSub={l.n ? `${l.n} ${l.n === 1 ? 'mensagem' : 'mensagens'}` : null}
+      quando={haQuanto(l.criado_em)} quandoTitulo={quando(l.criado_em)}
+      passo={<button type="button" className="pd-passo neutro" onClick={() => onConversa(l.id)}><Bot size={13} /> Ver a conversa</button>}
+      detalhe={() => (<>
+        <div className="pd-colunas">
+          <div>
+            <h5>O caminho dela</h5>
+            <ol className="pd-passos">{passos.map(([feito, texto], n) => <li key={n} className={feito ? 'feito' : ''}>{feito ? <CircleCheck size={14} /> : <Circle size={14} />}<span>{texto}</span></li>)}</ol>
+          </div>
+          <div>
+            <h5>Dados</h5>
+            <dl className="pd-dados">
+              <div><dt>WhatsApp</dt><dd>{tel(l.telefone)}</dd></div>
+              {l.cnpj && <div><dt>CNPJ</dt><dd>{cnpjBonito(l.cnpj)}</dd></div>}
+              {l.email && <div><dt>E-mail</dt><dd>{l.email}</dd></div>}
+              {l.ultima && <div><dt>Última</dt><dd>“{String(l.ultima).slice(0, 140)}”</dd></div>}
+            </dl>
+          </div>
         </div>
-        <div className="pg-wa-ped-dir"><span className="pg-wa-ped-pilulas"><Pilula par={ESTADO[l.estado]} /><Pilula par={ORIGEM[l.origem]} /></span><small className="muted" title={quando(l.criado_em)}>{haQuanto(l.criado_em)}</small></div>
-      </div>
-      <ol className="pg-wa-passos">
-        {passos.map((x) => (
-          <li key={x.k} className={'pg-wa-passo ' + x.tom}><span className="pg-wa-passo-ic"><x.Icon size={12} /></span><span className="pg-wa-passo-txt">{x.rotulo}{x.quando ? ` · ${haQuanto(x.quando)}` : ''}</span></li>
-        ))}
-      </ol>
-      {(l.n || l.ultima) && <p className="pg-wa-ped-pedido muted">{l.n ? `${l.n} ${l.n === 1 ? 'mensagem' : 'mensagens'}` : ''}{l.ultima ? ` · “${String(l.ultima).slice(0, 100)}”` : ''}</p>}
-      <div className="pg-wa-ped-acoes">
-        <label className={'pg-wa-chip-check' + (l.atendido ? ' marcado' : '')}><input type="checkbox" checked={!!l.atendido} onChange={(e) => onAtendido(l.id, e.target.checked)} /> <Check size={12} /> Atendida pela equipe</label>
-        <a className="plat-link" href={`https://wa.me/${String(l.telefone).replace(/\D/g, '')}`} target="_blank" rel="noopener noreferrer"><MessageSquareText size={13} /> Falar com ela</a>
-        <button type="button" className="plat-link" onClick={() => onConversa(l.id)}><Bot size={13} /> Ver a conversa</button>
-      </div>
-    </li>
+        <div className="pd-acoes">
+          <label className={'pd-atendido' + (l.atendido ? ' marcado' : '')}><input type="checkbox" checked={!!l.atendido} onChange={(e) => onAtendido(l.id, e.target.checked)} /> <Check size={13} /> Atendida pela equipe</label>
+          <a className="plat-link" href={`https://wa.me/${String(l.telefone).replace(/\D/g, '')}`} target="_blank" rel="noopener noreferrer"><MessageSquareText size={13} /> Falar com ela</a>
+          <button type="button" className="plat-link" onClick={() => onConversa(l.id)}><Bot size={13} /> Ver a conversa</button>
+        </div>
+      </>)} />
   )
 }
 

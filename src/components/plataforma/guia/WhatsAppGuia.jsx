@@ -10,9 +10,10 @@ import { IconeInsta } from './InstagramGuia'
 import DisparoGuia from './DisparoGuia'
 import NaoResponderGuia from './NaoResponderGuia'
 import NumerosDoGuia from './NumerosDoGuia'
+import PedidosDoGuia from './PedidosDoGuia'
 import {
   MessageCircle, LoaderCircle, Send, RotateCcw, Save, Bot, Inbox, Check, RefreshCw, TriangleAlert, Smartphone, MessagesSquare, MousePointerClick, X, Unplug,
-  ThumbsUp, ThumbsDown, Clock, BellRing, Vote, Users, Shield, Search, Globe, SlidersHorizontal, Circle, Phone, Hourglass, ChevronDown, Sparkles, Zap, Handshake, UserX,
+  ThumbsUp, ThumbsDown, Clock, Vote, Users, Shield, Search, Globe, SlidersHorizontal, Circle, Phone, Sparkles, Zap, Handshake, UserX,
   PhoneMissed, LifeBuoy, Undo2, ShieldCheck, Megaphone, BellOff,
 } from 'lucide-react'
 
@@ -35,13 +36,6 @@ import {
 // resposta, para a equipe conferir o número) e, no simulador, "e se o salão não responder?".
 
 const faltaMigracao = (e) => e?.code === 'PGRST202' || e?.status === 404 || /could not find the function|schema cache|migração 195/i.test(e?.message ?? '')
-const STATUS = {
-  pendente: ['Saindo', 'cinza'], enviado: ['Enviado ao salão', 'verde'], falhou: ['Não saiu', 'carmim'], sem_contato: ['Salão sem WhatsApp', 'ambar'],
-  fora_do_limite: ['Fora do limite do dia', 'ambar'], salao_saiu: ['Salão pediu para não receber', 'cinza'], salao_respondeu: ['Salão respondeu', 'azul'],
-  salao_quer_conhecer: ['Quer conhecer a MIMO 💗', 'rosa'],
-  // 3.57: o salão disse, pela enquete ou por texto, se vai atender
-  salao_vai_atender: ['Vai atender ✅', 'verde'], salao_nao_atende: ['Não vai atender', 'carmim'],
-}
 const CONEXAO = {
   open: ['Conectado', 'verde'], connecting: ['Conectando… pareie o celular', 'ambar'], close: ['Desconectado', 'carmim'],
   nao_existe: ['Ainda não conectado', 'cinza'], erro: ['A Evolution não respondeu', 'carmim'], desconhecido: ['Estado desconhecido', 'cinza'],
@@ -56,22 +50,9 @@ const CAMPOS_CONFIG = ['ligado', 'numero', 'numero_avisos', 'instancia', 'botoes
   'insta_ligado', 'insta_dias', 'msg_insta_sim', 'msg_insta_nao',
   // 3.77: o resgate da cliente (migração 222)
   'resgate_min', 'resgate_inicio', 'resgate_fim', 'resgate_opcoes', 'msg_resgate']
-const VOTO = { sim: 'vou atender', nao: 'não vou conseguir' }
-const RESGATE = { demora: 'o salão não deu sinal', sem_contato: 'o salão não tem WhatsApp', falhou: 'o pedido não chegou ao salão', nao: 'o salão disse não' }
 const DO_DIA = ['pedidos', 'clientes', 'sem_resposta', 'conversas']
 const SECOES = [['pedidos', 'Pedidos', Inbox], ['clientes', 'Clientes', Users], ['sem_resposta', 'Sem resposta', PhoneMissed], ['conversas', 'Conversas', MessagesSquare], ['nao_responder', 'Não responder', BellOff], ['simulador', 'Testar a Mel', Bot], ['config', 'Configuração', SlidersHorizontal], ['disparo', 'Disparo', Megaphone]]
 const BLOCOS = [['conexao', 'Conexão', Smartphone], ['site', 'No site', Globe], ['mel', 'A Mel', Sparkles], ['pedido', 'O pedido ao salão', Send], ['retorno', 'O retorno do salão', Vote], ['ciclo', 'Ciclo e ocioso', RefreshCw], ['equipe', 'Equipe e dona', Users], ['agenda', 'Quem quer a MIMO Agenda', Handshake], ['dados', 'Limites e privacidade', Shield]]
-const PROBLEMAS = ['falhou', 'fora_do_limite', 'sem_contato', 'salao_saiu', 'pendente']
-const FILTROS = [
-  ['todos', 'Todos', () => true],
-  ['aguardando', 'Aguardando o salão', (p) => p.status === 'enviado' && !p.voto],
-  ['vao', 'Vão atender', (p) => p.voto === 'sim' || p.status === 'salao_vai_atender'],
-  ['nao', 'Não vão atender', (p) => p.voto === 'nao' || p.status === 'salao_nao_atende'],
-  ['querem', 'Querem a MIMO', (p) => p.status === 'salao_quer_conhecer'],
-  ['resgate', 'Mel ofereceu outro salão', (p) => !!p.resgate_em],
-  ['problemas', 'Com problema', (p) => PROBLEMAS.includes(p.status)],
-  ['atendidos', 'Atendidos', (p) => !!p.atendido],
-]
 const CHAVE_SECAO = 'mimo:plat:wa:secao'
 const CLIENTES_FILTROS = [
   ['todas', 'Todas', () => true],
@@ -99,8 +80,7 @@ export default function WhatsAppGuia({ g, periodo, modo = 'tudo' }) {
   // 5.36: o Comercial usa esta tela em dois pedaços: 'pedidos' (o dia a dia) e 'config' (regras, teste, disparo)
   const secoesVistas = modo === 'pedidos' ? SECOES.filter(([id]) => DO_DIA.includes(id)) : modo === 'config' ? SECOES.filter(([id]) => !DO_DIA.includes(id)) : SECOES
   const secao = secoesVistas.some(([id]) => id === secaoSalva) ? secaoSalva : modo === 'config' ? 'config' : secoesVistas[0][0]
-  const [filtro, setFiltro] = useState('todos')
-  const [busca, setBusca] = useState(recado?.busca ?? '')
+  const [busca] = useState(recado?.busca ?? '') // a busca com que a aba abre (vinda de outra aba); a lista cuida do resto
   const [blocoAtivo, setBlocoAtivo] = useState('conexao')
   const indice = useIndice()
   // 3.76: o WhatsApp comercial está ligado? (decide qual dos dois textos da MIMO Agenda vai)
@@ -191,11 +171,6 @@ export default function WhatsAppGuia({ g, periodo, modo = 'tudo' }) {
   const falta = con.segredos ? Object.entries({ evolution: 'EVOLUTION_URL e EVOLUTION_API_KEY', webhook: 'EVOLUTION_WEBHOOK_TOKEN', [form.provedor === 'claude' ? 'claude' : 'groq']: form.provedor === 'claude' ? 'ANTHROPIC_API_KEY' : 'GROQ_API_KEY' }).filter(([k]) => con.segredos[k] === false).map(([, v]) => v) : []
   const modelos = MODELOS[form.provedor] ?? []
   const pedidos = dados.pedidos ?? []
-  const filtrados = pedidos.filter(FILTROS.find(([id]) => id === filtro)?.[2] ?? (() => true)).filter((p) => {
-    const q = normal(busca).trim()
-    return !q || normal(`${p.cliente_nome} ${p.salao_nome} ${p.cidade} ${p.servico} ${p.cliente_tel}`).includes(q)
-  })
-  const contagem = Object.fromEntries(FILTROS.map(([id, , fn]) => [id, pedidos.filter(fn).length]))
   const clientes = cli?.dias === dias ? cli.lista : null
   const clientesLista = (clientes ?? []).filter(CLIENTES_FILTROS.find(([id]) => id === filtroCli)?.[2] ?? (() => true)).filter((c) => {
     const q = normal(buscaCli).trim()
@@ -261,18 +236,7 @@ export default function WhatsAppGuia({ g, periodo, modo = 'tudo' }) {
 
       {secao === 'pedidos' && (
         <section className="pg-wa-secao">
-          <div className="pg-wa-ferramentas">
-            <div className="pg-chips pg-wa-filtros" data-teste="wa-filtros">
-              {FILTROS.map(([id, rotulo]) => <button key={id} type="button" className={'plat-chip' + (filtro === id ? ' ativo' : '')} onClick={() => setFiltro(id)} aria-pressed={filtro === id}>{rotulo}{contagem[id] > 0 && <span>{contagem[id]}</span>}</button>)}
-            </div>
-            <label className="pg-wa-busca"><Search size={14} /><input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Cliente, salão, serviço ou telefone…" aria-label="Buscar pedidos" data-teste="wa-busca" />{busca && <button type="button" onClick={() => setBusca('')} aria-label="Limpar"><X size={13} /></button>}</label>
-          </div>
-          {pedidos.length === 0 ? <Vazio>Nenhum pedido no período. Quando uma cliente confirmar um pedido com a Mel, ele aparece aqui.</Vazio>
-            : filtrados.length === 0 ? <Vazio>Nenhum pedido com esse filtro.</Vazio> : (
-              <ul className="pg-wa-peds" data-teste="wa-pedidos">
-                {filtrados.map((p) => <Pedido key={p.id} p={p} ocupado={ocupado} onAtendido={atendido} onReenviar={() => agir('reenviar', { lead: p.id })} onConversa={abrirConversa} onAbordagem={() => irParaAbordagem(p.salao_nome)} />)}
-              </ul>
-            )}
+          <PedidosDoGuia pedidos={pedidos} buscaInicial={busca} ocupado={ocupado} onAtendido={atendido} onReenviar={(p) => agir('reenviar', { lead: p.id })} onConversa={abrirConversa} onAbordagem={(p) => irParaAbordagem(p.salao_nome)} />
         </section>
       )}
 
@@ -543,71 +507,6 @@ export default function WhatsAppGuia({ g, periodo, modo = 'tudo' }) {
 }
 
 // um pedido: quem, para qual salão, o que pediu, e a linha do tempo (enviado → abriu o link → o retorno do salão)
-function Pedido({ p, ocupado, onAtendido, onReenviar, onConversa, onAbordagem }) {
-  const [abrir, setAbrir] = useState(false)
-  const msgs = p.salao_mensagens?.length > 0 ? p.salao_mensagens : p.resposta_salao ? [{ texto: p.resposta_salao }] : []
-  const tom = p.voto === 'sim' || p.status === 'salao_vai_atender' ? 'ok' : p.voto === 'nao' || p.status === 'salao_nao_atende' ? 'nao' : p.status === 'salao_quer_conhecer' ? 'quer' : PROBLEMAS.includes(p.status) ? 'falha' : 'neutro'
-  const passos = [
-    { k: 'envio', Icon: Send, tom: p.enviado_em ? 'ok' : PROBLEMAS.includes(p.status) ? 'falha' : 'espera', rotulo: p.enviado_em ? 'Enviado ao salão' : STATUS[p.status]?.[0] ?? 'Não enviado', quando: p.enviado_em },
-    { k: 'abriu', Icon: MousePointerClick, tom: p.clicou_em ? 'ok' : 'espera', rotulo: p.clicou_em ? `Abriu a conversa com a cliente${p.cliques > 1 ? ` · ${p.cliques}×` : ''}` : 'Ainda não abriu o link', quando: p.clicou_em, teste: p.clicou_em ? 'wa-abriu' : undefined },
-  ]
-  if (p.voto) {
-    passos.push({ k: 'voto', Icon: p.voto === 'sim' ? ThumbsUp : ThumbsDown, tom: p.voto === 'sim' ? 'ok' : 'nao', rotulo: p.voto === 'sim' ? 'Vai atender' : 'Não vai atender', quando: p.votou_em, teste: 'wa-voto',
-      detalhe: ` · ${p.voto_origem === 'texto' ? 'por texto' : 'pela enquete'}`, mudou: p.voto_atual && p.voto_atual !== p.voto ? ` · depois mudou para “${VOTO[p.voto_atual]}” · ${haQuanto(p.voto_mudou_em)} (só anotado)` : '' })
-  } else if (p.com_enquete && p.status === 'enviado') {
-    passos.push({ k: 'voto', Icon: Vote, tom: 'espera', rotulo: 'Enquete enviada · sem voto ainda', teste: 'wa-sem-voto' })
-  } else if (p.salao_respondeu_em) {
-    passos.push({ k: 'voto', Icon: MessagesSquare, tom: 'ok', rotulo: 'Salão respondeu', quando: p.salao_respondeu_em })
-  } else if (p.enviado_em) {
-    passos.push({ k: 'voto', Icon: Circle, tom: 'espera', rotulo: 'Sem resposta do salão' })
-  }
-  return (
-    <li className={'pg-wa-ped ' + tom + (p.atendido ? ' atendido' : '')} data-teste="wa-pedido">
-      <div className="pg-wa-ped-cab">
-        <Iniciais nome={p.cliente_nome || '?'} />
-        <div className="pg-wa-ped-quem">
-          <b>{p.cliente_nome || 'sem nome'}</b>
-          <span className="muted">{tel(p.cliente_tel)} · pediu no <b>{p.salao_nome}</b>{p.cidade ? `, ${p.cidade}` : ''}</span>
-        </div>
-        <div className="pg-wa-ped-dir"><Pilula par={STATUS[p.status]} /><small className="muted" title={quando(p.criado_em)}>{haQuanto(p.criado_em)}</small></div>
-      </div>
-      <p className="pg-wa-ped-pedido">{[p.servico, p.preferencia].filter(Boolean).join(' · ') || 'sem detalhes'}{p.observacao ? <span className="muted"> · {p.observacao}</span> : null}</p>
-      <ol className="pg-wa-passos">
-        {passos.map((x) => (
-          <li key={x.k} className={'pg-wa-passo ' + x.tom} data-teste={x.teste}>
-            <span className="pg-wa-passo-ic"><x.Icon size={12} /></span>
-            <span className="pg-wa-passo-txt">{x.rotulo}{x.quando ? ` · ${haQuanto(x.quando)}` : ''}{x.detalhe ?? ''}{x.mudou ? <small>{x.mudou}</small> : null}</span>
-          </li>
-        ))}
-      </ol>
-      {(p.erro || p.aviso_demora_em || p.cutucado_em || p.resgate_em || p.resgate_de) && (
-        <div className="pg-wa-ped-extras">
-          {p.resgate_em && <span className="pg-wa-espera" data-teste="wa-resgatado" title={(p.resgate_opcoes ?? []).map((o, i) => `${i + 1}) ${o.nome}`).join('\n') || 'sem salões para sugerir: pediu outro pelo nome'}><LifeBuoy size={13} /> Mel ofereceu {p.resgate_opcoes?.length ? `${p.resgate_opcoes.length} ${p.resgate_opcoes.length === 1 ? 'salão' : 'salões'}` : 'outro salão'} à cliente ({RESGATE[p.resgate_motivo] ?? 'sem sinal'}) · {haQuanto(p.resgate_em)}</span>}
-          {p.resgate_de && <span className="pg-wa-espera ok" data-teste="wa-recuperada"><LifeBuoy size={13} /> Cliente recuperada: veio de um salão que não respondeu</span>}
-          {p.erro && <span className="pg-wa-erro"><TriangleAlert size={13} /> {p.erro}</span>}
-          {p.aviso_demora_em && <span className="pg-wa-espera" data-teste="wa-demora"><Hourglass size={13} /> Equipe avisada da demora · {haQuanto(p.aviso_demora_em)}</span>}
-          {p.cutucado_em && <span className="pg-wa-espera" data-teste="wa-cutucado"><BellRing size={13} /> Salão cutucado · {haQuanto(p.cutucado_em)}</span>}
-        </div>
-      )}
-      {msgs.length > 0 && (
-        <div className={'pg-wa-thread' + (abrir ? ' aberta' : '')} data-teste="wa-thread">
-          <button type="button" onClick={() => setAbrir((a) => !a)} aria-expanded={abrir}><MessagesSquare size={13} /> O salão escreveu{msgs.length > 1 ? ` (${msgs.length})` : ''}{p.salao_respondeu_em ? ` · ${haQuanto(p.salao_respondeu_em)}` : ''} <ChevronDown size={13} className="pg-wa-thread-seta" /></button>
-          {(abrir ? msgs : msgs.slice(-1)).map((m, i) => <span key={i} className="pg-wa-thread-msg">{m.texto}{m.em ? <small>{quando(m.em)}</small> : null}</span>)}
-        </div>
-      )}
-      <div className="pg-wa-ped-acoes">
-        <label className={'pg-wa-chip-check' + (p.atendido ? ' marcado' : '')}><input type="checkbox" checked={!!p.atendido} onChange={(e) => onAtendido(p.id, e.target.checked)} /> <Check size={12} /> Atendido pela equipe</label>
-        {['falhou', 'fora_do_limite', 'pendente'].includes(p.status) && p.salao_tel && <button type="button" className="plat-link" onClick={onReenviar} disabled={!!ocupado}><Send size={13} /> Reenviar ao salão</button>}
-        {p.salao_tel && <a className="plat-link" href={`https://wa.me/${p.salao_tel}`} target="_blank" rel="noopener noreferrer"><MessageCircle size={13} /> Falar com o salão</a>}
-        {p.salao_tel && !/^55[1-9][0-9]9/.test(p.salao_tel) && <a className="plat-link" href={`tel:+${p.salao_tel}`}><Phone size={13} /> Ligar ({tel(p.salao_tel)})</a>}
-        <a className="plat-link" href={`https://wa.me/${String(p.cliente_tel).replace(/\D/g, '')}`} target="_blank" rel="noopener noreferrer"><MessageCircle size={13} /> Falar com a cliente</a>
-        {p.conversa_id && <button type="button" className="plat-link" onClick={() => onConversa(p.conversa_id)}><Bot size={13} /> Ver a conversa</button>}
-        {p.lugar_id && <button type="button" className="plat-link" onClick={onAbordagem} title="Abrir este salão na fila de abordagem"><Handshake size={13} /> Ver na Abordagem</button>}
-      </div>
-    </li>
-  )
-}
-
 // 3.77: o relógio da VPS (cutucar-ociosas.sh, a cada 5 min) é quem dispara os avisos, as cutucadas e o resgate
 const minutosDesde = (em) => (em ? Math.round((Date.now() - new Date(em).getTime()) / 60000) : null)
 function Relogio({ em }) {

@@ -1081,3 +1081,7 @@ Responder solicitações. Migração 356: tabela `guia_interesse_contatos` (cana
 ## Evolução 5.40.0 (migração 357)
 
 Migração 357: em `guia_fila_abordagem`, os CTEs `ev` e `mel` ganham `cid is null or lugar_id in (select id from guia_lugares where cidade_slug = cid)`; índice `guia_lugares_cidade_slug`. Front: `resumoVivo` devolve `resumo` no modo comercial; `SeletorCidade.jsx` (botão + lista com busca por região) substitui o `select` no Comercial; `Abordagem.ler` usa `base = false` quando o total da cidade em `g.resumo` passa de `POR_PAGINA`.
+
+## Evolução 5.41.0
+
+Só front. `PedidosDoGuia.jsx` substitui o cartão `Pedido` de `WhatsAppGuia.jsx` (removidos `Pedido`, `STATUS`, `VOTO`, `RESGATE`, `FILTROS`, `PROBLEMAS` e o estado de filtro). `situacaoDoPedido(p)` devolve `{ grupo: acao|espera|ok, rotulo, explica, passo }`; abas por grupo; linha em grade (situação, cliente e salão, pedido, quando) com o botão do próximo passo e detalhe ao abrir. Estilos `pd-*` em `guia-plataforma.css`. Os `data-teste` `wa-pedidos`, `wa-pedido`, `wa-filtros`, `wa-busca` e `wa-thread` continuam.

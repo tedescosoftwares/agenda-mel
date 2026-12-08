@@ -1101,3 +1101,7 @@ Migração 358: `comercial_numeros_uso(dias_)` devolve `{ dias, instancia_comerc
 ## Evolução 5.45.0
 
 Só front. `Guia.jsx`: `lerBaseComercial()` (allSettled de `guia_resumo`, `guia_interesses` e regiões; `base.falha` com o primeiro erro) e `lerBaseDe(comercial)`; `aplicarBase(base)` mantém o que já havia quando uma parte vem `null` e não recalcula a cidade sem o resumo; `falhouLeitura` no modo comercial não põe `resumo = false` nem `cidade = ''`; `cidade` começa da lembrada no modo comercial; a aba Salões só monta `Abordagem` com cidade (senão `EscolherCidade` ou carregando/tentar de novo). `Abordagem.jsx`: o efeito da primeira leitura sai sem cidade quando há `periodo`. `NumerosDeVendas.jsx`: pareamento sem cartão, leitura parcial preserva chips, erros com causa.
+
+## Evolução 5.46.0 (migração 359)
+
+Tema de época do guia. Migração 359: `site_tema` (uma linha: `tema` ∈ {natal} ou nulo, `ate`), `site_tema_publico()` (anon; devolve o tema vigente hoje em São Paulo), `site_tema_salvar(tema_, ate_)` e `site_tema_plataforma()` (só plataforma). Front: `useTemaDoSite()` (`?tema=` força; cache de 30 min em `mimo-tema-do-site`), `NavGuia` põe a classe `tema-natal` e monta `EnfeiteNatal` (`natal-luzes` em três camadas de fundo SVG, `natal-pendente` a partir de 1420px, `natal-neve`) e `Arvorezinha`; `TemaDoGuia.jsx` no cabeçalho do Guia de salões da Plataforma. Para um tema novo: acrescentar ao `check` da tabela, a `TEMAS` e um componente de enfeite.

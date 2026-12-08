@@ -534,7 +534,7 @@ export function linkDoCadastro(token: string, v1 = false): string {
   return v1 ? `https://pro.${RAIZ_SITE}/finalizar-cadastro?c=${token}` : `https://${RAIZ_SITE}/comecar?c=${token}`
 }
 
-export async function atenderOnboarding(deps: Deps, e: Entrada, opcoes: { teste?: boolean; origem?: Origem; comercial?: boolean; instancia?: string; contexto?: string; sugestoes?: Record<string,string> } = {}): Promise<Saida> {
+export async function atenderOnboarding(deps: Deps, e: Entrada, opcoes: { teste?: boolean; origem?: Origem; comercial?: boolean; instancia?: string; contexto?: string; sugestoes?: Record<string,string>; cruzou?: 'tudo' | 'parte' } = {}): Promise<Saida> {
   const teste = !!opcoes.teste
   // 4.60: chamado pelo número comercial. A Lia é quem decide a hora de começar (origem vem dela); aqui não vale gatilho,
   // nem o desvio "vá falar com o comercial", nem a chave ligado/desligado deste agente no número da Mel.
@@ -745,8 +745,10 @@ export async function atenderOnboarding(deps: Deps, e: Entrada, opcoes: { teste?
   // chegou a dizer que não faltava nada. Daqui em diante: (a) nenhuma fala livre termina sem a pergunta pendente;
   // (b) se a IA achou o dado do passo atual mas classificou como conversa, o dado vale como resposta; (c) repetir o
   // valor que está sendo confirmado é confirmar; (d) "continuar" retoma direto, sem IA; (e) "sim" digitado errado.
-  if(dados.implantacao_v1 && estadoAntes!=='enviado' && /^(aim|sin|simm+|ssim+|siim+|sum|dim)$/.test(p) && (dados.confirmando||dados.confirmando_empresa||dados.confirmando_email||dados.confirmando_endereco_ok)){texto='sim';p='sim';disseSim=true}
-  else if(dados.implantacao_v1 && estadoAntes!=='enviado' && !['operacao','resumo','link'].includes(passo) && !emojiSo && !controleDiretoV1(dados,passo,textoOriginal)){
+  // 5.25: um "sim", "ok" ou "não" escrito ANTES de a pergunta chegar (as mensagens se cruzaram) não responde a ela.
+  const cruzada=opcoes.cruzou==='tudo' && !!dados.implantacao_v1 && estadoAntes!=='enviado' && !['operacao','resumo','link'].includes(passo) && /^(sim|s|ss|aim|sin|simm+|ssim+|siim+|sum|dim|isso|isso mesmo|ok|okay|certo|ta certo|ta bom|ta otimo|otimo|beleza|blz|pode|pode ser|perfeito|nao|n|nn|nao e|errado)$/.test(p)
+  if(!cruzada && dados.implantacao_v1 && estadoAntes!=='enviado' && /^(aim|sin|simm+|ssim+|siim+|sum|dim)$/.test(p) && (dados.confirmando||dados.confirmando_empresa||dados.confirmando_email||dados.confirmando_endereco_ok)){texto='sim';p='sim';disseSim=true}
+  else if(dados.implantacao_v1 && estadoAntes!=='enviado' && !['operacao','resumo','link'].includes(passo) && !emojiSo && (cruzada || !controleDiretoV1(dados,passo,textoOriginal))){
     const ultimaPergunta=(conversa?.mensagens??[]).filter(m=>m.q==='mel').at(-1)?.t??''
     const NOME_PASSO:Record<string,string>={documento:'o documento',endereco:'o endereço',nome:'o nome do negócio',responsavel:'o nome da responsável',nascimento:'a data de nascimento',email:'o e-mail',telefone:'o WhatsApp do salão',operacao:'serviços, equipe e horários',subdominio:'o endereço do seu link'}
     const faltam=passos.slice(Math.max(0,passos.indexOf(passo))).map(x=>NOME_PASSO[x]).filter(Boolean)
@@ -761,8 +763,9 @@ export async function atenderOnboarding(deps: Deps, e: Entrada, opcoes: { teste?
       const tudo=[semTempo?'':fala,resto].filter(Boolean).join('\n\n')
       await guardar(tudo,'coletando',{...dados,passo});return fim({responder:tudo,acao,estado:'coletando',passo,dados})
     }
+    if(cruzada&&pendente())return await livre('Acho que nossas mensagens se cruzaram 😊','cruzada')
     if(/^(continuar|continua|vamos continuar|podemos continuar|quero continuar|voltei|vamos la|bora|seguir|pode seguir)$/.test(p)&&pendente())return await livre('Vamos lá! 💛','retomada')
-    const leitura=await interpretarCadastroV1(deps,cfg,dados,passo,textoOriginal,historico(conversa,textoOriginal),ultimaPergunta,faltam)
+    const leitura=await interpretarCadastroV1(deps,cfg,dados,passo,textoOriginal,historico(conversa,textoOriginal),ultimaPergunta,faltam,!!opcoes.cruzou)
     if(!leitura){
       const fala='Não consegui interpretar essa mensagem agora. Pode me dizer de outra forma? As informações anteriores continuam guardadas.'
       await guardar(fala,'coletando',{...dados,passo});return fim({responder:fala,acao:'interpretacao_indisponivel',estado:'coletando',passo,dados})
@@ -919,7 +922,7 @@ export async function atenderOnboarding(deps: Deps, e: Entrada, opcoes: { teste?
 
   if(dados.implantacao_v1 && passo==='resumo' && dados.resumo_escolhido && /\b(servico|servicos|preco|precos|duracao|equipe|profissional|profissionais|horario|horarios|agenda)\b/.test(p) && !disseSim){dados.operacao_confirmada=false;dados.operacao_revisao=false;dados.resumo_ok=false;dados.resumo_mostrado=false;dados.resumo_escolhido=false;passo='operacao'}
   if(dados.implantacao_v1 && passo==='operacao' && estadoAntes!=='enviado'){
-    const out=await atenderOperacaoV1(deps,cfg,dados,textoOriginal,historico(conversa,textoOriginal));
+    const out=await atenderOperacaoV1(deps,cfg,dados,textoOriginal,historico(conversa,textoOriginal),opcoes.cruzou);
     const prox=dados.operacao_confirmada?'subdominio':'operacao';if(dados.operacao_confirmada)dados.resumo_mostrado=true;
     if(dados.operacao_confirmada&&dados.resumo_ok){passo=avancar(dados,passos)}
     else {const fala=formatarClara(out);await guardar(fala,'coletando',{...dados,passo:prox});return fim({responder:fala,acao:'operacao',estado:'coletando',passo:prox,dados})}

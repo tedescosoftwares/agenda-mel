@@ -1017,3 +1017,7 @@ Copiloto: visto e digitando. `abordagem_mensagens.status`, `abordagem_conversas.
 ## Evolução 5.24.0 (migração 350)
 
 Clara, etapa de cadastro: fala livre sempre seguida da pergunta pendente; dado do passo atual aceito mesmo classificado como conversa; repetição do valor confirma; "continuar" sem IA; "sem tempo" lista o que falta; "sim" digitado errado; correção de número mantendo o CEP. `implantacao_pegar` junta as mensagens pendentes da cliente e `seguirImplantacao` espera 3,5 s antes de pegar a vez. Teste `scripts/implantacao-cadastro-conversa-regressao.ts`. Cenário de laboratório "Cadastro com respostas picadas".
+
+## Evolução 5.25.0 (migração 351)
+
+Clara e mensagens atropeladas. `implantacao_espera(instancia_, tel_)` (service_role): verdadeiro enquanto `digitando_em` tem menos de 8 s ou há mensagem pendente da cliente com menos de 3 s; `seguirImplantacao` consulta até 8 vezes, a cada 1,5 s, antes de pegar a vez. `implantacao_pegar` passa a devolver `cruzou`: `tudo` quando todas as mensagens pendentes têm horário anterior à última mensagem `equipe` da conversa mais 2 s, `parte` quando só algumas. `atenderOnboarding` aceita `opcoes.cruzou`: no cadastro, confirmação ou negação curta cruzada devolve a pergunta pendente com `acao: 'cruzada'`, sem IA e sem alterar dados; `interpretarCadastroV1` e `atenderOperacaoV1` recebem o aviso no prompt, e em `atenderOperacaoV1` o "sim" cruzado não aciona os atalhos determinísticos. As bolhas de uma resposta em envio não são interrompidas por mensagem nova.

@@ -8,9 +8,12 @@ const videos:Record<string,{nome:string,arquivo:string}>={
   profissionais:{nome:'Adicionando uma profissional',arquivo:'adicionando-profissional'},
   link:{nome:'Boas-vindas à MIMO',arquivo:'boas-vindas'}
 }
-export async function seguirImplantacao(db:DB,instancia:string,tel:string,espera=3500){
+export async function seguirImplantacao(db:DB,instancia:string,tel:string,espera=3500,passo=1500){
  // 5.24 (350): quem responde em duas mensagens curtas seguidas é lida de uma vez; a espera dá tempo de a segunda chegar
  if(espera>0)await new Promise(r=>setTimeout(r,espera))
+ // 5.25 (351): enquanto ela estiver digitando ou tiver acabado de mandar algo, a Clara aguarda (no máximo 12 s a mais).
+ // Sem a migração 351 a consulta falha e a Clara segue como antes.
+ for(let i=0;i<8&&passo>0;i++){const q=await db.rpc('implantacao_espera',{instancia_:instancia,tel_:tel});if(q.error||q.data!==true)break;await new Promise(r=>setTimeout(r,passo))}
  for(let n=0;n<5;n++){
   const {data:p,error}=await db.rpc('implantacao_pegar',{instancia_:instancia,tel_:tel})
   if(error||!p)return
@@ -38,7 +41,7 @@ export async function seguirImplantacao(db:DB,instancia:string,tel:string,espera
     consultarCep:consultarCepDe(fetch as unknown as Parameters<typeof consultarCepDe>[0]),
     consultarRua:consultarRuaDe(fetch as unknown as Parameters<typeof consultarRuaDe>[0])
    }
-   const o=await atenderOnboarding(deps,{telefone:p.telefone,texto:p.texto},{comercial:true,instancia})
+   const o=await atenderOnboarding(deps,{telefone:p.telefone,texto:p.texto},{comercial:true,instancia,cruzou:p.cruzou==='tudo'||p.cruzou==='parte'?p.cruzou:undefined})
    const bolhas=o.bolhas?.length?o.bolhas:o.responder?[o.responder]:[]
    const enviar=async(texto:string)=>{
     if(!await consultar())throw Error('Atendimento pausado antes do envio.')

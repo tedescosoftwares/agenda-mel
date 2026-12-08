@@ -514,6 +514,15 @@ cartão do contato e o flutuante); no app: `src/components/LinkSuporte.jsx`.
 >
 > **O modo master cria a agenda da dona (5.12.3, migração 310).** Na etapa Profissionais, o cartão "Você também atende?" mostrava o nome de quem estava logado; pelo modo master aparecia a pessoa da MIMO, e `dona_atender` recusava o clique. Agora `dona_atender` aceita também a Plataforma (a ficha criada é sempre a de `salons.owner_id`, nunca a de quem clicou), `salao_dona(salao)` devolve nome e foto da dona, e no modo master o cartão mostra a dona, com "A dona também atende?" e "Sim, criar a agenda dela".
 >
+> **Clara à prova de quem atropela a conversa (5.25.0, migração 351; B e 9).** Na mesma conversa real de 08/12, já na etapa de serviços, a dona respondia enquanto a Clara ainda mandava a resposta anterior. Uma mensagem escrita antes de a pergunta chegar foi lida como resposta a ela ("Tá ótimo", sobre os tempos, virou "pode deixar sem valor"), e listas saíam repetidas.
+>
+> - **Espera quem está digitando.** Antes de pegar a vez, a Clara consulta `implantacao_espera`: enquanto a dona estiver digitando (presença do WhatsApp, 5.23) ou tiver mandado algo há menos de 3 s, aguarda, até 12 s além dos 3,5 s de base.
+> - **Mensagens cruzadas.** `implantacao_pegar` devolve `cruzou` (`tudo` ou `parte`) quando as mensagens pendentes foram escritas antes da última mensagem enviada a ela, ou até 2 s depois.
+> - **No cadastro**, um "sim", "ok" ou "não" cruzado não confirma nada: a Clara responde "Acho que nossas mensagens se cruzaram" e refaz a pergunta, sem IA. Dado de verdade que cruzou continua valendo.
+> - **Nos serviços, equipe e horários**, a IA recebe o aviso de que a mensagem não responde à última pergunta, e o "sim" cruzado deixa de acionar os atalhos de confirmação.
+> - Não mudou: as partes de uma resposta já iniciada continuam saindo até o fim, mesmo que a dona escreva no meio.
+> - Laboratório: cenário "Cliente que atropela a conversa". Testes: `scripts/implantacao-cadastro-conversa-regressao.ts` (6, 6b, 6c). Nada disso foi exercitado com IA ou WhatsApp reais.
+>
 > **Clara: o cadastro que parou no nome do salão (5.24.0, migração 350; B e 9).** Correções a partir de uma conversa real (08/12) em que, na etapa de cadastro, a Clara recebeu o nome do salão três vezes e respondeu "anotei, confirmo em seguida", "não preciso de mais nada" e "assim que o sistema liberar o próximo passo", sem nunca avançar.
 > - **Nenhuma fala livre termina sem a pergunta pendente** (`guia_onboarding.ts`, bloco da V1): se a resposta da IA não traz pergunta, o sistema acrescenta a do passo (ou a confirmação em aberto).
 > - **O dado do passo atual vale mesmo quando a IA o classifica como conversa**; repetir o valor que está sendo confirmado ("isso mesmo, Studio Azul") confirma.

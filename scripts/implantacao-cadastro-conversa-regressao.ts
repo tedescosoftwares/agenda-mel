@@ -27,7 +27,7 @@ function mundo(dados: Dados, ia: (texto: string) => Record<string, unknown> | nu
     consultarCnpj: async () => ({ ok: false, motivo: 'indisponivel' }), consultarCep: async () => ({ ok: false, motivo: 'indisponivel' }), consultarRua: async () => ({ ok: false, motivo: 'indisponivel' }),
   } as unknown as Deps
   const falar = async (texto: string) => { const r = await atenderOnboarding(deps, { telefone: TEL, texto }, { comercial: true }); return (r.bolhas?.length ? r.bolhas : [r.responder ?? '']).join('\n') }
-  return { falar, dados: () => conversa.dados, chamadas: () => chamadas }
+  return { falar, deps, dados: () => conversa.dados, chamadas: () => chamadas }
 }
 const leitura = (acao: string, fala: string, x: Record<string, unknown> = {}) => ({ resposta: fala, servicos: JSON.stringify({ acao, atual: '', campos: {}, operacao: '', ...x }) })
 const noNome: Dados = { passo: 'nome', endereco: { ...cep, numero: '10' }, perguntado: ['documento', 'cpf', 'nome'] }
@@ -76,4 +76,28 @@ Deno.test('5. "Aim" no lugar de "sim" confirma o endereço sem chamar a IA', asy
   const m = mundo({ passo: 'endereco', endereco_cep: cep, endereco: { ...cep, numero: '151' }, confirmando_endereco_ok: true }, () => { throw Error('não devia chamar a IA') })
   const r = await m.falar('Aim')
   eq(m.dados().confirmando_endereco_ok ?? false, false); tem(r, 'nome'); eq(m.chamadas(), 0)
+})
+
+// 5.25: mensagens cruzadas. A dona escreveu antes de a pergunta chegar; a resposta não vale para essa pergunta.
+Deno.test('6. "sim" que cruzou com a pergunta não confirma nada: a Clara avisa e refaz a pergunta, sem chamar a IA', async () => {
+  const m = mundo({ ...noNome, confirmando: { campo: 'nome', valor: 'Studio Azul' } }, () => leitura('confirmar', ''))
+  const falarCruzado = async (texto: string) => { const r = await atenderOnboarding((m as unknown as { deps: Deps }).deps, { telefone: TEL, texto }, { comercial: true, cruzou: 'tudo' }); return (r.bolhas?.length ? r.bolhas : [r.responder ?? '']).join('\n') }
+  for (const fala of ['Sim', 'Tá ótimo', 'ok', 'não']) {
+    const r = await falarCruzado(fala)
+    tem(r, 'se cruzaram'); tem(r, 'Studio Azul'); tem(r, 'Está certo?')
+    eq(m.dados().confirmando, { campo: 'nome', valor: 'Studio Azul' }); eq(m.dados().nome ?? null, null)
+  }
+  eq(m.chamadas(), 0)
+})
+
+Deno.test('6b. o mesmo "sim", quando não cruzou, confirma normalmente', async () => {
+  const m = mundo({ ...noNome, confirmando: { campo: 'nome', valor: 'Studio Azul' } }, () => leitura('confirmar', ''))
+  const r = await m.falar('Sim')
+  eq(m.dados().nome, 'Studio Azul'); naoTem(r, 'se cruzaram')
+})
+
+Deno.test('6c. dado de verdade que cruzou (o nome do salão) continua valendo', async () => {
+  const m = mundo(noNome, () => leitura('responder', '', { atual: 'Studio Azul', campos: { nome: 'Studio Azul' } }))
+  const r = await atenderOnboarding((m as unknown as { deps: Deps }).deps, { telefone: TEL, texto: 'Studio Azul' }, { comercial: true, cruzou: 'tudo' })
+  tem(r.responder ?? '', 'Studio Azul'); eq(m.dados().confirmando, { campo: 'nome', valor: 'Studio Azul' })
 })

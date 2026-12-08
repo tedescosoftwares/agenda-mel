@@ -5,6 +5,7 @@ import { Vazio, haQuanto } from '../Pecas'
 import { supabase, isDemo } from '../../../lib/supabase'
 import { disparo, ESTADO_NUMERO } from '../../../lib/disparo'
 import CopilotoAbordagem from './CopilotoAbordagem'
+import { SinaisDoSalao, DadosDoSalao, ConversaDoSalao } from './FichaDoSalaoComercial'
 import { useCopilotoAvisos } from './useCopilotoAvisos'
 import { categoriaDoGuia, semAcento, linkWhatsDoTel, linkInstagram, soDigitosTel } from '../../../lib/guia'
 import { urlDoAmbiente } from '../../../lib/ambiente'
@@ -573,9 +574,12 @@ export default function Abordagem({ g }) {
 
   const visoes = [['fila', 'Fila', ''], ['lembretes', 'Lembretes', contagem.lembretes ? 'ambar' : ''], ['pedidos', 'Com pedido', contagem.pedidos ? 'rosa' : ''],
     ['querem', 'Querem a MIMO', contagem.querem ? 'rosa' : ''], ['mel', 'Pela Mel', contagem.mel ? 'roxo' : ''], ['sem_resposta', 'Sem resposta', contagem.sem_resposta ? 'ambar' : '']]
+  // 5.30: a conversa do WhatsApp com o salão aberto (a mesma lista do Copiloto)
+  const conversaDoSalao = atual ? (avisosCopiloto.lista ?? []).find((c) => c.lugar_id === atual.lugar_id) ?? null : null
   const detalhe = atual && (
     <Detalhe
       it={atual} dias={dados.dias} hoje={hoje} ocupado={ocupado} largo={largo}
+      conversa={conversaDoSalao} conversaNova={!!(conversaDoSalao && avisosCopiloto.novas?.[conversaDoSalao.id])} onAbrirConversa={() => { if (conversaDoSalao) { setConversaCopiloto(conversaDoSalao.id); setCopiloto(true) } }}
       historico={historicos[atual.lugar_id]} notaTexto={notaTexto} setNotaTexto={setNotaTexto} notaRef={notaRef}
       posicao={indice >= 0 ? `${indice + 1} de ${lista.length}` : 'fora deste filtro'} podeVoltar={indice > 0} podeIr={indice >= 0 && indice < lista.length - 1}
       onMover={mover} onFechar={() => setFolha(false)} onMensagem={() => setMensagemId(atual.lugar_id)} onStatus={(s) => mudarStatus(atual, s)}
@@ -858,6 +862,7 @@ const Linha = memo(function Linha({ it, n, hoje, ativo, saiu, onSelecionar, onMe
 function Detalhe({
   it, dias, hoje, ocupado, largo, historico, notaTexto, setNotaTexto, notaRef, posicao, podeVoltar, podeIr,
   onMover, onFechar, onMensagem, onStatus, onLembrar, onContato, onSalvarNota, onInteresses, onRevisar, onWhats,
+  conversa, conversaNova, onAbrirConversa,
 }) {
   const cat = categoriaDoGuia(it.categoria)
   const e = it.eventos ?? {}
@@ -893,6 +898,8 @@ function Detalhe({
         </div>
       </div>
 
+      <SinaisDoSalao it={it} dias={dias} />
+
       {it.fora_motivo && <p className={'pa-fora ' + it.fora_motivo}><Info size={14} /> {FORA[it.fora_motivo]}{it.na_mimo && ' Agenda pela MIMO.'}</p>}
 
       <div className="pa-det-acoes">
@@ -904,6 +911,10 @@ function Detalhe({
           {CANAIS.map(([c, r, Ic]) => <button key={c} type="button" onClick={() => onContato(c)} disabled={!!ocupado}><Ic size={13} /> {r}</button>)}
         </div>
       </div>
+
+      <ConversaDoSalao conversa={conversa} nova={conversaNova} onAbrir={onAbrirConversa} onAbordar={onMensagem} podeAbordar={it.fora_motivo !== 'remover' && it.tem_zap} />
+
+      <DadosDoSalao it={it} />
 
       <section className="pa-bloco">
         <h4>Status {ocupado === 'status' && <LoaderCircle size={13} className="pg-gira" />}</h4>

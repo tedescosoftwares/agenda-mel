@@ -521,3 +521,25 @@
   .pa-item-nums { display: flex; flex-wrap: wrap; gap: 0.25rem 0.9rem; align-items: baseline; }
   .pa-item-nums .pa-item-canais { width: auto; margin-left: auto; }
 }
+
+/* 5.30: a ficha do salão no Comercial: sinais, dados e a conversa à vista */
+.pa-sinais { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.5rem; }
+.pa-sinal { border: 1px solid var(--fio); border-radius: 12px; padding: 0.6rem 0.7rem; display: flex; flex-direction: column; min-width: 0; background: #fff; }
+.pa-sinal b { font-size: 1.25rem; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.pa-sinal span { font-size: 0.74rem; font-weight: 600; line-height: 1.25; }
+.pa-sinal small { font-size: 0.66rem; color: var(--texto-3); line-height: 1.25; margin-top: 0.15rem; overflow-wrap: anywhere; }
+.pa-dados { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.55rem 0.9rem; margin: 0; }
+.pa-dados div { min-width: 0; }
+.pa-dados dt { font-size: 0.7rem; color: var(--texto-3); display: flex; align-items: center; gap: 0.25rem; }
+.pa-dados dd { margin: 0; font-size: 0.84rem; overflow-wrap: anywhere; }
+.pa-conversa h4 { flex-wrap: wrap; }
+.pa-conversa-msgs { display: flex; flex-direction: column; gap: 0.35rem; background: #faf9fb; border-radius: 12px; padding: 0.6rem; }
+.pa-conversa-msg { max-width: 88%; padding: 0.4rem 0.6rem; border-radius: 12px; font-size: 0.8rem; line-height: 1.4; display: flex; flex-direction: column; overflow-wrap: anywhere; }
+.pa-conversa-msg.dela { align-self: flex-start; background: #fff; border: 1px solid var(--fio); }
+.pa-conversa-msg.nossa { align-self: flex-end; background: #fde7f1; }
+.pa-conversa-msg small { align-self: flex-end; font-size: 0.64rem; color: var(--texto-3); display: inline-flex; gap: 0.2rem; align-items: center; }
+.pa-conversa-msg small .lido { color: #1a8cd8; }
+.pa-conversa-msg.digitando { font-style: italic; color: var(--texto-3); }
+.pa-conversa-vazia { margin: 0; font-size: 0.82rem; color: var(--texto-2); }
+.pa-conversa-abrir { align-self: flex-start; min-height: 38px; }
+@media (max-width: 520px) { .pa-sinais { grid-template-columns: repeat(2, minmax(0, 1fr)); } .pa-dados { grid-template-columns: 1fr; } }

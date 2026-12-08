@@ -1037,3 +1037,7 @@ Guia com vários números. Tabelas `guia_whats_numeros` (extras e estado de todo
 ## Evolução 5.29.0 (migração 354)
 
 Comercial, etapa 1. Rota `/plataforma/comercial` e item de menu; `Guia.jsx` aceita `modo` (`guia` | `comercial`) e, no modo comercial, usa `ABAS_COMERCIAL` (abordagem como "Salões", interesses como "Solicitações", whatsapp como "Pedidos do guia", numeros), esconde os botões e os números de conteúdo e navega entre os dois itens em `irPara` (variável `salto`). `guia_fila_abordagem(dias, lugar_, cidade_, visao_, busca_, limite, depois, filtros_)`: a versão de 7 parâmetros foi removida; `filtros_` aceita `bairro`, `categoria`, `situacao`, `nota_min`, `zap`, `insta`, `pedido`, `nunca`, `solicitacao`, `sem_clientes`, `ordem` (`contatos`, `visitas`, `pedidos`, `nota`, `antigo`); a resposta inclui `filtros`, `ordem`, `bairros`, `categorias`. `Abordagem.jsx`: `FiltrosFila`, `filtrosLigados`, `mudarFiltros`, filtros em `localStorage` (`mimo:plat:abordagem:filtros`), números por linha (`pa-item-nums`).
+
+## Evolução 5.30.0
+
+Comercial, etapa 2 (só front). `FichaDoSalaoComercial.jsx` exporta `SinaisDoSalao` (quatro números do salão), `DadosDoSalao` e `ConversaDoSalao` (lê `abordagem_conversa` a cada 5 s, últimas 4 mensagens, abre o Copiloto na conversa). `Abordagem.jsx` acha a conversa do salão por `lugar_id` em `avisosCopiloto.lista` e encaixa os três blocos no `Detalhe`. Estilos `pa-sinais`, `pa-dados`, `pa-conversa*` em `guia-abordagem.css`.

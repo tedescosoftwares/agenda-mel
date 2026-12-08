@@ -1041,3 +1041,7 @@ Comercial, etapa 1. Rota `/plataforma/comercial` e item de menu; `Guia.jsx` acei
 ## Evolução 5.30.0
 
 Comercial, etapa 2 (só front). `FichaDoSalaoComercial.jsx` exporta `SinaisDoSalao` (quatro números do salão), `DadosDoSalao` e `ConversaDoSalao` (lê `abordagem_conversa` a cada 5 s, últimas 4 mensagens, abre o Copiloto na conversa). `Abordagem.jsx` acha a conversa do salão por `lugar_id` em `avisosCopiloto.lista` e encaixa os três blocos no `Detalhe`. Estilos `pa-sinais`, `pa-dados`, `pa-conversa*` em `guia-abordagem.css`.
+
+## Evolução 5.31.0
+
+Comercial, etapa 3 (só front). `Interesses.jsx`: `abrirSalao(l)` deixa o recado `abordagem` com a busca pelo nome, troca a cidade (`g.escolherCidade`) e vai para a aba; botão nas reivindicações, no ranking e nos pedidos. `FichaDoSalaoComercial.jsx`: `SolicitacoesDoSalao` (até 5, de `g.interesses` filtrado por `lugar_id`), encaixado no `Detalhe` antes dos dados. Estilos `pa-sols*`.

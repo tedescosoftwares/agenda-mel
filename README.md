@@ -514,6 +514,8 @@ cartão do contato e o flutuante); no app: `src/components/LinkSuporte.jsx`.
 >
 > **O modo master cria a agenda da dona (5.12.3, migração 310).** Na etapa Profissionais, o cartão "Você também atende?" mostrava o nome de quem estava logado; pelo modo master aparecia a pessoa da MIMO, e `dona_atender` recusava o clique. Agora `dona_atender` aceita também a Plataforma (a ficha criada é sempre a de `salons.owner_id`, nunca a de quem clicou), `salao_dona(salao)` devolve nome e foto da dona, e no modo master o cartão mostra a dona, com "A dona também atende?" e "Sim, criar a agenda dela".
 >
+> **Comercial: Solicitações ligadas ao salão (5.31.0; só A).** Em Comercial › Solicitações, cada reivindicação, pedido e linha do ranking ganhou o botão **Abrir o salão**, que leva para a ficha dele em Salões (troca de cidade sozinho se for preciso). E a ficha do salão passou a listar as solicitações dele (reivindicação, quero marcar, correção, pedido de remoção), com quantas estão em aberto.
+>
 > **Comercial: ficha nova do salão (5.30.0; só A).** Ao abrir um salão em Comercial › Salões, a ficha agora mostra quatro números de cara (contatos em 30 dias, visitas na página, clientes que pediram horário, contatos que a MIMO já fez), a conversa do WhatsApp com o salão (últimas mensagens, atualizando sozinha, com atalho para abrir no Copiloto) e os dados do salão (nota no Google, WhatsApp, Instagram, página no guia, se já é cliente). Nada foi tirado da ficha antiga.
 >
 > **Comercial: primeira etapa (5.29.0, migração 354; B e A).** Abordagem, WhatsApp, Onboarding, Comercial e Interesses estavam espalhados em abas do Guia de salões. Começa a reunião de tudo num item novo do menu, **Comercial**.

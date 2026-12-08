@@ -1,9 +1,9 @@
 // 5.30: os blocos novos da ficha do salão no Comercial: os números que justificam a abordagem, os dados do salão e a
 // conversa do WhatsApp à vista (as últimas mensagens), sem precisar abrir o Copiloto para saber em que pé está.
 import { useEffect, useState } from 'react'
-import { MessageCircle, Star, Phone, AtSign, Globe, Store, Check, CheckCheck } from 'lucide-react'
+import { MessageCircle, Star, Phone, AtSign, Globe, Store, Check, CheckCheck, Inbox } from 'lucide-react'
 import { supabase, isDemo } from '../../../lib/supabase'
-import { haQuanto } from '../Pecas'
+import { haQuanto, Pilula } from '../Pecas'
 
 const n0 = (v) => Number(v) || 0
 const nf = (v) => n0(v).toLocaleString('pt-BR')
@@ -82,5 +82,31 @@ export function ConversaDoSalao({ conversa, nova, onAbrir, onAbordar, podeAborda
         </>
       )}
     </section>
+  )
+}
+
+// 5.31: o que chegou pelas páginas do guia sobre este salão (pedidos para marcar, reivindicação, correção, remoção)
+const TIPO_SOL = { quero_marcar: ['Quero marcar', 'rosa'], sou_dono: ['Reivindicação', 'roxo'], corrigir: ['Corrigir', 'ambar'], remover: ['Pediu remoção', 'carmim'] }
+export function SolicitacoesDoSalao({ lista, onVer }) {
+  if (!lista?.length) return null
+  const abertas = lista.filter((i) => !i.atendido_em).length
+  return (
+    <div className="pa-bloco" data-teste="ficha-solicitacoes">
+      <h4><Inbox size={13} /> Solicitações deste salão <small className="muted">{abertas ? `${abertas} em aberto` : 'todas atendidas'}</small></h4>
+      <ul className="pa-sols">
+        {lista.slice(0, 5).map((i) => {
+          const [rotulo, tom] = TIPO_SOL[i.tipo] ?? [i.tipo, '']
+          return (
+            <li key={i.id} className={i.atendido_em ? 'pa-sol-ok' : ''}>
+              <Pilula tom={tom}>{rotulo}</Pilula>
+              <span>{i.mensagem || i.nome || (i.tipo === 'quero_marcar' ? 'Cliente quer marcar pelo app' : 'sem mensagem')}</span>
+              <small className="muted">{haQuanto(i.criado_em)}</small>
+            </li>
+          )
+        })}
+      </ul>
+      {lista.length > 5 && <small className="muted">e mais {lista.length - 5}</small>}
+      {onVer && <button type="button" className="plat-link pa-sols-ver" onClick={onVer}>Ver em Solicitações</button>}
+    </div>
   )
 }

@@ -5,7 +5,7 @@ import { Vazio, haQuanto } from '../Pecas'
 import { supabase, isDemo } from '../../../lib/supabase'
 import { disparo, ESTADO_NUMERO } from '../../../lib/disparo'
 import CopilotoAbordagem from './CopilotoAbordagem'
-import { SinaisDoSalao, DadosDoSalao, ConversaDoSalao } from './FichaDoSalaoComercial'
+import { SinaisDoSalao, DadosDoSalao, ConversaDoSalao, SolicitacoesDoSalao } from './FichaDoSalaoComercial'
 import { useCopilotoAvisos } from './useCopilotoAvisos'
 import { categoriaDoGuia, semAcento, linkWhatsDoTel, linkInstagram, soDigitosTel } from '../../../lib/guia'
 import { urlDoAmbiente } from '../../../lib/ambiente'
@@ -576,8 +576,11 @@ export default function Abordagem({ g }) {
     ['querem', 'Querem a MIMO', contagem.querem ? 'rosa' : ''], ['mel', 'Pela Mel', contagem.mel ? 'roxo' : ''], ['sem_resposta', 'Sem resposta', contagem.sem_resposta ? 'ambar' : '']]
   // 5.30: a conversa do WhatsApp com o salão aberto (a mesma lista do Copiloto)
   const conversaDoSalao = atual ? (avisosCopiloto.lista ?? []).find((c) => c.lugar_id === atual.lugar_id) ?? null : null
+  // 5.31: o que chegou pelas páginas do guia sobre este salão, do mais novo para o mais antigo
+  const solicitacoesDoSalao = atual ? (g.interesses ?? []).filter((i) => i.lugar_id === atual.lugar_id).sort((a, b) => String(b.criado_em).localeCompare(String(a.criado_em))) : []
   const detalhe = atual && (
     <Detalhe
+      solicitacoes={solicitacoesDoSalao}
       it={atual} dias={dados.dias} hoje={hoje} ocupado={ocupado} largo={largo}
       conversa={conversaDoSalao} conversaNova={!!(conversaDoSalao && avisosCopiloto.novas?.[conversaDoSalao.id])} onAbrirConversa={() => { if (conversaDoSalao) { setConversaCopiloto(conversaDoSalao.id); setCopiloto(true) } }}
       historico={historicos[atual.lugar_id]} notaTexto={notaTexto} setNotaTexto={setNotaTexto} notaRef={notaRef}
@@ -862,7 +865,7 @@ const Linha = memo(function Linha({ it, n, hoje, ativo, saiu, onSelecionar, onMe
 function Detalhe({
   it, dias, hoje, ocupado, largo, historico, notaTexto, setNotaTexto, notaRef, posicao, podeVoltar, podeIr,
   onMover, onFechar, onMensagem, onStatus, onLembrar, onContato, onSalvarNota, onInteresses, onRevisar, onWhats,
-  conversa, conversaNova, onAbrirConversa,
+  conversa, conversaNova, onAbrirConversa, solicitacoes,
 }) {
   const cat = categoriaDoGuia(it.categoria)
   const e = it.eventos ?? {}
@@ -913,6 +916,8 @@ function Detalhe({
       </div>
 
       <ConversaDoSalao conversa={conversa} nova={conversaNova} onAbrir={onAbrirConversa} onAbordar={onMensagem} podeAbordar={it.fora_motivo !== 'remover' && it.tem_zap} />
+
+      <SolicitacoesDoSalao lista={solicitacoes} onVer={onInteresses} />
 
       <DadosDoSalao it={it} />
 

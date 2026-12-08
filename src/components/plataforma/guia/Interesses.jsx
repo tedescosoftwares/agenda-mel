@@ -4,8 +4,9 @@ import { supabase } from '../../../lib/supabase'
 import { Painel, Pilula, Vazio, haQuanto } from '../Pecas'
 import { rotaDoLugar, linkWhatsDoTel, soDigitosTel, ehCelular } from '../../../lib/guia'
 import { urlDoAmbiente } from '../../../lib/ambiente'
+import { deixarRecado } from '../../../lib/guiaPontes'
 import { baixarPlanilha, hojeNoNome, dataHora } from '../../../lib/planilha'
-import { Download, Inbox, Trophy, MessageCircle, ExternalLink, Check, Undo2, Ban, BadgeCheck, Mail, MailCheck, MailWarning, Clock, Images, Link2 } from 'lucide-react'
+import { Download, Inbox, Trophy, MessageCircle, ExternalLink, Check, Undo2, Ban, BadgeCheck, Mail, MailCheck, MailWarning, Clock, Images, Link2, Store } from 'lucide-react'
 import '../../../guia-dono.css'
 
 // Quem tocou nos botões das páginas: "Quero marcar aqui pelo app" (gente
@@ -77,6 +78,10 @@ export default function Interesses({ g }) {
     supabase.rpc('guia_confirmacoes').then(({ data, error }) => { if (vivo && !error && data && typeof data === 'object') setConfirmacoes(data) }, () => {})
     return () => { vivo = false }
   }, [comEmail])
+
+  // 5.31: da solicitação para a ficha do salão em Comercial › Salões (na cidade dele, já buscado pelo nome)
+  const abrirSalao = (l) => { deixarRecado('abordagem', { busca: l.nome }); if (l.cidade_slug && l.cidade_slug !== g.cidade) g.escolherCidade?.(l.cidade_slug); g.irPara?.('abordagem') }
+  const BotaoSalao = ({ l }) => (l && l.status !== 'removido' ? <button type="button" className="plat-link" onClick={() => abrirSalao(l)} title="Abrir a ficha deste salão em Salões"><Store size={13} /> Abrir o salão</button> : null)
 
   async function mudarStatus(i, novo) {
     if (statusDe(i) === novo || mudando) return
@@ -203,6 +208,7 @@ export default function Interesses({ g }) {
                           ))}
                         </div>
                         <span className="pg-reiv-links">
+                          <BotaoSalao l={l} />
                           {correio && <a className="plat-link" href={correio}><Mail size={13} /> Escrever</a>}
                           {zap && <a className="plat-link" href={zap} target="_blank" rel="noopener noreferrer"><MessageCircle size={13} /> WhatsApp</a>}
                           {s === 'confirmada' && <button type="button" className="plat-link" onClick={() => copiarLinkFotos(i)} title="O link que a pessoa recebeu por e-mail para mandar as fotos do salão (vale 30 dias)"><Link2 size={13} /> Link das fotos</button>}
@@ -231,6 +237,7 @@ export default function Interesses({ g }) {
                   <div><b>{l?.nome ?? 'salão fora da lista'}</b><small className="muted">{[l?.bairro, l?.salon_id ? 'já na MIMO' : null].filter(Boolean).join(' · ') || ' '}</small></div>
                   <em><strong>{r.total}</strong><small>{r.total === 1 ? 'pedido' : 'pedidos'}{r.novos ? ` · ${r.novos} ${r.novos === 1 ? 'novo' : 'novos'}` : ''}</small></em>
                   <span className="pg-rank-acoes">
+                    <BotaoSalao l={l} />
                     {zap && !l.salon_id && <a className="plat-link" href={linkWhatsDoTel(zap, texto)} target="_blank" rel="noopener noreferrer"><MessageCircle size={14} /> Chamar o salão</a>}
                     {l?.status === 'publicado' && <a className="plat-link" href={urlDoAmbiente('cliente', rotaDoLugar(l.cidade_slug, l.slug))} target="_blank" rel="noopener noreferrer"><ExternalLink size={13} /> página</a>}
                   </span>
@@ -274,6 +281,7 @@ export default function Interesses({ g }) {
                         {i.atendido_em
                           ? <button type="button" className="plat-link" onClick={() => atender(i, false)}><Undo2 size={13} /> Reabrir</button>
                           : <button type="button" className="plat-link" onClick={() => atender(i, true)}><Check size={13} /> Marcar atendido</button>}
+                        <BotaoSalao l={l} />
                         {i.tipo === 'remover' && l && l.status !== 'removido' && <button type="button" className="plat-link pg-perigo" onClick={() => remover(i, l)}><Ban size={13} /> Remover a página</button>}
                       </div></td>
                     </tr>

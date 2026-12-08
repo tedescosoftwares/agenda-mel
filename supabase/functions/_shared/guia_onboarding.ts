@@ -316,7 +316,11 @@ function enderecoEstado(d: Dados): string {
   return 'ainda não sei'
 }
 export function sistema(cfg: Config, d: Dados, passo: string, proximo: string | null, nota: string, nomePerfil: string | null | undefined, agora: Date, perguntaFeita: string | null = null): string {
-  const guia = (p: string) => String((cfg as unknown as Record<string, unknown>)[`passo_${p}`] ?? '').trim()
+  // 5.20.2: na implantação assistida ela entra com o WhatsApp e a senha criada no link, e a confirmação do e-mail é
+  // opcional (Ajustes). A orientação padrão dizia que o e-mail era o login e que a confirmação chegava por ele.
+  const guia = (p: string) => p === 'email' && d.implantacao_v1
+    ? 'Pergunte o e-mail de contato dela. Explique em uma frase que ela vai entrar na MIMO com este número de WhatsApp e a senha que criar no link, e que o e-mail serve para avisos e para recuperar o acesso. NÃO diga que o e-mail é o login nem que vai chegar confirmação por ele: a confirmação do e-mail é opcional e pode ser feita depois, nos Ajustes. Peça para conferir a digitação.'
+    : String((cfg as unknown as Record<string, unknown>)[`passo_${p}`] ?? '').trim()
   const oQueFazer = passo === 'confirmar'
     ? 'ela recebeu a pergunta se quer criar a conta na MIMO Agenda e respondeu algo que não é um sim nem um não claros. Descubra, com uma pergunta curta e gentil, se ela é profissional de beleza querendo criar a conta (passo_concluido = true quando ela confirmar que sim) ou se é cliente querendo marcar um horário (nao_e_profissional = true).'
     : passo === 'link'
@@ -803,7 +807,7 @@ export async function atenderOnboarding(deps: Deps, e: Entrada, opcoes: { teste?
     if (!validarCnpj(d14)) { dados.erros_cnpj = Number(dados.erros_cnpj ?? 0) + 1; return preencher(cfg.msg_cnpj_invalido, { motivo: 'o dígito verificador não bate (parece mal digitado)' }) }
     // O telefone é o remetente autenticado pelo webhook, nunca um valor extraído do texto.
     const ja = await conferir({ tel_: tel, documento_: d14 })
-    if (ja.documento?.em_uso) { return 'Esse CNPJ já está cadastrado na MIMO. Se quiser cadastrar outro negócio, me envie o CNPJ dele. Se não tiver CNPJ, responda “não tenho”. Para recuperar acesso ou falar com a equipe, escreva ajuda.' }
+    if (ja.documento?.em_uso) { return 'Não consegui usar esse CNPJ neste cadastro. Confira os números; se quiser cadastrar outro negócio, me envie o CNPJ dele. Se não tiver CNPJ, responda “não tenho”. Para recuperar acesso ou falar com a equipe, escreva ajuda.' }
     let c = await deps.consultarCnpj(d14)
     if (!c.ok && c.motivo === 'indisponivel') c = await deps.consultarCnpj(d14)
     if (!c.ok) {
@@ -821,7 +825,7 @@ export async function atenderOnboarding(deps: Deps, e: Entrada, opcoes: { teste?
   const tratarCpf = async (d11: string): Promise<string | null> => {
     if (!validarCpf(d11)) { dados.erros = Number(dados.erros ?? 0) + 1; return paragrafos(cfg.msg_cpf_invalido, 2000) }
     const ja = await conferir({ documento_: d11 })
-    if (ja.documento?.em_uso) { return 'Esse CPF já consta em um cadastro da MIMO. Confira se digitou corretamente. Se precisar recuperar o acesso ou continuar com ajuda da equipe, escreva ajuda.' }
+    if (ja.documento?.em_uso) { return 'Não consegui usar esse CPF neste cadastro. Confira se digitou certinho e me mande de novo. Se for esse mesmo, escreva *ajuda* que a equipe continua com você.' }
     dados.cpf = d11; dados.sem_cnpj = true; delete dados.cnpj; dados.erros = 0
     return null
   }

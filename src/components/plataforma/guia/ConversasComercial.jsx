@@ -21,7 +21,7 @@ export default function ConversasComercial({ g, periodo }) {
   const avisos = useCopilotoAvisos()
   // 5.39: quem vem de uma solicitação respondida chega com a conversa certa já aberta no Copiloto
   const [recado] = useState(() => pegarRecado('conversas'))
-  const [caixa, setCaixaJa] = useState(() => (recado?.conversa ? 'abordagem' : lerCaixa()))
+  const [caixa, setCaixaJa] = useState(() => (recado?.conversa || recado?.novo ? 'abordagem' : lerCaixa()))
   const setCaixa = (v) => { setCaixaJa(v); try { localStorage.setItem(CHAVE, v) } catch { /* sem armazenamento: só não lembra */ } }
   const atual = CAIXAS.find(([id]) => id === caixa)
   return (
@@ -32,7 +32,7 @@ export default function ConversasComercial({ g, periodo }) {
         </div>
         <small>{atual[3]}</small>
       </div>
-      {caixa === 'abordagem' && <CopilotoAbordagem pagina avisos={avisos} inicial={recado?.conversa ?? null} dias={periodo ?? 30} onFechar={() => {}} />}
+      {caixa === 'abordagem' && <CopilotoAbordagem pagina avisos={avisos} inicial={recado?.conversa ?? null} novaInicial={recado?.novo ?? null} dias={periodo ?? 30} onFechar={() => {}} />}
       {caixa === 'comercial' && <ComercialGuia g={g} modo="conversas" periodo={periodo} />}
       {caixa === 'onboarding' && <OnboardingGuia modo="conversas" periodo={periodo} />}
     </div>

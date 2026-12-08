@@ -7,11 +7,12 @@ import { enviarAbordagem } from '../../../lib/abordagemEnvio'
 // 5.22 (348): abrir uma conversa no Copiloto direto por um número, sem passar pela fila de Abordagem.
 // A primeira mensagem é escrita aqui e sai na hora; a partir daí é uma conversa normal do Copiloto.
 const soDigitos = (t) => String(t ?? '').replace(/\D/g, '')
-export default function NovaConversaCopiloto({ digitacao, aoAbrir, onFechar }) {
+export default function NovaConversaCopiloto({ digitacao, aoAbrir, onFechar, inicial = null }) {
   const [chips, setChips] = useState(null)
   const [instancia, setInstancia] = useState('')
-  const [telefone, setTelefone] = useState('')
-  const [nome, setNome] = useState('')
+  // 5.42: quem vem de um pedido do guia chega com o número e o nome já preenchidos
+  const [telefone, setTelefone] = useState(inicial?.telefone ?? '')
+  const [nome, setNome] = useState(inicial?.nome ?? '')
   const [texto, setTexto] = useState('')
   const [erro, setErro] = useState('')
   const [enviando, setEnviando] = useState(false)

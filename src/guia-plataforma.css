@@ -1235,8 +1235,10 @@
 .pd-aba { display: inline-flex; align-items: center; gap: 0.45rem; height: 38px; padding: 0 0.85rem; border: 1px solid var(--fio); border-radius: 999px; background: #fff; font: inherit; font-size: 0.86rem; color: var(--texto-2); cursor: pointer; }
 .pd-aba b { font-weight: 700; color: var(--texto); font-variant-numeric: tabular-nums; }
 .pd-aba i, .pd-sit i { width: 8px; height: 8px; border-radius: 50%; flex: none; background: #b6bac4; }
-.pd-aba.acao i, .pd-sit.acao i { background: #e08a00; }
-.pd-aba.ok i, .pd-sit.ok i { background: #17a36b; }
+.pd-aba.sim i, .pd-sit.sim i { background: #17a36b; }
+.pd-aba.nao i, .pd-sit.nao i { background: #d5433a; }
+.pd-aba.quer i, .pd-sit.quer i { background: #ff2d7a; }
+.pd-aba.semzap i, .pd-sit.semzap i, .pd-aba.problema i, .pd-sit.problema i { background: #e08a00; }
 .pd-aba.ativa { background: #1f2026; border-color: #1f2026; color: #fff; }
 .pd-aba.ativa b { color: #fff; }
 .pd-busca { display: flex; align-items: center; gap: 0.45rem; height: 38px; padding: 0 0.75rem; border: 1px solid var(--fio); border-radius: 999px; background: #fff; color: var(--texto-3); min-width: min(300px, 100%); }
@@ -1245,25 +1247,35 @@
 .pd-lista { list-style: none; margin: 0; padding: 0; background: #fff; border: 1px solid var(--fio); border-radius: 16px; overflow: hidden; }
 .pd-cab, .pd-abrir { display: grid; grid-template-columns: 200px minmax(0, 1.2fr) minmax(0, 1.3fr) 84px; gap: 0.9rem; align-items: center; }
 .pd-cab { padding: 0.55rem calc(0.6rem + 216px + 0.6rem) 0.55rem 1rem; grid-template-columns: 200px minmax(0, 1.2fr) minmax(0, 1.3fr) 84px; font-size: 0.68rem; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; color: var(--texto-3); background: var(--cinza-0, #f7f7fa); border-bottom: 1px solid var(--fio); }
-.pd-cab span:last-child { display: none; }
+
 .pd-linha { border-bottom: 1px solid var(--fio); }
 .pd-linha:last-child { border-bottom: none; }
 .pd-linha.aberta { background: #fcfcfd; }
 .pd-resumo { display: flex; align-items: center; gap: 0.6rem; padding: 0 0.6rem 0 1rem; }
 .pd-abrir { flex: 1; min-width: 0; border: none; background: none; font: inherit; color: var(--texto); text-align: left; cursor: pointer; padding: 0.75rem 0; }
 .pd-sit { display: inline-flex; align-items: center; gap: 0.5rem; font-size: 0.84rem; font-weight: 600; min-width: 0; }
-.pd-sit.acao { color: #9a5b00; }
-.pd-sit.ok { color: #0b7a50; }
-.pd-sit.espera { color: var(--texto-2); }
+.pd-sit > span { display: flex; flex-direction: column; min-width: 0; }
+.pd-sit b { font-weight: 700; font-size: 0.86rem; }
+.pd-sit small { font-weight: 400; font-size: 0.76rem; color: var(--texto-2); }
+.pd-sit.sim b { color: #0b7a50; }
+.pd-sit.nao b { color: #b42318; }
+.pd-sit.quer b { color: #d6246a; }
+.pd-sit.semzap b, .pd-sit.problema b { color: #9a5b00; }
+.pd-sit.espera b { color: var(--texto-2); }
+.pd-sit i { margin-top: 0; }
 .pd-quem { display: flex; flex-direction: column; min-width: 0; }
 .pd-quem b, .pd-quem small, .pd-oque { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pd-quem b { font-size: 0.9rem; }
 .pd-quem small { font-size: 0.78rem; color: var(--texto-2); }
-.pd-oque { font-size: 0.86rem; color: var(--texto-2); }
+.pd-oque { display: flex; flex-direction: column; min-width: 0; font-size: 0.86rem; color: var(--texto-2); }
+.pd-oque span, .pd-oque small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pd-oque small { font-size: 0.76rem; color: var(--texto-3); }
+.pd-linha.atendido .pd-abrir { opacity: 0.62; }
+.pd-passo.venda { border-color: #ffc2d8; background: #fff0f5; color: #c81e63; }
+.pd-tirado { font-size: 0.76rem; color: var(--texto-3); white-space: nowrap; }
 .pd-quando { font-size: 0.78rem; color: var(--texto-3); white-space: nowrap; }
 .pd-dir { display: flex; align-items: center; justify-content: flex-end; gap: 0.35rem; flex: none; width: 216px; }
 .pd-passo { display: inline-flex; align-items: center; gap: 0.35rem; height: 34px; padding: 0 0.8rem; border: 1px solid #f0c98a; border-radius: 10px; background: #fff7e8; color: #7a4700; font: inherit; font-size: 0.8rem; font-weight: 700; cursor: pointer; text-decoration: none; white-space: nowrap; }
-.pd-linha.ok .pd-passo { border-color: var(--fio); background: #fff; color: var(--texto-2); }
 .pd-passo:hover { filter: brightness(0.97); }
 .pd-seta { border: none; background: none; color: var(--texto-3); cursor: pointer; width: 30px; height: 30px; display: grid; place-items: center; border-radius: 8px; transition: transform 0.15s ease; }
 .pd-linha.aberta .pd-seta { transform: rotate(180deg); }

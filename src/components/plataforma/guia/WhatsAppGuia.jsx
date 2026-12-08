@@ -162,7 +162,23 @@ export default function WhatsAppGuia({ g, periodo, modo = 'tudo' }) {
     const { data } = await supabase.rpc('guia_whats_conversa', { id_: id })
     if (data) setConversa(data)
   }
-  const irParaAbordagem = (nome) => { deixarRecado('abordagem', { busca: nome }); g?.irPara?.('abordagem') }
+  // 5.42: o salão abre na cidade dele (o pedido pode ser de outra cidade que não a escolhida no topo)
+  const irParaAbordagem = async (nome, lugarId) => {
+    deixarRecado('abordagem', { busca: nome })
+    if (lugarId) { const { data } = await supabase.from('guia_lugares').select('cidade_slug').eq('id', lugarId).maybeSingle(); if (data?.cidade_slug && data.cidade_slug !== g?.cidade) g?.escolherCidade?.(data.cidade_slug) }
+    g?.irPara?.('abordagem')
+  }
+  // falar com a cliente pelo chip de vendas: abre o Copiloto em "Nova conversa por número", já com o número dela
+  const falarComCliente = (p) => { deixarRecado('conversas', { novo: { telefone: String(p.cliente_tel ?? '').replace(/\D/g, ''), nome: p.cliente_nome || '' } }); g?.irPara?.('conversas') }
+  // o salão sem WhatsApp sai do guia (status removido: a importação não traz de volta)
+  const [tirados, setTirados] = useState(() => new Set())
+  const tirarDoGuia = async (p) => {
+    if (!p.lugar_id || !g?.salvarLugar) return
+    if (!window.confirm(`Tirar ${p.salao_nome} do guia? A página sai do ar e a importação não traz de volta.`)) return
+    const r = await g.salvarLugar(p.lugar_id, { status: 'removido', motivo: 'sem WhatsApp (pedido do guia sem contato)' })
+    if (r?.erro) { setAviso({ tipo: 'erro', texto: r.erro }); return }
+    setTirados((t) => new Set(t).add(p.lugar_id)); g.avisar?.(`${p.salao_nome}: página removida do guia.`)
+  }
 
   if (erro === 'sem_195') return <Vazio>O WhatsApp do guia precisa da migração 195: rode o bat B e depois o bat 9 (as funções).</Vazio>
   if (!dados || !form) return <div className="pg-carregando">{erro ? erro : <><LoaderCircle className="pg-gira" size={18} /> Abrindo o WhatsApp do guia…</>}</div>
@@ -236,7 +252,7 @@ export default function WhatsAppGuia({ g, periodo, modo = 'tudo' }) {
 
       {secao === 'pedidos' && (
         <section className="pg-wa-secao">
-          <PedidosDoGuia pedidos={pedidos} buscaInicial={busca} ocupado={ocupado} onAtendido={atendido} onReenviar={(p) => agir('reenviar', { lead: p.id })} onConversa={abrirConversa} onAbordagem={(p) => irParaAbordagem(p.salao_nome)} />
+          <PedidosDoGuia pedidos={pedidos} buscaInicial={busca} ocupado={ocupado} onAtendido={atendido} onReenviar={(p) => agir('reenviar', { lead: p.id })} onConversa={abrirConversa} onAbordagem={(p) => irParaAbordagem(p.salao_nome, p.lugar_id)} onFalarCliente={g?.irPara ? falarComCliente : null} onTirar={g?.salvarLugar ? tirarDoGuia : null} tirados={tirados} />
         </section>
       )}
 

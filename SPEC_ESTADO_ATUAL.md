@@ -1085,3 +1085,7 @@ Migração 357: em `guia_fila_abordagem`, os CTEs `ev` e `mel` ganham `cid is nu
 ## Evolução 5.41.0
 
 Só front. `PedidosDoGuia.jsx` substitui o cartão `Pedido` de `WhatsAppGuia.jsx` (removidos `Pedido`, `STATUS`, `VOTO`, `RESGATE`, `FILTROS`, `PROBLEMAS` e o estado de filtro). `situacaoDoPedido(p)` devolve `{ grupo: acao|espera|ok, rotulo, explica, passo }`; abas por grupo; linha em grade (situação, cliente e salão, pedido, quando) com o botão do próximo passo e detalhe ao abrir. Estilos `pd-*` em `guia-plataforma.css`. Os `data-teste` `wa-pedidos`, `wa-pedido`, `wa-filtros`, `wa-busca` e `wa-thread` continuam.
+
+## Evolução 5.42.0
+
+Só front. `PedidosDoGuia.jsx`: `situacaoDoPedido` passa a devolver `grupo` pela resposta do salão (`sim`, `nao`, `quer`, `espera`, `semzap`, `problema`), `sub` (como e quando), `cliente` (desfecho da cliente) e `passo` (`abordar`, `tirar`, `reenviar`). `WhatsAppGuia.jsx`: `irParaAbordagem(nome, lugarId)` troca para a cidade do salão; `falarComCliente` deixa o recado `conversas` com `novo`; `tirarDoGuia` usa `g.salvarLugar` (status `removido`). `CopilotoAbordagem` aceita `novaInicial` e `NovaConversaCopiloto` aceita `inicial`. `SeletorCidade` ganha `semTodas` e exporta `EscolherCidade`, que a aba Salões mostra quando `cidade === ''` no modo comercial.

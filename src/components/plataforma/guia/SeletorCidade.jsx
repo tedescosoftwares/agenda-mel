@@ -6,7 +6,8 @@ import { MapPin, ChevronDown, Search, Check } from 'lucide-react'
 const normal = (t) => String(t ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
 const nf = (n) => Number(n ?? 0).toLocaleString('pt-BR')
 
-export default function SeletorCidade({ grupos, valor, onEscolher, lendo = false }) {
+// `semTodas`: no Comercial a fila de salões é sempre de uma cidade (todas de uma vez travava a tela)
+export default function SeletorCidade({ grupos, valor, onEscolher, lendo = false, semTodas = false }) {
   const [aberto, setAberto] = useState(false)
   const [busca, setBusca] = useState('')
   const caixa = useRef(null)
@@ -33,8 +34,8 @@ export default function SeletorCidade({ grupos, valor, onEscolher, lendo = false
     <div className="sc" ref={caixa} data-teste="seletor-cidade">
       <button type="button" className={'sc-botao' + (aberto ? ' aberto' : '')} onClick={() => setAberto((v) => !v)} aria-haspopup="listbox" aria-expanded={aberto}>
         <MapPin size={16} aria-hidden="true" />
-        <span className="sc-nome">{valor === '' ? 'Todas as cidades' : atual?.nome ?? 'Escolher cidade'}</span>
-        <span className="sc-total">{nf(valor === '' ? total : atual?.total)} {Number(valor === '' ? total : atual?.total) === 1 ? 'salão' : 'salões'}</span>
+        <span className="sc-nome">{valor === '' ? (semTodas ? 'Escolher cidade' : 'Todas as cidades') : atual?.nome ?? 'Escolher cidade'}</span>
+        {(valor !== '' || !semTodas) && <span className="sc-total">{nf(valor === '' ? total : atual?.total)} {Number(valor === '' ? total : atual?.total) === 1 ? 'salão' : 'salões'}</span>}
         <ChevronDown size={16} className={'sc-seta' + (lendo ? ' sc-lendo' : '')} aria-hidden="true" />
       </button>
       {aberto && (
@@ -54,7 +55,7 @@ export default function SeletorCidade({ grupos, valor, onEscolher, lendo = false
                 ))}
               </div>
             ))}
-            {!q && (
+            {!q && !semTodas && (
               <button type="button" role="option" aria-selected={valor === ''} className={'sc-item sc-todas' + (valor === '' ? ' ativo' : '')} onClick={() => escolher('')}>
                 <span>Todas as cidades</span><b>{nf(total)}</b>
               </button>
@@ -62,6 +63,24 @@ export default function SeletorCidade({ grupos, valor, onEscolher, lendo = false
           </div>
         </div>
       )}
+    </div>
+  )
+}
+
+// A aba Salões sem cidade escolhida (5.42): em vez de tentar ler todas as cidades de uma vez, pede a cidade.
+export function EscolherCidade({ grupos, onEscolher }) {
+  return (
+    <div className="sc-escolha" data-teste="escolher-cidade">
+      <h3><MapPin size={18} aria-hidden="true" /> Em qual cidade você quer abordar?</h3>
+      <p>A fila de salões é sempre de uma cidade. Escolha uma para começar; dá para trocar no topo da página a qualquer momento.</p>
+      {grupos.map((g) => (
+        <div key={g.regiao.slug} className="sc-escolha-grupo">
+          <h5>{g.regiao.slug === 'outras' ? 'Sem região' : g.regiao.nome}</h5>
+          <div>
+            {g.cidades.map((c) => <button key={c.slug} type="button" onClick={() => onEscolher(c.slug)}><span>{c.nome}</span><b>{nf(c.total)}</b></button>)}
+          </div>
+        </div>
+      ))}
     </div>
   )
 }

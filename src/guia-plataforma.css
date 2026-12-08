@@ -1194,3 +1194,8 @@
 /* 5.33: os números de vendas, logo abaixo dos números do guia */
 .pg-nums + .pg-nums { margin-top: 1rem; }
 .pg-nums-vazio { margin: 0; font-size: 0.85rem; color: var(--texto-2); }
+
+/* 5.35: pedaços das telas da assistente comercial e do onboarding dentro do Comercial (sem o topo de conexão) */
+.pg-wa-so-conversas > .pg-wa-hero, .pg-wa-so-conversas > .pg-wa-pareamento, .pg-wa-so-conversas > .pg-wa-nav,
+.pg-wa-so-config > .pg-wa-hero, .pg-wa-so-config > .pg-wa-pareamento, .pg-wa-so-config > .pg-wa-numeros { display: none; }
+.pg-wa-periodo { display: flex; justify-content: flex-end; }

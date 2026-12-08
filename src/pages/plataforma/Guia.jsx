@@ -961,7 +961,7 @@ export default function Guia({ modo = 'guia' }) {
       {aba === 'desempenho' && <Desempenho g={g} />}
       {aba === 'aovivo' && <AoVivo />}
       {aba === 'abordagem' && <Abordagem g={g} />}
-      {aba === 'conversas' && <ConversasComercial />}
+      {aba === 'conversas' && <ConversasComercial g={g} />}
       {aba === 'whatsapp' && <WhatsAppGuia g={g} />}
       {aba === 'numeros' && <NumerosDoGuia />}
       {aba === 'numeros' && comercial && <NumerosDeVendas />}

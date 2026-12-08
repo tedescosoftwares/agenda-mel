@@ -52,7 +52,9 @@ const CHAVE_SECAO = 'mimo:plat:com:secao'
 const reais = (c) => `R$ ${(Number(c || 0) / 100).toFixed(2).replace('.', ',')}`
 const hora = (iso) => (iso ? new Date(iso).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) : '')
 
-export default function ComercialGuia({ g }) {
+// 5.35: `modo` deixa o Comercial usar só um pedaço desta tela: 'conversas' (a lista e os números do período) ou
+// 'config' (testar e configurar). Sem `modo`, a tela é a de sempre.
+export default function ComercialGuia({ g, modo = 'tudo' }) {
   const [dias, setDias] = useState(30)
   const [dados, setDados] = useState(null)
   const [erro, setErro] = useState('')
@@ -63,7 +65,8 @@ export default function ComercialGuia({ g }) {
   const [ocupado, setOcupado] = useState('')
   const [pareamento, setPareamento] = useState(null)
   const [conversa, setConversa] = useState(null)
-  const [secao, setSecaoBruto] = useState(() => lerSecao(CHAVE_SECAO, SECOES, 'conversas'))
+  const [secaoSalva, setSecaoBruto] = useState(() => lerSecao(CHAVE_SECAO, SECOES, 'conversas'))
+  const secao = modo === 'conversas' ? 'conversas' : modo === 'config' && secaoSalva === 'conversas' ? 'config' : secaoSalva
   const [filtro, setFiltro] = useState('todas')
   const [busca, setBusca] = useState('')
   const [blocoAtivo, setBlocoAtivo] = useState('conexao')
@@ -140,10 +143,11 @@ export default function ComercialGuia({ g }) {
   const nome = dados.config?.nome || 'a assistente'
 
   return (
-    <div className="pg-wa pg-wa-v2 pg-com" data-teste="comercial-guia">
+    <div className={'pg-wa pg-wa-v2 pg-com' + (modo !== 'tudo' ? ' pg-wa-so-' + modo : '')} data-teste="comercial-guia">
       {erro && <div className="alert alert-error">{erro}</div>}
       {aviso && <div className={'alert ' + (aviso.tipo === 'erro' ? 'alert-error' : 'alert-ok')} data-teste="com-aviso">{aviso.texto}</div>}
 
+      {modo === 'conversas' && <div className="pg-wa-periodo"><label className="pg-wa-dias">Período <select className="plat-select" value={dias} onChange={(e) => setDias(Number(e.target.value))}><option value={7}>7 dias</option><option value={30}>30 dias</option><option value={90}>90 dias</option></select></label></div>}
       <header className="pg-wa-hero">
         <div className="pg-wa-estado" data-teste="com-estado">
           <span className={'pg-wa-luz ' + (CONEXAO[con.estado]?.[1] ?? 'cinza')} aria-hidden="true" />
@@ -187,7 +191,7 @@ export default function ComercialGuia({ g }) {
         </div>
       </section>
 
-      <Nav secoes={SECOES} secao={secao} onTrocar={setSecao} sujo={sujo} prefixo="com" rotulo="Seções do comercial" contagens={{ conversas: conversas.length }} />
+      <Nav secoes={modo === 'config' ? SECOES.slice(1) : SECOES} secao={secao} onTrocar={setSecao} sujo={sujo} prefixo="com" rotulo="Seções do comercial" contagens={{ conversas: conversas.length }} />
 
       {secao === 'conversas' && (
         <section className="pg-wa-secao">
@@ -226,7 +230,7 @@ export default function ComercialGuia({ g }) {
         <section className="pg-wa-secao pg-wa-config">
           <Indice blocos={BLOCOS} ativo={blocoAtivo} onIr={(id) => indice.irPara(id, setBlocoAtivo)} rotulo="Blocos da configuração do comercial" />
           <div className="pg-wa-blocos pg-wa-form">
-            <Bloco id="conexao" aoMontar={indice.registrar} Icon={Smartphone} titulo="Conexão e número" sub="Um chip só para o comercial, na mesma Evolution dos salões e da Mel. Conectar (no topo) cria a instância, aponta o webhook e mostra o código de pareamento.">
+            <Bloco id="conexao" aoMontar={indice.registrar} Icon={Smartphone} titulo="Conexão e número" sub={modo === 'config' ? 'Um chip só para o comercial, na mesma Evolution dos salões e da Mel. Conectar (na aba Números) cria a instância, aponta o webhook e mostra o código de pareamento.' : 'Um chip só para o comercial, na mesma Evolution dos salões e da Mel. Conectar (no topo) cria a instância, aponta o webhook e mostra o código de pareamento.'}>
               <Chave checked={form.ligado} onChange={(v) => campo('ligado', v)} teste="com-ligado"><b>Ligada</b> <span className="muted">(a assistente responde no número comercial; os botões de agenda do site passam a abrir esse número; a Mel manda o link dele para a dona que reconhece e para o salão que responde QUERO)</span></Chave>
               <div className="pg-wa-grade3">
                 <label>Número do WhatsApp comercial<input value={mascararTel(form.numero)} onChange={(e) => campo('numero', telCanon(e.target.value))} placeholder="(13) 99999-0000" inputMode="tel" maxLength={16} data-teste="com-numero" />

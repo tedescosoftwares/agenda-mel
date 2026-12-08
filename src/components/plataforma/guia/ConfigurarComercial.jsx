@@ -1,6 +1,5 @@
-// Comercial › Configurar (5.34): as duas telas de configuração que ficavam soltas no Guia de salões (a assistente
-// comercial e o onboarding pelo WhatsApp), agora dentro do Comercial. São as mesmas telas, sem nada tirado; as abas
-// antigas continuam no Guia de salões até a equipe aprovar a troca.
+// Comercial › Configurar (5.34, enxuto na 5.35): só o que é configuração. Para cada assistente, testar a conversa e
+// mudar as regras. As conversas ficam na aba Conversas e a conexão dos chips na aba Números.
 import { useState } from 'react'
 import { Briefcase, UserPlus } from 'lucide-react'
 import ComercialGuia from './ComercialGuia'
@@ -8,8 +7,8 @@ import OnboardingGuia from './OnboardingGuia'
 
 const CHAVE = 'mimo-comercial-configurar'
 const PARTES = [
-  ['assistente', 'Assistente comercial', Briefcase, 'Quem atende os salões que chamam o comercial: conversas, teste e regras.'],
-  ['onboarding', 'Onboarding', UserPlus, 'O agente que cria a conta de quem chega pelo WhatsApp: quem entrou, teste e regras.'],
+  ['assistente', 'Assistente comercial', Briefcase, 'Quem atende os salões que chamam o comercial.'],
+  ['onboarding', 'Onboarding', UserPlus, 'O agente que cria a conta de quem chega pelo WhatsApp.'],
 ]
 const lerParte = () => { try { const v = localStorage.getItem(CHAVE); return PARTES.some(([id]) => id === v) ? v : 'assistente' } catch { return 'assistente' } }
 
@@ -25,7 +24,7 @@ export default function ConfigurarComercial({ g }) {
         </div>
         <small>{atual[3]}</small>
       </div>
-      {parte === 'assistente' ? <ComercialGuia g={g} /> : <OnboardingGuia />}
+      {parte === 'assistente' ? <ComercialGuia g={g} modo="config" /> : <OnboardingGuia modo="config" />}
     </div>
   )
 }

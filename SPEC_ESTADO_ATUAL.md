@@ -1057,3 +1057,7 @@ Comercial, etapa 5 (só front). `NumerosDeVendas.jsx`: junta `disparo('estado').
 ## Evolução 5.34.0
 
 Comercial, etapa 6 (só front). `ConfigurarComercial.jsx`: seletor (lembrado em `mimo-comercial-configurar`) entre `ComercialGuia` e `OnboardingGuia`, sem mudar as duas telas. `ABAS_COMERCIAL` ganha `configurar`. As abas `onboarding` e `comercial` do Guia de salões seguem no ar.
+
+## Evolução 5.35.0
+
+Comercial, etapa 7 (só front). `ComercialGuia` e `OnboardingGuia` aceitam `modo` (`tudo` padrão, `conversas`, `config`): a seção é forçada (`secaoSalva` guarda a escolha da tela antiga), a classe `pg-wa-so-<modo>` esconde topo de conexão, pareamento, números ou a navegação, e `conversas` ganha só o seletor de período. `ConversasComercial.jsx` vira três caixas (Copiloto, `ComercialGuia modo=conversas`, `OnboardingGuia modo=conversas`); `ConfigurarComercial.jsx` usa `modo=config`.

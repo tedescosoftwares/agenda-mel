@@ -111,7 +111,9 @@ const cnpjBonito = (d) => (d && d.length === 14 ? `${d.slice(0, 2)}.${d.slice(2,
 const cpfMascarado = (d) => (d && d.length === 11 ? `***.***.${d.slice(6, 9)}-${d.slice(9)}` : '')
 const enderecoTexto = (e) => (!e ? '' : e.texto ? [e.texto, e.cidade].filter(Boolean).join(', ') : [[e.logradouro, e.numero].filter(Boolean).join(', '), e.bairro, [e.cidade, e.uf].filter(Boolean).join('-')].filter(Boolean).join(' · '))
 
-export default function OnboardingGuia() {
+// 5.35: `modo` deixa o Comercial usar só um pedaço desta tela: 'conversas' (a lista e os números do período) ou
+// 'config' (testar e configurar). Sem `modo`, a tela é a de sempre.
+export default function OnboardingGuia({ modo = 'tudo' }) {
   const [dias, setDias] = useState(30)
   const [dados, setDados] = useState(null)
   const [erro, setErro] = useState('')
@@ -119,7 +121,8 @@ export default function OnboardingGuia() {
   const [salvando, setSalvando] = useState(false)
   const [aviso, setAviso] = useState(null)
   const [lead, setLead] = useState(null)
-  const [secao, setSecaoBruto] = useState(() => lerSecao(CHAVE_SECAO, SECOES, 'leads'))
+  const [secaoSalva, setSecaoBruto] = useState(() => lerSecao(CHAVE_SECAO, SECOES, 'leads'))
+  const secao = modo === 'conversas' ? 'leads' : modo === 'config' && secaoSalva === 'leads' ? 'config' : secaoSalva
   const [filtro, setFiltro] = useState('todas')
   const [busca, setBusca] = useState('')
   const [blocoAtivo, setBlocoAtivo] = useState('agente')
@@ -177,10 +180,11 @@ export default function OnboardingGuia() {
   const ligadoAgora = !!dados.config?.ligado
 
   return (
-    <div className="pg-wa pg-wa-v2 pg-onb" data-teste="onboarding-guia">
+    <div className={'pg-wa pg-wa-v2 pg-onb' + (modo !== 'tudo' ? ' pg-wa-so-' + modo : '')} data-teste="onboarding-guia">
       {erro && <div className="alert alert-error">{erro}</div>}
       {aviso && <div className={'alert ' + (aviso.tipo === 'erro' ? 'alert-error' : 'alert-ok')} data-teste="onb-aviso">{aviso.texto}</div>}
 
+      {modo === 'conversas' && <div className="pg-wa-periodo"><label className="pg-wa-dias">Período <select className="plat-select" value={dias} onChange={(e) => setDias(Number(e.target.value))}><option value={7}>7 dias</option><option value={30}>30 dias</option><option value={90}>90 dias</option></select></label></div>}
       <header className="pg-wa-hero">
         <div className="pg-wa-estado" data-teste="onb-estado">
           <span className={'pg-wa-luz ' + (ligadoAgora && melPronta ? 'verde' : ligadoAgora ? 'ambar' : 'cinza')} aria-hidden="true" />
@@ -213,7 +217,7 @@ export default function OnboardingGuia() {
         </div>
       </section>
 
-      <Nav secoes={SECOES} secao={secao} onTrocar={setSecao} sujo={sujo} prefixo="onb" rotulo="Seções do onboarding" contagens={{ leads: leads.length }} />
+      <Nav secoes={modo === 'config' ? SECOES.slice(1) : SECOES} secao={secao} onTrocar={setSecao} sujo={sujo} prefixo="onb" rotulo="Seções do onboarding" contagens={{ leads: leads.length }} />
 
       {secao === 'leads' && (
         <section className="pg-wa-secao">

@@ -553,7 +553,7 @@
 .pa-sols-ver { align-self: flex-start; font-size: 0.8rem; }
 
 /* 5.32: o Copiloto dentro da tela (Comercial › Conversas) */
-.pa-copiloto-pagina { display: flex; flex-direction: column; gap: 0.7rem; height: calc(100dvh - 300px); min-height: 560px; overflow: hidden; background: #fff; border: 1px solid var(--fio, #ececf1); border-radius: 16px; padding: 1rem; font-size: 14px; }
+.pa-copiloto-pagina { display: flex; flex-direction: column; gap: 0.7rem; height: calc(100dvh - 350px); min-height: 560px; overflow: hidden; background: #fff; border: 1px solid var(--fio, #ececf1); border-radius: 16px; padding: 1rem; font-size: 14px; }
 @media (max-width: 760px) { .pa-copiloto-pagina { height: calc(100dvh - 190px); min-height: 480px; padding: 8px; gap: 6px; border-radius: 12px; } }
 
 /* 5.34: Comercial › Configurar */

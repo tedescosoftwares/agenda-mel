@@ -1,9 +1,37 @@
-// Comercial › Conversas (5.32): o Copiloto aberto na própria tela, com todas as conversas de WhatsApp com os salões.
-// É o mesmo componente da janela que abre pela fila de salões; aqui ele só não fica por cima de nada.
+// Comercial › Conversas (5.32; três caixas na 5.35): todas as conversas de WhatsApp do comercial num lugar só.
+// "Abordagem" é o Copiloto (a equipe falando com os salões); "Chamaram o comercial" são as conversas da assistente
+// comercial; "Criando a conta" são as do onboarding. Cada caixa mostra só as conversas, sem conexão nem configuração.
+import { useState } from 'react'
+import { Handshake, Briefcase, UserPlus } from 'lucide-react'
 import CopilotoAbordagem from './CopilotoAbordagem'
+import ComercialGuia from './ComercialGuia'
+import OnboardingGuia from './OnboardingGuia'
 import { useCopilotoAvisos } from './useCopilotoAvisos'
 
-export default function ConversasComercial() {
+const CHAVE = 'mimo-comercial-conversas'
+const CAIXAS = [
+  ['abordagem', 'Abordagem', Handshake, 'A equipe falando com os salões, com a ajuda do Copiloto.'],
+  ['comercial', 'Chamaram o comercial', Briefcase, 'Salões que escreveram para o número comercial; a assistente atende.'],
+  ['onboarding', 'Criando a conta', UserPlus, 'Quem chegou pelo WhatsApp para criar a conta.'],
+]
+const lerCaixa = () => { try { const v = localStorage.getItem(CHAVE); return CAIXAS.some(([id]) => id === v) ? v : 'abordagem' } catch { return 'abordagem' } }
+
+export default function ConversasComercial({ g }) {
   const avisos = useCopilotoAvisos()
-  return <CopilotoAbordagem pagina avisos={avisos} inicial={null} dias={30} onFechar={() => {}} />
+  const [caixa, setCaixaJa] = useState(lerCaixa)
+  const setCaixa = (v) => { setCaixaJa(v); try { localStorage.setItem(CHAVE, v) } catch { /* sem armazenamento: só não lembra */ } }
+  const atual = CAIXAS.find(([id]) => id === caixa)
+  return (
+    <div className="pc-config" data-teste="comercial-conversas">
+      <div className="pc-config-topo">
+        <div className="pa-seg" role="radiogroup" aria-label="Quais conversas">
+          {CAIXAS.map(([id, rotulo, Icone]) => <button key={id} type="button" role="radio" aria-checked={caixa === id} className={caixa === id ? 'ativo' : ''} onClick={() => setCaixa(id)}><Icone size={14} /> {rotulo}</button>)}
+        </div>
+        <small>{atual[3]}</small>
+      </div>
+      {caixa === 'abordagem' && <CopilotoAbordagem pagina avisos={avisos} inicial={null} dias={30} onFechar={() => {}} />}
+      {caixa === 'comercial' && <ComercialGuia g={g} modo="conversas" />}
+      {caixa === 'onboarding' && <OnboardingGuia modo="conversas" />}
+    </div>
+  )
 }

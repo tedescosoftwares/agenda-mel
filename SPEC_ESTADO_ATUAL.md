@@ -1005,3 +1005,7 @@ Laboratório: `simular_onboarding` com `clara` passa `origem: 'cta'` (sem ela a 
 ## Evolução 5.21.2
 
 Laboratório: download em JSON da conversa, do lote ou de uma rodada do histórico (`baixar` em `Laboratorio.jsx`). Só front.
+
+## Evolução 5.22.0 (migração 348)
+
+Copiloto: conversa avulsa, aberta direto por um número. Colunas `avulsa` e `nome_avulso` em `abordagem_conversas`; `abordagem_abrir_avulsa`; `abordagem_caixa` com `left join` no guia; `abordagem_enviar` com `novo` e ramo avulso (sem fila do guia, sem `guia_abordagem_registrar`); `implantacao_iniciar` (ação e SQL), `abordagem_escrever` e `copiloto_analisar` aceitam conversa sem salão. Front: `NovaConversaCopiloto.jsx`. Não testado com envio real.

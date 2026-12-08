@@ -225,10 +225,16 @@ Deno.serve(async (req) => {
       const {data:fila,error}=await quem.rpc('guia_fila_abordagem',{dias,lugar_:lugar})
       if(error)return json({erro:error.message},400)
       const it=(fila as {itens?:Record<string,unknown>[]})?.itens?.[0]
-      if(!it||it.lugar_id!==lugar||it.fora_motivo||it.na_mimo||it.status==='cliente'||(it.mel as Record<string,unknown>|null)?.sair)return json({erro:'Este salão está fora da fila de abordagem ou pediu para não receber contatos.'},400)
-      const e=(it.eventos??{}) as Record<string,unknown>
-      const dono=(it.dono??{}) as Record<string,unknown>
-      const contexto={salao:it.nome,cidade:it.cidade,periodo_dias:dias,visitas:it.visitas??0,toques_whatsapp:e.whatsapp??0,pagina_publicada:it.status_pagina==='publicado',pagina:it.status_pagina==='publicado'?it.pagina:null,para,nome_dono:para==='dono'?(String(dono.nome||'').trim().split(/\s+/)[0]||null):null}
+      // 5.22 (348): conversa avulsa (aberta por número) não está na fila do guia; o rascunho sai só com o nome digitado
+      let avulso:{nome_avulso:string|null}|null=null
+      if(!it||it.lugar_id!==lugar){
+        const {data:av}=await servico.from('abordagem_conversas').select('nome_avulso').eq('lugar_id',lugar).eq('avulsa',true).is('arquivada_em',null).limit(1).maybeSingle()
+        avulso=av??null
+      }
+      if(!avulso&&(!it||it.lugar_id!==lugar||it.fora_motivo||it.na_mimo||it.status==='cliente'||(it.mel as Record<string,unknown>|null)?.sair))return json({erro:'Este salão está fora da fila de abordagem ou pediu para não receber contatos.'},400)
+      const e=(it?.eventos??{}) as Record<string,unknown>
+      const dono=(it?.dono??{}) as Record<string,unknown>
+      const contexto=avulso?{salao:avulso.nome_avulso||null,contato_direto:true,pagina_publicada:false,para:'dono'}:{salao:it!.nome,cidade:it!.cidade,periodo_dias:dias,visitas:it!.visitas??0,toques_whatsapp:e.whatsapp??0,pagina_publicada:it!.status_pagina==='publicado',pagina:it!.status_pagina==='publicado'?it!.pagina:null,para,nome_dono:para==='dono'?(String(dono.nome||'').trim().split(/\s+/)[0]||null):null}
       const ia=iaJsonDe<{texto:string}>(Deno.env,fetch as unknown as Parameters<typeof iaJsonDe>[1],{
         esquema:{type:'object',additionalProperties:false,required:['texto'],properties:{texto:{type:'string'}}},
         campos:'Responda somente JSON com o campo texto, contendo a mensagem pronta.',
@@ -315,9 +321,11 @@ Deno.serve(async (req) => {
       if(corpo.confirmado!==true)return json({erro:'Confirme o aceite da cliente antes de ativar.'},400)
       const {data:usuario}=await quem.auth.getUser()
       if(!usuario?.user?.id)return json({erro:'Sessão inválida.'},401)
-      const {data:fila,error:ef}=await quem.rpc('guia_fila_abordagem',{dias:30,lugar_:c.lugar_id})
-      const it=(fila as {itens?:Record<string,unknown>[]})?.itens?.[0]
-      if(ef||!it||it.fora_motivo||it.na_mimo||it.status==='cliente'||(it.mel as Record<string,unknown>|null)?.sair)return json({erro:'Contato indisponível para implantação.'},409)
+      if(!c.avulsa){
+        const {data:fila,error:ef}=await quem.rpc('guia_fila_abordagem',{dias:30,lugar_:c.lugar_id})
+        const it=(fila as {itens?:Record<string,unknown>[]})?.itens?.[0]
+        if(ef||!it||it.fora_motivo||it.na_mimo||it.status==='cliente'||(it.mel as Record<string,unknown>|null)?.sair)return json({erro:'Contato indisponível para implantação.'},409)
+      }
       if(await estadoDe(c.instancia)!=='open')return json({erro:'Conecte o mesmo chip antes de ativar.'},409)
       const s=(corpo.sugestoes??{}) as Record<string,unknown>
       const perfil=(c.perfil_comercial??{}) as Record<string,unknown>
@@ -355,7 +363,7 @@ Deno.serve(async (req) => {
       const obsoleta=()=>json({ok:true,obsoleta:true,ultimo_id:ultimo})
       if(Object.hasOwn(corpo,'ultimo_id')&&String(corpo.ultimo_id??'')!==String(ultimo??''))return obsoleta()
       if(!mensagens.length)return json({erro:'Sem mensagens para analisar.'},400)
-      const contexto=it?{salao:it.nome,cidade:it.cidade,pagina_publicada:it.status_pagina==='publicado',pagina:it.status_pagina==='publicado'?it.pagina:null}: {salao:l?.nome}
+      const contexto=it?{salao:it.nome,cidade:it.cidade,pagina_publicada:it.status_pagina==='publicado',pagina:it.status_pagina==='publicado'?it.pagina:null}: {salao:l?.nome??c.nome_avulso??null}
       const ultima=mensagens.at(-1)
       const bloqueado=Boolean(it?.fora_motivo || (it?.mel as Record<string,unknown>|undefined)?.sair)
       const instrucao=String(corpo.instrucao??'').slice(0,600)
@@ -410,22 +418,40 @@ Deno.serve(async (req) => {
       return json({ numeros: await Promise.all(numeros.map(async n => ({ instancia:n.instancia, rotulo:n.rotulo, numero:n.numero, estado:await estadoDe(n.instancia) }))) })
     }
     if (acao === 'abordagem_enviar') {
-      const instancia=String(corpo.instancia??''), pedido=String(corpo.pedido??''), lugar=String(corpo.lugar??'')
-      const texto=String(corpo.texto??'').trim(), para=String(corpo.para??'salao')
+      const instancia=String(corpo.instancia??''), pedido=String(corpo.pedido??'')
+      let lugar=String(corpo.lugar??'')
+      const texto=String(corpo.texto??'').trim()
+      let para=String(corpo.para??'salao')
       const dias=Math.min(90,Math.max(7,Number(corpo.dias)||30))
-      if (!/^[0-9a-f-]{36}$/i.test(pedido)||!/^[0-9a-f-]{36}$/i.test(lugar)||!texto||texto.length>2000||!['dono','salao'].includes(para)) return json({erro:'Dados da abordagem inválidos.'},400)
+      // 5.22 (348): conversa avulsa, aberta direto por um número, sem salão do guia. `novo` abre a conversa;
+      // nas mensagens seguintes o Copiloto manda o id da conversa e o servidor reconhece que ela é avulsa.
+      const novo=corpo.novo&&typeof corpo.novo==='object'?corpo.novo as Record<string,unknown>:null
+      let avulsa:{id:string;telefone:string}|null=null
+      if(!novo&&/^[0-9a-f-]{36}$/i.test(String(corpo.conversa??''))){
+        const {data:cv}=await servico.from('abordagem_conversas').select('id,telefone,instancia,lugar_id,para,avulsa,arquivada_em').eq('id',String(corpo.conversa)).maybeSingle()
+        if(cv?.avulsa){
+          if(cv.arquivada_em||cv.instancia!==instancia)return json({erro:'O contato mudou. Abra a conversa novamente.'},409)
+          avulsa={id:cv.id,telefone:cv.telefone};lugar=cv.lugar_id;para=cv.para
+        }
+      }
+      if (!/^[0-9a-f-]{36}$/i.test(pedido)||(!novo&&!/^[0-9a-f-]{36}$/i.test(lugar))||!texto||texto.length>2000||!['dono','salao'].includes(para)) return json({erro:'Dados da abordagem inválidos.'},400)
       if(ofertaAntiga(texto))return json({erro:'Oferta antiga de gratuidade não permitida. Revise o texto antes de enviar.'},422)
       const {data:usuario}=await quem.auth.getUser()
       const autor=usuario?.user?.id
       if(!autor)return json({erro:'Sessão inválida.'},401)
       const {data:chip}=await servico.from('disparo_numeros').select('instancia,rotulo,numero').eq('instancia',instancia).maybeSingle()
       if(!chip)return json({erro:'Escolha um número próprio de disparo cadastrado.'},400)
-      const {data:fila,error:ef}=await quem.rpc('guia_fila_abordagem',{dias,lugar_:lugar})
-      if(ef)return json({erro:ef.message},400)
-      const it=(fila as {itens?:Record<string,unknown>[]})?.itens?.[0]
-      if(!it||it.lugar_id!==lugar||it.fora_motivo||it.na_mimo||it.status==='cliente'||(it.mel as Record<string,unknown>|null)?.sair)return json({erro:'Este salão está fora da fila de abordagem ou solicitou não receber contatos.'},400)
-      const dono=it.dono as Record<string,unknown>|null
-      const bruto=para==='dono'?String(dono?.contato??''):String(it.whatsapp||it.telefone||'')
+      let bruto=''
+      if(novo)bruto=String(novo.telefone??'')
+      else if(avulsa)bruto=avulsa.telefone
+      else{
+        const {data:fila,error:ef}=await quem.rpc('guia_fila_abordagem',{dias,lugar_:lugar})
+        if(ef)return json({erro:ef.message},400)
+        const it=(fila as {itens?:Record<string,unknown>[]})?.itens?.[0]
+        if(!it||it.lugar_id!==lugar||it.fora_motivo||it.na_mimo||it.status==='cliente'||(it.mel as Record<string,unknown>|null)?.sair)return json({erro:'Este salão está fora da fila de abordagem ou solicitou não receber contatos.'},400)
+        const dono=it.dono as Record<string,unknown>|null
+        bruto=para==='dono'?String(dono?.contato??''):String(it.whatsapp||it.telefone||'')
+      }
       if(bruto.includes('@'))return json({erro:'Contato sem telefone WhatsApp.'},400)
       let telefone=soDigitos(bruto)
       if(telefone.length===10||telefone.length===11)telefone='55'+telefone
@@ -436,12 +462,26 @@ Deno.serve(async (req) => {
       const {data:saida,error:es}=await servico.from('guia_whats_saidas').select('chave').eq('chave',chave).limit(1)
       if(es||saida?.length)return json({erro:'Contato bloqueado ou preferência de contato indisponível.'},400)
       if(await estadoDe(instancia)!=='open')return json({erro:'O número selecionado não está conectado.'},409)
-      const {data:conversa,error:ec}=await servico.rpc('abordagem_abrir_conversa',{instancia_:instancia,telefone_:telefone,lugar_:lugar,para_:para})
-      if(ec||!conversa)return json({erro:ec?.message||'Não foi possível abrir a conversa.'},400)
-      if(corpo.conversa && corpo.conversa!==conversa)return json({erro:'O contato mudou. Abra a conversa novamente.'},409)
+      let conversa:string|null=null
+      if(novo){
+        // número que já tem conversa neste chip não ganha uma segunda: quem digitou é levado para a que existe
+        const ab=await servico.rpc('abordagem_abrir_avulsa',{instancia_:instancia,telefone_:telefone,nome_:String(novo.nome??'').slice(0,80)})
+        if(ab.error||!ab.data)return json({erro:/abordagem_abrir_avulsa|schema cache/i.test(ab.error?.message??'')?'O banco ainda não tem a migração 348 (rode o bat B).':ab.error?.message||'Não foi possível abrir a conversa.'},400)
+        const {data:cv}=await servico.from('abordagem_conversas').select('id,lugar_id,para,avulsa').eq('id',ab.data).single()
+        const {count}=await servico.from('abordagem_mensagens').select('id',{count:'exact',head:true}).eq('conversa_id',ab.data)
+        if(!cv?.avulsa||(count??0)>0)return json({ok:true,conversa:ab.data,existente:true})
+        conversa=cv.id;lugar=cv.lugar_id;para=cv.para;avulsa={id:cv.id,telefone}
+      }else if(avulsa){
+        conversa=avulsa.id
+      }else{
+        const ab=await servico.rpc('abordagem_abrir_conversa',{instancia_:instancia,telefone_:telefone,lugar_:lugar,para_:para})
+        if(ab.error||!ab.data)return json({erro:ab.error?.message||'Não foi possível abrir a conversa.'},400)
+        conversa=ab.data
+      }
+      if(!novo&&corpo.conversa && corpo.conversa!==conversa)return json({erro:'O contato mudou. Abra a conversa novamente.'},409)
       const {data:modo,error:emodo}=await servico.from('abordagem_conversas').select('implantacao_estado,implantacao_lease').eq('id',conversa).single()
       if(emodo||modo?.implantacao_lease||['ativa','iniciando'].includes(modo?.implantacao_estado))return json({erro:'Pause a implantação e aguarde a execução terminar antes de enviar.'},409)
-      if(corpo.conversa){
+      if(corpo.conversa&&!novo){
         const {data:ult,error:eu}=await servico.from('abordagem_mensagens').select('id').eq('conversa_id',conversa).order('id',{ascending:false}).limit(1).maybeSingle()
         if(eu||String(ult?.id??'')!==String(corpo.ultimo_id??''))return json({erro:'A conversa mudou. Atualize e revise antes de enviar.'},409)
       }
@@ -472,6 +512,8 @@ Deno.serve(async (req) => {
       await servico.from('guia_abordagem_envios').update({estado:'enviado',msg_id:envio.id}).eq('pedido',pedido)
       const captura=await servico.rpc('abordagem_capturar',{instancia_:instancia,telefone_:telefone,msg_:envio.id||pedido,direcao_:'equipe',texto_:texto})
       if(captura.error)console.error('copiloto envio:',captura.error.code)
+      // conversa avulsa não tem salão na fila de Abordagem: não há histórico comercial do guia a registrar
+      if(avulsa)return json({ok:true,conversa,registrado:true,item:null,avulsa:true})
       const {data:reg,error:er}=await quem.rpc('guia_abordagem_registrar',{lugar_:lugar,acao_:'whatsapp',texto_:texto,proximo_contato_:corpo.proximo||null,dados_:{para,instancia,remetente:chip.numero,msg_id:envio.id,envio_direto:true,pedido},dias_:dias})
       if(!er&&reg?.acao_id)await servico.from('guia_abordagem_envios').update({acao_id:reg.acao_id}).eq('pedido',pedido)
       return json({ok:true,conversa,registrado:!er&&!!reg?.acao_id,item:reg?.item??null,aviso:er?.message??null})

@@ -476,3 +476,10 @@
 .lab-item.linha > button:first-child { flex: 1; min-width: 0; display: grid; gap: 1px; padding: 5px 4px; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .lab-icone { display: inline-grid; place-items: center; width: 28px; height: 28px; flex-shrink: 0; border: 0; border-radius: 8px; background: none; color: var(--texto-2); cursor: pointer; } .lab-icone:hover { background: var(--cinza-1); color: var(--texto); }
 @media (max-width: 900px) { .lab-grade { display: flex; flex-direction: column; overflow: auto; } .lab-lateral, .lab-meio { overflow: visible; flex-shrink: 0; } .lab-meio > * { flex-shrink: 0; } .lab-fala { max-width: 92%; } }
+
+/* 5.22 · Copiloto: nova conversa por número */
+.pa-nova-conversa { display: grid; gap: 8px; padding: 10px; border: 1px solid var(--fio); border-radius: 10px; }
+.pa-nova-conversa label { display: grid; gap: 3px; font-size: .82rem; color: var(--texto-2); }
+.pa-nova-conversa :is(input, select, textarea) { width: 100%; min-width: 0; box-sizing: border-box; border: 1px solid var(--fio); border-radius: 8px; padding: 8px 10px; background: var(--fundo, #fff); color: var(--texto); font: inherit; font-size: .9rem; }
+.pa-nova-aviso { color: #7a5200; font-size: .8rem; line-height: 1.35; }
+.pa-nova-conversa .btn-primary:disabled { background: var(--cinza-1); color: var(--texto-2); box-shadow: none; opacity: 1; }

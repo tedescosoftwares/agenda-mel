@@ -514,6 +514,8 @@ cartão do contato e o flutuante); no app: `src/components/LinkSuporte.jsx`.
 >
 > **O modo master cria a agenda da dona (5.12.3, migração 310).** Na etapa Profissionais, o cartão "Você também atende?" mostrava o nome de quem estava logado; pelo modo master aparecia a pessoa da MIMO, e `dona_atender` recusava o clique. Agora `dona_atender` aceita também a Plataforma (a ficha criada é sempre a de `salons.owner_id`, nunca a de quem clicou), `salao_dona(salao)` devolve nome e foto da dona, e no modo master o cartão mostra a dona, com "A dona também atende?" e "Sim, criar a agenda dela".
 >
+> **Comercial: números de vendas (5.33.0; só A).** A aba Números do Comercial ganhou um segundo quadro, **Números de vendas**: os chips da abordagem (os que o Copiloto usa) e o chip da assistente comercial, cada um com o estado, Conectar (QR ou código) e Desconectar, e "Conectar todos" quando mais de um caiu. Cadastrar chip novo e as configurações continuam nas telas de antes.
+>
 > **Comercial: aba Conversas (5.32.0; só A).** Nova aba em Comercial com o Copiloto aberto na própria tela: todas as conversas de WhatsApp com os salões, o chat e a inteligência lado a lado, sem precisar abrir a janela pela fila. É o mesmo Copiloto (a janela pela fila de salões continua igual).
 >
 > **Comercial: Solicitações ligadas ao salão (5.31.0; só A).** Em Comercial › Solicitações, cada reivindicação, pedido e linha do ranking ganhou o botão **Abrir o salão**, que leva para a ficha dele em Salões (troca de cidade sozinho se for preciso). E a ficha do salão passou a listar as solicitações dele (reivindicação, quero marcar, correção, pedido de remoção), com quantas estão em aberto.

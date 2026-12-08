@@ -1190,3 +1190,7 @@
 .pg-num-par p { white-space: normal; width: 100%; }
 .pg-num-quem, .pg-num-quem small { text-align: left; }
 .pg-num-par code { white-space: nowrap; display: inline-block; }
+
+/* 5.33: os números de vendas, logo abaixo dos números do guia */
+.pg-nums + .pg-nums { margin-top: 1rem; }
+.pg-nums-vazio { margin: 0; font-size: 0.85rem; color: var(--texto-2); }

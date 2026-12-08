@@ -12,6 +12,7 @@ import ImportarFotos from '../../components/plataforma/guia/ImportarFotos'
 import MiniaturasAntigas from '../../components/plataforma/guia/MiniaturasAntigas'
 import PaginasCidade from '../../components/plataforma/guia/PaginasCidade'
 import Interesses from '../../components/plataforma/guia/Interesses'
+import NumerosDeVendas from '../../components/plataforma/guia/NumerosDeVendas'
 import ConversasComercial from '../../components/plataforma/guia/ConversasComercial'
 import Desempenho from '../../components/plataforma/guia/Desempenho'
 import Abordagem from '../../components/plataforma/guia/Abordagem'
@@ -961,6 +962,7 @@ export default function Guia({ modo = 'guia' }) {
       {aba === 'conversas' && <ConversasComercial />}
       {aba === 'whatsapp' && <WhatsAppGuia g={g} />}
       {aba === 'numeros' && <NumerosDoGuia />}
+      {aba === 'numeros' && comercial && <NumerosDeVendas />}
       {aba === 'onboarding' && <OnboardingGuia />}
       {aba === 'comercial' && <ComercialGuia g={g} />}
       {aba === 'instagram' && <InstagramGuia />}

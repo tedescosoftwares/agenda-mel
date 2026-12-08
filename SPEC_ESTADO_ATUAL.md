@@ -1049,3 +1049,7 @@ Comercial, etapa 3 (só front). `Interesses.jsx`: `abrirSalao(l)` deixa o recado
 ## Evolução 5.32.0
 
 Comercial, etapa 4 (só front). `CopilotoAbordagem.jsx` aceita `pagina`: sem `Portal` nem fundo de janela, moldura `pa-copiloto pa-copiloto-pagina`, sem botão de fechar, no celular começa na lista. `ConversasComercial.jsx` monta o Copiloto com `useCopilotoAvisos`. `ABAS_COMERCIAL` ganha `conversas`.
+
+## Evolução 5.33.0
+
+Comercial, etapa 5 (só front). `NumerosDeVendas.jsx`: junta `disparo('estado').numeros` (tipo `chip`) e `comercial` `estado`; conecta com `disparo('conectar', { instancia, rotulo, numero })` ou `comercial` `conectar`; desconecta pelas mesmas funções. Aparece só no modo comercial, abaixo de `NumerosDoGuia`.

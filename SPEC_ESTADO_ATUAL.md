@@ -1109,3 +1109,7 @@ Tema de época do guia. Migração 359: `site_tema` (uma linha: `tema` ∈ {nata
 ## Evolução 5.47.0
 
 Só front. `CopilotoAbordagem.jsx` no modo `pagina`: `caixaRef` + `altura` (janela menos o topo do bloco, mínimo 520), `cheia` (`mimo-copiloto-cheia`; `pa-copiloto-cheia` fixa na janela; Esc sai), cabeçalho só no modal e os botões em `pa-copiloto-botoes` dentro de `pa-copiloto-preferencias`. `Guia.jsx`: `pc-enxuto` em `pg-topo` na aba Conversas. `tema-natal.css`: `natal-luzes` vira fio dourado com microluzes (duas camadas alternando), `natal-pendente` 92x116.
+
+## Evolução 5.48.0 (migração 360)
+
+Retirada do tema de época. Removidos `src/components/guia/TemaNatal.jsx`, `tema-natal.css`, `src/lib/temaDoSite.js`, `src/components/plataforma/guia/TemaDoGuia.jsx`, os usos em `NavGuia.jsx` e `Guia.jsx` e os estilos `tg-*`. Migração 360: `drop` de `site_tema_publico`, `site_tema_salvar`, `site_tema_plataforma` e da tabela `site_tema`.

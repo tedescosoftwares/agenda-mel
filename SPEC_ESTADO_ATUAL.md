@@ -1025,3 +1025,7 @@ Clara e mensagens atropeladas. `implantacao_espera(instancia_, tel_)` (service_r
 ## Evolução 5.26.0 (migração 352)
 
 Copiloto: quatro regras novas em `POLITICA_COMERCIAL_V7` (ritmo do convite, nada de "mostrar", quem está falando, mensagens atropeladas) e `marcarCruzadas` em `copiloto_inteligencia.ts`, aplicada às mensagens enviadas à IA em `copiloto_analisar`. Presença: `abordagem_conversas.lid`, `abordagem_lid`, `abordagem_presenca(instancia_, jids_, presenca_)`, tabela `abordagem_presenca_diag`; o webhook guarda o par número/`@lid` de `messages.upsert` e aceita `presence.update` pelos dois; `_shared/presenca.ts` (`vigiarPresenca`, `/chat/sendPresence` com `available`, alternativa `paused`); ação `copiloto_presenca` em `disparo`, chamada por `CopilotoAbordagem.jsx` ao abrir a conversa e a cada 40 s; a Clara chama `vigiarPresenca` depois de responder.
+
+## Evolução 5.27.0
+
+`EmailDeAcesso.jsx` substitui o cartão de e-mail embutido em `AdminAjustes.jsx` (mesmas ações de `acesso`, dois passos, classes `aj-email-*` em `app.css`). `FinalizarCadastro.css`: `.fc-page` com rolagem própria e `.fc-card` com `margin: auto 0`.

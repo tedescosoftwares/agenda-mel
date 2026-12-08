@@ -514,6 +514,11 @@ cartão do contato e o flutuante); no app: `src/components/LinkSuporte.jsx`.
 >
 > **O modo master cria a agenda da dona (5.12.3, migração 310).** Na etapa Profissionais, o cartão "Você também atende?" mostrava o nome de quem estava logado; pelo modo master aparecia a pessoa da MIMO, e `dona_atender` recusava o clique. Agora `dona_atender` aceita também a Plataforma (a ficha criada é sempre a de `salons.owner_id`, nunca a de quem clicou), `salao_dona(salao)` devolve nome e foto da dona, e no modo master o cartão mostra a dona, com "A dona também atende?" e "Sim, criar a agenda dela".
 >
+> **E-mail de acesso refeito e criação de senha com rolagem (5.27.0; só A).**
+>
+> - **Ajustes › Seu e-mail de acesso** (quem entrou pela Clara): o cartão tinha os três campos soltos na mesma linha, sem estilo. Virou `src/components/EmailDeAcesso.jsx`: primeiro e-mail e senha atual, depois só o código de 8 dígitos, com erro em destaque e confirmação no fim. As chamadas (`acesso`: `clara_email_enviar`, `clara_email_confirmar`) não mudaram.
+> - **Criar senha** (`/finalizar-cadastro`): a página não rolava no celular quando o formulário passava da altura da tela. `.fc-page` passou a rolar por conta própria (`position: fixed; overflow-y: auto`) e o cartão começa do topo quando não cabe. Conferido em 360×520 no Chromium; não testado em iPhone real.
+>
 > **Copiloto mais firme e "digitando" que chega (5.26.0, migração 352; B, 9 e A).**
 >
 > - **Regras do Copiloto** (`POLITICA_COMERCIAL_V7`, valem para o rascunho e para o supervisor): convite ao teste ou à Clara uma vez só, refeito apenas com sinal novo de avanço e nunca em duas mensagens seguidas; proibido abrir com a mesma palavra de uma das três últimas mensagens da equipe; proibido "posso te mostrar" (não há demonstração); o nome com que a equipe se apresentou vale até o fim, mesmo trocando a persona; não chamar pelo nome quando o número mudou de mão; mensagens seguidas são um turno só e a marcada `cruzou` (até 2 s depois de uma mensagem da equipe) não responde a ela.

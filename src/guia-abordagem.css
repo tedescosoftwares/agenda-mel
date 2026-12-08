@@ -553,7 +553,7 @@
 .pa-sols-ver { align-self: flex-start; font-size: 0.8rem; }
 
 /* 5.32: o Copiloto dentro da tela (Comercial › Conversas) */
-.pa-copiloto-pagina { display: flex; flex-direction: column; gap: 0.7rem; height: calc(100dvh - 350px); min-height: 560px; overflow: hidden; background: #fff; border: 1px solid var(--fio, #ececf1); border-radius: 16px; padding: 1rem; font-size: 14px; }
+.pa-copiloto-pagina { display: flex; flex-direction: column; gap: 0.6rem; height: calc(100dvh - 300px); min-height: 520px; overflow: hidden; background: #fff; border: 1px solid var(--fio, #ececf1); border-radius: 16px; padding: 1rem; font-size: 14px; }
 @media (max-width: 760px) { .pa-copiloto-pagina { height: calc(100dvh - 190px); min-height: 480px; padding: 8px; gap: 6px; border-radius: 12px; } }
 
 /* 5.34: Comercial › Configurar */
@@ -650,3 +650,15 @@
 .pa-ficha-fechar:hover { background: var(--cinza-1, #ececf1); color: var(--texto); }
 @keyframes pa-ficha-entra { from { opacity: 0; transform: translateY(8px) scale(0.985); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .pa-ficha { animation: none; } }
+
+/* 5.47: o Copiloto na aba Conversas vai até o fim da tela (a altura vem medida) e abre em tela cheia */
+.pa-copiloto-pagina .pa-copiloto-v3, .pa-copiloto-pagina .pa-copiloto-grid { flex: 1; min-height: 0; }
+.pa-copiloto-botoes { margin-left: auto; display: inline-flex; align-items: center; gap: 0.3rem; flex-wrap: wrap; }
+.pa-copiloto-botoes .btn { display: inline-flex; align-items: center; gap: 0.3rem; }
+.pa-copiloto-cheia { position: fixed; inset: 0; z-index: 60; background: rgba(31, 32, 38, 0.45); padding: 10px; display: flex; }
+.pa-copiloto-cheia .pa-copiloto-pagina { flex: 1; height: auto; min-height: 0; border-radius: 16px; box-shadow: 0 30px 80px rgba(31, 32, 38, 0.3); }
+@media (max-width: 760px) { .pa-copiloto-cheia { padding: 0; } .pa-copiloto-cheia .pa-copiloto-pagina { border-radius: 0; } .pa-copiloto-botoes { margin-left: 0; } }
+/* na aba Conversas a página fica mais enxuta em cima, para sobrar altura para o Copiloto */
+.pc-enxuto .plat-cabecalho h1 { font-size: 1.5rem; }
+.pc-enxuto .plat-cabecalho p { display: none; }
+.pc-enxuto.pg-topo { align-items: center; gap: 0.4rem 1rem; }

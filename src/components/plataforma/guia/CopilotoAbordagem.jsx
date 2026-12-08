@@ -1,6 +1,6 @@
 import { enviarAbordagem } from '../../../lib/abordagemEnvio'
 import { Fragment,useEffect,useRef,useState } from 'react'
-import { MessageCircle,Send,RefreshCw,X,Sparkles } from 'lucide-react'
+import { MessageCircle,Send,RefreshCw,X,Sparkles,Maximize2,Minimize2 } from 'lucide-react'
 import Portal from '../../Portal'
 import { supabase,isDemo } from '../../../lib/supabase'
 import { disparo } from '../../../lib/disparo'
@@ -11,6 +11,23 @@ import NovaConversaCopiloto from './NovaConversaCopiloto'
 // 5.32: `pagina` mostra o mesmo Copiloto dentro da tela (aba Conversas do Comercial), sem a janela por cima
 export default function CopilotoAbordagem({inicial,dias,onFechar,avisos,pagina=false,novaInicial=null}){
  const Fora=pagina?Fragment:Portal
+ // 5.47: na aba Conversas o Copiloto vai até o fim da tela (a altura é medida) e tem tela cheia
+ const caixaRef=useRef(null)
+ const [altura,setAltura]=useState(null)
+ const [cheia,setCheia]=useState(()=>{try{return pagina&&localStorage.getItem('mimo-copiloto-cheia')==='1'}catch{return false}})
+ const mudarCheia=v=>{setCheia(v);try{localStorage.setItem('mimo-copiloto-cheia',v?'1':'0')}catch{}}
+ useEffect(()=>{
+  if(!pagina||cheia)return
+  const medir=()=>{const el=caixaRef.current;if(!el)return;const topo=el.getBoundingClientRect().top;if(topo<60)return;setAltura(Math.max(520,Math.round(window.innerHeight-topo-14)))}
+  medir();const t1=setTimeout(medir,120),t2=setTimeout(medir,600)
+  window.addEventListener('resize',medir)
+  return()=>{clearTimeout(t1);clearTimeout(t2);window.removeEventListener('resize',medir)}
+ },[pagina,cheia])
+ useEffect(()=>{
+  if(!cheia)return
+  const tecla=e=>{if(e.key==='Escape'&&!e.defaultPrevented)mudarCheia(false)}
+  window.addEventListener('keydown',tecla);return()=>window.removeEventListener('keydown',tecla)
+ },[cheia])
  const [id,setId]=useState(inicial),[c,setC]=useState(null),[texto,setTexto]=useState(''),[analise,setAnalise]=useState(null),[instrucao,setInstrucao]=useState(''),[erro,setErro]=useState(''),[busy,setBusy]=useState(''),[filtro,setFiltro]=useState('todos')
  const modelos=[['claude-haiku-5-5','Haiku 5.5'],['claude-sonnet-5-5','Sonnet 5.5'],['claude-opus-5-5','Opus 5.5']]
  const [modelo,setModelo]=useState(()=>{try{const m=localStorage.getItem('mimo-copiloto-modelo');return modelos.some(([id])=>id===m)?m:modelos[0][0]}catch{return modelos[0][0]}})
@@ -94,9 +111,9 @@ export default function CopilotoAbordagem({inicial,dias,onFechar,avisos,pagina=f
  const perfil=analise??c?.perfil_comercial
  const perfilAntigo=perfil&&String(analise?analise.ultimo_id:c?.perfil_ultimo_id)!==String(ultimo)
  const calor={fria:'Fria',morna:'Morna',quente:'Quente',desconhecida:'Não identificada'}
- return <Fora><div className={pagina?"pa-copiloto-moldura":"modal-fundo plat-modal-fundo"} onClick={pagina?undefined:()=>{if(!lock.current&&(!texto.trim()||!editado.current||window.confirm('Fechar e descartar o texto que você escreveu?')))onFechar()}}><div className={pagina?"pa-copiloto pa-copiloto-pagina":"modal-caixa plat-modal pa-copiloto"} role={pagina?undefined:"dialog"} aria-modal={pagina?undefined:"true"} aria-label="Copiloto comercial" onClick={e=>e.stopPropagation()}>
- <header className="pa-modal-topo pa-copiloto-topo"><h3><MessageCircle size={19}/> Copiloto comercial</h3><div><button className="btn btn-ghost btn-mini" disabled={!!busy||isDemo} onClick={()=>setTreinar(v=>!v)}>{treinar?"Voltar ao chat":"Treinamento"}</button><button className="btn btn-ghost btn-mini" disabled={!c||!!busy||exportando||isDemo} onClick={()=>exportar()}>{exportando?"Exportando…":"Exportar conversa"}</button>{!pagina&&<button type="button" className="btn btn-ghost btn-mini" onClick={onFechar} disabled={!!busy} aria-label="Fechar"><X size={18}/></button>}</div></header>
- <div className="pa-copiloto-preferencias"><label><input type="checkbox" checked={som} onChange={e=>mudarSom(e.target.checked)}/> Notificação sonora</label><label><input type="checkbox" checked={automatico} onChange={e=>mudarAuto(e.target.checked)}/> Gerar resposta automaticamente</label><label><input type="checkbox" checked={digitacao} disabled={!!busy} onChange={e=>{const v=e.target.checked;setDigitacao(v);try{localStorage.setItem('mimo-copiloto-digitacao',v?'1':'0')}catch{}}}/> Indicador de digitação no envio</label><small className="muted">{som&&!audioPronto?'Clique na tela para liberar o áudio. ':''}{automatico?'Claude prepara o rascunho da conversa aberta; você aprova o envio.':'Geração manual.'}</small></div>
+ return <Fora><div className={pagina?"pa-copiloto-moldura"+(cheia?" pa-copiloto-cheia":""):"modal-fundo plat-modal-fundo"} onClick={pagina?undefined:()=>{if(!lock.current&&(!texto.trim()||!editado.current||window.confirm('Fechar e descartar o texto que você escreveu?')))onFechar()}}><div ref={caixaRef} style={pagina&&!cheia&&altura?{height:altura}:undefined} className={pagina?"pa-copiloto pa-copiloto-pagina":"modal-caixa plat-modal pa-copiloto"} role={pagina?undefined:"dialog"} aria-modal={pagina?undefined:"true"} aria-label="Copiloto comercial" onClick={e=>e.stopPropagation()}>
+ {!pagina&&<header className="pa-modal-topo pa-copiloto-topo"><h3><MessageCircle size={19}/> Copiloto comercial</h3><div><button className="btn btn-ghost btn-mini" disabled={!!busy||isDemo} onClick={()=>setTreinar(v=>!v)}>{treinar?"Voltar ao chat":"Treinamento"}</button><button className="btn btn-ghost btn-mini" disabled={!c||!!busy||exportando||isDemo} onClick={()=>exportar()}>{exportando?"Exportando…":"Exportar conversa"}</button>{!pagina&&<button type="button" className="btn btn-ghost btn-mini" onClick={onFechar} disabled={!!busy} aria-label="Fechar"><X size={18}/></button>}</div></header>}
+ <div className="pa-copiloto-preferencias"><label><input type="checkbox" checked={som} onChange={e=>mudarSom(e.target.checked)}/> Notificação sonora</label><label><input type="checkbox" checked={automatico} onChange={e=>mudarAuto(e.target.checked)}/> Gerar resposta automaticamente</label><label><input type="checkbox" checked={digitacao} disabled={!!busy} onChange={e=>{const v=e.target.checked;setDigitacao(v);try{localStorage.setItem('mimo-copiloto-digitacao',v?'1':'0')}catch{}}}/> Indicador de digitação no envio</label><small className="muted">{som&&!audioPronto?'Clique na tela para liberar o áudio. ':''}{automatico?'Claude prepara o rascunho da conversa aberta; você aprova o envio.':'Geração manual.'}</small>{pagina&&<span className="pa-copiloto-botoes"><button className="btn btn-ghost btn-mini" disabled={!!busy||isDemo} onClick={()=>setTreinar(v=>!v)}>{treinar?"Voltar ao chat":"Treinamento"}</button><button className="btn btn-ghost btn-mini" disabled={!c||!!busy||exportando||isDemo} onClick={()=>exportar()}>{exportando?"Exportando…":"Exportar conversa"}</button><button type="button" className="btn btn-ghost btn-mini" onClick={()=>mudarCheia(!cheia)} title={cheia?'Sair da tela cheia (Esc)':'Abrir em tela cheia'} data-teste="copiloto-tela-cheia">{cheia?<Minimize2 size={15}/>:<Maximize2 size={15}/>} {cheia?'Sair da tela cheia':'Tela cheia'}</button></span>}</div>
  {(erro||avisos.erro)&&<div className="alert alert-error">{erro||avisos.erro}</div>}
  {treinar?<TreinamentoCopiloto onFechar={()=>setTreinar(false)}/>:<><nav className="pa-copiloto-mobile">{[["lista","Conversas"],["chat","Chat"],["perfil","Inteligência"]].map(([k,v])=><button key={k} className={mobile===k?"ativo":""} onClick={()=>setMobile(k)}>{v}</button>)}</nav><div className={"pa-copiloto-grid pa-copiloto-v3 modo-"+mobile}>
  <aside><div className="pa-remetente-acoes"><strong>Conversas ({lista.length})</strong><button className="pa-link" onClick={lerLista}><RefreshCw size={14}/></button></div>{nova?<NovaConversaCopiloto inicial={novaInicial} digitacao={digitacao} onFechar={()=>setNova(false)} aoAbrir={async(conversa,existente)=>{setNova(false);setAviso(existente?'Esse número já tinha uma conversa aqui. Abri a que existe; nada foi enviado.':'');await lerLista();setId(conversa);setMobile('chat')}}/>:<button type="button" className="btn btn-ghost btn-mini" disabled={!!busy} onClick={()=>{setAviso('');setNova(true)}} data-teste="copiloto-nova"><MessageCircle size={15}/> Nova conversa por número</button>}{aviso&&<small className="pa-nova-aviso">{aviso}</small>}<input className="pa-copiloto-busca" placeholder="Buscar conversa…" value={busca} onChange={e=>setBusca(e.target.value)}/><select value={filtro} onChange={e=>setFiltro(e.target.value)}><option value="todos">Todas</option><option value="cliente">Aguardando equipe</option><option value="equipe">Aguardando cliente</option></select>

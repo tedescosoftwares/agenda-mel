@@ -1105,3 +1105,7 @@ Só front. `Guia.jsx`: `lerBaseComercial()` (allSettled de `guia_resumo`, `guia_
 ## Evolução 5.46.0 (migração 359)
 
 Tema de época do guia. Migração 359: `site_tema` (uma linha: `tema` ∈ {natal} ou nulo, `ate`), `site_tema_publico()` (anon; devolve o tema vigente hoje em São Paulo), `site_tema_salvar(tema_, ate_)` e `site_tema_plataforma()` (só plataforma). Front: `useTemaDoSite()` (`?tema=` força; cache de 30 min em `mimo-tema-do-site`), `NavGuia` põe a classe `tema-natal` e monta `EnfeiteNatal` (`natal-luzes` em três camadas de fundo SVG, `natal-pendente` a partir de 1420px, `natal-neve`) e `Arvorezinha`; `TemaDoGuia.jsx` no cabeçalho do Guia de salões da Plataforma. Para um tema novo: acrescentar ao `check` da tabela, a `TEMAS` e um componente de enfeite.
+
+## Evolução 5.47.0
+
+Só front. `CopilotoAbordagem.jsx` no modo `pagina`: `caixaRef` + `altura` (janela menos o topo do bloco, mínimo 520), `cheia` (`mimo-copiloto-cheia`; `pa-copiloto-cheia` fixa na janela; Esc sai), cabeçalho só no modal e os botões em `pa-copiloto-botoes` dentro de `pa-copiloto-preferencias`. `Guia.jsx`: `pc-enxuto` em `pg-topo` na aba Conversas. `tema-natal.css`: `natal-luzes` vira fio dourado com microluzes (duas camadas alternando), `natal-pendente` 92x116.

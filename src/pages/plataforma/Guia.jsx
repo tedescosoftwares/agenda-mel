@@ -944,7 +944,7 @@ export default function Guia({ modo = 'guia' }) {
 
   return (
     <Shell>
-      <div className="pg-topo">
+      <div className={'pg-topo' + (comercial && aba === 'conversas' ? ' pc-enxuto' : '')}>
         <Cabecalho titulo={comercial ? 'Comercial' : 'Guia de salões'} sub={comercial ? 'Salões para abordar, solicitações, pedidos do guia e os números de WhatsApp, num lugar só.' : 'Uma página pública para cada salão da região, montada com os dados dele (de graça). Você aprova.'} direita={comercial ? <div className="pc-periodo" data-teste="comercial-periodo"><span className="pc-vivo" title="Os números desta página se atualizam sozinhos"><i aria-hidden="true" /> ao vivo</span><div className="pa-seg" role="radiogroup" aria-label="Período do Comercial">{PERIODOS_COMERCIAL.map(([d, r]) => <button key={d} type="button" role="radio" aria-checked={periodo === d} className={periodo === d ? 'ativo' : ''} onClick={() => mudarPeriodo(d)}>{r}</button>)}</div></div> : <div className="pg-topo-botoes"><button type="button" className="btn btn-ghost pg-novo-botao" onClick={abrirNovoSalao} data-teste="guia-novo-salao"><Plus size={16} aria-hidden="true" /> Novo salão</button><TemaDoGuia avisar={avisar} /><PublicarAgora avisar={avisar} /></div>} />
         {comercial && Array.isArray(resumo) && cidades.length > 1 && (
           <SeletorCidade grupos={agruparPorRegiao(cidades, (c) => c.slug, listaRegioes ?? undefined)} valor={cidade ?? ''} onEscolher={escolherCidade} lendo={cidade === null} semTodas />

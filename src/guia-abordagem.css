@@ -640,3 +640,13 @@
 .sc-escolha-grupo button:hover { border-color: #ffc2d8; background: #fff8fb; }
 .sc-escolha-grupo button span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sc-escolha-grupo button b { font-weight: 600; font-size: 0.78rem; color: var(--texto-2); font-variant-numeric: tabular-nums; }
+
+/* 5.43: a ficha do salão num modal central (computador) */
+.pa-ficha-fundo { position: fixed; inset: 0; z-index: 55; background: rgba(31, 32, 38, 0.45); display: grid; place-items: center; padding: 3vh 16px; }
+.pa-ficha { position: relative; width: min(820px, 100%); max-height: 94dvh; overflow-y: auto; overscroll-behavior: contain; background: #fff; border-radius: 20px; box-shadow: 0 30px 80px rgba(31, 32, 38, 0.3); animation: pa-ficha-entra 0.16s ease-out; }
+.pa-ficha .pa-detalhe { padding: 1.1rem 1.5rem 1.5rem; gap: 1rem; }
+.pa-ficha .pa-det-topo { padding-right: 2.8rem; }
+.pa-ficha-fechar { position: absolute; top: 0.8rem; right: 0.9rem; z-index: 3; width: 34px; height: 34px; border: none; border-radius: 10px; background: var(--cinza-0, #f4f4f7); color: var(--texto-2); cursor: pointer; display: grid; place-items: center; }
+.pa-ficha-fechar:hover { background: var(--cinza-1, #ececf1); color: var(--texto); }
+@keyframes pa-ficha-entra { from { opacity: 0; transform: translateY(8px) scale(0.985); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .pa-ficha { animation: none; } }

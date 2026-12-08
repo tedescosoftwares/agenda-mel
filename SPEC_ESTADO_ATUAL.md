@@ -1089,3 +1089,7 @@ Só front. `PedidosDoGuia.jsx` substitui o cartão `Pedido` de `WhatsAppGuia.jsx
 ## Evolução 5.42.0
 
 Só front. `PedidosDoGuia.jsx`: `situacaoDoPedido` passa a devolver `grupo` pela resposta do salão (`sim`, `nao`, `quer`, `espera`, `semzap`, `problema`), `sub` (como e quando), `cliente` (desfecho da cliente) e `passo` (`abordar`, `tirar`, `reenviar`). `WhatsAppGuia.jsx`: `irParaAbordagem(nome, lugarId)` troca para a cidade do salão; `falarComCliente` deixa o recado `conversas` com `novo`; `tirarDoGuia` usa `g.salvarLugar` (status `removido`). `CopilotoAbordagem` aceita `novaInicial` e `NovaConversaCopiloto` aceita `inicial`. `SeletorCidade` ganha `semTodas` e exporta `EscolherCidade`, que a aba Salões mostra quando `cidade === ''` no modo comercial.
+
+## Evolução 5.43.0
+
+Só front. `Abordagem.jsx`: `selecionar` liga `folha` também no computador; `fichaAberta = largo && folha && atual` mostra o mesmo `detalhe` num `Portal` (`pa-ficha-fundo` > `pa-ficha`), e a coluna lateral fica com o vazio enquanto o modal está aberto (uma instância só da ficha). Esc já fechava `folha`.

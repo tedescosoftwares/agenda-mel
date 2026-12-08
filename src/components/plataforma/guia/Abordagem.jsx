@@ -398,6 +398,7 @@ export default function Abordagem({ g, periodo }) {
   const atual = porId.get(selId) ?? (largo ? lista[0] : null) ?? null
   const indice = atual ? lista.findIndex((it) => it.lugar_id === atual.lugar_id) : -1
   const folhaAberta = !largo && folha && !!atual
+  const fichaAberta = largo && folha && !!atual // 5.43: a ficha no modal central
   // a folha recebe o foco ao abrir e, ao fechar, devolve ao item do salão que estava
   // aberto (folhaDe acompanha o J/K com a folha aberta)
   const folhaDe = useRef(null)
@@ -509,8 +510,9 @@ export default function Abordagem({ g, periodo }) {
 
   const selecionar = useCallback((id, abrirFolha = true) => {
     setSelId(id)
-    if (!largo && abrirFolha) setFolha(true)
-  }, [largo])
+    // 5.43: no computador o clique também abre a ficha, num modal central (o painel do lado fica de prévia)
+    if (abrirFolha) setFolha(true)
+  }, [])
   const envioDiretoConcluido = (it, r) => {
     setMensagemId(null)
     if(r.conversa){setConversaCopiloto(r.conversa);setCopiloto(true)}
@@ -621,7 +623,7 @@ export default function Abordagem({ g, periodo }) {
   )
 
   return (<>
-    <div className={'pa' + (carregando ? ' pa-recarregando' : '')} inert={folhaAberta || undefined}>
+    <div className={'pa' + (carregando ? ' pa-recarregando' : '')} inert={folhaAberta || fichaAberta || undefined}>
       {erro && <div className="alert alert-error">{erro}</div>}
 
       <div className="pa-barra">
@@ -692,8 +694,19 @@ export default function Abordagem({ g, periodo }) {
           <ComoOrdena dias={dados.dias} />
         </section>
 
-        {largo && <aside className="pa-detalhe-col">{detalhe || <div className="pa-sem-selecao"><Handshake size={22} /><p>Escolha um salão da fila.</p></div>}</aside>}
+        {largo && <aside className="pa-detalhe-col">{(!fichaAberta && detalhe) || <div className="pa-sem-selecao"><Handshake size={22} /><p>Escolha um salão da fila.</p></div>}</aside>}
       </div>
+
+      {fichaAberta && detalhe && (
+        <Portal>
+          <div className="pa-ficha-fundo" onClick={() => setFolha(false)} role="presentation">
+            <div className="pa-ficha" role="dialog" aria-modal="true" aria-label={atual.nome} onClick={(e) => e.stopPropagation()} data-teste="ficha-modal">
+              <button type="button" className="pa-ficha-fechar" onClick={() => setFolha(false)} aria-label="Fechar a ficha"><X size={18} /></button>
+              {detalhe}
+            </div>
+          </div>
+        </Portal>
+      )}
 
       {folhaAberta && detalhe && (
         <Portal>

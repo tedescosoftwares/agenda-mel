@@ -490,7 +490,12 @@ Deno.serve(async (req) => {
     const midia=msg.imageMessage?'imagem':msg.audioMessage?'audio':null;
     if(midia&&inst&&k?.id&&(k.fromMe===false||k.fromMe==='false')&&/^[0-9]+@s\.whatsapp\.net$/.test(jid)){
       const tel='+'+jid.split('@')[0];const {data:autorizado,error}=await db.rpc('implantacao_v1_midia_permitida',{instancia_:inst,tel_:tel});
-      if(!error&&autorizado){
+      // 5.20: a leitura da mídia (visão ou transcrição) é a parte cara e rodava antes de qualquer deduplicação.
+      // A mesma mensagem reentregue pelo webhook não é lida de novo, e cada número tem um teto por hora.
+      const {data:inedita}=!error&&autorizado?await db.rpc('acesso_tentativa',{chave_:'midia_id:'+String(k.id),maximo:1,minutos:1440}):{data:false};
+      const {data:cabe}=inedita===true?await db.rpc('acesso_tentativa',{chave_:'midia:'+tel,maximo:20,minutos:60}):{data:null};
+      if(inedita===true&&cabe===false){await enviarPor('evolution',{telefone:tel,corpo:'Recebi bastante coisa de uma vez e preciso de um tempinho para ler tudo. Pode continuar por escrito, ou mandar o restante daqui a pouco? O que você já informou continua salvo.',identificador:inst});}
+      if(!error&&autorizado&&inedita===true&&cabe===true){
         try{const leitura=await lerMidiaImplantacao(inst,k,midia,msg);mensagens.push({telefone:tel,texto:leitura,id:k.id,instancia:inst,nome:d?.pushName??null})}
         catch{await enviarPor('evolution',{telefone:tel,corpo:'Não consegui ler essa mídia. Pode mandar a lista ou os dados por escrito? O que você já informou continua salvo.',identificador:inst});}
       }

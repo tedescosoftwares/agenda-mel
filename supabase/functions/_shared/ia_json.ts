@@ -47,13 +47,19 @@ export function iaJsonDe<T>(env: Ambiente, fetcher: Fetch, o: OpcoesJson<T>): (p
     const sistema = `${p.sistema}\n\n${o.campos}`
     const max = o.maxTokens ?? { claude: 1500, groq: 2500 }
 
+    // 5.20: os modelos Claude atuais raciocinam antes de responder, e o raciocínio gasta o max_tokens. Com teto
+    // baixo a resposta vinha cortada (stop_reason max_tokens) e o código repetia a chamada inteira, pagando de novo.
+    // Agora: esforço baixo, piso de tokens, o texto fixo do sistema em cache, e sem repetir quando o motivo é
+    // max_tokens ou recusa (repetir com o mesmo teto dá no mesmo).
+    let comEsforco = true
     const pedir = async (formato: 'json_schema' | 'json_object') => {
       let url: string, headers: Record<string, string>, corpo: Record<string, unknown>
       if (claude) {
         url = 'https://api.anthropic.com/v1/messages'
         const workspace = String(env.get('ANTHROPIC_WORKSPACE_ID') ?? '').trim()
         headers = { 'x-api-key': chave, 'anthropic-version': '2023-06-01', 'Content-Type': 'application/json', ...(workspace ? { 'anthropic-workspace-id': workspace } : {}) }
-        corpo = { model: p.modelo, max_tokens: max.claude, system: sistema, messages: msgs, ...(formato === 'json_schema' ? { output_config: { format: { type: 'json_schema', schema: o.esquema } } } : {}) }
+        const saida = { ...(comEsforco ? { effort: 'low' } : {}), ...(formato === 'json_schema' ? { format: { type: 'json_schema', schema: o.esquema } } : {}) }
+        corpo = { model: p.modelo, max_tokens: Math.max(max.claude, 4096), system: [{ type: 'text', text: sistema, cache_control: { type: 'ephemeral' } }], messages: msgs, ...(Object.keys(saida).length ? { output_config: saida } : {}) }
       } else {
         url = 'https://api.groq.com/openai/v1/chat/completions'
         headers = { Authorization: `Bearer ${chave}`, 'Content-Type': 'application/json' }
@@ -74,9 +80,14 @@ export function iaJsonDe<T>(env: Ambiente, fetcher: Fetch, o: OpcoesJson<T>): (p
 
     try {
       let r = await pedir('json_schema')
+      // modelo que não aceita o parâmetro de esforço: de novo sem ele (uma vez só)
+      if (claude && r.status === 400 && /effort/i.test(r.err?.message ?? '')) { comEsforco = false; r = await pedir('json_schema') }
       if (r.status >= 200 && r.status < 300 && !r.err) {
         const leitura = o.montar(lerJson(r.texto) ?? {})
         if (leitura) return { leitura, modelo: p.modelo }
+        if (claude && (r.motivo === 'max_tokens' || r.motivo === 'refusal')) {
+          return { leitura: null, erro: r.motivo === 'refusal' ? 'A IA recusou este pedido.' : `A resposta da IA foi cortada pelo limite de tamanho (caracteres: ${r.texto.length}).`, modelo: p.modelo }
+        }
         // veio vazio ou fora do esquema (o Groq às vezes aceita e devolve ""): de novo, no modo simples
         r = await pedir('json_object')
       } else if (r.status === 400 && (r.err?.code === 'json_validate_failed' || /response_format|json_schema|structured|strict|schema/i.test(r.err?.message ?? ''))) {

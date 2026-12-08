@@ -11,8 +11,10 @@ export async function eventoPush(token, evento) {
       method: 'POST', headers: { apikey: CHAVE, ...(CHAVE.startsWith('eyJ') ? { Authorization: 'Bearer '+CHAVE } : {}), 'Content-Type':'application/json' },
       body: JSON.stringify({token_:token,evento_:evento}), signal:ctrl.signal, keepalive:true
     })
-    return r.ok && (await r.json()) === true
-  } catch { return false } finally { clearTimeout(timer) }
+    // null = não deu para falar com o servidor (vale tentar de novo); false = o servidor recusou o token (não adianta insistir)
+    if (!r.ok) return r.status >= 500 ? null : false
+    return (await r.json()) === true
+  } catch { return null } finally { clearTimeout(timer) }
 }
 // Só registra a abertura quando a página está visível e focada por dois segundos.
 // O fragmento evita enviar a credencial de rastreio ao servidor HTTP ou ao Referer.
@@ -40,7 +42,7 @@ export function confirmarAberturaPush() {
     try {
       // O link é exclusivo da entrega e só é navegado ao tocar na notificação.
       const ok = await eventoPush(token,'aberta_v2')
-      if(ok) limpar()
+      if(ok !== null) limpar()
     } finally { ocupado=false; if(!encerrou) agendar() }
   }
   function agendar() {

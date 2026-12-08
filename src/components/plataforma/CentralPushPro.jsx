@@ -33,7 +33,8 @@ export default function CentralPushPro({ pessoa }) {
     } catch (e) { setErro(e.message || 'Não foi possível consultar o público.'); setDados(null) }
   }
   useEffect(() => { carregar() }, [])
-  useEffect(() => { if (pessoa && dados) { setSel(new Set(dados.filter(p => p.user_id===pessoa && Number(p.aparelhos)>0).map(p=>p.user_id))); setBusca(dados.find(p=>p.user_id===pessoa)?.nome || ''); } }, [pessoa, dados])
+  const pessoaAplicada = useRef(false)
+  useEffect(() => { if (pessoa && dados && !pessoaAplicada.current) { pessoaAplicada.current = true; setSel(new Set(dados.filter(p => p.user_id===pessoa && Number(p.aparelhos)>0).map(p=>p.user_id))); setBusca(dados.find(p=>p.user_id===pessoa)?.nome || ''); } }, [pessoa, dados])
   const unicos = useMemo(() => [...new Map((dados ?? []).map(p=>[p.user_id,p])).values()], [dados])
   const saloes = useMemo(() => [...new Map((dados ?? []).map(p=>[p.salao_id,p.salao])).entries()], [dados])
   const vis = (dados ?? []).filter(p => (!salao || p.salao_id===salao) && (papel==='todos' || p.papel===papel) &&

@@ -4,7 +4,7 @@ import { lerCodigoGuardado, limparCodigoGuardado } from '../lib/indicacao'
 import { lerConvite, limparConvite } from '../lib/convite'
 import { AMBIENTE, ambienteDoPapel, urlDoAmbiente } from '../lib/ambiente'
 import { contaSocial, guardarContaErrada } from '../lib/oauth'
-import { conferirPush, soltarPush } from '../lib/push'
+import { conferirPush, soltarPush, novaChanceDeConferir } from '../lib/push'
 import { observarInstalacaoPro } from '../lib/instalacaoPro'
 
 // 4.94: o modo master. A equipe da MIMO (conta da Plataforma) abre o painel de um salão numa aba própria, com
@@ -305,10 +305,11 @@ export function AuthProvider({ children }) {
     if (certo && certo !== AMBIENTE) return
     const conferir = () => { if (document.visibilityState === 'visible') conferirPush(session.user.id) }
     conferir()
-    document.addEventListener('visibilitychange', conferir)
-    window.addEventListener('online', conferir)
+    const voltou = () => { novaChanceDeConferir(); conferir() }
+    document.addEventListener('visibilitychange', voltou)
+    window.addEventListener('online', voltou)
     const timer = setInterval(conferir, 15000)
-    return () => { clearInterval(timer); document.removeEventListener('visibilitychange', conferir); window.removeEventListener('online', conferir) }
+    return () => { clearInterval(timer); document.removeEventListener('visibilitychange', voltou); window.removeEventListener('online', voltou) }
   }, [session?.user?.id, profile?.id, profile?.role])
 
   // Instalação observada, não uso do navegador. Nunca usa o papel simulado do modo master.

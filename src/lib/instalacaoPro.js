@@ -18,7 +18,7 @@ export function observarInstalacaoPro(conta) {
       const { data } = await supabase.auth.getSession()
       if (!ativo || data?.session?.user?.id !== conta) return
       const r = await supabase.rpc('registrar_instalacao_pro', { sistema_: sistema, evidencia_: evento ? 'appinstalled' : 'standalone' })
-      if (!r.error && r.data === true) gravado = true
+      if (!r.error && (r.data === true || r.data === false)) gravado = true   // false = conta fora da regra: não insiste
     } catch { /* não impede a agenda; tenta novamente ao voltar */ }
     finally { enviando = false }
   }

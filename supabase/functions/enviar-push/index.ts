@@ -50,7 +50,8 @@ Deno.serve(async (req) => {
     for (const c of celulares) {
       // Falha na telemetria nunca impede o aviso original.
       let rastreio: string | null = null
-      try { const r = await db.rpc('push_iniciar_entrega', { aviso_: n.notification_id, assinatura_: c.id }); if (!r.error) rastreio = r.data; else console.warn('push_iniciar_entrega:', r.error.code, r.error.message) } catch { console.warn('push_iniciar_entrega: falha de rede') }
+      // 5.20: só a campanha manual da Plataforma (a única que o histórico lê). Aviso comum, de cliente ou de salão, não é rastreado.
+      if (n.kind === 'push_plataforma_pro') { try { const r = await db.rpc('push_iniciar_entrega', { aviso_: n.notification_id, assinatura_: c.id }); if (!r.error) rastreio = r.data; else console.warn('push_iniciar_entrega:', r.error.code, r.error.message) } catch { console.warn('push_iniciar_entrega: falha de rede') } }
       // O próprio link carrega o token: funciona mesmo com SW anterior que só abre dados.url.
       const destino = n.action_url ?? '/'
       const relativo = /^\/(?!\/)/.test(destino)

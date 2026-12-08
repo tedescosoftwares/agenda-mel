@@ -70,21 +70,23 @@ function registrar(sub) {
 // Ao entrar (e ao abrir o app já logada): se este aparelho já tem os avisos ligados, confere que é para esta conta
 // que eles vão. Não pede permissão nem cria assinatura: só acerta o dono da que existe. Uma vez por conta e aba.
 let conferido = null
+let falhasSeguidas = 0
+export function novaChanceDeConferir() { falhasSeguidas = 0 }
 export async function conferirPush(userId) {
-  if (!userId || conferido === userId || !suportaPush() || Notification.permission !== 'granted') return
+  if (!userId || conferido === userId || falhasSeguidas >= 5 || !suportaPush() || Notification.permission !== 'granted') return
   conferido = userId
   try {
     const reg = await navigator.serviceWorker.getRegistration()
     const sub = await reg?.pushManager.getSubscription()
-    if (sub) { const r = await registrar(sub); if (r.error || !r.data?.ok) conferido = null }
+    if (sub) { const r = await registrar(sub); if (r.error || !r.data?.ok) { conferido = null; falhasSeguidas++ } else falhasSeguidas = 0 }
     else conferido = null
-  } catch { conferido = null }
+  } catch { conferido = null; falhasSeguidas++ }
 }
 
 // Ao sair da conta: o aparelho deixa de receber os avisos dela. A assinatura do navegador fica, para a próxima
 // conta que entrar aqui herdar os avisos sem ter de ligar de novo.
 export async function soltarPush() {
-  conferido = null
+  conferido = null; falhasSeguidas = 0
   if (!suportaPush()) return
   try {
     const reg = await navigator.serviceWorker.getRegistration()

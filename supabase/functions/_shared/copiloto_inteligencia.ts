@@ -1,6 +1,6 @@
 import { iaJsonDe, type Ambiente, type Fetch } from './ia_json.ts'
 import { SPEC_COMERCIAL_MIMO } from './spec_comercial_mimo.ts'
-import { respostaAutomatica, portaAutomatica, ofertaAntiga } from './abordagem_guardas.ts'
+import { respostaAutomatica, portaAutomatica, ofertaAntiga, pedeNaoContato } from './abordagem_guardas.ts'
 export type MensagemComercial={id:unknown;de:unknown;texto:string;em?:unknown}
 const camposTexto=['intencao','estrategia','texto','status','temperatura','etapa','resumo','proximo_passo','evidencias','necessidades','objecoes','desconhecido','forma_atendimento','responsavel','sistema_atual','compatibilidade','necessidade_nivel','intencao_compra','viabilidade','objetivo_comercial','lacuna_critica','risco_operacional','impl_profissionais','impl_servicos','impl_horarios','tipo_sinal','tom_observado','requisito_indispensavel','acao_comercial','argumentos_ja_usados'] as const
 export type Perfil=Record<typeof camposTexto[number],string>&{score:number;sinais_ids:string[]}
@@ -93,7 +93,7 @@ if(bloqueado||ultima?.de==='equipe'||porta)perfil.acao_comercial=porta==='pedir'
 if(!bloqueado&&!porta&&ultima?.de==='cliente'&&perfil.intencao_compra==='recusou'){
   perfil.acao_comercial='encerrar';perfil.etapa='encerrada';perfil.proximo_passo='Respeitar a recusa; não oferecer novamente.'
   const fala=ultima.texto.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase()
-  const naoContato=/nao (?:me |nos )?(?:mande|mandem|envie|enviem|chame|chamem|contate|contatem|entre em contato|entrem em contato|quero receber|quero mais mensagens)|parem? de (?:me |nos )?(?:mandar|enviar|chamar)|sem mais contato|retire meu numero|nao quero contato|nao quero mais contato|nao me procure/.test(fala)
+  const naoContato=pedeNaoContato(fala)
   perfil.texto=naoContato?'':'Tudo bem, agradecemos pela atenção!'
   perfil.viabilidade=naoContato?'aguardar':'disponivel'
 }

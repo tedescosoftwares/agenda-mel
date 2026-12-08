@@ -10,6 +10,8 @@ import './lib/instalar.js'
 import { confirmarAberturaPush } from './lib/rastreioPush'
 
 confirmarAberturaPush()
+// com o app já aberto no mesmo caminho, o toque na notificação só troca o fragmento: sem isto o token ficava na barra
+window.addEventListener('hashchange', confirmarAberturaPush)
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>

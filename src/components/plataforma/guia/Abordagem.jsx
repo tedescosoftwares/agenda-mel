@@ -1,3 +1,4 @@
+import { enviarAbordagem } from '../../../lib/abordagemEnvio'
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import Portal from '../../Portal'
 import { Vazio, haQuanto } from '../Pecas'
@@ -992,7 +993,7 @@ function ModalMensagem({ it, dias, hoje, semFotos = false, onFechar, onEnviou, o
     travaDireto.current=true;setEnviandoDireto(true);setErroDireto('')
     const chave=JSON.stringify([remetente,para,texto.trim()])
     if(pedidoDireto.current?.chave!==chave)pedidoDireto.current={chave,id:crypto.randomUUID()}
-    try { const r=await disparo('abordagem_enviar',{instancia:remetente,pedido:pedidoDireto.current.id,lugar:it.lugar_id,para,texto,dias,proximo:comLembrete&&!futuro?somaDias(hoje,3):null});onDireto(r) }
+    try { const r=await enviarAbordagem(disparo,{instancia:remetente,pedido:pedidoDireto.current.id,lugar:it.lugar_id,para,texto,dias,proximo:comLembrete&&!futuro?somaDias(hoje,3):null});onDireto(r) }
     catch(e){setErroDireto(e.message||'Envio não confirmado.')}
     finally{travaDireto.current=false;setEnviandoDireto(false)}
   }

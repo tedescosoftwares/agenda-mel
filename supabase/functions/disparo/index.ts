@@ -23,7 +23,7 @@ import { selecionarConhecimento, blocoConhecimento, type Conhecimento } from '..
 import { simularTurno } from '../_shared/copiloto_simulador.ts'
 import { MODELO_COPILOTO, validarPersona, vozPersona } from '../_shared/copiloto_personas.ts'
 import { criarAnaliseComercial, sistemaComercial, politicaSupervisor, aplicarGuardasComerciais, academiaComercial } from '../_shared/copiloto_inteligencia.ts'
-import { portaAutomatica, respostaAutomatica, ofertaAntiga } from '../_shared/abordagem_guardas.ts'
+import { portaAutomatica, respostaAutomatica, ofertaAntiga, pedeNaoContato } from '../_shared/abordagem_guardas.ts'
 import { montarMensagem, linkDoEnvio, lerErroDoEnvio } from '../_shared/disparo_texto.js'
 
 const v = (k: string) => Deno.env.get(k) ?? ''
@@ -228,7 +228,7 @@ Deno.serve(async (req) => {
       if(!it||it.lugar_id!==lugar||it.fora_motivo||it.na_mimo||it.status==='cliente'||(it.mel as Record<string,unknown>|null)?.sair)return json({erro:'Este salão está fora da fila de abordagem ou pediu para não receber contatos.'},400)
       const e=(it.eventos??{}) as Record<string,unknown>
       const dono=(it.dono??{}) as Record<string,unknown>
-      const contexto={salao:it.nome,cidade:it.cidade,periodo_dias:dias,visitas:it.visitas??0,toques_whatsapp:e.whatsapp??0,pagina_publicada:it.status_pagina==='publicado',pagina:it.status_pagina==='publicado'?it.pagina:null,para,nome_dono:para==='dono'?dono.nome:null}
+      const contexto={salao:it.nome,cidade:it.cidade,periodo_dias:dias,visitas:it.visitas??0,toques_whatsapp:e.whatsapp??0,pagina_publicada:it.status_pagina==='publicado',pagina:it.status_pagina==='publicado'?it.pagina:null,para,nome_dono:para==='dono'?(String(dono.nome||'').trim().split(/\s+/)[0]||null):null}
       const ia=iaJsonDe<{texto:string}>(Deno.env,fetch as unknown as Parameters<typeof iaJsonDe>[1],{
         esquema:{type:'object',additionalProperties:false,required:['texto'],properties:{texto:{type:'string'}}},
         campos:'Responda somente JSON com o campo texto, contendo a mensagem pronta.',
@@ -444,6 +444,15 @@ Deno.serve(async (req) => {
       if(corpo.conversa){
         const {data:ult,error:eu}=await servico.from('abordagem_mensagens').select('id').eq('conversa_id',conversa).order('id',{ascending:false}).limit(1).maybeSingle()
         if(eu||String(ult?.id??'')!==String(corpo.ultimo_id??''))return json({erro:'A conversa mudou. Atualize e revise antes de enviar.'},409)
+      }
+      // 5.20: a análise já zerava o rascunho quando a cliente pede para parar, mas nada impedia digitar e enviar outro texto.
+      const {data:falaCliente}=await servico.from('abordagem_mensagens').select('texto').eq('conversa_id',conversa).eq('direcao','cliente').order('id',{ascending:false}).limit(1).maybeSingle()
+      if(falaCliente?.texto&&pedeNaoContato(String(falaCliente.texto)))return json({erro:'A cliente pediu para não receber mais mensagens. Registre o bloqueio do contato em vez de enviar.'},422)
+      // 5.20: envio que estourou o tempo pode ter chegado. Sem conferir no WhatsApp, um segundo texto (mesmo com uma
+      // vírgula a mais, que muda o pedido) saía em duplicidade. Quem conferiu confirma e segue.
+      if(corpo.conferido!==true){
+        const {data:pend}=await servico.from('guia_abordagem_envios').select('pedido').eq('instancia',instancia).eq('telefone',telefone).in('estado',['enviando','incerto']).neq('pedido',pedido).gt('criado_em',new Date(Date.now()-15*60_000).toISOString()).limit(1)
+        if(pend?.length)return json({erro:'Há um envio não confirmado para este contato nos últimos 15 minutos. Confira no WhatsApp se a mensagem chegou antes de mandar outra.',incerto:true},409)
       }
       const {error:reserva}=await servico.from('guia_abordagem_envios').insert({pedido,lugar_id:lugar,instancia,telefone,texto,autor,conversa_id:conversa})
       if(reserva) {

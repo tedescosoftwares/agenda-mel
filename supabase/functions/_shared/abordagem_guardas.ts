@@ -5,6 +5,8 @@ export function respostaAutomatica(t: string): boolean {
  || /(?:informe|digite|mande|envie).{0,50}(?:seu nome|nome completo).{0,100}(?:procedimento|servico|atendimento)/.test(s)
  || /(?:digite|escolha|selecione).{0,30}(?:uma opcao|a opcao|o numero).{0,120}(?:atendimento|agendamento|servicos|menu)/.test(s)
 }
+// Pedido explícito de não receber contato. Usado pela análise (zera o rascunho) e pelo envio (recusa mandar).
+export function pedeNaoContato(t:string):boolean { return /nao (?:me |nos )?(?:mande|mandem|envie|enviem|chame|chamem|contate|contatem|entre em contato|entrem em contato|quero receber|quero mais mensagens)|parem? de (?:me |nos )?(?:mandar|enviar|chamar)|sem mais contato|retire meu numero|nao quero contato|nao quero mais contato|nao me procure/.test(normalizar(t)) }
 export function ofertaAntiga(t:string):boolean {
  const s=normalizar(t).replace(/nao (?:existe|tem|oferecemos) (?:um )?plano gratuito/g,'sem gratuidade')
  return /(?:autonom[ao]|atende sozinha|trabalha sozinha).{0,70}(?:gratis para sempre|gratuit[ao] para sempre|plano gratuito)/.test(s)||/(?:gratis para sempre|plano gratuito).{0,70}autonom[ao]/.test(s)

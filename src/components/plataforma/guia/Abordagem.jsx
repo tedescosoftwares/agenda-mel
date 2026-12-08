@@ -264,7 +264,7 @@ export default function Abordagem({ g, periodo }) {
   const largo = useMidia('(min-width: 1100px)')
   const cidade = g.cidade || null
   const daMemoria = memoria.cidade === cidade ? memoria.dados : null
-  const [dias, setDias] = useState(memoria.dias)
+  const [dias, setDias] = useState(periodo ?? memoria.dias)
   const [dados, setDados] = useState(daMemoria)
   const [erro, setErro] = useState('')
   const [carregando, setCarregando] = useState(true)
@@ -300,6 +300,7 @@ export default function Abordagem({ g, periodo }) {
 
   // ---- ler a fila (trocar de período pede de novo; só a resposta do último pedido vale) ----
   const pedido = useRef(0)
+  const custo = useRef({ fim: 0, levou: 0 }) // quando acabou e quanto levou a última leitura (a automática respeita)
   const silencio = useRef(false) // a próxima leitura é a automática: não reordena a lista
   const emVoo = useRef(false) // uma leitura completa a caminho (pode ter saído antes de uma ação)
   const ultimaConsulta = useRef(null) // a última leitura (para ler de novo a mesma coisa depois de uma ação)
@@ -337,6 +338,7 @@ export default function Abordagem({ g, periodo }) {
   const ler = useCallback(async (d, { visao: v = filtroRef.current.visao, busca: b = filtroRef.current.busca, base = Boolean(cidade) } = {}) => {
     const n = ++pedido.current
     emVoo.current = true
+    const saiu = Date.now()
     const comum = { dias: d, cidade_: cidade, limite: POR_PAGINA, depois: 0 }
     const fl = filtrosLigados(filtroRef.current.filtros)
     if (fl) base = false   // com filtro, quem filtra e ordena é o banco
@@ -349,6 +351,7 @@ export default function Abordagem({ g, periodo }) {
       r = await chamar('guia_fila_abordagem', { ...comum, visao_: v, busca_: b.trim() || null, ...(fl ? { filtros_: fl } : {}) })
     }
     aplicar(n, await comVotos(r), { cidadePedida: cidade })
+    custo.current = { fim: Date.now(), levou: Date.now() - saiu }
   }, [aplicar, cidade])
   const lerMais = useCallback(async () => {
     if (!dados?.mais) return
@@ -359,7 +362,9 @@ export default function Abordagem({ g, periodo }) {
   }, [aplicar, cidade, dados])
   const lerDeNovo = useCallback(() => { const q = ultimaConsulta.current; return ler(q?.d ?? memoria.dias, q ? { visao: q.v, busca: q.b, base: q.base } : {}) }, [ler])
   // a primeira leitura e a troca de cidade no topo
-  useEffect(() => { ler(memoria.dias) }, [ler])
+  // 5.38: com o período do topo, a primeira leitura já sai com ele (antes saíam duas: a de 30 dias e a do período)
+  const periodoRef = useRef(periodo); periodoRef.current = periodo
+  useEffect(() => { const d = periodoRef.current ?? memoria.dias; memoria = { ...memoria, dias: d }; ler(d) }, [ler])
   const carregar = (d) => { setDias(d); setCarregando(true); ler(d) }
   // 5.36: no Comercial o período vem do topo da página, e a fila se renova sozinha a cada 30 s (só a primeira página,
   // sem ação em andamento, sem nota sendo escrita e com a aba à vista)
@@ -368,9 +373,14 @@ export default function Abordagem({ g, periodo }) {
   const vivoRef = useRef(null); vivoRef.current = () => {
     if (document.visibilityState !== 'visible' || emVoo.current || ocupadoRef.current || rascunho || mensagemId || copiloto) return
     if ((dados?.carregados ?? 0) > POR_PAGINA) return
+    // banco devagar: a leitura automática espera pelo menos 10 vezes o que a última levou (nunca empilha consulta)
+    if (Date.now() - custo.current.fim < Math.max(30000, custo.current.levou * 10)) return
     silencio.current = true; lerDeNovo()
   }
-  useEffect(() => { if (periodo == null) return; const t = setInterval(() => vivoRef.current?.(), 30000); return () => clearInterval(t) }, [periodo])
+  useEffect(() => { if (periodo == null) return; const t = setInterval(() => vivoRef.current?.(), 10000); return () => clearInterval(t) }, [periodo])
+  // a mensagem aberta precisa saber se a página do salão tem foto: no Comercial esse salão é pedido na hora
+  const garantirLugar = g.garantirLugar
+  useEffect(() => { if (mensagemId) garantirLugar?.(mensagemId) }, [mensagemId, garantirLugar])
   // a busca no banco espera a pessoa parar de digitar
   const esperaBusca = useRef(null)
   useEffect(() => () => clearTimeout(esperaBusca.current), [])

@@ -387,6 +387,9 @@ export default function Guia({ modo = 'guia' }) {
   useEffect(() => {
     // 3.38: em "todas as cidades" quem pede a lista é a aba, página por página (consultarGlobal)
     if (cidade === null || cidade === '' || (carga.cidade === cidade && carga.lista)) return
+    // 5.38: o Comercial não usa a lista inteira da cidade (milhares de linhas): a fila de salões tem a própria leitura,
+    // e os poucos salões que as outras abas citam chegam por id (extras). Sem isso a aba Salões abria devagar à toa.
+    if (comercial) { setCarga({ cidade, lista: [], parcial: false, teto: false }); return }
     const guardada = cacheRef.current.get(cidade)
     if (guardada) { setCarga({ cidade, lista: guardada }); return }
     const n = ++pedidoLista.current
@@ -397,7 +400,7 @@ export default function Guia({ modo = 'guia' }) {
       ({ lista, teto }) => { if (vale()) setCarga({ cidade, lista, parcial: false, teto }) },
       (e) => { if (vale()) { falhouLeitura(e); setCarga({ cidade, lista: [], parcial: false, teto: false }) } },
     )
-  }, [cidade, carga, falhouLeitura])
+  }, [cidade, carga, falhouLeitura, comercial])
   useEffect(() => { if (carga.lista && carga.cidade && !carga.parcial) cacheRef.current.set(carga.cidade, carga.lista) }, [carga])
   // 3.38: uma página de "todas as cidades", com os filtros e a ordem da aba. pedido: { aba, filtros, ordem, pagina }.
   // A mesma consulta já na tela (ou a caminho) não vai de novo; forcar relê (o botão "ler de novo")
@@ -463,11 +466,18 @@ export default function Guia({ modo = 'guia' }) {
         return
       }
       // lerLugares devolve { lista, teto } (3.36); a carga guarda a lista (passar o objeto quebrava a tela ao ler de novo)
-      const [base, r] = await Promise.all([lerBase(), lerLugares(c)])
+      const [base, r] = await Promise.all([lerBase(), comercial ? { lista: [], teto: false } : lerLugares(c)])
       aplicarBase(base)
       if (montado.current && cidadeRef.current === c) setCarga({ cidade: c, lista: r.lista, parcial: false, teto: r.teto })
     } catch (e) { falhouLeitura(e) }
-  }, [aplicarBase, falhouLeitura, consultarGlobal])
+  }, [aplicarBase, falhouLeitura, consultarGlobal, comercial])
+  // 5.38: um salão que a tela precisa e ainda não tem (ex.: o da mensagem aberta, para saber se a página tem foto)
+  const pedidosDeLugar = useRef(new Set())
+  const garantirLugar = useCallback((id) => {
+    if (!id || achar(id) || pedidosDeLugar.current.has(id)) return
+    pedidosDeLugar.current.add(id)
+    lerLugaresPorId([id]).then((ls) => { if (montado.current && ls.length) setExtras((m) => { const n = new Map(m); for (const l of ls) n.set(l.id, l); return n }) }).catch(() => { pedidosDeLugar.current.delete(id) })
+  }, [achar])
 
   // quem trabalha na Plataforma não conta como visita no site (dá para desligar na aba Desempenho)
   useEffect(() => { naoContarAqui(true) }, [])
@@ -905,7 +915,7 @@ export default function Guia({ modo = 'guia' }) {
 
   const g = {
     lugares: lugares ?? [], paginas: paginas ?? [], interesses: interesses ?? [], carregando: lugares === null, lendo: !!carga.parcial || (cidade === '' && !!consulta?.lendo), listaNoTeto: !!carga.teto, erro,
-    cidade: cidade ?? '', cidades, escolherCidade, resumo: resumoVivo, lugarPorId: achar, ia, setIa, modelo: modelos[ia] ?? '', setModelo,
+    cidade: cidade ?? '', cidades, escolherCidade, resumo: resumoVivo, lugarPorId: achar, garantirLugar, ia, setIa, modelo: modelos[ia] ?? '', setModelo,
     paginacao: cidade === '' ? consulta : null, consultarGlobal, // 3.38: a página de "todas as cidades" e como pedir outra
     faseDe, temTexto, temRascunho, temConteudo, carregarTexto, gerando, falhas, lote, usuario: user?.id ?? null,
     carregar, salvarLugar, montarUm, gerarUm, iniciarLote, pausarLote, cancelarLote, fecharLote, aprovar, desfazerAprovacao,

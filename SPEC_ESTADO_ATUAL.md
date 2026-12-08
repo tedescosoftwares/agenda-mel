@@ -1069,3 +1069,7 @@ Comercial, etapa 8. Migração 355: `guia_whats_painel`, `comercial_painel`, `gu
 ## Evolução 5.37.0
 
 Só front. Quadros `pg-wa-kpi` refeitos em `guia-plataforma.css` (bloco 5.37 no fim): grade de 3 colunas (2 até 640px, o último ímpar ocupa a linha), linha com ícone à esquerda, rótulo com quebra. A causa era a regra antiga `.pg-wa-kpis div { flex-direction: column }` somada a `white-space: nowrap` no rótulo. Rótulos reescritos em `WhatsAppGuia`, `ComercialGuia` e `OnboardingGuia`.
+
+## Evolução 5.38.0
+
+Só front. `Guia.jsx`: no modo comercial o efeito da lista da cidade grava `carga` vazia em vez de chamar `lerLugares` (e `carregar` idem); `garantirLugar(id)` busca um salão por id para `extras` (a `Abordagem` chama ao abrir a mensagem, para `paginaSemFoto`). `Abordagem.jsx`: estado e primeira leitura já com `periodo`; `custo` guarda fim e duração da última leitura e a automática (tique de 10 s) só roda depois de `max(30 s, 10 x duração)`.

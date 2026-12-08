@@ -113,8 +113,9 @@ const enderecoTexto = (e) => (!e ? '' : e.texto ? [e.texto, e.cidade].filter(Boo
 
 // 5.35: `modo` deixa o Comercial usar só um pedaço desta tela: 'conversas' (a lista e os números do período) ou
 // 'config' (testar e configurar). Sem `modo`, a tela é a de sempre.
-export default function OnboardingGuia({ modo = 'tudo' }) {
-  const [dias, setDias] = useState(30)
+export default function OnboardingGuia({ modo = 'tudo', periodo }) {
+  const [diasProprio, setDias] = useState(30)
+  const dias = periodo ?? diasProprio
   const [dados, setDados] = useState(null)
   const [erro, setErro] = useState('')
   const [form, setForm] = useState(null)
@@ -141,6 +142,12 @@ export default function OnboardingGuia({ modo = 'tudo' }) {
     setErro(''); setDados(data); setForm((f) => f ?? data?.config ?? null)
   }, [dias])
   useEffect(() => { const t = setTimeout(ler, 0); return () => clearTimeout(t) }, [ler])
+  // 5.36: dentro do Comercial o período vem do topo da página e os números se renovam sozinhos
+  useEffect(() => {
+    if (periodo == null) return
+    const t = setInterval(() => { if (document.visibilityState === 'visible') ler() }, 20000)
+    return () => clearInterval(t)
+  }, [periodo, ler])
   useEffect(() => { if (secao === 'config') return indice.observar(setBlocoAtivo) }, [secao, form, indice])
 
   const campo = (k, v) => setForm((f) => ({ ...f, [k]: v }))
@@ -184,7 +191,7 @@ export default function OnboardingGuia({ modo = 'tudo' }) {
       {erro && <div className="alert alert-error">{erro}</div>}
       {aviso && <div className={'alert ' + (aviso.tipo === 'erro' ? 'alert-error' : 'alert-ok')} data-teste="onb-aviso">{aviso.texto}</div>}
 
-      {modo === 'conversas' && <div className="pg-wa-periodo"><label className="pg-wa-dias">Período <select className="plat-select" value={dias} onChange={(e) => setDias(Number(e.target.value))}><option value={7}>7 dias</option><option value={30}>30 dias</option><option value={90}>90 dias</option></select></label></div>}
+      {modo === 'conversas' && periodo == null && <div className="pg-wa-periodo"><label className="pg-wa-dias">Período <select className="plat-select" value={dias} onChange={(e) => setDias(Number(e.target.value))}><option value={7}>7 dias</option><option value={30}>30 dias</option><option value={90}>90 dias</option></select></label></div>}
       <header className="pg-wa-hero">
         <div className="pg-wa-estado" data-teste="onb-estado">
           <span className={'pg-wa-luz ' + (ligadoAgora && melPronta ? 'verde' : ligadoAgora ? 'ambar' : 'cinza')} aria-hidden="true" />
@@ -212,7 +219,7 @@ export default function OnboardingGuia({ modo = 'tudo' }) {
           <Tile Icon={Ban} cor="cinza" n={t.encerradas} rotulo="encerradas" />
         </div>
         <div className="pg-onb-funil-col">
-          <Funil titulo="O funil do cadastro" sub={`últimos ${dias} dias`} teste="onb-funil" linhas={[['Entraram', t.entraram ?? 0], ['Confirmaram que são profissionais', t.confirmaram ?? 0], ['Receberam o link', t.link_enviado ?? 0], ['Abriram o link', t.abriram ?? 0], ['Criaram a conta', t.concluiram ?? 0]]} />
+          <Funil titulo="O funil do cadastro" sub={dias === 1 ? 'hoje' : `últimos ${dias} dias`} teste="onb-funil" linhas={[['Entraram', t.entraram ?? 0], ['Confirmaram que são profissionais', t.confirmaram ?? 0], ['Receberam o link', t.link_enviado ?? 0], ['Abriram o link', t.abriram ?? 0], ['Criaram a conta', t.concluiram ?? 0]]} />
           {origens.length > 0 && <p className="muted pg-onb-origens" data-teste="onb-origens">Por onde entraram: {origens.map(([o, n]) => <span key={o}><Pilula par={ORIGEM[o]} /> {n}</span>)}</p>}
         </div>
       </section>

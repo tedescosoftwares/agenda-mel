@@ -16,7 +16,7 @@ const CAIXAS = [
 ]
 const lerCaixa = () => { try { const v = localStorage.getItem(CHAVE); return CAIXAS.some(([id]) => id === v) ? v : 'abordagem' } catch { return 'abordagem' } }
 
-export default function ConversasComercial({ g }) {
+export default function ConversasComercial({ g, periodo }) {
   const avisos = useCopilotoAvisos()
   const [caixa, setCaixaJa] = useState(lerCaixa)
   const setCaixa = (v) => { setCaixaJa(v); try { localStorage.setItem(CHAVE, v) } catch { /* sem armazenamento: só não lembra */ } }
@@ -29,9 +29,9 @@ export default function ConversasComercial({ g }) {
         </div>
         <small>{atual[3]}</small>
       </div>
-      {caixa === 'abordagem' && <CopilotoAbordagem pagina avisos={avisos} inicial={null} dias={30} onFechar={() => {}} />}
-      {caixa === 'comercial' && <ComercialGuia g={g} modo="conversas" />}
-      {caixa === 'onboarding' && <OnboardingGuia modo="conversas" />}
+      {caixa === 'abordagem' && <CopilotoAbordagem pagina avisos={avisos} inicial={null} dias={periodo ?? 30} onFechar={() => {}} />}
+      {caixa === 'comercial' && <ComercialGuia g={g} modo="conversas" periodo={periodo} />}
+      {caixa === 'onboarding' && <OnboardingGuia modo="conversas" periodo={periodo} />}
     </div>
   )
 }

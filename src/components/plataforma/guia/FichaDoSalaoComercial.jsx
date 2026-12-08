@@ -11,8 +11,8 @@ const nf = (v) => n0(v).toLocaleString('pt-BR')
 export function SinaisDoSalao({ it, dias }) {
   const pedidos = n0(it.mel?.pedidos) + n0(it.pendentes?.quero_marcar)
   const sinais = [
-    [nf(it.contatos), 'contatos', `toques no WhatsApp, no telefone e em “quero marcar” em ${dias} dias`],
-    [nf(it.visitas), 'visitas na página', it.visitantes ? `${nf(it.visitantes)} pessoas diferentes` : `em ${dias} dias`],
+    [nf(it.contatos), 'contatos', `toques no WhatsApp, no telefone e em “quero marcar” ${dias === 1 ? 'hoje' : `em ${dias} dias`}`],
+    [nf(it.visitas), 'visitas na página', it.visitantes ? `${nf(it.visitantes)} pessoas diferentes` : dias === 1 ? 'hoje' : `em ${dias} dias`],
     [nf(pedidos), pedidos === 1 ? 'cliente pediu horário' : 'clientes pediram horário', 'pelo guia e pela Mel'],
     [nf(it.tentativas), it.tentativas === 1 ? 'contato da MIMO' : 'contatos da MIMO', it.ultimo_contato_em ? `último ${haQuanto(it.ultimo_contato_em)}` : 'nenhum ainda'],
   ]

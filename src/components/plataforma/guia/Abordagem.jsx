@@ -114,7 +114,7 @@ function montarMensagem(it, { dias, para, semFotos = false }) {
     const e = it.eventos ?? {}
     const q = n0(it.pendentes?.quero_marcar)
     const partes = [
-      url && n0(it.visitas) ? `a página teve ${formatar(it.visitas)} ${n0(it.visitas) === 1 ? 'visita' : 'visitas'} nos últimos ${dias} dias` : '',
+      url && n0(it.visitas) ? `a página teve ${formatar(it.visitas)} ${n0(it.visitas) === 1 ? 'visita' : 'visitas'} ${dias === 1 ? 'hoje' : `nos últimos ${dias} dias`}` : '',
       n0(e.whatsapp) ? `${e.whatsapp} ${e.whatsapp === 1 ? 'pessoa tocou' : 'pessoas tocaram'} para chamar vocês no WhatsApp` : '',
       n0(e.seguir) ? `${e.seguir} ${e.seguir === 1 ? 'cliente passou' : 'clientes passaram'} a seguir vocês pelo app da MIMO` : '',
       q ? `${q} ${q === 1 ? 'pessoa pediu' : 'pessoas pediram'} para marcar horário pelo app` : '',
@@ -260,7 +260,7 @@ function useMidia(consulta) {
   return ok
 }
 
-export default function Abordagem({ g }) {
+export default function Abordagem({ g, periodo }) {
   const largo = useMidia('(min-width: 1100px)')
   const cidade = g.cidade || null
   const daMemoria = memoria.cidade === cidade ? memoria.dados : null
@@ -300,10 +300,12 @@ export default function Abordagem({ g }) {
 
   // ---- ler a fila (trocar de período pede de novo; só a resposta do último pedido vale) ----
   const pedido = useRef(0)
+  const silencio = useRef(false) // a próxima leitura é a automática: não reordena a lista
   const emVoo = useRef(false) // uma leitura completa a caminho (pode ter saído antes de uma ação)
   const ultimaConsulta = useRef(null) // a última leitura (para ler de novo a mesma coisa depois de uma ação)
   const aplicar = useCallback((n, r, { anexar = false, cidadePedida = null } = {}) => {
     if (!montado.current || n !== pedido.current) return
+    const quieto = silencio.current; silencio.current = false
     emVoo.current = false
     setCarregando(false)
     if (r.erro) { setErro(r.erro); return }
@@ -323,6 +325,8 @@ export default function Abordagem({ g }) {
       return
     }
     setDados({ ...veio, completo, cidadePedida, carregados: (veio.itens ?? []).length })
+    // 5.36: a leitura automática troca os números sem tirar os salões do lugar (os novos entram no fim)
+    if (quieto) { const ids = (veio.itens ?? []).map((it) => it.lugar_id); const tem = new Set(ids); setOrdem((o) => { const ja = new Set(o); return [...o.filter((id) => tem.has(id)), ...ids.filter((id) => !ja.has(id))] }); return }
     // com a busca no banco, o que ele achou é o que vale (a tela não filtra a busca de novo)
     // 354: com filtro ou ordem escolhida, a ordem que veio do banco é a que vale
     setOrdem(veio.filtros ? (veio.itens ?? []).map((it) => it.lugar_id) : ordenarIds(veio.itens ?? [], filtroRef.current.visao, completo ? filtroRef.current.busca : '', veio.hoje))
@@ -357,6 +361,16 @@ export default function Abordagem({ g }) {
   // a primeira leitura e a troca de cidade no topo
   useEffect(() => { ler(memoria.dias) }, [ler])
   const carregar = (d) => { setDias(d); setCarregando(true); ler(d) }
+  // 5.36: no Comercial o período vem do topo da página, e a fila se renova sozinha a cada 30 s (só a primeira página,
+  // sem ação em andamento, sem nota sendo escrita e com a aba à vista)
+  const carregarRef = useRef(carregar); carregarRef.current = carregar
+  useEffect(() => { if (periodo && periodo !== memoria.dias) carregarRef.current(periodo) }, [periodo])
+  const vivoRef = useRef(null); vivoRef.current = () => {
+    if (document.visibilityState !== 'visible' || emVoo.current || ocupadoRef.current || rascunho || mensagemId || copiloto) return
+    if ((dados?.carregados ?? 0) > POR_PAGINA) return
+    silencio.current = true; lerDeNovo()
+  }
+  useEffect(() => { if (periodo == null) return; const t = setInterval(() => vivoRef.current?.(), 30000); return () => clearInterval(t) }, [periodo])
   // a busca no banco espera a pessoa parar de digitar
   const esperaBusca = useRef(null)
   useEffect(() => () => clearTimeout(esperaBusca.current), [])
@@ -598,9 +612,9 @@ export default function Abordagem({ g }) {
 
       <div className="pa-barra">
         {botaoCopiloto}
-        <div className="pa-seg" role="radiogroup" aria-label="Período dos números">
+        {periodo == null && <div className="pa-seg" role="radiogroup" aria-label="Período dos números">
           {PERIODOS.map(([d, r]) => <button key={d} type="button" role="radio" aria-checked={dias === d} className={dias === d ? 'ativo' : ''} onClick={() => carregar(d)}>{r}</button>)}
-        </div>
+        </div>}
         <label className="pa-busca">
           <Search size={15} />
           <input ref={buscaRef} value={busca} onChange={(e) => buscar(e.target.value)} placeholder="Buscar salão, bairro, nota" aria-label="Buscar salão" />
@@ -708,7 +722,7 @@ function Funil({ n, contagem, mel, dias }) {
       {jaEram > 0 && <p className="pa-funil-nota muted">{jaEram === 1 ? '1 salão já agendava pela MIMO antes de qualquer abordagem e fica fora do funil.' : `${jaEram} salões já agendavam pela MIMO antes de qualquer abordagem e ficam fora do funil.`}</p>}
       {mel && (n0(mel.pedidos) > 0 || n0(mel.querem) > 0 || n0(mel.donas) > 0) && (
         <p className="pa-funil-mel" data-teste="abordagem-funil-mel">
-          <MessageCircle size={14} /> <b>Pela Mel em {dias} dias:</b>
+          <MessageCircle size={14} /> <b>Pela Mel {dias === 1 ? 'hoje' : `em ${dias} dias`}:</b>
           <span>{formatar(mel.visitas)} {n0(mel.visitas) === 1 ? 'visita' : 'visitas'}</span>
           <i>→</i><span>{formatar(mel.contatos)} {n0(mel.contatos) === 1 ? 'toque' : 'toques'}</span>
           <i>→</i><span><b>{formatar(mel.pedidos)}</b> {n0(mel.pedidos) === 1 ? 'pedido' : 'pedidos'}</span>
@@ -990,7 +1004,7 @@ function Detalhe({
       )}
 
       <section className="pa-bloco">
-        <h4>Nos últimos {dias} dias</h4>
+        <h4>{dias === 1 ? 'Hoje' : `Nos últimos ${dias} dias`}</h4>
         <div className="pa-nums">
           <span><b>{formatar(it.visitas)}</b> visitas</span>
           <span><b>{formatar(it.visitantes)}</b> visitantes</span>
@@ -1134,7 +1148,7 @@ function ModalMensagem({ it, dias, hoje, semFotos = false, onFechar, onEnviou, o
           )}
           <p className="muted pa-modal-sub">
             {para === 'dono' ? `Para ${[contatoDono, emailDono !== contatoDono.trim() && emailDono].filter(Boolean).join(' ou ')}. ` : ''}
-            {it.status_pagina === 'publicado' && n0(it.visitas) ? `Com os números dos últimos ${dias} dias. ` : ''}{semFotos && it.status_pagina === 'publicado' ? 'A página ainda não tem foto: o texto pede. ' : ''}Dá para mudar o texto antes.
+            {it.status_pagina === 'publicado' && n0(it.visitas) ? `Com os números ${dias === 1 ? 'de hoje' : `dos últimos ${dias} dias`}. ` : ''}{semFotos && it.status_pagina === 'publicado' ? 'A página ainda não tem foto: o texto pede. ' : ''}Dá para mudar o texto antes.
           </p>
           {zap && <RemetenteAbordagem onEscolher={setRemetente} bloqueado={enviandoDireto}/>}
           {erroDireto && <div className="alert alert-error">{erroDireto}</div>}
@@ -1248,7 +1262,7 @@ function ComoOrdena({ dias }) {
       <summary><Info size={14} /> Como a fila ordena</summary>
       <ul>
         <li><b>Pedido aberto do dono</b> ("É o seu salão?") vale mais que tudo; cada <b>"quero marcar"</b> aberto vale muito (até cinco contam).</li>
-        <li><b>Toques</b> em WhatsApp, Ligar, Rota, Instagram e site nos últimos {dias} dias somam, e as <b>visitas</b> também, um pouco menos.</li>
+        <li><b>Toques</b> em WhatsApp, Ligar, Rota, Instagram e site {dias === 1 ? 'hoje' : `nos últimos ${dias} dias`} somam, e as <b>visitas</b> também, um pouco menos.</li>
         <li><b>Lembrete vencido</b> sobe (mais a cada dia de atraso). Quem <b>respondeu</b> ou está <b>negociando</b> sobe: falta o próximo passo.</li>
         <li><b>Lembrete para depois</b> e <b>abordado há até 2 dias</b> sem resposta descem: é hora de esperar. Sem WhatsApp divulgado desce um pouco.</li>
         <li>A <b>nota do Google</b> só desempata (e nunca vai para o site).</li>

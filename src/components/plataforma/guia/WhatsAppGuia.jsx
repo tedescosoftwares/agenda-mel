@@ -58,6 +58,7 @@ const CAMPOS_CONFIG = ['ligado', 'numero', 'numero_avisos', 'instancia', 'botoes
   'resgate_min', 'resgate_inicio', 'resgate_fim', 'resgate_opcoes', 'msg_resgate']
 const VOTO = { sim: 'vou atender', nao: 'não vou conseguir' }
 const RESGATE = { demora: 'o salão não deu sinal', sem_contato: 'o salão não tem WhatsApp', falhou: 'o pedido não chegou ao salão', nao: 'o salão disse não' }
+const DO_DIA = ['pedidos', 'clientes', 'sem_resposta', 'conversas']
 const SECOES = [['pedidos', 'Pedidos', Inbox], ['clientes', 'Clientes', Users], ['sem_resposta', 'Sem resposta', PhoneMissed], ['conversas', 'Conversas', MessagesSquare], ['nao_responder', 'Não responder', BellOff], ['simulador', 'Testar a Mel', Bot], ['config', 'Configuração', SlidersHorizontal], ['disparo', 'Disparo', Megaphone]]
 const BLOCOS = [['conexao', 'Conexão', Smartphone], ['site', 'No site', Globe], ['mel', 'A Mel', Sparkles], ['pedido', 'O pedido ao salão', Send], ['retorno', 'O retorno do salão', Vote], ['ciclo', 'Ciclo e ocioso', RefreshCw], ['equipe', 'Equipe e dona', Users], ['agenda', 'Quem quer a MIMO Agenda', Handshake], ['dados', 'Limites e privacidade', Shield]]
 const PROBLEMAS = ['falhou', 'fora_do_limite', 'sem_contato', 'salao_saiu', 'pendente']
@@ -80,8 +81,9 @@ const CLIENTES_FILTROS = [
   ['recorrentes', 'Pediram mais de uma vez', (c) => c.pedidos > 1],
 ]
 
-export default function WhatsAppGuia({ g }) {
-  const [dias, setDias] = useState(7)
+export default function WhatsAppGuia({ g, periodo, modo = 'tudo' }) {
+  const [diasProprio, setDias] = useState(7)
+  const dias = periodo ? Math.min(periodo, 90) : diasProprio
   const [dados, setDados] = useState(null)
   const [erro, setErro] = useState('')
   const [form, setForm] = useState(null)
@@ -93,7 +95,10 @@ export default function WhatsAppGuia({ g }) {
   const [conversa, setConversa] = useState(null)
   // 3.59: a Abordagem pode mandar abrir esta aba com uma busca (o nome do salão)
   const [recado] = useState(() => pegarRecado('whatsapp'))
-  const [secao, setSecaoBruto] = useState(() => (recado?.busca ? 'pedidos' : lerSecao(CHAVE_SECAO, SECOES, 'pedidos')))
+  const [secaoSalva, setSecaoBruto] = useState(() => (recado?.busca ? 'pedidos' : lerSecao(CHAVE_SECAO, SECOES, 'pedidos')))
+  // 5.36: o Comercial usa esta tela em dois pedaços: 'pedidos' (o dia a dia) e 'config' (regras, teste, disparo)
+  const secoesVistas = modo === 'pedidos' ? SECOES.filter(([id]) => DO_DIA.includes(id)) : modo === 'config' ? SECOES.filter(([id]) => !DO_DIA.includes(id)) : SECOES
+  const secao = secoesVistas.some(([id]) => id === secaoSalva) ? secaoSalva : modo === 'config' ? 'config' : secoesVistas[0][0]
   const [filtro, setFiltro] = useState('todos')
   const [busca, setBusca] = useState(recado?.busca ?? '')
   const [blocoAtivo, setBlocoAtivo] = useState('conexao')
@@ -115,6 +120,12 @@ export default function WhatsAppGuia({ g }) {
     setErro(''); setDados(data); setForm((f) => f ?? data?.config ?? null)
   }, [dias])
   useEffect(() => { const t = setTimeout(ler, 0); return () => clearTimeout(t) }, [ler])
+  // 5.36: dentro do Comercial o período vem do topo da página e os números se renovam sozinhos
+  useEffect(() => {
+    if (periodo == null) return
+    const t = setInterval(() => { if (document.visibilityState === 'visible') ler() }, 20000)
+    return () => clearInterval(t)
+  }, [periodo, ler])
   const lerEstado = useCallback(async () => {
     try { setConexao(await chamar('guia-whats', { acao: 'estado' })) } catch (e) { setConexao({ estado: 'erro', erro: e.message }) }
   }, [])
@@ -193,7 +204,7 @@ export default function WhatsAppGuia({ g }) {
   const contagemCli = Object.fromEntries(CLIENTES_FILTROS.map(([id, , fn]) => [id, (clientes ?? []).filter(fn).length]))
 
   return (
-    <div className="pg-wa pg-wa-v2" data-teste="whatsapp-guia">
+    <div className={'pg-wa pg-wa-v2' + (modo !== 'tudo' ? ' pg-wa-so-' + modo : '')} data-teste="whatsapp-guia">
       {erro && <div className="alert alert-error">{erro}</div>}
       {aviso && <div className={'alert ' + (aviso.tipo === 'erro' ? 'alert-error' : 'alert-ok')} data-teste="wa-aviso">{aviso.texto}</div>}
 
@@ -239,11 +250,11 @@ export default function WhatsAppGuia({ g }) {
           <Tile Icon={LifeBuoy} cor="menta" n={t.recuperados} rotulo="recuperadas: escolheram outro salão" teste="wa-kpi-recuperadas" />
           <Tile Icon={Zap} cor="ambar" n={t.enviados_hoje} extra={<small>/{form.limite_dia}</small>} rotulo="enviados hoje" barra={form.limite_dia ? Math.min(100, Math.round(((t.enviados_hoje ?? 0) / form.limite_dia) * 100)) : 0} />
         </div>
-        <Funil titulo="O funil do pedido" sub={`últimos ${dias} dias`} teste="wa-funil" linhas={[['Enviados ao salão', t.enviados ?? 0], ['Abriram o link', t.abriram ?? 0], ['Disseram que vão atender', t.vao_atender ?? 0]]} />
+        <Funil titulo="O funil do pedido" sub={dias === 1 ? 'hoje' : `últimos ${dias} dias`} teste="wa-funil" linhas={[['Enviados ao salão', t.enviados ?? 0], ['Abriram o link', t.abriram ?? 0], ['Disseram que vão atender', t.vao_atender ?? 0]]} />
       </section>
 
       {/* as seções */}
-      <Nav secoes={SECOES} secao={secao} onTrocar={setSecao} sujo={sujo} prefixo="wa" rotulo="Seções do WhatsApp do guia"
+      <Nav secoes={secoesVistas} secao={secao} onTrocar={setSecao} sujo={sujo} prefixo="wa" rotulo="Seções do WhatsApp do guia"
         contagens={{ pedidos: pedidos.length, conversas: (dados.conversas ?? []).length, clientes: clientes?.length ?? 0 }} />
 
       {secao === 'nao_responder' && <NaoResponderGuia />}

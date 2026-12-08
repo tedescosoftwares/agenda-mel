@@ -292,6 +292,11 @@ function Num({ n, rotulo, sub, tom, onClick, carregando }) {
 
 // 5.29: a mesma página serve dois itens do menu. "Comercial" mostra as abas de venda; "Guia de salões" continua
 // com todas as abas de antes, até a equipe aprovar as novas e as antigas saírem.
+// 5.36: o período do Comercial, um só para todas as abas (1 = hoje, desde a meia-noite)
+const PERIODOS_COMERCIAL = [[1, 'Hoje'], [7, '7 dias'], [30, '30 dias'], [90, '90 dias']]
+const CHAVE_PERIODO = 'mimo-comercial-periodo'
+const lerPeriodo = () => { try { const v = Number(localStorage.getItem(CHAVE_PERIODO)); return PERIODOS_COMERCIAL.some(([d]) => d === v) ? v : 30 } catch { return 30 } }
+
 const ABAS_COMERCIAL = [
   ['abordagem', 'Salões', Handshake],
   ['conversas', 'Conversas', MessagesSquare],
@@ -330,6 +335,8 @@ export default function Guia({ modo = 'guia' }) {
   const lugares = carga.cidade !== null && carga.cidade === cidade ? carga.lista : cidade === '' ? NADA : null
   const [paginas, setPaginas] = useState(null)
   const [interesses, setInteresses] = useState(null)
+  const [periodo, setPeriodo] = useState(lerPeriodo)
+  const mudarPeriodo = (d) => { setPeriodo(d); try { localStorage.setItem(CHAVE_PERIODO, String(d)) } catch { /* sem armazenamento: só não lembra */ } }
   const [imagensCategorias, setImagensCategorias] = useState({}) // 3.33: { categoria: url } (guia_categorias, migração 180)
   const [regioesDb, setRegioesDb] = useState(null) // 3.37: { regioes, vinculos: { cidade_slug: regiao_slug } } ou null (sem a 182)
   const [erro, setErro] = useState('')
@@ -911,7 +918,7 @@ export default function Guia({ modo = 'guia' }) {
   return (
     <Shell>
       <div className="pg-topo">
-        <Cabecalho titulo={comercial ? 'Comercial' : 'Guia de salões'} sub={comercial ? 'Salões para abordar, solicitações, pedidos do guia e os números de WhatsApp, num lugar só.' : 'Uma página pública para cada salão da região, montada com os dados dele (de graça). Você aprova.'} direita={comercial ? null : <div className="pg-topo-botoes"><button type="button" className="btn btn-ghost pg-novo-botao" onClick={abrirNovoSalao} data-teste="guia-novo-salao"><Plus size={16} aria-hidden="true" /> Novo salão</button><PublicarAgora avisar={avisar} /></div>} />
+        <Cabecalho titulo={comercial ? 'Comercial' : 'Guia de salões'} sub={comercial ? 'Salões para abordar, solicitações, pedidos do guia e os números de WhatsApp, num lugar só.' : 'Uma página pública para cada salão da região, montada com os dados dele (de graça). Você aprova.'} direita={comercial ? <div className="pc-periodo" data-teste="comercial-periodo"><span className="pc-vivo" title="Os números desta página se atualizam sozinhos"><i aria-hidden="true" /> ao vivo</span><div className="pa-seg" role="radiogroup" aria-label="Período do Comercial">{PERIODOS_COMERCIAL.map(([d, r]) => <button key={d} type="button" role="radio" aria-checked={periodo === d} className={periodo === d ? 'ativo' : ''} onClick={() => mudarPeriodo(d)}>{r}</button>)}</div></div> : <div className="pg-topo-botoes"><button type="button" className="btn btn-ghost pg-novo-botao" onClick={abrirNovoSalao} data-teste="guia-novo-salao"><Plus size={16} aria-hidden="true" /> Novo salão</button><PublicarAgora avisar={avisar} /></div>} />
         {Array.isArray(resumo) && cidades.length > 1 && (
           <div className="pg-cidade" data-teste="cidade">
             <label className="pg-cidade-sel">
@@ -960,9 +967,9 @@ export default function Guia({ modo = 'guia' }) {
       {aba === 'revisar' && <Revisar g={g} rev={rev} setRev={setRev} />}
       {aba === 'desempenho' && <Desempenho g={g} />}
       {aba === 'aovivo' && <AoVivo />}
-      {aba === 'abordagem' && <Abordagem g={g} />}
-      {aba === 'conversas' && <ConversasComercial g={g} />}
-      {aba === 'whatsapp' && <WhatsAppGuia g={g} />}
+      {aba === 'abordagem' && <Abordagem g={g} periodo={comercial ? periodo : undefined} />}
+      {aba === 'conversas' && <ConversasComercial g={g} periodo={periodo} />}
+      {aba === 'whatsapp' && <WhatsAppGuia g={g} periodo={comercial ? periodo : undefined} modo={comercial ? 'pedidos' : 'tudo'} />}
       {aba === 'numeros' && <NumerosDoGuia />}
       {aba === 'numeros' && comercial && <NumerosDeVendas />}
       {aba === 'configurar' && <ConfigurarComercial g={g} />}

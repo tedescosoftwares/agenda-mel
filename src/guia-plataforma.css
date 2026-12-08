@@ -1199,3 +1199,12 @@
 .pg-wa-so-conversas > .pg-wa-hero, .pg-wa-so-conversas > .pg-wa-pareamento, .pg-wa-so-conversas > .pg-wa-nav,
 .pg-wa-so-config > .pg-wa-hero, .pg-wa-so-config > .pg-wa-pareamento, .pg-wa-so-config > .pg-wa-numeros { display: none; }
 .pg-wa-periodo { display: flex; justify-content: flex-end; }
+
+/* 5.36: Pedidos do guia (dia a dia) e a configuração da Mel, cada um no seu lugar no Comercial */
+.pg-wa-so-pedidos > .pg-wa-hero, .pg-wa-so-pedidos > .pg-wa-pareamento, .pg-wa-so-pedidos > .pg-nums,
+.pg-wa-so-config > .pg-nums { display: none; }
+
+/* 5.36: os quadros de número não deixam o rótulo passar por cima do vizinho */
+.pg-wa-kpis .pg-wa-kpi { min-width: 0; }
+.pg-wa-kpis .pg-wa-kpi > div { min-width: 0; }
+.pg-wa-kpis .pg-wa-kpi span { overflow-wrap: anywhere; }

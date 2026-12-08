@@ -54,8 +54,9 @@ const hora = (iso) => (iso ? new Date(iso).toLocaleTimeString('pt-BR', { hour: '
 
 // 5.35: `modo` deixa o Comercial usar só um pedaço desta tela: 'conversas' (a lista e os números do período) ou
 // 'config' (testar e configurar). Sem `modo`, a tela é a de sempre.
-export default function ComercialGuia({ g, modo = 'tudo' }) {
-  const [dias, setDias] = useState(30)
+export default function ComercialGuia({ g, modo = 'tudo', periodo }) {
+  const [diasProprio, setDias] = useState(30)
+  const dias = periodo ?? diasProprio
   const [dados, setDados] = useState(null)
   const [erro, setErro] = useState('')
   const [form, setForm] = useState(null)
@@ -79,6 +80,12 @@ export default function ComercialGuia({ g, modo = 'tudo' }) {
     setErro(''); setDados(data); setForm((f) => f ?? data?.config ?? null)
   }, [dias])
   useEffect(() => { const t = setTimeout(ler, 0); return () => clearTimeout(t) }, [ler])
+  // 5.36: dentro do Comercial o período vem do topo da página e os números se renovam sozinhos
+  useEffect(() => {
+    if (periodo == null) return
+    const t = setInterval(() => { if (document.visibilityState === 'visible') ler() }, 20000)
+    return () => clearInterval(t)
+  }, [periodo, ler])
   const lerEstado = useCallback(async () => {
     try { setConexao(await chamar('comercial', { acao: 'estado' })) } catch (e) { setConexao({ estado: 'erro', erro: e.message }) }
   }, [])
@@ -147,7 +154,7 @@ export default function ComercialGuia({ g, modo = 'tudo' }) {
       {erro && <div className="alert alert-error">{erro}</div>}
       {aviso && <div className={'alert ' + (aviso.tipo === 'erro' ? 'alert-error' : 'alert-ok')} data-teste="com-aviso">{aviso.texto}</div>}
 
-      {modo === 'conversas' && <div className="pg-wa-periodo"><label className="pg-wa-dias">Período <select className="plat-select" value={dias} onChange={(e) => setDias(Number(e.target.value))}><option value={7}>7 dias</option><option value={30}>30 dias</option><option value={90}>90 dias</option></select></label></div>}
+      {modo === 'conversas' && periodo == null && <div className="pg-wa-periodo"><label className="pg-wa-dias">Período <select className="plat-select" value={dias} onChange={(e) => setDias(Number(e.target.value))}><option value={7}>7 dias</option><option value={30}>30 dias</option><option value={90}>90 dias</option></select></label></div>}
       <header className="pg-wa-hero">
         <div className="pg-wa-estado" data-teste="com-estado">
           <span className={'pg-wa-luz ' + (CONEXAO[con.estado]?.[1] ?? 'cinza')} aria-hidden="true" />
@@ -185,7 +192,7 @@ export default function ComercialGuia({ g, modo = 'tudo' }) {
           <Tile Icon={Ban} cor="cinza" n={(t.perdidas ?? 0) + (t.sem_interesse ?? 0)} rotulo="perdidas ou sem interesse" />
         </div>
         <div className="pg-onb-funil-col">
-          <Funil titulo="O funil da venda" sub={`últimos ${dias} dias`} teste="com-funil" linhas={[['Conversas', t.conversas ?? 0], ['Interessadas', (t.interessadas ?? 0) + (t.quer_comecar ?? 0) + (t.clientes ?? 0)], ['Querem começar', (t.quer_comecar ?? 0) + (t.clientes ?? 0)], ['Já são clientes', t.clientes ?? 0]]} />
+          <Funil titulo="O funil da venda" sub={dias === 1 ? 'hoje' : `últimos ${dias} dias`} teste="com-funil" linhas={[['Conversas', t.conversas ?? 0], ['Interessadas', (t.interessadas ?? 0) + (t.quer_comecar ?? 0) + (t.clientes ?? 0)], ['Querem começar', (t.quer_comecar ?? 0) + (t.clientes ?? 0)], ['Já são clientes', t.clientes ?? 0]]} />
           {Object.keys(t.por_origem ?? {}).length > 0 && <p className="muted pg-onb-origens" data-teste="com-origens">Por onde chegaram: {Object.entries(t.por_origem).sort((a, b) => b[1] - a[1]).map(([o, n]) => <span key={o}><Pilula par={ORIGEM[o]} /> {n}</span>)}</p>}
           {t.no_guia > 0 && <p className="muted pg-onb-origens">{t.no_guia} {t.no_guia === 1 ? 'conversa com o salão achado' : 'conversas com o salão achado'} no guia: leads mais qualificados, já têm exposição.</p>}
         </div>

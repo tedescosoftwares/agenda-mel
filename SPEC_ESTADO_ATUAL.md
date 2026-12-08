@@ -1061,3 +1061,7 @@ Comercial, etapa 6 (só front). `ConfigurarComercial.jsx`: seletor (lembrado em 
 ## Evolução 5.35.0
 
 Comercial, etapa 7 (só front). `ComercialGuia` e `OnboardingGuia` aceitam `modo` (`tudo` padrão, `conversas`, `config`): a seção é forçada (`secaoSalva` guarda a escolha da tela antiga), a classe `pg-wa-so-<modo>` esconde topo de conexão, pareamento, números ou a navegação, e `conversas` ganha só o seletor de período. `ConversasComercial.jsx` vira três caixas (Copiloto, `ComercialGuia modo=conversas`, `OnboardingGuia modo=conversas`); `ConfigurarComercial.jsx` usa `modo=config`.
+
+## Evolução 5.36.0 (migração 355)
+
+Comercial, etapa 8. Migração 355: `guia_whats_painel`, `comercial_painel`, `guia_onboarding_painel`, `guia_whats_clientes` e `guia_demanda_sem_dono` passam a calcular `desde` como a meia-noite (America/Sao_Paulo) de N-1 dias atrás (1 = hoje), como `guia_fila_abordagem`. Front: `Guia.jsx` guarda `periodo` (1/7/30/90, `mimo-comercial-periodo`) e mostra o seletor em `Cabecalho` no modo comercial; `Abordagem`, `WhatsAppGuia`, `ComercialGuia`, `OnboardingGuia` aceitam `periodo` (substitui o estado próprio e liga a leitura automática: 20 s nos painéis; 30 s na fila, com `silencio` para não reordenar). `WhatsAppGuia` aceita `modo` (`pedidos`: seções do dia a dia sem topo de conexão nem números; `config`: as demais). `ConfigurarComercial` ganha a parte Mel do guia. Textos com `dias === 1` dizem "hoje".

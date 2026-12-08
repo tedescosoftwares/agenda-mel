@@ -561,3 +561,10 @@
 .pc-config-topo { display: flex; align-items: center; gap: 0.5rem 1rem; flex-wrap: wrap; }
 .pc-config-topo small { color: var(--texto-2); font-size: 0.82rem; }
 .pc-config-topo .pa-seg button { display: inline-flex; align-items: center; gap: 0.35rem; }
+
+/* 5.36: o período do Comercial no topo da página, com o sinal de "ao vivo" */
+.pc-periodo { display: flex; align-items: center; gap: 0.7rem; flex-wrap: wrap; justify-content: flex-end; }
+.pc-vivo { display: inline-flex; align-items: center; gap: 0.35rem; font-size: 0.76rem; font-weight: 600; color: #0f8a5f; }
+.pc-vivo i { width: 8px; height: 8px; border-radius: 50%; background: #17b877; animation: pc-pulso 1.8s ease-out infinite; }
+@keyframes pc-pulso { 0% { box-shadow: 0 0 0 0 rgba(23, 184, 119, 0.55); } 100% { box-shadow: 0 0 0 9px rgba(23, 184, 119, 0); } }
+@media (prefers-reduced-motion: reduce) { .pc-vivo i { animation: none; } }

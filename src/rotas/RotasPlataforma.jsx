@@ -49,7 +49,9 @@ export default function RotasPlataforma() {
       <Route path="termos" element={<T><PlataformaTermos /></T>} />
       <Route path="mel" element={<T><PlataformaMel /></T>} />
       <Route path="catalogo" element={<T><PlataformaCatalogo /></T>} />
-      <Route path="guia" element={<T><PlataformaGuia /></T>} />
+      <Route path="guia" element={<T><PlataformaGuia key="guia" /></T>} />
+      {/* 5.29: o Comercial é a mesma página, com as abas de venda (salões, solicitações, pedidos, números) */}
+      <Route path="comercial" element={<T><PlataformaGuia key="comercial" modo="comercial" /></T>} />
       <Route path="*" element={<NaoEncontrada />} />
     </Routes>
   )

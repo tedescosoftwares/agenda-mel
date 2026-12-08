@@ -64,6 +64,17 @@ const DIA_SEMANA = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb']
 
 // a última leitura fica guardada: voltar para a aba mostra na hora e atualiza por trás (se for da mesma cidade)
 let memoria = { dias: 30, dados: null, visao: 'fila', cidade: null }
+// 5.29 (354): os filtros e a ordem da tela Comercial › Salões. Ficam guardados no navegador.
+const CHAVE_FILTROS = 'mimo:plat:abordagem:filtros'
+const FILTROS_SIM = [['zap', 'Tem WhatsApp'], ['insta', 'Tem Instagram'], ['pedido', 'Com pedido de cliente'], ['nunca', 'Nunca abordado'], ['solicitacao', 'Com solicitação aberta'], ['sem_clientes', 'Esconder quem já é cliente']]
+const ORDENS = [['prioridade', 'Prioridade (padrão)'], ['contatos', 'Contatos, do maior para o menor'], ['visitas', 'Visitas, do maior para o menor'], ['pedidos', 'Pedidos de cliente'], ['nota', 'Nota no Google'], ['antigo', 'Mais antigo sem contato']]
+function lerFiltros() { try { const j = JSON.parse(localStorage.getItem(CHAVE_FILTROS) || '{}'); return j && typeof j === 'object' ? j : {} } catch { return {} } }
+// só o que está ligado vai ao banco; nada ligado = a fila de sempre
+function filtrosLigados(fl) {
+  const o = {}
+  for (const [k, v] of Object.entries(fl ?? {})) { if (v === true || (typeof v === 'string' && v && !(k === 'ordem' && v === 'prioridade'))) o[k] = v }
+  return Object.keys(o).length ? o : null
+}
 const POR_PAGINA = 100
 const BUSCA_ESPERA_MS = 350
 // o banco sem a 190 não conhece os parâmetros novos: a fila vem inteira, do jeito antigo
@@ -276,13 +287,14 @@ export default function Abordagem({ g }) {
   const montado = useRef(true)
   const ocupadoRef = useRef(null) // o mesmo, para o "Desfazer" do recado (que guarda a função de quando apareceu)
   const setOcupado = useCallback((v) => { ocupadoRef.current = v; setOcupadoJa(v) }, [])
-  const filtroRef = useRef({ visao, busca })
+  const [filtros, setFiltros] = useState(lerFiltros)
+  const filtroRef = useRef({ visao, busca, filtros })
   const ultimaAcao = useRef(null)
   const buscaRef = useRef(null)
   const notaRef = useRef(null)
 
   useEffect(() => { if (dados) memoria = { ...memoria, dados, cidade: dados.cidadePedida } }, [dados])
-  useEffect(() => { memoria = { ...memoria, dias, visao }; filtroRef.current = { visao, busca } }, [dias, visao, busca])
+  useEffect(() => { memoria = { ...memoria, dias, visao }; filtroRef.current = { visao, busca, filtros } }, [dias, visao, busca, filtros])
   useEffect(() => { montado.current = true; return () => { montado.current = false } }, [])
 
   // ---- ler a fila (trocar de período pede de novo; só a resposta do último pedido vale) ----
@@ -296,7 +308,7 @@ export default function Abordagem({ g }) {
     if (r.erro) { setErro(r.erro); return }
     const veio = r.data ?? { itens: [] }
     // a cidade inteira está aqui: o filtro e a busca rodam na tela (banco sem a 190: veio tudo, também)
-    const completo = r.antigo || (veio.visao === 'todos' && !veio.busca && !veio.mais)
+    const completo = r.antigo || (veio.visao === 'todos' && !veio.busca && !veio.mais && !veio.filtros)
     setErro('')
     if (anexar) {
       // a página seguinte vai para o fim, na ordem do banco (a que já está na tela não se mexe)
@@ -311,7 +323,8 @@ export default function Abordagem({ g }) {
     }
     setDados({ ...veio, completo, cidadePedida, carregados: (veio.itens ?? []).length })
     // com a busca no banco, o que ele achou é o que vale (a tela não filtra a busca de novo)
-    setOrdem(ordenarIds(veio.itens ?? [], filtroRef.current.visao, completo ? filtroRef.current.busca : '', veio.hoje))
+    // 354: com filtro ou ordem escolhida, a ordem que veio do banco é a que vale
+    setOrdem(veio.filtros ? (veio.itens ?? []).map((it) => it.lugar_id) : ordenarIds(veio.itens ?? [], filtroRef.current.visao, completo ? filtroRef.current.busca : '', veio.hoje))
     setMexidos(new Set())
   }, [])
   // a fila: primeiro a cidade inteira (se couber numa página, é tudo e o resto é aqui); se não couber, o filtro e a
@@ -320,12 +333,15 @@ export default function Abordagem({ g }) {
     const n = ++pedido.current
     emVoo.current = true
     const comum = { dias: d, cidade_: cidade, limite: POR_PAGINA, depois: 0 }
+    const fl = filtrosLigados(filtroRef.current.filtros)
+    if (fl) base = false   // com filtro, quem filtra e ordena é o banco
     ultimaConsulta.current = { d, v, b, base }
-    let r = await chamar('guia_fila_abordagem', base ? { ...comum, visao_: 'todos', busca_: null } : { ...comum, visao_: v, busca_: b.trim() || null })
+    let r = await chamar('guia_fila_abordagem', base ? { ...comum, visao_: 'todos', busca_: null } : { ...comum, visao_: v, busca_: b.trim() || null, ...(fl ? { filtros_: fl } : {}) })
     if (n !== pedido.current) return
-    if (r.erro && semParametrosNovos(r.cru)) r = { ...r, erro: 'A versão paginada da fila não está disponível no banco. Atualize as migrações antes de consultar a fila; não foi feita uma consulta geral de fallback.' }
+    if (r.erro && fl && /filtros_/.test(r.cru ?? r.erro ?? '')) r = { ...r, erro: 'Os filtros novos da fila precisam da migração 354 (rode o bat B). Limpe os filtros para ver a fila de sempre.' }
+    else if (r.erro && semParametrosNovos(r.cru)) r = { ...r, erro: 'A versão paginada da fila não está disponível no banco. Atualize as migrações antes de consultar a fila; não foi feita uma consulta geral de fallback.' }
     else if (base && !r.erro && r.data?.mais && (v !== 'todos' || b.trim())) {
-      r = await chamar('guia_fila_abordagem', { ...comum, visao_: v, busca_: b.trim() || null })
+      r = await chamar('guia_fila_abordagem', { ...comum, visao_: v, busca_: b.trim() || null, ...(fl ? { filtros_: fl } : {}) })
     }
     aplicar(n, await comVotos(r), { cidadePedida: cidade })
   }, [aplicar, cidade])
@@ -333,7 +349,7 @@ export default function Abordagem({ g }) {
     if (!dados?.mais) return
     const n = ++pedido.current
     setCarregando(true)
-    const r = await chamar('guia_fila_abordagem', { dias: dados.dias, cidade_: cidade, visao_: dados.visao, busca_: dados.busca, limite: POR_PAGINA, depois: dados.carregados })
+    const r = await chamar('guia_fila_abordagem', { dias: dados.dias, cidade_: cidade, visao_: dados.visao, busca_: dados.busca, limite: POR_PAGINA, depois: dados.carregados, ...(dados.filtros ? { filtros_: dados.filtros } : {}) })
     aplicar(n, await comVotos(r), { anexar: true })
   }, [aplicar, cidade, dados])
   const lerDeNovo = useCallback(() => { const q = ultimaConsulta.current; return ler(q?.d ?? memoria.dias, q ? { visao: q.v, busca: q.b, base: q.base } : {}) }, [ler])
@@ -347,7 +363,7 @@ export default function Abordagem({ g }) {
   const hoje = dados?.hoje ?? new Date().toISOString().slice(0, 10)
   const itens = useMemo(() => dados?.itens ?? [], [dados])
   const porId = useMemo(() => new Map(itens.map((it) => [it.lugar_id, it])), [itens])
-  const reordenar = (v = visao, b = busca) => { setOrdem(ordenarIds(itens, v, dados && !dados.completo ? '' : b, hoje)); setMexidos(new Set()) }
+  const reordenar = (v = visao, b = busca) => { if (dados?.filtros) { setMexidos(new Set()); setCarregando(true); lerDeNovo(); return } setOrdem(ordenarIds(itens, v, dados && !dados.completo ? '' : b, hoje)); setMexidos(new Set()) }
   const lista = useMemo(() => ordem.map((id) => porId.get(id)).filter(Boolean), [ordem, porId])
   // no computador, sempre há um salão aberto ao lado da lista (o primeiro, se nenhum foi escolhido)
   const atual = porId.get(selId) ?? (largo ? lista[0] : null) ?? null
@@ -485,13 +501,21 @@ export default function Abordagem({ g }) {
   const trocarVisao = (v) => {
     setVisao(v); if (!largo) setFolha(false)
     clearTimeout(esperaBusca.current)
-    if (noBanco) { filtroRef.current = { visao: v, busca }; setCarregando(true); ler(dias, { visao: v, busca, base: false }) } else reordenar(v, busca)
+    if (noBanco) { filtroRef.current = { ...filtroRef.current, visao: v, busca }; setCarregando(true); ler(dias, { visao: v, busca, base: false }) } else reordenar(v, busca)
+  }
+  // 354: trocar um filtro ou a ordem sempre consulta o banco (sem filtro nenhum, volta a fila de sempre)
+  const mudarFiltros = (novo) => {
+    setFiltros(novo)
+    try { localStorage.setItem(CHAVE_FILTROS, JSON.stringify(novo)) } catch { /* sem armazenamento */ }
+    filtroRef.current = { visao, busca, filtros: novo }
+    setCarregando(true)
+    ler(dias, { visao, busca, base: Boolean(cidade) && !filtrosLigados(novo) })
   }
   const buscar = (t) => {
     setBusca(t)
     if (!noBanco) { reordenar(visao, t); return }
     clearTimeout(esperaBusca.current)
-    esperaBusca.current = setTimeout(() => { filtroRef.current = { visao, busca: t }; setCarregando(true); ler(dias, { visao, busca: t, base: false }) }, BUSCA_ESPERA_MS)
+    esperaBusca.current = setTimeout(() => { filtroRef.current = { ...filtroRef.current, visao, busca: t }; setCarregando(true); ler(dias, { visao, busca: t, base: false }) }, BUSCA_ESPERA_MS)
   }
   const abrirPagina = (it) => { if (it?.status_pagina === 'publicado') window.open(urlDoAmbiente('cliente', it.pagina), '_blank', 'noopener') }
 
@@ -603,6 +627,8 @@ export default function Abordagem({ g }) {
         ))}
         <button type="button" role="tab" aria-selected={visao === 'todos'} className={'pa-visao' + (visao === 'todos' ? ' ativo' : '')} onClick={() => trocarVisao('todos')}>Todos <b>{contagem.todos}</b></button>
       </div>
+
+      <FiltrosFila filtros={filtros} onMudar={mudarFiltros} bairros={dados.bairros} categorias={dados.categorias} cidade={dados.cidade ? (itens.find((it) => it.cidade_slug === dados.cidade || !it.cidade_slug)?.cidade || bairrosNome(dados.cidade)) : null} total={dados.total ?? itens.length} ocupado={carregando} />
 
       <div className={'pa-mesa' + (largo ? '' : ' estreita')}>
         <section className="pa-lista" aria-label="Salões">
@@ -728,6 +754,62 @@ function DemandaSemDono({ dias, cidade }) {
   )
 }
 
+// ---- 5.29 (354): os filtros e a ordem da fila ----
+function FiltrosFila({ filtros, onMudar, bairros, categorias, cidade, total, ocupado }) {
+  const ligados = filtrosLigados(filtros)
+  const por = (k, v) => { const n = { ...filtros }; if (v === '' || v === false || v == null) delete n[k]; else n[k] = v; onMudar(n) }
+  // sem a migração 354 o banco não devolve os bairros nem as categorias: os seletores somem e o resto segue
+  const temListas = Array.isArray(bairros) && Array.isArray(categorias)
+  return (
+    <div className="pa-filtros" data-teste="abordagem-filtros">
+      <div className="pa-filtros-linha">
+        <span className="pa-filtro-cidade" title="A cidade é escolhida no topo da página">{cidade ? <>Cidade: <b>{cidade}</b></> : 'Todas as cidades'}</span>
+        {temListas && (
+          <>
+            <label className="pa-sel">Bairro
+              <select value={filtros.bairro ?? ''} onChange={(e) => por('bairro', e.target.value)} disabled={ocupado}>
+                <option value="">todos</option>{bairros.map((b) => <option key={b} value={b.toLowerCase()}>{b}</option>)}
+              </select>
+            </label>
+            <label className="pa-sel">Categoria
+              <select value={filtros.categoria ?? ''} onChange={(e) => por('categoria', e.target.value)} disabled={ocupado}>
+                <option value="">todas</option>{categorias.map((c) => <option key={c} value={c.toLowerCase()}>{categoriaDoGuia(c.toLowerCase()).curto || c}</option>)}
+              </select>
+            </label>
+          </>
+        )}
+        <label className="pa-sel">Situação
+          <select value={filtros.situacao ?? ''} onChange={(e) => por('situacao', e.target.value)} disabled={ocupado}>
+            <option value="">todas</option>{STATUS.map(([id, r]) => <option key={id} value={id}>{r}</option>)}
+          </select>
+        </label>
+        <label className="pa-sel">Nota mínima
+          <select value={filtros.nota_min ?? ''} onChange={(e) => por('nota_min', e.target.value)} disabled={ocupado}>
+            <option value="">qualquer</option><option value="4">4,0</option><option value="4.5">4,5</option><option value="4.8">4,8</option>
+          </select>
+        </label>
+        <label className="pa-sel pa-sel-ordem">Ordenar por
+          <select value={filtros.ordem ?? 'prioridade'} onChange={(e) => por('ordem', e.target.value === 'prioridade' ? '' : e.target.value)} disabled={ocupado} data-teste="abordagem-ordem">
+            {ORDENS.map(([id, r]) => <option key={id} value={id}>{r}</option>)}
+          </select>
+        </label>
+      </div>
+      <div className="pa-filtros-linha">
+        {FILTROS_SIM.map(([id, r]) => (
+          <label key={id} className={'pa-check' + (filtros[id] ? ' ligado' : '')}>
+            <input type="checkbox" checked={!!filtros[id]} onChange={(e) => por(id, e.target.checked)} disabled={ocupado} /> {r}
+          </label>
+        ))}
+        <span className="pa-filtros-fim">
+          <span><b>{formatar(total)}</b> {total === 1 ? 'salão' : 'salões'}</span>
+          {ligados && <button type="button" className="pa-link" onClick={() => onMudar({})} disabled={ocupado}>Limpar filtros</button>}
+        </span>
+      </div>
+    </div>
+  )
+}
+const bairrosNome = (slug) => String(slug).split('-').map((p) => p.charAt(0).toUpperCase() + p.slice(1)).join(' ')
+
 // ---- uma linha da fila ----
 // memo: trocar o salão aberto não redesenha as outras linhas
 const Linha = memo(function Linha({ it, n, hoje, ativo, saiu, onSelecionar, onMensagem }) {
@@ -752,6 +834,16 @@ const Linha = memo(function Linha({ it, n, hoje, ativo, saiu, onSelecionar, onMe
           </span>
           <span className="pa-motivos">
             {motivos.map((m, i) => <span key={i} className={'pa-motivo ' + m.tipo}>{m.texto}</span>)}
+          </span>
+        </span>
+        {/* 5.29: os números do salão, sempre à vista */}
+        <span className="pa-item-nums" aria-label="Números do período">
+          <span title="Toques no WhatsApp, no telefone e em “quero marcar” na página"><b>{formatar(n0(it.contatos))}</b><small>contatos</small></span>
+          <span title="Visitas na página do salão"><b>{formatar(n0(it.visitas))}</b><small>visitas</small></span>
+          <span title="Clientes que pediram horário pelo guia"><b>{formatar(n0(it.mel?.pedidos) + n0(it.pendentes?.quero_marcar))}</b><small>pedidos</small></span>
+          <span className="pa-item-canais">
+            <i className={'pa-canal ' + (it.tem_zap ? 'zap' : 'fixo')}>{it.tem_zap ? 'WhatsApp' : 'só fixo'}</i>
+            {String(it.instagram ?? '').trim() && <i className="pa-canal insta">Insta</i>}
           </span>
         </span>
       </button>

@@ -26,7 +26,9 @@ import { IAS, iaLembrada, lembrarIa, modeloLembrado, lembrarModelo } from '../..
 import { lerEmFatias, COLUNAS_LISTA, COLUNAS_LISTA_ANTIGAS, colunaFalta, consultaGlobal, POR_PAGINA, LOTE_POR_VEZ, LOTE_MINIMO, ehTempoEsgotado } from '../../lib/guiaPlataformaDados'
 import { agruparPorRegiao, regiaoDaCidade } from '../../lib/guiaRegioes'
 import { slugificar } from '../../lib/guia'
-import { ClipboardCheck, Globe2, Upload, MapPinned, Inbox, X, BarChart3, Handshake, MapPin, RefreshCw, LoaderCircle, Radio, MessageCircle, UserPlus, Plus, Briefcase } from 'lucide-react'
+import { ClipboardCheck, Globe2, Upload, MapPinned, Inbox, X, BarChart3, Handshake, MapPin, RefreshCw, LoaderCircle, Radio, MessageCircle, UserPlus, Plus, Briefcase, Smartphone } from 'lucide-react'
+import { useNavigate } from 'react-router-dom'
+import NumerosDoGuia from '../../components/plataforma/guia/NumerosDoGuia'
 import '../../guia-plataforma.css'
 
 // Guia de salões (3.9): uma página pública para cada salão da região, que
@@ -285,9 +287,23 @@ function Num({ n, rotulo, sub, tom, onClick, carregando }) {
   )
 }
 
-export default function Guia() {
+// 5.29: a mesma página serve dois itens do menu. "Comercial" mostra as abas de venda; "Guia de salões" continua
+// com todas as abas de antes, até a equipe aprovar as novas e as antigas saírem.
+const ABAS_COMERCIAL = [
+  ['abordagem', 'Salões', Handshake],
+  ['interesses', 'Solicitações', Inbox],
+  ['whatsapp', 'Pedidos do guia', MessageCircle],
+  ['numeros', 'Números', Smartphone],
+]
+// um salto entre os dois itens do menu leva junto o destino e o filtro
+let salto = null
+
+export default function Guia({ modo = 'guia' }) {
   const { user } = useAuth()
-  const [aba, setAba] = useState('revisar')
+  const navegar = useNavigate()
+  const comercial = modo === 'comercial'
+  const abasDaPagina = comercial ? ABAS_COMERCIAL : ABAS
+  const [aba, setAba] = useState(() => (salto && abasDaPagina.some(([id]) => id === salto.destino) ? salto.destino : comercial ? 'abordagem' : 'revisar'))
   const [ia, setIaBruta] = useState(iaLembrada) // 3.27: Gemini ou Groq
   const iaRef = useRef(ia)
   useEffect(() => { iaRef.current = ia }, [ia])
@@ -854,6 +870,8 @@ export default function Guia() {
   }, [])
   // um clique num número leva à fila certa. filtro.emCidade (3.25): o salão pedido é de outra cidade; a tela troca antes
   const irPara = useCallback((destino, filtro) => {
+    // a aba pedida mora no outro item do menu (ex.: do Comercial para "Revisar"): vai para lá levando o filtro
+    if (!abasDaPagina.some(([id]) => id === destino)) { salto = { destino, filtro }; navegar(comercial ? '/plataforma/guia' : '/plataforma/comercial'); return }
     setAba(destino)
     if (destino !== 'revisar' || !filtro) return
     const { emCidade, ...f } = filtro
@@ -865,7 +883,9 @@ export default function Guia() {
     const ir = (slug) => { if (slug && slug !== cidadeRef.current) escolherCidade(slug); aplicar() }
     if (emCidade) ir(emCidade)
     else cidadeDoLugar(f.selId).then(ir, () => aplicar())
-  }, [escolherCidade, cidadeDoLugar])
+  }, [abasDaPagina, comercial, navegar, escolherCidade, cidadeDoLugar])
+  // chegou do outro item do menu com um destino e um filtro: aplica uma vez
+  useEffect(() => { if (!salto) return; const s = salto; salto = null; if (s.filtro && abasDaPagina.some(([id]) => id === s.destino)) irPara(s.destino, s.filtro) }, [irPara, abasDaPagina])
 
   // 3.63: o salão novo à mão (o modal; o botão no cabeçalho e o atalho na aba Importar)
   const [novoSalao, setNovoSalao] = useState(false)
@@ -886,7 +906,7 @@ export default function Guia() {
   return (
     <Shell>
       <div className="pg-topo">
-        <Cabecalho titulo="Guia de salões" sub="Uma página pública para cada salão da região, montada com os dados dele (de graça). Você aprova." direita={<div className="pg-topo-botoes"><button type="button" className="btn btn-ghost pg-novo-botao" onClick={abrirNovoSalao} data-teste="guia-novo-salao"><Plus size={16} aria-hidden="true" /> Novo salão</button><PublicarAgora avisar={avisar} /></div>} />
+        <Cabecalho titulo={comercial ? 'Comercial' : 'Guia de salões'} sub={comercial ? 'Salões para abordar, solicitações, pedidos do guia e os números de WhatsApp, num lugar só.' : 'Uma página pública para cada salão da região, montada com os dados dele (de graça). Você aprova.'} direita={comercial ? null : <div className="pg-topo-botoes"><button type="button" className="btn btn-ghost pg-novo-botao" onClick={abrirNovoSalao} data-teste="guia-novo-salao"><Plus size={16} aria-hidden="true" /> Novo salão</button><PublicarAgora avisar={avisar} /></div>} />
         {Array.isArray(resumo) && cidades.length > 1 && (
           <div className="pg-cidade" data-teste="cidade">
             <label className="pg-cidade-sel">
@@ -910,17 +930,17 @@ export default function Guia() {
             </small>
           </div>
         )}
-        <div className="pg-kpis" aria-label="Números do guia">
+        {!comercial && <div className="pg-kpis" aria-label="Números do guia">
           <Num carregando={!kpis.pronto} n={kpis.importados} rotulo="importados" sub={kpis.gerar ? `${kpis.gerar} sem página` : null} onClick={() => irPara('revisar', { status: 'gerar' })} />
           <Num carregando={!kpis.pronto} n={kpis.revisao} rotulo="esperando revisão" tom={kpis.revisao ? 'ambar' : ''} onClick={() => irPara('revisar', { status: kpis.soNova && kpis.revisao ? 'nova' : 'revisar' })} />
           <Num carregando={!kpis.pronto} n={kpis.noAr} rotulo="no ar" tom="menta" onClick={() => irPara('publicadas')} />
           <Num carregando={!kpis.pronto} n={kpis.descartados} rotulo="descartados" onClick={() => irPara('revisar', { status: 'descartado' })} />
           <Num carregando={!kpis.pronto} n={kpis.interesses} rotulo="interesses novos" tom={kpis.interesses ? 'rosa' : ''} onClick={() => irPara('interesses')} />
-        </div>
+        </div>}
       </div>
 
       <div className="plat-abas-linha pg-abas" role="tablist">
-        {ABAS.map(([id, rotulo, Ic]) => (
+        {abasDaPagina.map(([id, rotulo, Ic]) => (
           <button key={id} type="button" role="tab" aria-selected={aba === id} className={aba === id ? 'ativo' : ''} onClick={() => setAba(id)}>
             <Ic size={15} /> {rotulo}
             {id === 'revisar' && kpis.revisao > 0 && <span className="pg-aba-num">{kpis.revisao}</span>}
@@ -937,6 +957,7 @@ export default function Guia() {
       {aba === 'aovivo' && <AoVivo />}
       {aba === 'abordagem' && <Abordagem g={g} />}
       {aba === 'whatsapp' && <WhatsAppGuia g={g} />}
+      {aba === 'numeros' && <NumerosDoGuia />}
       {aba === 'onboarding' && <OnboardingGuia />}
       {aba === 'comercial' && <ComercialGuia g={g} />}
       {aba === 'instagram' && <InstagramGuia />}

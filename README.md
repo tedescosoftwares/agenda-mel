@@ -514,6 +514,14 @@ cartão do contato e o flutuante); no app: `src/components/LinkSuporte.jsx`.
 >
 > **O modo master cria a agenda da dona (5.12.3, migração 310).** Na etapa Profissionais, o cartão "Você também atende?" mostrava o nome de quem estava logado; pelo modo master aparecia a pessoa da MIMO, e `dona_atender` recusava o clique. Agora `dona_atender` aceita também a Plataforma (a ficha criada é sempre a de `salons.owner_id`, nunca a de quem clicou), `salao_dona(salao)` devolve nome e foto da dona, e no modo master o cartão mostra a dona, com "A dona também atende?" e "Sim, criar a agenda dela".
 >
+> **Comercial: primeira etapa (5.29.0, migração 354; B e A).** Abordagem, WhatsApp, Onboarding, Comercial e Interesses estavam espalhados em abas do Guia de salões. Começa a reunião de tudo num item novo do menu, **Comercial**.
+>
+> - **Item "Comercial"** (`/plataforma/comercial`): a mesma página do Guia em outro modo (`<Guia modo="comercial">`), com as abas **Salões** (a abordagem), **Solicitações** (o que era Interesses), **Pedidos do guia** (o que era WhatsApp) e **Números**. Um atalho que aponta para uma aba do outro item (ex.: "Abrir na revisão") navega levando o filtro.
+> - **Nada foi removido**: o Guia de salões continua com as 12 abas de antes, até a equipe aprovar as novas.
+> - **Fila com filtros e ordem** (`guia_fila_abordagem` ganhou `filtros_ jsonb`): bairro, categoria, situação, nota mínima, tem WhatsApp, tem Instagram, com pedido de cliente, nunca abordado, com solicitação aberta, esconder quem já é cliente; ordem por prioridade (padrão), contatos, visitas, pedidos, nota ou mais antigo sem contato. Com filtro ligado quem filtra e ordena é o banco; sem filtro, a fila responde como antes. Os filtros ficam guardados no navegador. A resposta traz `bairros` e `categorias` da cidade para os seletores.
+> - **Cada linha da fila** mostra contatos, visitas, pedidos e os canais do salão (WhatsApp ou só fixo, Instagram).
+> - Ainda não feito do desenho aprovado: aba Conversas (o Copiloto em tela cheia), a ficha nova do salão, o grupo de vendas em Números e a aba Configurar.
+>
 > **Guia com vários números de WhatsApp (5.28.0, migração 353; B, 9 e A).** O número do guia recebe a cliente e avisa o salão; com muita procura, um número só abria conversas demais com salões no mesmo dia e o WhatsApp o restringia e desconectava.
 >
 > - **Lista de números** (`guia_whats_numeros`; o principal continua em `guia_whats_config`). Plataforma › Guia › WhatsApp › "Números do guia": adicionar, conectar um ou **conectar todos** (QR codes lado a lado), pausar, remover e ajustar o teto.

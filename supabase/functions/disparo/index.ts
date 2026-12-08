@@ -14,6 +14,8 @@
 //   teste     { disparo, telefone, nome?, cidade?, salao? }   manda a mensagem para o número de quem está montando
 //   enviar    { disparo }           manda a próxima da fila; { espera_s } / { fim } / { parado } quando não é a vez
 
+import { vigiarPresenca } from '../_shared/presenca.ts'
+import { marcarCruzadas } from '../_shared/copiloto_inteligencia.ts'
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import { iaJsonDe } from '../_shared/ia_json.ts'
 import { MODELO_PADRAO } from '../_shared/guia_whats.ts'
@@ -296,6 +298,17 @@ Deno.serve(async (req) => {
       if(error)return json({erro:error.message},500)
       return json(data)
     }
+    // 5.26: com a conversa aberta no Copiloto, o chip pede a presença do contato e fica disponível, para o "digitando" chegar
+    if(acao==='copiloto_presenca'){
+      const id=String(corpo.conversa??'')
+      if(!/^[0-9a-f-]{36}$/i.test(id))return json({erro:'Conversa inválida.'},400)
+      const {data:c,error}=await quem.rpc('abordagem_conversa',{id_:id})
+      if(error||!c?.instancia||!c?.telefone)return json({erro:'Conversa indisponível.'},404)
+      await ouvirPresenca(String(c.instancia))
+      const r=await vigiarPresenca(String(c.instancia),String(c.telefone))
+      const {data:diag}=await servico.from('abordagem_presenca_diag').select('em,tipo,presenca,casou,total').eq('instancia',c.instancia).maybeSingle()
+      return json({ok:r.ok,status:r.status,ultimo_aviso:diag??null})
+    }
     if(acao==='copiloto_exportar'){
       const id=String(corpo.conversa??'')
       if(!/^[0-9a-f-]{36}$/i.test(id))return json({erro:'Conversa inválida.'},400)
@@ -369,7 +382,7 @@ Deno.serve(async (req) => {
       const {data:fila}=await quem.rpc('guia_fila_abordagem',{dias,lugar_:c.lugar_id})
       const it=(fila as {itens?:Record<string,unknown>[]})?.itens?.[0]
       const {data:l}=await servico.from('guia_lugares').select('nome').eq('id',c.lugar_id).maybeSingle()
-      const mensagens=(c.mensagens??[]).slice(-60).map((m:Record<string,unknown>)=>({id:m.id,de:m.direcao,texto:String(m.texto??'').slice(0,2000),em:m.em}))
+      const mensagens=(c.mensagens??[]).slice(-60).map((m:Record<string,unknown>)=>({id:m.id,de:m.direcao,texto:String(m.texto??'').slice(0,2000),em:m.em})).map(marcarCruzadas)
       const ultimo=c.mensagens?.at(-1)?.id??null
       const mudou=async()=>{const {data:ult,error:eu}=await servico.from('abordagem_mensagens').select('id').eq('conversa_id',id).order('id',{ascending:false}).limit(1).maybeSingle();return !!eu||String(ult?.id??'')!==String(ultimo??'')}
       const obsoleta=()=>json({ok:true,obsoleta:true,ultimo_id:ultimo})

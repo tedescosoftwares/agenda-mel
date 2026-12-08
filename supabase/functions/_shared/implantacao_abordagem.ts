@@ -1,6 +1,7 @@
 // Implantação restrita à conversa autorizada no chip de abordagem.
 import { atenderOnboarding, iaOnbDe, consultarCnpjDe, consultarCepDe, consultarRuaDe, type Deps } from './guia_onboarding.ts'
 import { enviarPor } from './canais.ts'
+import { vigiarPresenca } from './presenca.ts'
 import { normalizar, respostaAutomatica } from './abordagem_guardas.ts'
 type DB={rpc:(nome:string,args:Record<string,unknown>)=>PromiseLike<{data:any,error:any}>}
 const videos:Record<string,{nome:string,arquivo:string}>={
@@ -57,6 +58,7 @@ export async function seguirImplantacao(db:DB,instancia:string,tel:string,espera
     await enviar('Se quiser, temos este tutorial para acompanhar essa etapa: '+v.nome+' — https://mimo.com.vc/videos/'+v.arquivo+'.mp4')
     video=v.arquivo
    }
+   if(bolhas.length)await vigiarPresenca(instancia,p.telefone)
    const pausa=o.acao==='ajuda'||o.acao==='passa'||o.estado==='encerrada'||!!o.erro
    await finalizar(o.erro?'O agente não concluiu a resposta; revise a conversa.':null,pausa,video)
    if(pausa)return

@@ -61,3 +61,14 @@ if(import.meta.main){
  console.log(JSON.stringify({modelo,total:casos.length,executados,erros,aprovadosAntes:antes,aprovadosDepois:depois,nota:'Critérios heurísticos; revisão humana ainda necessária. Não mede conversão real.'}))
  if(erros||depois!==casos.length)Deno.exit(1)
 }
+
+// 5.26: a cliente que escreve até 2 s depois de uma mensagem da equipe não a leu; a política ganhou as regras de ritmo
+Deno.test('mensagem cruzada é marcada e as regras novas estão na política', async () => {
+  const { marcarCruzadas, POLITICA_COMERCIAL_V7, politicaSupervisor } = await import('../supabase/functions/_shared/copiloto_inteligencia.ts')
+  const m = [
+    { de: 'equipe', em: '2026-01-01T10:00:00.000Z' }, { de: 'cliente', em: '2026-01-01T10:00:01.200Z' },
+    { de: 'cliente', em: '2026-01-01T10:00:30.000Z' }, { de: 'equipe', em: '2026-01-01T10:01:00.000Z' }, { de: 'cliente', em: '2026-01-01T10:01:09.000Z' },
+  ].map(marcarCruzadas)
+  if (JSON.stringify(m.map((x) => !!(x as { cruzou?: boolean }).cruzou)) !== '[false,true,false,false,false]') throw Error(JSON.stringify(m))
+  for (const t of ['RITMO DO CONVITE', 'NADA DE "MOSTRAR"', 'QUEM ESTÁ FALANDO', 'MENSAGENS ATROPELADAS']) { if (!POLITICA_COMERCIAL_V7.includes(t) || !politicaSupervisor.includes(t)) throw Error('faltou ' + t) }
+})

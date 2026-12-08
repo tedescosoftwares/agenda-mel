@@ -34,6 +34,8 @@ export default function CopilotoAbordagem({inicial,dias,onFechar,avisos}){
  const desatualizada=aguardando||analise&&String(analise.ultimo_id)!==String(ultimo)
  const ultimaCliente=c?.mensagens?.at(-1)?.direcao==='cliente'
  useEffect(()=>{if(id&&ultimo!=null)marcarVista(id,ultimo)},[id,ultimo,marcarVista])
+ // 5.26: com a conversa aberta, o chip acompanha a presença do contato para o "digitando" chegar
+ useEffect(()=>{if(!id||isDemo)return;const avisar=()=>{if(!document.hidden)disparo('copiloto_presenca',{conversa:id}).catch(()=>{})};avisar();const t=setInterval(avisar,40000);return()=>clearInterval(t)},[id])
  // Agrupa respostas em sequência; somente a conversa aberta, sem sobrescrever edição humana.
  useEffect(()=>{
   if(reiniciar||c?.arquivada_em||implantando||modoImpl==='concluida'||treinar||!personasProntas||(!automatico&&!repetir.current)||!id||c?.id!==id||!ultimaCliente||ultimo==null||busy||editado.current||isDemo)return

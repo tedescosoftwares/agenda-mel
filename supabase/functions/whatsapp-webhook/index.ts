@@ -488,13 +488,26 @@ Deno.serve(async (req) => {
       const d = corpo?.data ?? {}
       const jid = String(d?.id ?? '')
       const presenca = String((Object.values(d?.presences ?? {})[0] as { lastKnownPresence?: string } | undefined)?.lastKnownPresence ?? '')
-      if (corpo?.instance && jid.endsWith('@s.whatsapp.net') && presenca) {
-        await db.rpc('abordagem_digitando', { instancia_: corpo.instance, telefone_: jid.split('@')[0].split(':')[0], ativo_: presenca === 'composing' || presenca === 'recording' })
+      // 5.26 (352): o contato pode vir pelo número ou pelo identificador interno (@lid); antes o @lid era descartado
+      const jids = [...new Set([jid, ...Object.keys(d?.presences ?? {})].map(String).filter((j) => j.endsWith('@s.whatsapp.net') || j.endsWith('@lid')))]
+      if (corpo?.instance && jids.length && presenca) {
+        const r = await db.rpc('abordagem_presenca', { instancia_: corpo.instance, jids_: jids, presenca_: presenca })
+        // sem a 352, vale o caminho antigo (só pelo número)
+        if (r.error && jid.endsWith('@s.whatsapp.net')) await db.rpc('abordagem_digitando', { instancia_: corpo.instance, telefone_: jid.split('@')[0].split(':')[0], ativo_: presenca === 'composing' || presenca === 'recording' })
       }
     } catch { /* melhor-esforço: presença nunca derruba o webhook */ }
     return json({ ok: true, presenca: true })
   }
 
+  // 5.26 (352): quando a mensagem traz o número e o identificador interno do contato, a conversa guarda o par
+  if (daEvolution && corpo?.event === 'messages.upsert' && corpo?.instance) {
+    try {
+      const k = corpo?.data?.key ?? {}
+      const todos = [k.remoteJid, k.remoteJidAlt, k.senderPn, k.senderLid, k.participantAlt, corpo?.data?.senderLid].map((x) => String(x ?? ''))
+      const numero = todos.find((x) => x.endsWith('@s.whatsapp.net')), lid = todos.find((x) => x.endsWith('@lid'))
+      if (numero && lid && k.fromMe !== true && k.fromMe !== 'true') await db.rpc('abordagem_lid', { instancia_: corpo.instance, telefone_: numero.split('@')[0].split(':')[0], lid_: lid.split('@')[0].split(':')[0] })
+    } catch { /* melhor-esforço */ }
+  }
   const lido = daEvolution ? lerEvolution(corpo) : { ...lerCloud(corpo), proprias: [] as Propria[] }
   const { mensagens, status, proprias } = lido
   // Mídias somente no chip e na etapa operacional de uma implantação autorizada.

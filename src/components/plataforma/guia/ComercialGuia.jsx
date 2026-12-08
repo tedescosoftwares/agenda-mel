@@ -184,8 +184,8 @@ export default function ComercialGuia({ g, modo = 'tudo', periodo }) {
 
       <section className="pg-wa-numeros">
         <div className="pg-wa-kpis pg-com-kpis" data-teste="com-kpis">
-          <Tile Icon={MessagesSquare} cor="azul" n={t.conversas} rotulo="conversas" />
-          <Tile Icon={Flame} cor="roxo" n={t.interessadas} rotulo="interessadas" />
+          <Tile Icon={MessagesSquare} cor="azul" n={t.conversas} rotulo="conversas no período" />
+          <Tile Icon={Flame} cor="roxo" n={t.interessadas} rotulo="salões interessados" />
           <Tile Icon={Heart} cor="rosa" n={t.quer_comecar} rotulo="querem começar" />
           <Tile Icon={UserCheck} cor="verde" n={t.clientes} rotulo="já são clientes" />
           <Tile Icon={Users} cor="ambar" n={t.com_equipe} rotulo="com a equipe agora" />

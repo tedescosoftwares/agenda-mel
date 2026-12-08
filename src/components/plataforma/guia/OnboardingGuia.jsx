@@ -212,7 +212,7 @@ export default function OnboardingGuia({ modo = 'tudo', periodo }) {
       <section className="pg-wa-numeros">
         <div className="pg-wa-kpis pg-onb-kpis">
           <Tile Icon={UserPlus} cor="azul" n={t.entraram} rotulo="entraram" />
-          <Tile Icon={UserCheck} cor="roxo" n={t.confirmaram} rotulo="confirmaram que são profissionais" />
+          <Tile Icon={UserCheck} cor="roxo" n={t.confirmaram} rotulo="confirmaram ser profissionais" />
           <Tile Icon={Link2} cor="ambar" n={t.link_enviado} rotulo="receberam o link" />
           <Tile Icon={MousePointerClick} cor="menta" n={t.abriram} rotulo="abriram o link" />
           <Tile Icon={CircleCheck} cor="rosa" n={t.concluiram} rotulo="criaram a conta" />

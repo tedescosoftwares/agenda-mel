@@ -240,15 +240,15 @@ export default function WhatsAppGuia({ g, periodo, modo = 'tudo' }) {
       {/* os números do período e o funil do pedido */}
       <section className="pg-wa-numeros">
         <div className="pg-wa-kpis">
-          <Tile Icon={MessagesSquare} cor="azul" n={t.conversas} rotulo="conversas" />
-          <Tile Icon={Send} cor="rosa" n={t.enviados} rotulo="pedidos enviados" />
-          <Tile Icon={MousePointerClick} cor="roxo" n={t.abriram} rotulo="abriram o pedido" />
-          <Tile Icon={ThumbsUp} cor="menta" n={t.vao_atender} rotulo="vão atender" teste="wa-kpi-vao" />
-          <Tile Icon={ThumbsDown} cor="carmim" n={t.nao_atendem} rotulo="não vão atender" teste="wa-kpi-nao" />
-          <Tile Icon={MessageCircle} cor="azul" n={t.responderam} rotulo="salões responderam" />
-          <Tile Icon={Sparkles} cor="rosa" n={t.querem} rotulo="querem conhecer a MIMO" />
-          <Tile Icon={LifeBuoy} cor="menta" n={t.recuperados} rotulo="recuperadas: escolheram outro salão" teste="wa-kpi-recuperadas" />
-          <Tile Icon={Zap} cor="ambar" n={t.enviados_hoje} extra={<small>/{form.limite_dia}</small>} rotulo="enviados hoje" barra={form.limite_dia ? Math.min(100, Math.round(((t.enviados_hoje ?? 0) / form.limite_dia) * 100)) : 0} />
+          <Tile Icon={MessagesSquare} cor="azul" n={t.conversas} rotulo="clientes falaram com a Mel" />
+          <Tile Icon={Send} cor="rosa" n={t.enviados} rotulo="pedidos enviados aos salões" />
+          <Tile Icon={MousePointerClick} cor="roxo" n={t.abriram} rotulo="salões abriram o pedido" />
+          <Tile Icon={ThumbsUp} cor="menta" n={t.vao_atender} rotulo="salões vão atender" teste="wa-kpi-vao" />
+          <Tile Icon={ThumbsDown} cor="carmim" n={t.nao_atendem} rotulo="salões não vão atender" teste="wa-kpi-nao" />
+          <Tile Icon={MessageCircle} cor="azul" n={t.responderam} rotulo="salões deram resposta" />
+          <Tile Icon={Sparkles} cor="rosa" n={t.querem} rotulo="salões querem conhecer a MIMO" />
+          <Tile Icon={LifeBuoy} cor="menta" n={t.recuperados} rotulo="clientes escolheram outro salão" teste="wa-kpi-recuperadas" />
+          <Tile Icon={Zap} cor="ambar" n={t.enviados_hoje} extra={<small>/{form.limite_dia}</small>} rotulo="pedidos enviados hoje, do teto do dia" barra={form.limite_dia ? Math.min(100, Math.round(((t.enviados_hoje ?? 0) / form.limite_dia) * 100)) : 0} />
         </div>
         <Funil titulo="O funil do pedido" sub={dias === 1 ? 'hoje' : `últimos ${dias} dias`} teste="wa-funil" linhas={[['Enviados ao salão', t.enviados ?? 0], ['Abriram o link', t.abriram ?? 0], ['Disseram que vão atender', t.vao_atender ?? 0]]} />
       </section>

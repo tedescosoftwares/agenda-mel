@@ -1065,3 +1065,7 @@ Comercial, etapa 7 (só front). `ComercialGuia` e `OnboardingGuia` aceitam `modo
 ## Evolução 5.36.0 (migração 355)
 
 Comercial, etapa 8. Migração 355: `guia_whats_painel`, `comercial_painel`, `guia_onboarding_painel`, `guia_whats_clientes` e `guia_demanda_sem_dono` passam a calcular `desde` como a meia-noite (America/Sao_Paulo) de N-1 dias atrás (1 = hoje), como `guia_fila_abordagem`. Front: `Guia.jsx` guarda `periodo` (1/7/30/90, `mimo-comercial-periodo`) e mostra o seletor em `Cabecalho` no modo comercial; `Abordagem`, `WhatsAppGuia`, `ComercialGuia`, `OnboardingGuia` aceitam `periodo` (substitui o estado próprio e liga a leitura automática: 20 s nos painéis; 30 s na fila, com `silencio` para não reordenar). `WhatsAppGuia` aceita `modo` (`pedidos`: seções do dia a dia sem topo de conexão nem números; `config`: as demais). `ConfigurarComercial` ganha a parte Mel do guia. Textos com `dias === 1` dizem "hoje".
+
+## Evolução 5.37.0
+
+Só front. Quadros `pg-wa-kpi` refeitos em `guia-plataforma.css` (bloco 5.37 no fim): grade de 3 colunas (2 até 640px, o último ímpar ocupa a linha), linha com ícone à esquerda, rótulo com quebra. A causa era a regra antiga `.pg-wa-kpis div { flex-direction: column }` somada a `white-space: nowrap` no rótulo. Rótulos reescritos em `WhatsAppGuia`, `ComercialGuia` e `OnboardingGuia`.

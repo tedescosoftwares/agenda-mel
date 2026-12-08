@@ -12,6 +12,7 @@ import ImportarFotos from '../../components/plataforma/guia/ImportarFotos'
 import MiniaturasAntigas from '../../components/plataforma/guia/MiniaturasAntigas'
 import PaginasCidade from '../../components/plataforma/guia/PaginasCidade'
 import Interesses from '../../components/plataforma/guia/Interesses'
+import ConversasComercial from '../../components/plataforma/guia/ConversasComercial'
 import Desempenho from '../../components/plataforma/guia/Desempenho'
 import Abordagem from '../../components/plataforma/guia/Abordagem'
 import PublicarAgora from '../../components/plataforma/guia/PublicarAgora'
@@ -26,7 +27,7 @@ import { IAS, iaLembrada, lembrarIa, modeloLembrado, lembrarModelo } from '../..
 import { lerEmFatias, COLUNAS_LISTA, COLUNAS_LISTA_ANTIGAS, colunaFalta, consultaGlobal, POR_PAGINA, LOTE_POR_VEZ, LOTE_MINIMO, ehTempoEsgotado } from '../../lib/guiaPlataformaDados'
 import { agruparPorRegiao, regiaoDaCidade } from '../../lib/guiaRegioes'
 import { slugificar } from '../../lib/guia'
-import { ClipboardCheck, Globe2, Upload, MapPinned, Inbox, X, BarChart3, Handshake, MapPin, RefreshCw, LoaderCircle, Radio, MessageCircle, UserPlus, Plus, Briefcase, Smartphone } from 'lucide-react'
+import { ClipboardCheck, Globe2, Upload, MapPinned, Inbox, X, BarChart3, Handshake, MapPin, RefreshCw, LoaderCircle, Radio, MessageCircle, UserPlus, Plus, Briefcase, Smartphone, MessagesSquare } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import NumerosDoGuia from '../../components/plataforma/guia/NumerosDoGuia'
 import '../../guia-plataforma.css'
@@ -291,6 +292,7 @@ function Num({ n, rotulo, sub, tom, onClick, carregando }) {
 // com todas as abas de antes, até a equipe aprovar as novas e as antigas saírem.
 const ABAS_COMERCIAL = [
   ['abordagem', 'Salões', Handshake],
+  ['conversas', 'Conversas', MessagesSquare],
   ['interesses', 'Solicitações', Inbox],
   ['whatsapp', 'Pedidos do guia', MessageCircle],
   ['numeros', 'Números', Smartphone],
@@ -956,6 +958,7 @@ export default function Guia({ modo = 'guia' }) {
       {aba === 'desempenho' && <Desempenho g={g} />}
       {aba === 'aovivo' && <AoVivo />}
       {aba === 'abordagem' && <Abordagem g={g} />}
+      {aba === 'conversas' && <ConversasComercial />}
       {aba === 'whatsapp' && <WhatsAppGuia g={g} />}
       {aba === 'numeros' && <NumerosDoGuia />}
       {aba === 'onboarding' && <OnboardingGuia />}

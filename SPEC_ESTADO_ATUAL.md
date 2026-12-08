@@ -1045,3 +1045,7 @@ Comercial, etapa 2 (só front). `FichaDoSalaoComercial.jsx` exporta `SinaisDoSal
 ## Evolução 5.31.0
 
 Comercial, etapa 3 (só front). `Interesses.jsx`: `abrirSalao(l)` deixa o recado `abordagem` com a busca pelo nome, troca a cidade (`g.escolherCidade`) e vai para a aba; botão nas reivindicações, no ranking e nos pedidos. `FichaDoSalaoComercial.jsx`: `SolicitacoesDoSalao` (até 5, de `g.interesses` filtrado por `lugar_id`), encaixado no `Detalhe` antes dos dados. Estilos `pa-sols*`.
+
+## Evolução 5.32.0
+
+Comercial, etapa 4 (só front). `CopilotoAbordagem.jsx` aceita `pagina`: sem `Portal` nem fundo de janela, moldura `pa-copiloto pa-copiloto-pagina`, sem botão de fechar, no celular começa na lista. `ConversasComercial.jsx` monta o Copiloto com `useCopilotoAvisos`. `ABAS_COMERCIAL` ganha `conversas`.

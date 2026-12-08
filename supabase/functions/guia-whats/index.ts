@@ -136,11 +136,22 @@ Deno.serve(async (req) => {
       if (!texto) return json({ erro: 'mande o texto' }, 400)
       // a primeira mensagem diz por onde ela entrou: pelo botão (cta: começa direto) ou por intenção (pergunta antes)
       const origem = corpo.origem === 'cta' || corpo.origem === 'intencao' ? corpo.origem : undefined
+      // 5.21: o laboratório da Academia roda a implantação (a Clara) no mesmo modo de teste: nada sai por WhatsApp,
+      // a ficha é de teste (some em um dia) e não vira salão. `sessao` separa as execuções de um lote.
+      if (corpo.clara === true) {
+        const sessao = String(corpo.sessao ?? '').replace(/[^a-z0-9]/gi, '').slice(0, 12)
+        const contexto = String(corpo.contexto ?? '').slice(0, 1500) || undefined
+        const profissionais = Number(corpo.profissionais)
+        const sugestoes = Number.isInteger(profissionais) && profissionais > 0 && profissionais <= 50 ? { profissionais: String(profissionais) } : undefined
+        const r = await atenderOnboarding(depsOnb(), { telefone: telTeste + (sessao ? '-' + sessao : ''), texto, nomePerfil: 'Você' }, { teste: true, comercial: true, contexto, sugestoes })
+        return json({ ok: true, texto, ...r })
+      }
       const r = await atenderOnboarding(depsOnb(), { telefone: telTeste, texto, nomePerfil: 'Você' }, { teste: true, origem })
       return json({ ok: true, texto, ...r })
     }
     if (acao === 'reiniciar_onboarding') {
-      await servico.rpc('guia_onboarding_apagar', { tel_: telTeste })
+      const sessao = String(corpo.sessao ?? '').replace(/[^a-z0-9]/gi, '').slice(0, 12)
+      await servico.rpc('guia_onboarding_apagar', { tel_: telTeste + (sessao ? '-' + sessao : '') })
       return json({ ok: true })
     }
     if (acao === 'estado') return json(await estado(cfg))

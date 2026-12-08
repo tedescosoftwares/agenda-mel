@@ -987,3 +987,13 @@ Testado num Postgres local com a cadeia inteira de migrações: finalização de
 - **Textos** (`guia_onboarding.ts`): na implantação, o pedido de e-mail não diz mais que ele "é o login" nem que "a confirmação chega por ele" (ela entra com o WhatsApp e a senha; a confirmação é opcional, nos Ajustes); e a recusa de CPF ou CNPJ repetido não revela mais que o documento já tem cadastro.
 
 Teste novo em `scripts/implantacao-conversa-regressao.ts` (7 casos que refazem os trechos da conversa): falham todos no código anterior e passam no novo. A finalização com intervalo foi testada de ponta a ponta num Postgres local (6 bloqueios criados, dia de trabalho intacto, repetição sem duplicar). Não testado com a IA real nem com WhatsApp: o comportamento da IA (registrar o intervalo em `pausas`, usar o nome certo) depende de ela seguir a instrução nova.
+
+## Evolução 5.21.0 (migração 347)
+
+Laboratório da Academia refeito.
+
+- **Banco (347):** `abordagem_cenarios` (nome, tipo `venda`|`clara`, descricao, roteiro jsonb até 120 falas, padrao, ativo; único por tipo e nome; RLS `eh_plataforma()`), `abordagem_lab_execucoes` (lote, cenário, tipo, config, conversa, checagens, notas, fim, turnos, erros, alertas, ms; RLS plataforma), RPC `abordagem_lab_guardar(jsonb)`; sementes: 6 cenários de venda e 3 da Clara (um refaz, com dados fictícios, a conversa real que travou em 07/12).
+- **Função `guia-whats`:** `simular_onboarding` aceita `clara`, `sessao`, `contexto`, `profissionais`; `reiniciar_onboarding` aceita `sessao`.
+- **Front:** `Laboratorio.jsx` (abas Executar, Histórico, Cenários, Venda detalhada), `lib/lab.js` (motor das execuções, cenários, histórico, importação de conversa exportada com dados pessoais trocados), `lib/labChecagens.js` (checagens determinísticas, sem IA). `TreinamentoCopiloto.jsx` abre o `Laboratorio`; `SimuladorComercial.jsx` não trava mais sem personas.
+- **Teste:** `scripts/lab-checagens-regressao.ts` (6 casos).
+- **Não provado:** execução com IA real e com a função publicada; só banco local, tipos, testes e tela em demonstração.

@@ -18,7 +18,7 @@ export default function SimuladorComercial({revisao,onAprender,onFechar}){
  const [cenario,setCenario]=useState(cenarios[0][1]),[modelo,setModelo]=useState(modelos[0][0]),[modeloCliente,setModeloCliente]=useState(modelos[1][0]),[personas,setPersonas]=useState([]),[persona,setPersona]=useState(''),[pronto,setPronto]=useState(false),[supervisor,setSupervisor]=useState(true),[limite,setLimite]=useState(6),[conversa,setConversa]=useState([]),[registros,setRegistros]=useState([]),[avaliacao,setAvaliacao]=useState(null),[busy,setBusy]=useState(''),[erro,setErro]=useState(''),[fim,setFim]=useState(''),[aprendido,setAprendido]=useState(false)
  const [modeloAvaliador,setModeloAvaliador]=useState(modelos[1][0]),[estiloCliente,setEstiloCliente]=useState('curta'),[motor,setMotor]=useState('v7'),[comparacao,setComparacao]=useState(null),[sugestao,setSugestao]=useState(null),[salvaSugestao,setSalvaSugestao]=useState(false)
  const parar=useRef(false),lock=useRef(false),vivo=useRef(true),mem=useRef(null),chat=useRef(null)
- useEffect(()=>{vivo.current=true;disparo('copiloto_personas').then(r=>{if(vivo.current){setPersonas(r.personas||[]);setPronto(true)}}).catch(e=>{if(vivo.current)setErro(e.message)});return()=>{vivo.current=false;parar.current=true}},[])
+ useEffect(()=>{vivo.current=true;disparo('copiloto_personas').then(r=>{if(vivo.current){setPersonas(r.personas||[]);setPronto(true)}}).catch(()=>{if(vivo.current)setPronto(true)});return()=>{vivo.current=false;parar.current=true}},[])
  useEffect(()=>{if(chat.current)chat.current.scrollTop=chat.current.scrollHeight},[conversa])
  const config={cenario,modelo,modeloCliente,estiloCliente,persona,supervisor,revisao,motor}
  async function executar(auto){

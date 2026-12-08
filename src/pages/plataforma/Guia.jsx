@@ -13,6 +13,7 @@ import MiniaturasAntigas from '../../components/plataforma/guia/MiniaturasAntiga
 import PaginasCidade from '../../components/plataforma/guia/PaginasCidade'
 import Interesses from '../../components/plataforma/guia/Interesses'
 import NumerosDeVendas from '../../components/plataforma/guia/NumerosDeVendas'
+import ConfigurarComercial from '../../components/plataforma/guia/ConfigurarComercial'
 import ConversasComercial from '../../components/plataforma/guia/ConversasComercial'
 import Desempenho from '../../components/plataforma/guia/Desempenho'
 import Abordagem from '../../components/plataforma/guia/Abordagem'
@@ -28,7 +29,7 @@ import { IAS, iaLembrada, lembrarIa, modeloLembrado, lembrarModelo } from '../..
 import { lerEmFatias, COLUNAS_LISTA, COLUNAS_LISTA_ANTIGAS, colunaFalta, consultaGlobal, POR_PAGINA, LOTE_POR_VEZ, LOTE_MINIMO, ehTempoEsgotado } from '../../lib/guiaPlataformaDados'
 import { agruparPorRegiao, regiaoDaCidade } from '../../lib/guiaRegioes'
 import { slugificar } from '../../lib/guia'
-import { ClipboardCheck, Globe2, Upload, MapPinned, Inbox, X, BarChart3, Handshake, MapPin, RefreshCw, LoaderCircle, Radio, MessageCircle, UserPlus, Plus, Briefcase, Smartphone, MessagesSquare } from 'lucide-react'
+import { ClipboardCheck, Globe2, Upload, MapPinned, Inbox, X, BarChart3, Handshake, MapPin, RefreshCw, LoaderCircle, Radio, MessageCircle, UserPlus, Plus, Briefcase, Smartphone, MessagesSquare, SlidersHorizontal } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import NumerosDoGuia from '../../components/plataforma/guia/NumerosDoGuia'
 import '../../guia-plataforma.css'
@@ -297,6 +298,7 @@ const ABAS_COMERCIAL = [
   ['interesses', 'Solicitações', Inbox],
   ['whatsapp', 'Pedidos do guia', MessageCircle],
   ['numeros', 'Números', Smartphone],
+  ['configurar', 'Configurar', SlidersHorizontal],
 ]
 // um salto entre os dois itens do menu leva junto o destino e o filtro
 let salto = null
@@ -963,6 +965,7 @@ export default function Guia({ modo = 'guia' }) {
       {aba === 'whatsapp' && <WhatsAppGuia g={g} />}
       {aba === 'numeros' && <NumerosDoGuia />}
       {aba === 'numeros' && comercial && <NumerosDeVendas />}
+      {aba === 'configurar' && <ConfigurarComercial g={g} />}
       {aba === 'onboarding' && <OnboardingGuia />}
       {aba === 'comercial' && <ComercialGuia g={g} />}
       {aba === 'instagram' && <InstagramGuia />}

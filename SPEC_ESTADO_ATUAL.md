@@ -1053,3 +1053,7 @@ Comercial, etapa 4 (só front). `CopilotoAbordagem.jsx` aceita `pagina`: sem `Po
 ## Evolução 5.33.0
 
 Comercial, etapa 5 (só front). `NumerosDeVendas.jsx`: junta `disparo('estado').numeros` (tipo `chip`) e `comercial` `estado`; conecta com `disparo('conectar', { instancia, rotulo, numero })` ou `comercial` `conectar`; desconecta pelas mesmas funções. Aparece só no modo comercial, abaixo de `NumerosDoGuia`.
+
+## Evolução 5.34.0
+
+Comercial, etapa 6 (só front). `ConfigurarComercial.jsx`: seletor (lembrado em `mimo-comercial-configurar`) entre `ComercialGuia` e `OnboardingGuia`, sem mudar as duas telas. `ABAS_COMERCIAL` ganha `configurar`. As abas `onboarding` e `comercial` do Guia de salões seguem no ar.

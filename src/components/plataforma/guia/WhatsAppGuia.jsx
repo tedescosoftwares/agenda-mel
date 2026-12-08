@@ -9,6 +9,7 @@ import { Pilula, Chave, Tile, Funil, Nav, Bloco, Indice, BarraSalvar, Chat } fro
 import { IconeInsta } from './InstagramGuia'
 import DisparoGuia from './DisparoGuia'
 import NaoResponderGuia from './NaoResponderGuia'
+import NumerosDoGuia from './NumerosDoGuia'
 import {
   MessageCircle, LoaderCircle, Send, RotateCcw, Save, Bot, Inbox, Check, RefreshCw, TriangleAlert, Smartphone, MessagesSquare, MousePointerClick, X, Unplug,
   ThumbsUp, ThumbsDown, Clock, BellRing, Vote, Users, Shield, Search, Globe, SlidersHorizontal, Circle, Phone, Hourglass, ChevronDown, Sparkles, Zap, Handshake, UserX,
@@ -222,6 +223,8 @@ export default function WhatsAppGuia({ g }) {
           {pareamento.webhook && pareamento.webhook !== 'ok' && <p className="muted"><TriangleAlert size={13} /> {pareamento.webhook}</p>}
         </div>
       )}
+
+      <NumerosDoGuia />
 
       {/* os números do período e o funil do pedido */}
       <section className="pg-wa-numeros">

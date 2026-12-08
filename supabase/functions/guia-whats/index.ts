@@ -11,6 +11,7 @@
 // é a mesma dos salões (EVOLUTION_URL, EVOLUTION_API_KEY); a instância do guia é a da configuração (guia_whats_config),
 // e o webhook é o mesmo whatsapp-webhook (EVOLUTION_WEBHOOK_TOKEN), que reconhece a instância e manda para a Mel.
 
+import { enviarDoGuia, esquecerNumerosDoGuia } from '../_shared/guia_numeros.ts'
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import { enviarPor } from '../_shared/canais.ts'
 import { atenderGuia, iaDe, mensagemDaCliente, despacharPedido, simularVoto, simularResgate, type Deps, type Pedido } from '../_shared/guia_whats.ts'
@@ -114,9 +115,9 @@ Deno.serve(async (req) => {
   const deps = (): Deps => ({
     rpc: (nome, args) => servico.rpc(nome, args) as unknown as Promise<{ data: unknown; error: { message?: string } | null }>,
     ia: iaDe(Deno.env, fetch as unknown as Parameters<typeof iaDe>[1]),
-    enviar: (instancia, telefone, texto) => enviarPor('evolution', { telefone, corpo: texto, identificador: instancia }),
+    enviar: (instancia, telefone, texto) => enviarDoGuia(servico, { telefone, corpo: texto, identificador: instancia }),
     // 3.57: a enquete "vai atender?" (sendPoll), igual ao webhook
-    enviarEnquete: (instancia, telefone, pergunta, opcoes) => enviarPor('evolution', { telefone, corpo: pergunta, estilo: 'enquete', identificador: instancia, botoes: opcoes.map((o, i) => ({ type: 'reply' as const, displayText: o, id: String(i + 1) })) }),
+    enviarEnquete: (instancia, telefone, pergunta, opcoes) => enviarDoGuia(servico, { telefone, corpo: pergunta, estilo: 'enquete', identificador: instancia, botoes: opcoes.map((o, i) => ({ type: 'reply' as const, displayText: o, id: String(i + 1) })) }),
   })
   const telTeste = `teste-${uid.replace(/-/g, '').slice(0, 12) || 'plataforma'}`
   // 3.55: o agente de onboarding no simulador da aba Onboarding — a consulta do CNPJ é a de verdade (BrasilAPI, dado
@@ -154,10 +155,37 @@ Deno.serve(async (req) => {
       await servico.rpc('guia_onboarding_apagar', { tel_: telTeste + (sessao ? '-' + sessao : '') })
       return json({ ok: true })
     }
-    if (acao === 'estado') return json(await estado(cfg))
-    if (acao === 'conectar') return json(await conectar(cfg))
-    if (acao === 'desconectar') {
-      const r = await evolution(`/instance/logout/${encodeURIComponent(cfg.instancia)}`, 'DELETE')
+    // 5.28 (353): o guia com vários números. `instancia` escolhe qual; sem ela, vale o principal (como sempre foi).
+    type Numero = { instancia: string; numero: string | null; principal: boolean; ativo: boolean; limite_dia: number; estado: string | null }
+    const lerNumeros = async (): Promise<Numero[] | null> => { const r = await quem.rpc('guia_whats_numeros_listar'); return r.error ? null : (r.data as Numero[]) ?? [] }
+    const cfgDe = async (): Promise<Config | { erro: string }> => {
+      const pedida = String(corpo.instancia ?? '')
+      if (!pedida || pedida === cfg.instancia) return cfg
+      const n = (await lerNumeros())?.find((x) => x.instancia === pedida)
+      return n ? { ...cfg, instancia: n.instancia, numero: n.numero } : { erro: 'esse número não está na lista do guia' }
+    }
+    const anotar = async (instancia: string, st: string) => { if (st && st !== 'erro' && st !== 'desconhecido') await servico.rpc('guia_whats_numero_estado', { instancia_: instancia, estado_: st }).then(() => {}, () => {}) }
+    if (acao === 'numeros') {
+      const lista = await lerNumeros()
+      if (!lista) return json({ erro: 'o banco ainda não tem a migração 353 (rode o bat B)' }, 500)
+      // o estado de cada um, direto da Evolution; o banco guarda para o roteamento saber quem está de pé
+      const vivos = await Promise.all(lista.map(async (n) => { const e = await estado({ ...cfg, instancia: n.instancia, numero: n.numero }); await anotar(n.instancia, e.estado); return { ...n, estado: e.estado, erro: e.erro } }))
+      return json({ ok: true, numeros: vivos })
+    }
+    if (acao === 'numero_salvar' || acao === 'numero_remover') {
+      const r = acao === 'numero_salvar' ? await quem.rpc('guia_whats_numero_salvar', { d: corpo.numero ?? {} }) : await quem.rpc('guia_whats_numero_remover', { instancia_: String(corpo.instancia ?? '') })
+      if (r.error) return json({ erro: r.error.message }, 400)
+      esquecerNumerosDoGuia()
+      if (acao === 'numero_remover') await evolution(`/instance/logout/${encodeURIComponent(String(corpo.instancia ?? ''))}`, 'DELETE')
+      return json(r.data ?? { ok: true })
+    }
+    if (acao === 'estado' || acao === 'conectar' || acao === 'desconectar') {
+      const alvo = await cfgDe()
+      if ('erro' in alvo) return json(alvo, 400)
+      if (acao === 'estado') { const e = await estado(alvo); await anotar(alvo.instancia, e.estado); return json(e) }
+      if (acao === 'conectar') { const c = await conectar(alvo); if ((c as { estado?: string }).estado === 'open') await anotar(alvo.instancia, 'open'); return json({ instancia: alvo.instancia, ...c }) }
+      const r = await evolution(`/instance/logout/${encodeURIComponent(alvo.instancia)}`, 'DELETE')
+      if (r.ok || r.status === 404) await anotar(alvo.instancia, 'close')
       return json(r.ok || r.status === 404 ? { ok: true } : { erro: r.erro })
     }
     if (acao === 'simular') {

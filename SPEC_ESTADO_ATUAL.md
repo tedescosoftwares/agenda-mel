@@ -1029,3 +1029,7 @@ Copiloto: quatro regras novas em `POLITICA_COMERCIAL_V7` (ritmo do convite, nada
 ## Evolução 5.27.0
 
 `EmailDeAcesso.jsx` substitui o cartão de e-mail embutido em `AdminAjustes.jsx` (mesmas ações de `acesso`, dois passos, classes `aj-email-*` em `app.css`). `FinalizarCadastro.css`: `.fc-page` com rolagem própria e `.fc-card` com `margin: auto 0`.
+
+## Evolução 5.28.0 (migração 353)
+
+Guia com vários números. Tabelas `guia_whats_numeros` (extras e estado de todos) e `guia_whats_rotas` (chave do contato, instância, tipo `entrada`/`saida`). Funções de serviço: `guia_whats_pool`, `guia_whats_instancias`, `guia_whats_rota(tel_, recebida_)`, `guia_whats_numero_estado`, `guia_whats_numero_de_entrada`; da Plataforma: `guia_whats_numeros_listar`, `guia_whats_numero_salvar`, `guia_whats_numero_remover`. `guia_contato_config` usa o número de entrada menos carregado. Borda: `_shared/guia_numeros.ts` (`numerosDoGuia`, `fixarRotaDoGuia`, `enviarDoGuia`); `whatsapp-webhook` reconhece qualquer instância da lista como guia, fixa a rota na mensagem recebida e envia por `enviarDoGuia`; `guia-whats` ganhou as ações `numeros`, `numero_salvar`, `numero_remover` e aceita `instancia` em `estado`, `conectar` e `desconectar`. Tela: `NumerosDoGuia.jsx` dentro de `WhatsAppGuia.jsx`.

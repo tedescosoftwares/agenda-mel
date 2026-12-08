@@ -514,6 +514,16 @@ cartão do contato e o flutuante); no app: `src/components/LinkSuporte.jsx`.
 >
 > **O modo master cria a agenda da dona (5.12.3, migração 310).** Na etapa Profissionais, o cartão "Você também atende?" mostrava o nome de quem estava logado; pelo modo master aparecia a pessoa da MIMO, e `dona_atender` recusava o clique. Agora `dona_atender` aceita também a Plataforma (a ficha criada é sempre a de `salons.owner_id`, nunca a de quem clicou), `salao_dona(salao)` devolve nome e foto da dona, e no modo master o cartão mostra a dona, com "A dona também atende?" e "Sim, criar a agenda dela".
 >
+> **Guia com vários números de WhatsApp (5.28.0, migração 353; B, 9 e A).** O número do guia recebe a cliente e avisa o salão; com muita procura, um número só abria conversas demais com salões no mesmo dia e o WhatsApp o restringia e desconectava.
+>
+> - **Lista de números** (`guia_whats_numeros`; o principal continua em `guia_whats_config`). Plataforma › Guia › WhatsApp › "Números do guia": adicionar, conectar um ou **conectar todos** (QR codes lado a lado), pausar, remover e ajustar o teto.
+> - **Rota fixa por contato** (`guia_whats_rotas`, `guia_whats_rota`): quem escreve para um número fica nele; o salão avisado pela primeira vez vai para o número disponível que abriu menos conversas hoje, na proporção do teto.
+> - **Teto diário por número** (`limite_dia`, padrão 30, ajustável): conta só conversa aberta pelo guia; quem escreveu primeiro não conta. Com todos no teto o pedido sai mesmo assim, pelo menos carregado: pedido de cliente nunca é descartado.
+> - **Número que cai**: se um envio falha e a Evolution confirma que a instância não está aberta, o número é marcado como caído, o contato é reatribuído e a mensagem sai uma vez pelo outro. Falha sem essa confirmação não reenvia (para não duplicar).
+> - **Site**: `guia_contato_config` passa a devolver o número disponível que recebeu menos conversas novas hoje.
+> - Todo envio do guia passa por `enviarDoGuia` (`_shared/guia_numeros.ts`); com um número só, nada muda. Não coberto: disparos e Copiloto continuam com os chips próprios.
+> - Não provado com a Evolution real. Testes: `scripts/guia-numeros-regressao.ts` e o roteiro de banco (rota fixa, teto, queda, pausa).
+>
 > **E-mail de acesso refeito e criação de senha com rolagem (5.27.0; só A).**
 >
 > - **Ajustes › Seu e-mail de acesso** (quem entrou pela Clara): o cartão tinha os três campos soltos na mesma linha, sem estilo. Virou `src/components/EmailDeAcesso.jsx`: primeiro e-mail e senha atual, depois só o código de 8 dígitos, com erro em destaque e confirmação no fim. As chamadas (`acesso`: `clara_email_enviar`, `clara_email_confirmar`) não mudaram.

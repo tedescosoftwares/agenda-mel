@@ -11,6 +11,7 @@
 // A decisão sobre o que fazer com a resposta NÃO mora aqui: mora no
 // banco, em receber_resposta_whatsapp(). Aqui é só tradução de formato.
 
+import { enviarDoGuia, fixarRotaDoGuia, numerosDoGuia } from '../_shared/guia_numeros.ts'
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import { enviarPor } from '../_shared/canais.ts'
 import { hashDoToken } from '../_shared/acesso.ts'
@@ -337,14 +338,14 @@ Deno.serve(async (req) => {
         // encerra primeiro (quem já foi perguntado e segue parado), depois pergunta (quem acabou de parar)
         for (const c of o.encerrar ?? []) {
           if (await calado(c.telefone)) continue
-          const env = await enviarPor('evolution', { telefone: c.telefone, corpo: o.texto_encerrar ?? '', identificador: instancia })
+          const env = await enviarDoGuia(db, { telefone: c.telefone, corpo: o.texto_encerrar ?? '', identificador: instancia })
           if (env.ok) { await db.rpc('guia_whats_ociosa_feita', { id_: c.id, tipo_: 'encerrar', texto_: o.texto_encerrar }); encerrou++ }
           else console.error('ocioso encerrar: não saiu', env.erro)
         }
         for (const c of o.perguntar ?? []) {
           if (await calado(c.telefone)) continue
           const texto = c.estado ? textoOcioso(o.texto_perguntar, c, !!o.exigir_preferencia) : (o.texto_perguntar ?? '')
-          const env = await enviarPor('evolution', { telefone: c.telefone, corpo: texto, identificador: instancia })
+          const env = await enviarDoGuia(db, { telefone: c.telefone, corpo: texto, identificador: instancia })
           if (env.ok) { await db.rpc('guia_whats_ociosa_feita', { id_: c.id, tipo_: 'perguntar', texto_: texto }); perguntou++ }
           else console.error('ocioso perguntar: não saiu', env.erro)
         }
@@ -361,20 +362,20 @@ Deno.serve(async (req) => {
           const instancia = pp.instancia ?? ''
           for (const x of pp.demora ?? []) {
             if (!pp.numero_avisos) break
-            const env = await enviarPor('evolution', { telefone: pp.numero_avisos, corpo: avisoDemora(pp.texto_demora, x), identificador: instancia })
+            const env = await enviarDoGuia(db, { telefone: pp.numero_avisos, corpo: avisoDemora(pp.texto_demora, x), identificador: instancia })
             if (env.ok) { await db.rpc('guia_whats_pendente_feita', { id_: x.id, tipo_: 'demora' }); avisouDemora++ }
             else console.error('aviso de demora: não saiu', env.erro)
           }
           for (const x of pp.cutucar ?? []) {
             if (!x.salao_tel || await calado(x.salao_tel)) continue
-            const env = await enviarPor('evolution', { telefone: x.salao_tel, corpo: cutucadaSalao(pp.texto_cutucar, x), identificador: instancia })
+            const env = await enviarDoGuia(db, { telefone: x.salao_tel, corpo: cutucadaSalao(pp.texto_cutucar, x), identificador: instancia })
             if (env.ok) { await db.rpc('guia_whats_pendente_feita', { id_: x.id, tipo_: 'cutucar' }); cutucou++ }
             else console.error('cutucar o salão: não saiu', env.erro)
           }
           // 3.77: o resgate (migração 222): a cliente cujo pedido ficou sem sinal recebe os salões sugeridos
           const depsResgate = {
             rpc: (nome: string, args: Record<string, unknown>) => db.rpc(nome, args) as unknown as Promise<{ data: unknown; error: { message?: string } | null }>,
-            enviar: (inst: string, telefone: string, texto: string) => enviarPor('evolution', { telefone, corpo: texto, identificador: inst }),
+            enviar: (inst: string, telefone: string, texto: string) => enviarDoGuia(db, { telefone, corpo: texto, identificador: inst }),
           }
           for (const x of pp.resgate ?? []) {
             try {
@@ -569,6 +570,8 @@ Deno.serve(async (req) => {
     const { data: g } = await db.from('guia_whats_config').select('instancia, ligado').eq('id', 1).maybeSingle()
     guia = (g as { instancia: string; ligado: boolean } | null) ?? null
   }
+  // 5.28 (353): o guia pode ter mais de um número; qualquer um deles é "o número do guia"
+  const doGuia = new Set<string>(guia ? [guia.instancia, ...(await numerosDoGuia(db, guia.instancia))] : [])
   // 3.74: o WhatsApp comercial (migração 218) é outra instância; a assistente de vendas atende. Num banco sem a 218, nada.
   let comercial: { instancia: string; ligado: boolean } | null = null
   if (daEvolution && (mensagens.length || proprias.length)) {
@@ -608,9 +611,9 @@ Deno.serve(async (req) => {
   const depsGuia = (): DepsGuia => ({
     rpc: (nome, args) => db.rpc(nome, args) as unknown as Promise<{ data: unknown; error: { message?: string } | null }>,
     ia: iaDe(Deno.env, fetch as unknown as Parameters<typeof iaDe>[1]),
-    enviar: (instancia, telefone, texto) => enviarPor('evolution', { telefone, corpo: texto, identificador: instancia }),
+    enviar: (instancia, telefone, texto) => enviarDoGuia(db, { telefone, corpo: texto, identificador: instancia }),
     // 3.57: a enquete "vai atender?" (sendPoll): as opções viram "1"/"2" no voto, pela posição
-    enviarEnquete: (instancia, telefone, pergunta, opcoes) => enviarPor('evolution', { telefone, corpo: pergunta, estilo: 'enquete', identificador: instancia, botoes: opcoes.map((o, i) => ({ type: 'reply' as const, displayText: o, id: String(i + 1) })) }),
+    enviarEnquete: (instancia, telefone, pergunta, opcoes) => enviarDoGuia(db, { telefone, corpo: pergunta, estilo: 'enquete', identificador: instancia, botoes: opcoes.map((o, i) => ({ type: 'reply' as const, displayText: o, id: String(i + 1) })) }),
   })
   // 3.55: o agente de onboarding (migração 203) — mesmo número, outro agente; a consulta do CNPJ é a BrasilAPI
   const depsOnb = (): DepsOnb => ({
@@ -652,7 +655,7 @@ Deno.serve(async (req) => {
         }
       } catch (e) { console.error('codigo de entrada pelo pedido:', e) }
     }
-    if (m.texto === VOTO_ILEGIVEL && !(guia && m.instancia && m.instancia === guia.instancia)) continue
+    if (m.texto === VOTO_ILEGIVEL && !(guia && m.instancia && doGuia.has(m.instancia))) continue
     // 3.74: a instância comercial: a assistente de vendas, em bolhas com a pausa da Plataforma; nada passa para a Mel
     if (comercial && m.instancia && m.instancia === comercial.instancia) {
       // 4.60 (migração 285): o cadastro pelo WhatsApp no número comercial. As bolhas do agente de onboarding saem por
@@ -703,7 +706,8 @@ Deno.serve(async (req) => {
       }
       continue
     }
-    if (guia && m.instancia && m.instancia === guia.instancia) {
+    if (guia && m.instancia && doGuia.has(m.instancia)) {
+      await fixarRotaDoGuia(db, m.telefone, m.instancia)   // quem escreve para um número do guia fica nele
       // 4.42 (migração 274): a equipe está falando com esse número pelo celular; o robô não responde (o voto da enquete segue)
       if (!m.enquete) {
         let quieto = false

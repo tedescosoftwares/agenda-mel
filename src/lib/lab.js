@@ -77,7 +77,7 @@ export async function executar({ cenario, config = {}, revisao, aoTurno, devePar
         const r = isDemo ? demoClara(conversa) : await chamar('guia-whats', { acao: 'simular_onboarding', clara: true, sessao, texto: fala, contexto: cenario.descricao, profissionais: cenario.profissionais })
         const bolhas = (Array.isArray(r.bolhas) && r.bolhas.length ? r.bolhas : [r.responder]).map((b) => String(b ?? '').trim()).filter(Boolean)
         if (r.erro) { erro = String(r.erro); fim = 'A Clara devolveu um erro.'; break }
-        if (!bolhas.length) { fim = r.acao === 'passa' ? 'A Clara não está atendendo (agente desligado ou sem configuração).' : 'A Clara não respondeu.'; break }
+        if (!bolhas.length) { fim = r.acao === 'passa' ? 'A Clara não assumiu a conversa.' : 'A Clara não respondeu.'; erro = 'O teste não chegou a rodar.'; break }
         dizer('equipe', bolhas.join('\n\n'))
         if (r.acao === 'link' || r.estado === 'enviado') { fim = 'Chegou ao link de acesso.'; break }
         if (r.estado === 'encerrada') { fim = 'A Clara encerrou o cadastro.'; break }

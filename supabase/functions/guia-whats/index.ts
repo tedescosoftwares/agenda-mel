@@ -143,7 +143,7 @@ Deno.serve(async (req) => {
         const contexto = String(corpo.contexto ?? '').slice(0, 1500) || undefined
         const profissionais = Number(corpo.profissionais)
         const sugestoes = Number.isInteger(profissionais) && profissionais > 0 && profissionais <= 50 ? { profissionais: String(profissionais) } : undefined
-        const r = await atenderOnboarding(depsOnb(), { telefone: telTeste + (sessao ? '-' + sessao : ''), texto, nomePerfil: 'Você' }, { teste: true, comercial: true, contexto, sugestoes })
+        const r = await atenderOnboarding(depsOnb(), { telefone: telTeste + (sessao ? '-' + sessao : ''), texto, nomePerfil: 'Você' }, { teste: true, comercial: true, origem: 'cta', contexto, sugestoes })
         return json({ ok: true, texto, ...r })
       }
       const r = await atenderOnboarding(depsOnb(), { telefone: telTeste, texto, nomePerfil: 'Você' }, { teste: true, origem })

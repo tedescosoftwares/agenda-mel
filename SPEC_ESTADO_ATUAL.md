@@ -997,3 +997,7 @@ Laboratório da Academia refeito.
 - **Front:** `Laboratorio.jsx` (abas Executar, Histórico, Cenários, Venda detalhada), `lib/lab.js` (motor das execuções, cenários, histórico, importação de conversa exportada com dados pessoais trocados), `lib/labChecagens.js` (checagens determinísticas, sem IA). `TreinamentoCopiloto.jsx` abre o `Laboratorio`; `SimuladorComercial.jsx` não trava mais sem personas.
 - **Teste:** `scripts/lab-checagens-regressao.ts` (6 casos).
 - **Não provado:** execução com IA real e com a função publicada; só banco local, tipos, testes e tela em demonstração.
+
+## Evolução 5.21.1
+
+Laboratório: `simular_onboarding` com `clara` passa `origem: 'cta'` (sem ela a Clara devolvia `passa` e não respondia); execução sem resposta da Clara conta como erro no resumo. Sem migração.

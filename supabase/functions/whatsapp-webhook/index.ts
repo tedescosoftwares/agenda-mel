@@ -482,6 +482,19 @@ Deno.serve(async (req) => {
     }
   }
 
+  // 5.23 (349): "digitando" no Copiloto. Só os chips de disparo assinam este evento; o banco ignora os demais.
+  if (daEvolution && corpo?.event === 'presence.update') {
+    try {
+      const d = corpo?.data ?? {}
+      const jid = String(d?.id ?? '')
+      const presenca = String((Object.values(d?.presences ?? {})[0] as { lastKnownPresence?: string } | undefined)?.lastKnownPresence ?? '')
+      if (corpo?.instance && jid.endsWith('@s.whatsapp.net') && presenca) {
+        await db.rpc('abordagem_digitando', { instancia_: corpo.instance, telefone_: jid.split('@')[0].split(':')[0], ativo_: presenca === 'composing' || presenca === 'recording' })
+      }
+    } catch { /* melhor-esforço: presença nunca derruba o webhook */ }
+    return json({ ok: true, presenca: true })
+  }
+
   const lido = daEvolution ? lerEvolution(corpo) : { ...lerCloud(corpo), proprias: [] as Propria[] }
   const { mensagens, status, proprias } = lido
   // Mídias somente no chip e na etapa operacional de uma implantação autorizada.
@@ -521,6 +534,8 @@ Deno.serve(async (req) => {
       recebidas_: mensagens.map((m) => ({ telefone: m.telefone, nome: m.nome ?? null })),
     })
     if (!ed && (dd as { extra?: boolean } | null)?.extra) {
+      // 5.23 (349): entregue e lido também na conversa do Copiloto (sem a 349, o erro é ignorado)
+      for (const s of status) { if (['enviado','entregue','lido'].includes(s.status)) { try { await db.rpc('abordagem_status', { instancia_: corpo.instance, msg_: s.id, status_: s.status }) } catch { /* melhor-esforço */ } } }
       for (const m of mensagens) {
         if(m.id) { const r=await db.rpc('abordagem_capturar',{instancia_:corpo.instance,telefone_:m.telefone,msg_:m.id,direcao_:'cliente',texto_:m.texto}); if(r.error)console.error('copiloto captura:',r.error.code);else if(r.data===true)await seguirImplantacao(db as unknown as Parameters<typeof seguirImplantacao>[0],corpo.instance,m.telefone) }
       }

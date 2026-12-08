@@ -69,6 +69,18 @@ async function estadoDe(instancia: string) {
   return r.status === 404 ? 'nao_existe' : r.ok ? (estadoDa(r.json) || 'desconhecido') : 'erro'
 }
 
+// 5.23 (349): o chip do Copiloto também ouve a presença ("digitando"). Chip conectado antes disso tem o webhook
+// só com as mensagens; no primeiro envio de cada execução da função o webhook é reapontado (melhor-esforço).
+const EVENTOS_DO_CHIP = ['MESSAGES_UPSERT', 'MESSAGES_UPDATE', 'PRESENCE_UPDATE']
+const presencaLigada = new Set<string>()
+async function ouvirPresenca(instancia: string) {
+  if (presencaLigada.has(instancia)) return
+  presencaLigada.add(instancia)
+  const token = v('EVOLUTION_WEBHOOK_TOKEN')
+  if (!token || !URL_SUPABASE) return
+  try { await evolution(`/webhook/set/${encodeURIComponent(instancia)}`, 'POST', { webhook: { enabled: true, url: `${URL_SUPABASE}/functions/v1/whatsapp-webhook?token=${token}`, byEvents: false, base64: false, events: EVENTOS_DO_CHIP } }) } catch { /* melhor-esforço */ }
+}
+
 // cria (se preciso), aponta o webhook (o mesmo dos salões: ele reconhece o chip e não responde ninguém por ele) e pede
 // o QR e o código de pareamento
 async function conectarInstancia(instancia: string, numero: string | null) {
@@ -82,7 +94,7 @@ async function conectarInstancia(instancia: string, numero: string | null) {
   let webhook: string | null = null
   const token = v('EVOLUTION_WEBHOOK_TOKEN')
   if (token && URL_SUPABASE) {
-    const w = await evolution(`/webhook/set/${inst}`, 'POST', { webhook: { enabled: true, url: `${URL_SUPABASE}/functions/v1/whatsapp-webhook?token=${token}`, byEvents: false, base64: false, events: ['MESSAGES_UPSERT', 'MESSAGES_UPDATE'] } })
+    const w = await evolution(`/webhook/set/${inst}`, 'POST', { webhook: { enabled: true, url: `${URL_SUPABASE}/functions/v1/whatsapp-webhook?token=${token}`, byEvents: false, base64: false, events: EVENTOS_DO_CHIP } })
     webhook = w.ok ? 'ok' : `a Evolution recusou o webhook: ${w.erro}`
   } else {
     webhook = 'sem EVOLUTION_WEBHOOK_TOKEN nos segredos: sem ele, não dá para saber quem viu e quem respondeu'
@@ -503,7 +515,9 @@ Deno.serve(async (req) => {
       }
       // O delay nativo do sendText é aplicado apenas depois da aprovação humana.
       // Não publicamos presença enquanto Claude gera um rascunho.
-      const atraso=corpo.digitacao===true?Math.min(9000,Math.max(1200,Array.from(texto).length*28)):0
+      // 5.23: um atraso mínimo faz a Evolution assinar a presença do contato, sem o que o "digitando" dela não chega
+      const atraso=corpo.digitacao===true?Math.min(9000,Math.max(1200,Array.from(texto).length*28)):500
+      await ouvirPresenca(instancia)
       const envio=await mandar(instancia,telefone,texto,atraso)
       if(!envio.ok){
         await servico.from('guia_abordagem_envios').update({estado:'incerto',erro:envio.erro}).eq('pedido',pedido)

@@ -1009,3 +1009,7 @@ Laboratório: download em JSON da conversa, do lote ou de uma rodada do históri
 ## Evolução 5.22.0 (migração 348)
 
 Copiloto: conversa avulsa, aberta direto por um número. Colunas `avulsa` e `nome_avulso` em `abordagem_conversas`; `abordagem_abrir_avulsa`; `abordagem_caixa` com `left join` no guia; `abordagem_enviar` com `novo` e ramo avulso (sem fila do guia, sem `guia_abordagem_registrar`); `implantacao_iniciar` (ação e SQL), `abordagem_escrever` e `copiloto_analisar` aceitam conversa sem salão. Front: `NovaConversaCopiloto.jsx`. Não testado com envio real.
+
+## Evolução 5.23.0 (migração 349)
+
+Copiloto: visto e digitando. `abordagem_mensagens.status`, `abordagem_conversas.digitando_em`, `abordagem_status`, `abordagem_digitando`, gatilho `abordagem_parou_de_digitar`; `abordagem_conversa` devolve `status` e `digitando`. `whatsapp-webhook` trata `presence.update` e repassa entregue/lido dos chips; `disparo` assina `PRESENCE_UPDATE` e envia com atraso mínimo de 0,5 s. "Digitando" não foi provado com WhatsApp real.

@@ -687,31 +687,6 @@ export async function atenderOnboarding(deps: Deps, e: Entrada, opcoes: { teste?
   let passo = dados.passo && passos.includes(dados.passo) ? dados.passo : avancar(dados, passos)
   let resposta: string | null = null                    // uma resposta determinística dispensa a IA
   let pergunta = ehPergunta(texto, p)                  // ela perguntou algo: a IA responde e repete a pergunta do passo
-  // A V1 interpreta toda fala livre antes das regras de validação. Não usa a frase inteira como valor cadastral.
-  if(dados.implantacao_v1 && estadoAntes!=='enviado' && !['operacao','resumo','link'].includes(passo) && !emojiSo && !controleDiretoV1(dados,passo,textoOriginal)){
-    const ultimaPergunta=(conversa?.mensagens??[]).filter(m=>m.q==='mel').at(-1)?.t??''
-    const leitura=await interpretarCadastroV1(deps,cfg,dados,passo,textoOriginal,historico(conversa,textoOriginal),ultimaPergunta)
-    if(!leitura){
-      const fala='Não consegui interpretar essa mensagem agora. Pode me dizer de outra forma? As informações anteriores continuam guardadas.'
-      await guardar(fala,'coletando',{...dados,passo});return fim({responder:fala,acao:'interpretacao_indisponivel',estado:'coletando',passo,dados})
-    }
-    guardarPendentesV1(dados,leitura,passo)
-    if(leitura.acao==='conversar'){
-      const fala=leitura.fala||'Entendi. Pode me explicar um pouco melhor?'
-      await guardar(fala,'coletando',{...dados,passo});return fim({responder:fala,acao:'conversa',estado:'coletando',passo,dados})
-    }
-    if(leitura.acao==='confirmar')texto='sim'
-    else if(leitura.acao==='negar')texto='não'
-    else if(leitura.acao==='sem_cnpj'&&passo==='documento')texto='não tenho CNPJ'
-    else if(leitura.acao==='responder'){
-      const campo=(dados.confirmando?.campo??passo) as CampoCadastroV1
-      // Nome e responsável só entram com campo semântico específico e evidência literal.
-      const valor=['nome','responsavel'].includes(campo)?leitura.campos[campo]:leitura.atual
-      if(!valor){const fala=leitura.fala||'Não ficou claro qual é a informação que você quer usar. Pode me explicar?';await guardar(fala,'coletando',{...dados,passo});return fim({responder:fala,acao:'conversa',estado:'coletando',passo,dados})}
-      texto=valor
-    }else{const fala=leitura.fala||'Entendi. Vamos continuar quando você puder.';await guardar(fala,'coletando',{...dados,passo});return fim({responder:fala,acao:'conversa',estado:'coletando',passo,dados})}
-    p=palavra(texto);disseSim=leitura.acao==='confirmar';pergunta=false
-  }
 
   // as perguntas do sistema, por passo (3.61: nome, profissionais, serviços e horários também são do sistema)
   const perguntou = (pz: string) => (dados.perguntado ?? []).includes(pz)
@@ -765,6 +740,51 @@ export async function atenderOnboarding(deps: Deps, e: Entrada, opcoes: { teste?
   }
   // "Anotei X: Y. Está certo?" — cada dado é confirmado de volta antes de valer
   const confirmarDado = (campo: string, valor: string): string => { dados.confirmando = { campo, valor }; return trocar(T('msg_dado_confirmar'), { rotulo: ROTULO[campo] ?? campo, valor }) }
+  // A V1 interpreta toda fala livre antes das regras de validação. Não usa a frase inteira como valor cadastral.
+  // 5.24: numa conversa real (08/12) a Clara parou três vezes no nome do salão com "anotei, confirmo em seguida" e
+  // chegou a dizer que não faltava nada. Daqui em diante: (a) nenhuma fala livre termina sem a pergunta pendente;
+  // (b) se a IA achou o dado do passo atual mas classificou como conversa, o dado vale como resposta; (c) repetir o
+  // valor que está sendo confirmado é confirmar; (d) "continuar" retoma direto, sem IA; (e) "sim" digitado errado.
+  if(dados.implantacao_v1 && estadoAntes!=='enviado' && /^(aim|sin|simm+|ssim+|siim+|sum|dim)$/.test(p) && (dados.confirmando||dados.confirmando_empresa||dados.confirmando_email||dados.confirmando_endereco_ok)){texto='sim';p='sim';disseSim=true}
+  else if(dados.implantacao_v1 && estadoAntes!=='enviado' && !['operacao','resumo','link'].includes(passo) && !emojiSo && !controleDiretoV1(dados,passo,textoOriginal)){
+    const ultimaPergunta=(conversa?.mensagens??[]).filter(m=>m.q==='mel').at(-1)?.t??''
+    const NOME_PASSO:Record<string,string>={documento:'o documento',endereco:'o endereço',nome:'o nome do negócio',responsavel:'o nome da responsável',nascimento:'a data de nascimento',email:'o e-mail',telefone:'o WhatsApp do salão',operacao:'serviços, equipe e horários',subdominio:'o endereço do seu link'}
+    const faltam=passos.slice(Math.max(0,passos.indexOf(passo))).map(x=>NOME_PASSO[x]).filter(Boolean)
+    const pendente=():string=>{
+      if(dados.confirmando)return trocar(T('msg_dado_confirmar'),{rotulo:ROTULO[dados.confirmando.campo]??dados.confirmando.campo,valor:dados.confirmando.valor})
+      if(passo==='documento')return dados.sem_cnpj&&!dados.cpf?'Qual é o seu CPF?':'Qual é o CNPJ do negócio? Se não tiver, é só me avisar.'
+      return textoPergunta(passo)??(/\?/.test(ultimaPergunta)?ultimaPergunta.slice(0,500):'')
+    }
+    const livre=async(fala:string,acao:string):Promise<Saida>=>{
+      const semTempo=/\b(sem tempo|mais tarde|agora nao|outra hora|to ocupada|estou ocupada|nao consigo agora|nao posso agora)\b/.test(palavra(textoOriginal))
+      const resto=semTempo?`Sem problema, o que você já me passou fica guardado. Ainda falta: ${faltam.join(', ')}. Quando puder, manda *continuar* que eu sigo de onde paramos.`:/\?/.test(fala)?'':pendente()
+      const tudo=[semTempo?'':fala,resto].filter(Boolean).join('\n\n')
+      await guardar(tudo,'coletando',{...dados,passo});return fim({responder:tudo,acao,estado:'coletando',passo,dados})
+    }
+    if(/^(continuar|continua|vamos continuar|podemos continuar|quero continuar|voltei|vamos la|bora|seguir|pode seguir)$/.test(p)&&pendente())return await livre('Vamos lá! 💛','retomada')
+    const leitura=await interpretarCadastroV1(deps,cfg,dados,passo,textoOriginal,historico(conversa,textoOriginal),ultimaPergunta,faltam)
+    if(!leitura){
+      const fala='Não consegui interpretar essa mensagem agora. Pode me dizer de outra forma? As informações anteriores continuam guardadas.'
+      await guardar(fala,'coletando',{...dados,passo});return fim({responder:fala,acao:'interpretacao_indisponivel',estado:'coletando',passo,dados})
+    }
+    guardarPendentesV1(dados,leitura,passo)
+    const campoAtual=(dados.confirmando?.campo??passo) as CampoCadastroV1
+    const achado=leitura.campos[campoAtual]
+    if(leitura.acao==='conversar'&&achado&&!/\?\s*$/.test(textoOriginal)){leitura.acao='responder';leitura.atual=leitura.atual||achado}
+    if(leitura.acao==='conversar')return await livre(leitura.fala||'Entendi.','conversa')
+    if(leitura.acao==='confirmar')texto='sim'
+    else if(leitura.acao==='negar')texto='não'
+    else if(leitura.acao==='sem_cnpj'&&passo==='documento')texto='não tenho CNPJ'
+    else if(leitura.acao==='responder'){
+      const campo=campoAtual
+      // Nome e responsável só entram com campo semântico específico e evidência literal.
+      const valor=['nome','responsavel'].includes(campo)?leitura.campos[campo]:leitura.atual
+      if(!valor)return await livre(leitura.fala||'Não ficou claro qual é a informação que você quer usar.','conversa')
+      if(dados.confirmando&&palavra(valor)===palavra(dados.confirmando.valor)){leitura.acao='confirmar';texto='sim'}
+      else texto=valor
+    }else return await livre(leitura.fala||'Entendi.','conversa')
+    p=palavra(texto);disseSim=leitura.acao==='confirmar';pergunta=false
+  }
   const commit = async (campo: string, valor: string): Promise<string | null> => {
     if (campo === 'nome') {
       const ja = await conferir({ nome_: valor })
@@ -1006,6 +1026,14 @@ export async function atenderOnboarding(deps: Deps, e: Entrada, opcoes: { teste?
       } else if (dados.confirmando_endereco_ok) {
         if (disseSim) { dados.confirmando_endereco_ok = false; if (dados.corrigindo === 'endereco') { dados.endereco_cnpj = dados.endereco; dados.corrigindo = null; resposta = voltarFicha() } }
         else if (soNumero && digitos.length === 8) { dados.confirmando_endereco_ok = false; delete dados.endereco; resposta = await tratarCep(digitos) }
+        else if (dados.endereco_cep?.logradouro && dados.endereco?.cep && palavra(texto).includes(palavra(dados.endereco_cep.logradouro)) && /\d/.test(palavra(texto).replace(palavra(dados.endereco_cep.logradouro), ''))) {
+          // 5.24: "Rua X 151" depois do CEP é correção do número (antes virava endereço escrito e perdia bairro e CEP)
+          const resto = palavra(texto).replace(palavra(dados.endereco_cep.logradouro), ' ')
+          const m = resto.match(/\d+\s*[a-z]?\b/)
+          const complemento = limpo(resto.replace(m![0], ' ').replace(/\b(numero|num|n|no)\b/g, ' '), 60).replace(/^[,\-–. ]+/, '').trim()
+          dados.endereco = { ...dados.endereco_cep, numero: m![0].trim(), complemento: complemento || undefined }
+          resposta = fecharEndereco()
+        }
         else if (pareceEndereco(texto)) resposta = enderecoLivre(texto)
         else if (NAO_CURTO.test(p) || ERRADO.test(p)) { dados.confirmando_endereco_ok = false; delete dados.endereco; delete dados.sem_cep; dados.pedindo_cep = true; resposta = textoPergunta('endereco') }
       }

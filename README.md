@@ -514,6 +514,15 @@ cartão do contato e o flutuante); no app: `src/components/LinkSuporte.jsx`.
 >
 > **O modo master cria a agenda da dona (5.12.3, migração 310).** Na etapa Profissionais, o cartão "Você também atende?" mostrava o nome de quem estava logado; pelo modo master aparecia a pessoa da MIMO, e `dona_atender` recusava o clique. Agora `dona_atender` aceita também a Plataforma (a ficha criada é sempre a de `salons.owner_id`, nunca a de quem clicou), `salao_dona(salao)` devolve nome e foto da dona, e no modo master o cartão mostra a dona, com "A dona também atende?" e "Sim, criar a agenda dela".
 >
+> **Clara: o cadastro que parou no nome do salão (5.24.0, migração 350; B e 9).** Correções a partir de uma conversa real (08/12) em que, na etapa de cadastro, a Clara recebeu o nome do salão três vezes e respondeu "anotei, confirmo em seguida", "não preciso de mais nada" e "assim que o sistema liberar o próximo passo", sem nunca avançar.
+> - **Nenhuma fala livre termina sem a pergunta pendente** (`guia_onboarding.ts`, bloco da V1): se a resposta da IA não traz pergunta, o sistema acrescenta a do passo (ou a confirmação em aberto).
+> - **O dado do passo atual vale mesmo quando a IA o classifica como conversa**; repetir o valor que está sendo confirmado ("isso mesmo, Studio Azul") confirma.
+> - **"Continuar", "voltei", "vamos continuar"** retomam direto, sem IA. **"Sem tempo"**: a Clara diz o que ainda falta e como retomar. O prompt (`implantacao_cadastro_v1.ts`) proíbe dizer que não falta nada ou que aguarda o sistema, e recebe a lista do que falta.
+> - **Mensagens em sequência são lidas juntas** (migração 350, `implantacao_pegar`; espera de 3,5 s em `seguirImplantacao`): "Aim" e "Sim" com dois segundos de diferença geravam duas respostas contraditórias.
+> - **"Aim", "sin", "ssim"** valem como sim quando há algo sendo confirmado.
+> - **Endereço:** "Rua X 151" depois do CEP corrige só o número; antes virava endereço escrito e perdia bairro e CEP.
+> - Teste novo: `scripts/implantacao-cadastro-conversa-regressao.ts` (7 casos; falham no código anterior). Cenário novo no laboratório: "Cadastro com respostas picadas". Não provado com IA nem WhatsApp reais.
+>
 > **Copiloto: visto e digitando (5.23.0, migração 349; B, 9 e A).** Na conversa do Copiloto, cada mensagem da equipe mostra `✓ enviada`, `✓✓ entregue` ou `✓✓ lida` (azul), e aparece uma bolha "digitando…" enquanto a cliente escreve.
 > - **Banco (349):** `abordagem_mensagens.status`, `abordagem_conversas.digitando_em`; `abordagem_status` (só avança: enviado → entregue → lido) e `abordagem_digitando` (só `service_role`); gatilho que apaga o "digitando" quando a mensagem dela chega; `abordagem_conversa` devolve `status` por mensagem e `digitando` (vale 12 s).
 > - **`whatsapp-webhook`:** os avisos de entrega e leitura dos chips de disparo, que já chegavam, passam a marcar também a conversa; evento novo `presence.update` marca o "digitando".

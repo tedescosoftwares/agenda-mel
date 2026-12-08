@@ -1013,3 +1013,7 @@ Copiloto: conversa avulsa, aberta direto por um número. Colunas `avulsa` e `nom
 ## Evolução 5.23.0 (migração 349)
 
 Copiloto: visto e digitando. `abordagem_mensagens.status`, `abordagem_conversas.digitando_em`, `abordagem_status`, `abordagem_digitando`, gatilho `abordagem_parou_de_digitar`; `abordagem_conversa` devolve `status` e `digitando`. `whatsapp-webhook` trata `presence.update` e repassa entregue/lido dos chips; `disparo` assina `PRESENCE_UPDATE` e envia com atraso mínimo de 0,5 s. "Digitando" não foi provado com WhatsApp real.
+
+## Evolução 5.24.0 (migração 350)
+
+Clara, etapa de cadastro: fala livre sempre seguida da pergunta pendente; dado do passo atual aceito mesmo classificado como conversa; repetição do valor confirma; "continuar" sem IA; "sem tempo" lista o que falta; "sim" digitado errado; correção de número mantendo o CEP. `implantacao_pegar` junta as mensagens pendentes da cliente e `seguirImplantacao` espera 3,5 s antes de pegar a vez. Teste `scripts/implantacao-cadastro-conversa-regressao.ts`. Cenário de laboratório "Cadastro com respostas picadas".

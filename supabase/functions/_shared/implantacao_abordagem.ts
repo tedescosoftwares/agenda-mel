@@ -8,7 +8,9 @@ const videos:Record<string,{nome:string,arquivo:string}>={
   profissionais:{nome:'Adicionando uma profissional',arquivo:'adicionando-profissional'},
   link:{nome:'Boas-vindas à MIMO',arquivo:'boas-vindas'}
 }
-export async function seguirImplantacao(db:DB,instancia:string,tel:string){
+export async function seguirImplantacao(db:DB,instancia:string,tel:string,espera=3500){
+ // 5.24 (350): quem responde em duas mensagens curtas seguidas é lida de uma vez; a espera dá tempo de a segunda chegar
+ if(espera>0)await new Promise(r=>setTimeout(r,espera))
  for(let n=0;n<5;n++){
   const {data:p,error}=await db.rpc('implantacao_pegar',{instancia_:instancia,tel_:tel})
   if(error||!p)return

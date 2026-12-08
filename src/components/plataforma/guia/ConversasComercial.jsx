@@ -7,6 +7,7 @@ import CopilotoAbordagem from './CopilotoAbordagem'
 import ComercialGuia from './ComercialGuia'
 import OnboardingGuia from './OnboardingGuia'
 import { useCopilotoAvisos } from './useCopilotoAvisos'
+import { pegarRecado } from '../../../lib/guiaPontes'
 
 const CHAVE = 'mimo-comercial-conversas'
 const CAIXAS = [
@@ -18,7 +19,9 @@ const lerCaixa = () => { try { const v = localStorage.getItem(CHAVE); return CAI
 
 export default function ConversasComercial({ g, periodo }) {
   const avisos = useCopilotoAvisos()
-  const [caixa, setCaixaJa] = useState(lerCaixa)
+  // 5.39: quem vem de uma solicitação respondida chega com a conversa certa já aberta no Copiloto
+  const [recado] = useState(() => pegarRecado('conversas'))
+  const [caixa, setCaixaJa] = useState(() => (recado?.conversa ? 'abordagem' : lerCaixa()))
   const setCaixa = (v) => { setCaixaJa(v); try { localStorage.setItem(CHAVE, v) } catch { /* sem armazenamento: só não lembra */ } }
   const atual = CAIXAS.find(([id]) => id === caixa)
   return (
@@ -29,7 +32,7 @@ export default function ConversasComercial({ g, periodo }) {
         </div>
         <small>{atual[3]}</small>
       </div>
-      {caixa === 'abordagem' && <CopilotoAbordagem pagina avisos={avisos} inicial={null} dias={periodo ?? 30} onFechar={() => {}} />}
+      {caixa === 'abordagem' && <CopilotoAbordagem pagina avisos={avisos} inicial={recado?.conversa ?? null} dias={periodo ?? 30} onFechar={() => {}} />}
       {caixa === 'comercial' && <ComercialGuia g={g} modo="conversas" periodo={periodo} />}
       {caixa === 'onboarding' && <OnboardingGuia modo="conversas" periodo={periodo} />}
     </div>

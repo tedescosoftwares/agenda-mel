@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useDialogo } from '../../../context/DialogoContext'
-import { supabase } from '../../../lib/supabase'
+import { supabase, isDemo as isDemoAqui } from '../../../lib/supabase'
 import { Painel, Pilula, Vazio, haQuanto } from '../Pecas'
 import { rotaDoLugar, linkWhatsDoTel, soDigitosTel, ehCelular } from '../../../lib/guia'
 import { urlDoAmbiente } from '../../../lib/ambiente'
 import { deixarRecado } from '../../../lib/guiaPontes'
+import ResponderSolicitacao from './ResponderSolicitacao'
 import { baixarPlanilha, hojeNoNome, dataHora } from '../../../lib/planilha'
-import { Download, Inbox, Trophy, MessageCircle, ExternalLink, Check, Undo2, Ban, BadgeCheck, Mail, MailCheck, MailWarning, Clock, Images, Link2, Store } from 'lucide-react'
+import { Download, Inbox, Trophy, MessageCircle, ExternalLink, Check, Undo2, Ban, BadgeCheck, Mail, MailCheck, MailWarning, Clock, Images, Link2, Store, Reply } from 'lucide-react'
 import '../../../guia-dono.css'
 
 // Quem tocou nos botões das páginas: "Quero marcar aqui pelo app" (gente
@@ -50,6 +51,8 @@ function mensagemPara(i, l) {
   if (i.tipo === 'quero_marcar') return `Oi${i.nome ? `, ${i.nome}` : ''}! Aqui é da MIMO, sobre o seu pedido para marcar no ${salao} pelo app.`
   return `Oi${i.nome ? `, ${i.nome}` : ''}! Aqui é da MIMO, sobre a página do ${salao} no nosso guia de salões.`
 }
+// demonstração: uma resposta já enviada na primeira reivindicação, para a tela mostrar o histórico
+const CONTATOS_DEMO = (ints) => { const i = ints.filter((x) => x.tipo === 'sou_dono').sort((a, b) => String(b.criado_em).localeCompare(String(a.criado_em)))[0]; return i ? [{ id: 'demo-1', interesse_id: i.id, canal: 'email', assunto: 'Sobre o seu pedido no guia da MIMO', texto: 'Recebemos o seu pedido. Pode nos confirmar a sua relação com o salão?', criado_em: new Date(Date.now() - 40 * 60000).toISOString(), por: 'Equipe MIMO', email_status: 'enviado' }] : [] }
 const ehTelefone = (c) => !!c && !String(c).includes('@') && soDigitosTel(c).length >= 10
 
 export default function Interesses({ g }) {
@@ -82,6 +85,21 @@ export default function Interesses({ g }) {
   // 5.31: da solicitação para a ficha do salão em Comercial › Salões (na cidade dele, já buscado pelo nome)
   const abrirSalao = (l) => { deixarRecado('abordagem', { busca: l.nome }); if (l.cidade_slug && l.cidade_slug !== g.cidade) g.escolherCidade?.(l.cidade_slug); g.irPara?.('abordagem') }
   const BotaoSalao = ({ l }) => (l && l.status !== 'removido' ? <button type="button" className="plat-link" onClick={() => abrirSalao(l)} title="Abrir a ficha deste salão em Salões"><Store size={13} /> Abrir o salão</button> : null)
+
+  // 5.39 (356): responder por dentro da MIMO (WhatsApp pelo chip de vendas ou e-mail), e o que já foi enviado
+  const [respondendo, setRespondendo] = useState(null)
+  const [contatos, setContatos] = useState([])
+  const lerContatos = () => {
+    if (isDemoAqui) { setContatos(CONTATOS_DEMO(g.interesses)); return }
+    supabase.rpc('guia_solicitacao_contatos').then(({ data, error }) => { if (!error && Array.isArray(data)) setContatos(data) })
+  }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => { lerContatos() }, [g.interesses.length])
+  const contatosDe = useMemo(() => { const m = new Map(); for (const c of contatos) { if (!m.has(c.interesse_id)) m.set(c.interesse_id, []); m.get(c.interesse_id).push(c) } return m }, [contatos])
+  const abrirConversa = (id) => { setRespondendo(null); deixarRecado('conversas', { conversa: id }); g.irPara?.('conversas') }
+  const podeResponder = (i) => ehTelefone(i.contato) || !!i.email
+  const BotaoResponder = ({ i }) => (podeResponder(i) ? <button type="button" className="plat-link pg-responder" onClick={() => setRespondendo(i)} data-teste="responder"><Reply size={13} /> Responder</button> : null)
+  const JaRespondido = ({ i }) => { const l = contatosDe.get(i.id); return l?.length ? <button type="button" className="pg-respondido" onClick={() => setRespondendo(i)} title="Ver o que já foi enviado">{l[0].canal === 'email' ? <Mail size={12} /> : <MessageCircle size={12} />} respondido {haQuanto(l[0].criado_em)}{l.length > 1 ? ` · ${l.length} envios` : ''}</button> : null }
 
   async function mudarStatus(i, novo) {
     if (statusDe(i) === novo || mudando) return
@@ -209,8 +227,8 @@ export default function Interesses({ g }) {
                         </div>
                         <span className="pg-reiv-links">
                           <BotaoSalao l={l} />
-                          {correio && <a className="plat-link" href={correio}><Mail size={13} /> Escrever</a>}
-                          {zap && <a className="plat-link" href={zap} target="_blank" rel="noopener noreferrer"><MessageCircle size={13} /> WhatsApp</a>}
+                          <JaRespondido i={i} />
+                          <BotaoResponder i={i} />
                           {s === 'confirmada' && <button type="button" className="plat-link" onClick={() => copiarLinkFotos(i)} title="O link que a pessoa recebeu por e-mail para mandar as fotos do salão (vale 30 dias)"><Link2 size={13} /> Link das fotos</button>}
                           {n0(i.fotos_enviadas) > 0 && <small className="pg-reiv-fotos" title={i.fotos_enviadas_em ? new Date(i.fotos_enviadas_em).toLocaleString('pt-BR') : undefined}><Images size={13} /> {i.fotos_enviadas} {i.fotos_enviadas === 1 ? 'foto enviada' : 'fotos enviadas'}{i.fotos_enviadas_em ? ` ${haQuanto(i.fotos_enviadas_em)}` : ''}</small>}
                         </span>
@@ -281,6 +299,8 @@ export default function Interesses({ g }) {
                         {i.atendido_em
                           ? <button type="button" className="plat-link" onClick={() => atender(i, false)}><Undo2 size={13} /> Reabrir</button>
                           : <button type="button" className="plat-link" onClick={() => atender(i, true)}><Check size={13} /> Marcar atendido</button>}
+                        <BotaoResponder i={i} />
+                        <JaRespondido i={i} />
                         <BotaoSalao l={l} />
                         {i.tipo === 'remover' && l && l.status !== 'removido' && <button type="button" className="plat-link pg-perigo" onClick={() => remover(i, l)}><Ban size={13} /> Remover a página</button>}
                       </div></td>
@@ -292,6 +312,8 @@ export default function Interesses({ g }) {
           </div>
         )}
       </Painel>
+
+      {respondendo && <ResponderSolicitacao i={respondendo} salao={achar(respondendo.lugar_id)} contatos={contatosDe.get(respondendo.id) ?? []} onFechar={() => setRespondendo(null)} onEnviou={lerContatos} onAbrirConversa={abrirConversa} />}
     </div>
   )
 }

@@ -568,3 +568,39 @@
 .pc-vivo i { width: 8px; height: 8px; border-radius: 50%; background: #17b877; animation: pc-pulso 1.8s ease-out infinite; }
 @keyframes pc-pulso { 0% { box-shadow: 0 0 0 0 rgba(23, 184, 119, 0.55); } 100% { box-shadow: 0 0 0 9px rgba(23, 184, 119, 0); } }
 @media (prefers-reduced-motion: reduce) { .pc-vivo i { animation: none; } }
+
+/* 5.39: Responder a uma solicitação (WhatsApp pelo chip ou e-mail em nome da MIMO) */
+.modal-caixa.plat-modal.rs { width: min(620px, 96vw); max-width: 620px; max-height: 92dvh; overflow-y: auto; display: flex; flex-direction: column; gap: 0.85rem; }
+.rs-pedido { background: var(--cinza-0, #f7f7fa); border-radius: 12px; padding: 0.7rem 0.85rem; font-size: 0.86rem; }
+.rs-pedido span { color: var(--texto-2); }
+.rs-pedido p { margin: 0.4rem 0 0; color: var(--texto-2); font-style: italic; overflow-wrap: anywhere; }
+.rs-canais { align-self: flex-start; }
+.rs-canais button { display: inline-flex; align-items: center; gap: 0.35rem; }
+.rs-linha { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem 1rem; flex-wrap: wrap; }
+.rs-linha.rs-coluna { flex-direction: column; align-items: stretch; }
+.rs-para { font-size: 0.82rem; color: var(--texto-2); overflow-wrap: anywhere; }
+.rs-para b { color: var(--texto); }
+.rs-chip, .rs-campo { display: flex; flex-direction: column; gap: 0.3rem; font-size: 0.78rem; font-weight: 600; color: var(--texto-2); }
+.rs :is(input, select, textarea) { width: 100%; box-sizing: border-box; border: 1px solid var(--fio, #e6e6ec); border-radius: 10px; padding: 0.6rem 0.7rem; font: inherit; font-size: 0.9rem; font-weight: 400; color: var(--texto); background: #fff; }
+.rs textarea { resize: vertical; line-height: 1.5; min-height: 110px; }
+.rs-chip select { min-width: 220px; }
+.rs-ia { display: flex; gap: 0.5rem; align-items: stretch; }
+.rs-ia input { flex: 1; min-width: 0; }
+.rs-btn { display: inline-flex; align-items: center; justify-content: center; gap: 0.4rem; padding: 0.6rem 1rem; font-size: 0.88rem; border-radius: 12px; white-space: nowrap; }
+.rs-acoes { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+.rs-sem { margin: 0; font-size: 0.84rem; color: var(--texto-2); }
+.rs-aviso { margin: 0; display: flex; align-items: center; gap: 0.35rem; font-size: 0.82rem; color: #9a5b00; }
+.rs-feito { display: flex; flex-direction: column; gap: 0.7rem; align-items: flex-start; }
+.rs-feito p { margin: 0; font-size: 0.9rem; line-height: 1.5; }
+.rs-feito-ico { width: 38px; height: 38px; border-radius: 50%; background: #e3f7ee; color: #0b7a50; display: grid; place-items: center; }
+.rs-historico { border-top: 1px solid var(--fio, #e6e6ec); padding-top: 0.8rem; }
+.rs-historico h4 { margin: 0 0 0.5rem; font-size: 0.74rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--texto-2); }
+.rs-historico ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.7rem; }
+.rs-historico li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0.6rem; font-size: 0.84rem; }
+.rs-historico li p { margin: 0.1rem 0; color: var(--texto-2); white-space: pre-wrap; overflow-wrap: anywhere; }
+.rs-historico li small { color: var(--texto-3, #9a9ea8); display: block; }
+.rs-hist-canal { display: inline-flex; align-items: center; gap: 0.3rem; height: fit-content; font-size: 0.72rem; font-weight: 700; padding: 0.2rem 0.5rem; border-radius: 999px; background: #e7f0ff; color: #2456c4; white-space: nowrap; }
+.rs-hist-canal.whatsapp { background: #e3f7ee; color: #0b7a50; }
+.pg-responder { font-weight: 700; }
+.pg-respondido { display: inline-flex; align-items: center; gap: 0.3rem; border: none; cursor: pointer; font: inherit; font-size: 0.74rem; font-weight: 600; padding: 0.22rem 0.55rem; border-radius: 999px; background: #e3f7ee; color: #0b7a50; white-space: nowrap; }
+@media (max-width: 560px) { .rs-ia { flex-direction: column; } .rs-chip select { min-width: 0; } .rs-acoes .rs-btn { flex: 1; } }

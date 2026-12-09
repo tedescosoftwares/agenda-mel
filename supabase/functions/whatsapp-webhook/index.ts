@@ -22,6 +22,7 @@ import { atenderOnboarding, iaOnbDe, consultarCnpjDe, consultarCepDe, consultarR
 import { atenderComercial, iaComercialDe, textoCadencia, type Deps as DepsCom } from '../_shared/comercial.ts'
 import { seguirImplantacao } from '../_shared/implantacao_abordagem.ts'
 import { lerMidiaImplantacao } from '../_shared/implantacao_midia.ts'
+import { vigiarNumeros } from '../_shared/numeros_vigia.ts'
 import { buscarNaEvolution, parearPeloEco, parearPelaEvolution, recuperarRespostas } from '../_shared/identificador_interno.ts'
 
 const db = createClient(
@@ -346,6 +347,24 @@ Deno.serve(async (req) => {
     try {
       // 3.77: o relógio passou (a aba WhatsApp mostra "há X min"); num banco sem a 222, nada
       try { await db.rpc('guia_whats_relogio_bateu') } catch { /* melhor-esforço */ }
+      // 5.61.0 (370): o mesmo relógio confere se os números da MIMO (do guia e de vendas) estão conectados. Quem cai
+      // gera aviso no sino, push e e-mail para a Plataforma; se houver um número de avisos da equipe, vai também por
+      // WhatsApp, por um número do guia que esteja de pé. Num banco sem a 370, nada acontece.
+      let numerosVigia: { conferidos: number; caiu: number; voltou: number } | null = null
+      try {
+        const vg = await vigiarNumeros((f, a) => db.rpc(f, a))
+        if (vg) {
+          numerosVigia = { conferidos: vg.conferidos, caiu: vg.avisos.filter((a) => a.tipo === 'caiu').length, voltou: vg.avisos.filter((a) => a.tipo === 'voltou').length }
+          if (vg.avisos.length) {
+            const { data: cf } = await db.from('guia_whats_config').select('instancia, numero_avisos').eq('id', 1).maybeSingle()
+            const para = String((cf as { numero_avisos?: string | null } | null)?.numero_avisos ?? '').trim(), pelo = String((cf as { instancia?: string | null } | null)?.instancia ?? '')
+            if (para && pelo) for (const a of vg.avisos) {
+              const env = await enviarDoGuia(db, { telefone: para, corpo: `${a.tipo === 'caiu' ? '⚠️' : '✅'} ${a.titulo}\n${a.texto}`, identificador: pelo })
+              if (!env.ok) console.error('vigia dos números: o aviso por WhatsApp não saiu', env.erro)
+            }
+          }
+        }
+      } catch (e) { console.error('vigia dos números:', String((e as Error)?.message ?? e).slice(0, 200)) }
       const { data, error } = await db.rpc('guia_whats_ociosas')
       if (error) return json({ erro: error.message }, 500)
       // 4.6 (migração 261): cada conversa vem com a etapa, o salão e o que já foi anotado; o lembrete diz o que falta
@@ -460,7 +479,7 @@ Deno.serve(async (req) => {
       } catch (e) {
         console.error('esperas da assistente: não deu para varrer (a migração 235 está aplicada?)', e)
       }
-      return json({ ok: true, ativo: !!o.ativo, perguntou, encerrou, pedidos: pedidosAtivo, avisou_demora: avisouDemora, cutucou, resgatou, comercial: comercialAtivo, cadencia, esperas, lembretesImplantacao })
+      return json({ ok: true, ativo: !!o.ativo, perguntou, encerrou, pedidos: pedidosAtivo, avisou_demora: avisouDemora, cutucou, resgatou, comercial: comercialAtivo, cadencia, esperas, lembretesImplantacao, numeros: numerosVigia })
     } catch (e) {
       return json({ erro: String((e as Error)?.message ?? e).slice(0, 300) }, 500)
     }

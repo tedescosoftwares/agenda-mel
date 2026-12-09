@@ -223,6 +223,8 @@ if not isinstance(recs, list):
     print('          a Evolution não listou as mensagens guardadas:', cru('msgs.json'))
 else:
     linhas = []
+    # cada envio fica guardado duas vezes (pelo número e pelo identificador interno): o id é o mesmo?
+    ao_numero = {str((r.get('key') or {}).get('id')) for r in recs if str((r.get('key') or {}).get('remoteJid') or '').endswith('@s.whatsapp.net')}
     for r in recs:
         k = r.get('key') or {}
         jid = str(k.get('remoteJid') or '')
@@ -235,7 +237,8 @@ else:
         tem_num = jid.endswith('@s.whatsapp.net') or any(a.endswith('@s.whatsapp.net') for a in alt)
         linhas.append((ts, f"{'ENVIADA ' if minha else 'RECEBIDA'} {ha(ts)} · contato final {final(jid)} · "
                            f"{'identificador interno' if jid.endswith('@lid') else 'número'}"
-                           f"{'' if tem_num else ' SEM número ao lado'} · {r.get('messageType') or '?'}"))
+                           f"{'' if tem_num else ' SEM número ao lado'} · {r.get('messageType') or '?'}"
+                           f"{(' · mesmo id do envio ao número: ' + ('sim' if str(k.get('id')) in ao_numero else 'não')) if minha and jid.endswith('@lid') else ''}"))
     linhas.sort(reverse=True)
     print(f'          Evolution: última RECEBIDA {ha(ev_rec)} · última ENVIADA {ha(ev_env)}')
     for _, l in linhas[:8]: print('            ', l)

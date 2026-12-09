@@ -22,6 +22,7 @@ import { atenderOnboarding, iaOnbDe, consultarCnpjDe, consultarCepDe, consultarR
 import { atenderComercial, iaComercialDe, textoCadencia, type Deps as DepsCom } from '../_shared/comercial.ts'
 import { seguirImplantacao } from '../_shared/implantacao_abordagem.ts'
 import { lerMidiaImplantacao } from '../_shared/implantacao_midia.ts'
+import { buscarNaEvolution, parearPeloEco, parearPelaEvolution, recuperarRespostas } from '../_shared/identificador_interno.ts'
 
 const db = createClient(
   Deno.env.get('SUPABASE_URL') ?? '',
@@ -36,7 +37,9 @@ type Recebida = { telefone: string; texto: string; id: string | null;
 type Status = { id: string; status: string; detalhe: string | null }
 // 3.74: o que saiu do NOSSO número (fromMe): no comercial, diz se alguém da equipe escreveu pelo celular do chip
 // 3.95: no número próprio do salão também (o id separa o eco do que a gente mandou da equipe pelo celular)
-type Propria = { telefone: string; texto: string; instancia: string | null; id?: string | null }
+type Propria = { telefone: string; texto: string; instancia: string | null; id?: string | null;
+                 // 5.60.7: a conversa veio só pelo identificador interno do contato (sem o número)
+                 lid?: string | null; semNumero?: boolean }
 
 function json(corpo: unknown, status = 200) {
   return new Response(JSON.stringify(corpo), {
@@ -273,9 +276,11 @@ function lerEvolution(corpo: any): { mensagens: Recebida[]; status: Status[]; pr
   if (evento === 'messages.upsert') {
     // fromMe: é a própria profissional escrevendo, não a cliente (3.74: no comercial, isso interessa — a equipe pelo celular)
     if (d?.key?.fromMe === true || d?.key?.fromMe === 'true') {
-      const jid: string = jidDoContato(d?.key, d).jid
+      // na mensagem nossa, senderPn é do próprio chip: só valem os dois nomes da conversa
+      const jid: string = jidDoContato({ remoteJid: d?.key?.remoteJid, remoteJidAlt: d?.key?.remoteJidAlt }).jid
       const texto = d?.messageType === 'pollUpdateMessage' ? '' : textoDaMensagem(d?.message)
-      if (jid && !jid.includes('@g.us') && texto) proprias.push({ telefone: numeroDoJid(jid), texto, instancia: corpo?.instance ?? null, id: d?.key?.id ?? null })
+      if (jid && !jid.includes('@g.us') && texto) proprias.push({ telefone: numeroDoJid(jid), texto, instancia: corpo?.instance ?? null, id: d?.key?.id ?? null,
+        lid: jid.endsWith('@lid') ? jid.split('@')[0].split(':')[0] : null, semNumero: jid.endsWith('@lid') })
     }
     if (d?.key?.fromMe === false || d?.key?.fromMe === 'false') {
       const { jid, lid } = jidDoContato(d?.key, d)
@@ -519,6 +524,9 @@ Deno.serve(async (req) => {
   // 5.60.5: o par também sai do que o próprio chip mandou (o eco da nossa mensagem traz a conversa pelos dois nomes) e
   // dos avisos de entregue/lida. Antes só a resposta do contato ensinava o par: numa conversa em que o salão ainda não
   // tinha respondido, o "digitando" chegava pelo identificador interno e não achava a conversa.
+  // 5.60.7 (369): o evento veio só com o identificador interno. Se é coisa NOSSA (o eco do que o chip mandou, ou o
+  // aviso de entregue/lida), o id da mensagem diz de qual conversa é: o par é aprendido mais abaixo, só nos chips.
+  let lidSolto: { lid: string; id: string; texto: string | null; eco: boolean } | null = null
   if (daEvolution && corpo?.instance && (corpo?.event === 'messages.upsert' || corpo?.event === 'messages.update')) {
     try {
       const d = corpo?.data ?? {}
@@ -531,6 +539,12 @@ Deno.serve(async (req) => {
       const todos = fontes.map((x) => String(x ?? '')).filter((x) => !x.includes('@g.us'))
       const numero = todos.find((x) => x.endsWith('@s.whatsapp.net')), lid = todos.find((x) => x.endsWith('@lid'))
       if (numero && lid) await db.rpc('abordagem_lid', { instancia_: corpo.instance, telefone_: numero.split('@')[0].split(':')[0], lid_: lid.split('@')[0].split(':')[0] })
+      else if (lid) {
+        const eco = corpo.event === 'messages.upsert' && propria
+        const nossa = eco || (corpo.event === 'messages.update' && (d.fromMe === true || d.fromMe === 'true'))
+        const id = String((eco ? k.id : d.keyId) ?? '')
+        if (nossa && id) lidSolto = { lid: lid.split('@')[0].split(':')[0], id, texto: eco ? (textoDaMensagem(d?.message) || null) : null, eco }
+      }
     } catch { /* melhor-esforço */ }
   }
   const lido = daEvolution ? lerEvolution(corpo) : { ...lerCloud(corpo), proprias: [] as Propria[] }
@@ -568,7 +582,7 @@ Deno.serve(async (req) => {
   // 5.60.3 (368): a mensagem veio só com o identificador interno, sem o número ao lado: a conversa do Copiloto guarda o
   // par (abordagem_lid), então o número sai dela. Num banco sem a 368, o erro é ignorado e tudo segue como antes.
   if (daEvolution && corpo?.instance) {
-    for (const m of mensagens) {
+    for (const m of [...mensagens, ...proprias]) {
       if (!m.semNumero || !m.lid) continue
       try {
         const { data: t } = await db.rpc('abordagem_tel_do_lid', { instancia_: corpo.instance, lid_: m.lid })
@@ -585,6 +599,31 @@ Deno.serve(async (req) => {
     if (!ed && (dd as { extra?: boolean } | null)?.extra) {
       // 5.23 (349): entregue e lido também na conversa do Copiloto (sem a 349, o erro é ignorado)
       for (const s of status) { if (['enviado','entregue','lido'].includes(s.status)) { try { await db.rpc('abordagem_status', { instancia_: corpo.instance, msg_: s.id, status_: s.status }) } catch { /* melhor-esforço */ } } }
+      // 5.60.7 (369): o contato só pelo identificador interno. Primeiro o que é nosso (eco e entregue/lida): o id da
+      // mensagem acha a conversa. Depois a resposta que ainda não tem par: a Evolution diz o que nós mandamos àquele
+      // identificador. Par novo: as respostas que a Evolution guardou e o app tinha perdido voltam para a conversa.
+      const rpc = (f: string, a: Record<string, unknown>) => db.rpc(f, a)
+      try {
+        if (lidSolto) {
+          const par = await parearPeloEco(rpc, corpo.instance, lidSolto.lid, lidSolto.id, lidSolto.texto, lidSolto.eco)
+          if (par) {
+            for (const m of proprias) if (m.semNumero && m.lid === lidSolto.lid) { m.telefone = par.telefone; m.semNumero = false }
+            if (par.novo) {
+              const n = await recuperarRespostas(rpc, corpo.instance, par.telefone, await buscarNaEvolution(corpo.instance, lidSolto.lid, textoDaMensagem), null)
+              console.log('copiloto: identificador aprendido pelo envio', JSON.stringify({ instancia: corpo.instance, final: par.telefone.slice(-4), recuperadas: n }))
+            }
+          }
+        }
+        for (const m of mensagens) {
+          if (!m.semNumero || !m.lid) continue
+          const lista = await buscarNaEvolution(corpo.instance, m.lid, textoDaMensagem)
+          const par = await parearPelaEvolution(rpc, lista, corpo.instance, m.lid)
+          if (!par) continue
+          m.telefone = par.telefone; m.semNumero = false
+          const n = await recuperarRespostas(rpc, corpo.instance, par.telefone, lista, m.id)
+          console.log('copiloto: identificador aprendido pela resposta', JSON.stringify({ instancia: corpo.instance, final: par.telefone.slice(-4), recuperadas: n }))
+        }
+      } catch { /* melhor-esforço: sem o par, a mensagem segue como antes (e fica registrada abaixo) */ }
       for (const m of mensagens) {
         if(m.id) { const r=await db.rpc('abordagem_capturar',{instancia_:corpo.instance,telefone_:m.telefone,msg_:m.id,direcao_:'cliente',texto_:m.texto}); if(r.error)console.error('copiloto captura:',r.error.code);else if(r.data===true)await seguirImplantacao(db as unknown as Parameters<typeof seguirImplantacao>[0],corpo.instance,m.telefone)
           // 5.60.3: a resposta chegou ao chip e nenhuma conversa aberta bate com quem escreveu: fica registrado (só o

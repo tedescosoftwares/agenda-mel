@@ -311,6 +311,8 @@ export default function Abordagem({ g, periodo }) {
   const emVoo = useRef(false) // uma leitura completa a caminho (pode ter saído antes de uma ação)
   const [andamento, setAndamento] = useState(null) // 5.58: a região chegando em partes ({ feitas, de })
   const leitorRef = useRef(null) // quem lê a região em partes (guarda de onde o "Mostrar mais" continua)
+  const emRegiao = useRef(null) // a leitura da região em andamento: sair da tela ou trocar de lugar cancela (5.60.1)
+  useEffect(() => () => { emRegiao.current?.cancelar?.(); leitorRef.current?.cancelar?.() }, [])
   const resumoRef = useRef(g.resumo); resumoRef.current = g.resumo
   const ultimaConsulta = useRef(null) // a última leitura (para ler de novo a mesma coisa depois de uma ação)
   const aplicar = useCallback((n, r, { anexar = false, cidadePedida = null, parcial = false } = {}) => {
@@ -358,6 +360,7 @@ export default function Abordagem({ g, periodo }) {
     const fl = regiaoRef.current ? { ...(flTela ?? {}), cidades: regiaoRef.current.cidades } : flTela
     if (fl) base = false   // com filtro (ou região), quem filtra e ordena é o banco
     ultimaConsulta.current = { d, v, b, base }
+    leitorRef.current?.cancelar?.(); emRegiao.current?.cancelar?.(); emRegiao.current = null
     leitorRef.current = null
     // 5.58: a região é lida em partes (grupos de cidades que o banco aguenta) e juntada aqui, na mesma ordem
     if (regiaoRef.current) {
@@ -367,6 +370,7 @@ export default function Abordagem({ g, periodo }) {
         pedir: (cidades, depois, limite) => chamar('guia_fila_abordagem', { dias: d, cidade_: cidade, visao_: v, busca_: b.trim() || null, limite, depois, filtros_: { ...(flTela ?? {}), cidades } }),
         partes: partesDaRegiao(reg.cidades, (slug) => totais.get(slug)), visao: v, ordem: flTela?.ordem, filtros: fl, porPagina: POR_PAGINA,
       })
+      emRegiao.current = leitor
       const calado = silencio.current
       let rr = await leitor.primeira(({ feitas, de, data }) => {
         if (n !== pedido.current || !montado.current) return

@@ -69,8 +69,9 @@ export default function ConversasComercial({ g, periodo }) {
   // com busca, procura em todos os baldes (a pessoa quer achar a conversa, esteja onde estiver)
   const visiveis = useMemo(() => filtrarConversas(linhas, { balde: busca.trim() ? null : balde, origem, busca }), [linhas, balde, origem, busca])
   const pronto = com !== null && cad !== null
-  // a conversa aberta: a escolhida (mesmo que tenha mudado de balde) ou a primeira da lista
-  const atual = (sel && linhas.find((l) => l.chave === sel)) || (sel?.startsWith('a:') ? { chave: sel, origem: 'abordagem', id: sel.slice(2), titulo: '' } : null) || visiveis[0] || null
+  // a conversa aberta: só a que a pessoa escolheu (mesmo que tenha mudado de balde). 5.60.1: nenhuma abre sozinha, porque
+  // abrir marca a conversa como vista e, com "Preparar a resposta sozinho" ligado, faz a IA escrever
+  const atual = (sel && linhas.find((l) => l.chave === sel)) || (sel?.startsWith('a:') ? { chave: sel, origem: 'abordagem', id: sel.slice(2), titulo: '' } : null) || null
   const abrir = (l) => { setSel(l.chave); setNova(false); setCelularAberto(true) }
   const mudarBalde = (id) => { setBalde(id); setSel(null); setNova(false) }
 
@@ -161,7 +162,7 @@ export default function ConversasComercial({ g, periodo }) {
               </div>
             </div>
           ) : !atual ? (
-            <div className="cx-nada"><MessagesSquare size={30} aria-hidden="true" /><b>Nenhuma conversa aberta</b><span>{pronto ? VAZIO[balde] : 'Abrindo as conversas…'}</span></div>
+            <div className="cx-nada"><MessagesSquare size={30} aria-hidden="true" /><b>{visiveis.length ? 'Escolha uma conversa' : 'Nenhuma conversa aqui'}</b><span>{!pronto ? 'Abrindo as conversas…' : visiveis.length ? 'Toque numa conversa da lista para abrir.' : VAZIO[balde]}</span></div>
           ) : atual.origem === 'abordagem' ? (
             <CopilotoAbordagem key={atual.id} embutido avisos={avisos} inicial={atual.id} dias={dias} onFechar={() => {}} digitacaoFora={digitacao} aoAbrirSalao={abrirSalao} />
           ) : atual.origem === 'comercial' ? (

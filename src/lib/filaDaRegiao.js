@@ -5,11 +5,13 @@
 // junta as páginas na mesma ordem do banco. "Mostrar mais" continua de onde parou, pedindo a página seguinte só dos
 // grupos que podem ter salões antes do próximo da fila.
 
-export const TETO_DA_PARTE = 2000
+// 5.60.1: grupos menores e uma consulta por vez: o banco nunca recebe duas filas ao mesmo tempo por causa da região
+export const TETO_DA_PARTE = 1500
 
 // reparte as cidades em grupos com até `teto` salões (cidade maior que o teto vai sozinha)
 export function partesDaRegiao(cidades, totalDe, teto = TETO_DA_PARTE) {
-  const lista = [...new Set(cidades)].map((slug) => ({ slug, n: Number(totalDe?.(slug)) || 300 })).sort((a, b) => b.n - a.n || a.slug.localeCompare(b.slug))
+  // cidade sem total conhecido vai sozinha (não se arrisca um grupo grande demais)
+  const lista = [...new Set(cidades)].map((slug) => ({ slug, n: Number(totalDe?.(slug)) || teto })).sort((a, b) => b.n - a.n || a.slug.localeCompare(b.slug))
   const partes = []
   for (const c of lista) {
     const p = partes.find((x) => x.n + c.n <= teto)
@@ -55,7 +57,8 @@ function somar(a, b) {
 const unir = (listas, teto) => [...new Set(listas.flat().filter(Boolean))].slice(0, teto)
 
 // pedir(cidades, depois, limite) → { data, erro, cru } (a resposta de guia_fila_abordagem para aquele grupo)
-export function criarLeitorDaRegiao({ pedir, partes, visao, ordem, filtros = null, porPagina = 100, simultaneas = 3 }) {
+export function criarLeitorDaRegiao({ pedir, partes, visao, ordem, filtros = null, porPagina = 100, simultaneas = 1 }) {
+  let cancelado = false   // a tela trocou de cidade, de região ou de aba: nenhuma consulta nova sai
   const cmp = (a, b) => compararNaFila(a, b, { visao, ordem })
   const nova = (p) => ({ cidades: p.cidades, carregados: 0, mais: true, total: 0, cabeca: null, fronteira: null, erro: '', cru: '' })
   let est = partes.map(nova)
@@ -74,7 +77,7 @@ export function criarLeitorDaRegiao({ pedir, partes, visao, ordem, filtros = nul
   // vários de uma vez, mas nunca mais que `simultaneas` consultas no banco ao mesmo tempo
   async function emLotes(lista, aCada) {
     let i = 0
-    const um = async () => { while (i < lista.length) { const e = lista[i++]; await carregar(e); aCada?.() } }
+    const um = async () => { while (i < lista.length && !cancelado) { const e = lista[i++]; await carregar(e); if (!cancelado) aCada?.() } }
     await Promise.all(Array.from({ length: Math.min(simultaneas, lista.length) }, um))
   }
   const arrumar = () => { if (!arrumada) { fila.sort(cmp); arrumada = true } }
@@ -82,7 +85,7 @@ export function criarLeitorDaRegiao({ pedir, partes, visao, ordem, filtros = nul
   // os próximos `quantos` da região, na ordem: só entrega um salão quando nenhum grupo pode ter outro antes dele
   async function tirar(quantos) {
     const saida = []
-    while (saida.length < quantos) {
+    while (saida.length < quantos && !cancelado) {
       arrumar()
       const h = fila[0]
       const travam = h ? est.filter((e) => e.mais && e.fronteira && cmp(e.fronteira, h) < 0) : est.filter((e) => e.mais)
@@ -112,6 +115,7 @@ export function criarLeitorDaRegiao({ pedir, partes, visao, ordem, filtros = nul
   }
 
   return {
+    cancelar: () => { cancelado = true },
     partes: () => est.length,
     // a primeira página; aoProgredir({ feitas, de, data }) a cada grupo que chega (data = o que já dá para mostrar)
     async primeira(aoProgredir) {
@@ -125,6 +129,7 @@ export function criarLeitorDaRegiao({ pedir, partes, visao, ordem, filtros = nul
         est = [...est.filter((e) => !quebrar.includes(e)), ...soltas]
         await emLotes(soltas, avisar)
       }
+      if (cancelado) return { data: null, erro: '', cancelado: true }
       const boas = est.filter((e) => e.cabeca)
       if (!boas.length) { const f = est.find((e) => e.erro); return { data: null, erro: f?.erro || 'Não deu para ler a fila da região.', cru: f?.cru ?? '' } }
       return { data: montar(await tirar(porPagina)), erro: '' }

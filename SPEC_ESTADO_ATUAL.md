@@ -1161,3 +1161,7 @@ Só front. `src/lib/caixaComercial.js`: `juntarConversas` (abordagem_caixa + com
 ## Evolução 5.60.0 (migração 367)
 
 Migração 367: `abordagem_caixa()` devolve também `cidade`, `bairro`, `implantacao_estado` (concluída quando o lead concluiu), `implantacao_passo` e `implantacao_cadastro` (junta `guia_onboarding_leads` por `implantacao_lead`). Front: `caixaComercial.js` ganha `ORIGENS_ANTIGAS = false` (a caixa só junta as conversas do Copiloto; baldes `assistente` = em implantação, `encerradas` = conta criada); `ConversasComercial.jsx` com `cx-acoes` (Treinamento e simulador, Preferências com `Chave`), sem seletor de origem nem "ver números" enquanto `ORIGENS_ANTIGAS` for falso; `CopilotoAbordagem` embutido sem a barra de preferências, com `digitacaoFora`, `aoAbrirSalao` e Exportar no cabeçalho; `PainelDoCopiloto.jsx` (próximo passo, `Salao` via `guia_fila_abordagem(dias, lugar_)`, Inteligência agrupada em `pp-grupo`); `ConfigurarComercial.jsx` com Copiloto (`TreinamentoCopiloto`) e Mel do guia. `haQuanto`: "há 1 hora".
+
+## Evolução 5.60.1
+
+Só front. `filaDaRegiao.js`: `simultaneas = 1`, `TETO_DA_PARTE = 1500`, cidade sem total vai sozinha, `cancelar()` (interrompe `emLotes` e `tirar`). `Abordagem.jsx`: `emRegiao` cancela a leitura em andamento ao começar outra e ao desmontar. `ConversasComercial.jsx`: `atual` só com conversa escolhida (sem abrir a primeira da lista).

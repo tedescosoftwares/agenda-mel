@@ -36,7 +36,7 @@ for (const [nome, tamanhos, op] of [
   while (mais && voltas < 3) { const m = await leitor.mais(); veio.push(...m.data.itens); mais = m.data.mais; voltas++ }
   const certo = [...todos].sort(cmp).slice(0, veio.length)
   const igual = veio.every((it, i) => it.lugar_id === certo[i].lugar_id)
-  const ok = igual && r.data.total === todos.length && r.data.resumo.contagem.todos === todos.length && r.data.itens.length === Math.min(100, todos.length) && new Set(veio.map((x) => x.lugar_id)).size === veio.length && pico <= 3
+  const ok = igual && r.data.total === todos.length && r.data.resumo.contagem.todos === todos.length && r.data.itens.length === Math.min(100, todos.length) && new Set(veio.map((x) => x.lugar_id)).size === veio.length && pico <= 1
   if (!ok) falhou++
   console.log(ok ? 'ok  ' : 'ERRO', nome, '| partes', partes.length, '(maior', Math.max(...partes.map((p) => p.n)) + ')', '| consultas na 1ª página', chamadasDaPrimeira, '| total', chamadas, '| na tela', veio.length, '| progresso', progresso, '| pico', pico)
 }

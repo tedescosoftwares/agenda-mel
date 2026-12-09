@@ -1423,3 +1423,7 @@ svg.pd-na-lista-tirar { display: none; }
 .pg-fchip-previa span { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.4rem; margin-top: 0.3rem; }
 .pg-fchip-erro { color: #b42318 !important; }
 .pg-num-perfil { color: var(--texto-3) !important; }
+
+/* 5.61.2: o salão que a equipe já abordou, na lista de pedidos do guia */
+.pd-passo.pd-ja-abordado { border-color: #b9e3cf; background: #eefaf3; color: #17603f; }
+.pd-ja-texto { display: inline-flex; align-items: center; gap: 0.35rem; color: #17603f; font-weight: 600; font-size: 0.84rem; }

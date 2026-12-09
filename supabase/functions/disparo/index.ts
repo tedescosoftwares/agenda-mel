@@ -554,7 +554,22 @@ Deno.serve(async (req) => {
       if(es||saida?.length)return json({erro:'Contato bloqueado ou preferência de contato indisponível.'},400)
       if(await estadoDe(instancia)!=='open')return json({erro:'O número selecionado não está conectado.'},409)
       let conversa:string|null=null
-      if(novo){
+      // 5.61.2 (372): a resposta a uma solicitação do próprio salão vem com o salão (novo.lugar). A conversa nasce
+      // ligada a ele (não mais "por número"): o salão vira "abordado" na fila, ganha o contato no histórico e a conversa
+      // aparece na ficha dele. Se o número já tem conversa de outro salão neste chip, vale o caminho de sempre.
+      let doSalao=false
+      if(novo&&/^[0-9a-f-]{36}$/i.test(String(novo.lugar??''))){
+        const {data:lg}=await servico.from('guia_lugares').select('id,status').eq('id',String(novo.lugar)).maybeSingle()
+        if(lg&&lg.status!=='removido'){
+          const ab=await servico.rpc('abordagem_abrir_conversa',{instancia_:instancia,telefone_:telefone,lugar_:lg.id,para_:'dono'})
+          if(!ab.error&&ab.data){
+            const {count}=await servico.from('abordagem_mensagens').select('id',{count:'exact',head:true}).eq('conversa_id',ab.data)
+            if((count??0)>0)return json({ok:true,conversa:ab.data,existente:true})
+            conversa=ab.data;lugar=lg.id;para='dono';doSalao=true
+          }
+        }
+      }
+      if(novo&&!doSalao){
         // número que já tem conversa neste chip não ganha uma segunda: quem digitou é levado para a que existe
         const ab=await servico.rpc('abordagem_abrir_avulsa',{instancia_:instancia,telefone_:telefone,nome_:String(novo.nome??'').slice(0,80)})
         if(ab.error||!ab.data)return json({erro:/abordagem_abrir_avulsa|schema cache/i.test(ab.error?.message??'')?'O banco ainda não tem a migração 348 (rode o bat B).':ab.error?.message||'Não foi possível abrir a conversa.'},400)
@@ -562,6 +577,8 @@ Deno.serve(async (req) => {
         const {count}=await servico.from('abordagem_mensagens').select('id',{count:'exact',head:true}).eq('conversa_id',ab.data)
         if(!cv?.avulsa||(count??0)>0)return json({ok:true,conversa:ab.data,existente:true})
         conversa=cv.id;lugar=cv.lugar_id;para=cv.para;avulsa={id:cv.id,telefone}
+      }else if(novo){
+        // a conversa já foi aberta acima, ligada ao salão
       }else if(avulsa){
         conversa=avulsa.id
       }else{
@@ -607,7 +624,7 @@ Deno.serve(async (req) => {
       if(captura.error)console.error('copiloto envio:',captura.error.code)
       // conversa avulsa não tem salão na fila de Abordagem: não há histórico comercial do guia a registrar
       if(avulsa)return json({ok:true,conversa,registrado:true,item:null,avulsa:true})
-      const {data:reg,error:er}=await quem.rpc('guia_abordagem_registrar',{lugar_:lugar,acao_:'whatsapp',texto_:texto,proximo_contato_:corpo.proximo||null,dados_:{para,instancia,remetente:chip.numero,msg_id:envio.id,envio_direto:true,pedido},dias_:dias})
+      const {data:reg,error:er}=await quem.rpc('guia_abordagem_registrar',{lugar_:lugar,acao_:'whatsapp',texto_:texto,proximo_contato_:corpo.proximo||null,dados_:{para,instancia,remetente:chip.numero,msg_id:envio.id,envio_direto:true,pedido,...(doSalao?{origem:'solicitacao'}:{})},dias_:dias})
       if(!er&&reg?.acao_id)await servico.from('guia_abordagem_envios').update({acao_id:reg.acao_id}).eq('pedido',pedido)
       return json({ok:true,conversa,registrado:!er&&!!reg?.acao_id,item:reg?.item??null,aviso:er?.message??null})
     }

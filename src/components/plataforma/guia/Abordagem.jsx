@@ -72,6 +72,29 @@ const FILTROS_SIM = [['zap', 'Tem WhatsApp'], ['insta', 'Tem Instagram'], ['pedi
 const ORDENS = [['prioridade', 'Prioridade (padrão)'], ['contatos', 'Contatos, do maior para o menor'], ['visitas', 'Visitas, do maior para o menor'], ['pedidos', 'Pedidos de cliente'], ['nota', 'Nota no Google'], ['antigo', 'Mais antigo sem contato']]
 function lerFiltros() { try { const j = JSON.parse(localStorage.getItem(CHAVE_FILTROS) || '{}'); return j && typeof j === 'object' ? j : {} } catch { return {} } }
 // só o que está ligado vai ao banco; nada ligado = a fila de sempre
+// 5.61.2: as abas de situação (A abordar, Abordado, Respondeu…) e os filtros "Situação" e "Nunca abordado" dizem a mesma
+// coisa por dois caminhos. Juntos e diferentes, a lista ficava vazia sem explicação (aba "Abordado" com o filtro
+// "Situação: A abordar" lembrado de antes). A aba que a pessoa acabou de clicar manda: o filtro que a contradiz sai.
+const SITUACOES = new Set(STATUS.map(([id]) => id))
+function semConflito(fl, visao) {
+  const n = { ...(fl ?? {}) }
+  if ((SITUACOES.has(visao) || visao === 'todos') && n.situacao && n.situacao !== visao) delete n.situacao
+  if (SITUACOES.has(visao) && visao !== 'a_abordar' && n.nunca) delete n.nunca
+  return n
+}
+const ROTULO_FILTRO = { zap: 'Tem WhatsApp', insta: 'Tem Instagram', pedido: 'Com pedido de cliente', nunca: 'Nunca abordado', solicitacao: 'Com solicitação aberta', sem_clientes: 'Esconder quem já é cliente' }
+function filtrosEmTexto(fl) {
+  const o = []
+  for (const [k, v] of Object.entries(fl ?? {})) {
+    if (k === 'ordem' || k === 'cidades' || !v) continue
+    if (k === 'situacao') o.push(`Situação: ${STATUS.find(([id]) => id === v)?.[1] ?? v}`)
+    else if (k === 'nota_min') o.push(`Nota mínima ${v}`)
+    else if (k === 'bairro') o.push(`Bairro: ${v}`)
+    else if (k === 'categoria') o.push(`Categoria: ${v}`)
+    else if (v === true) o.push(ROTULO_FILTRO[k] ?? k)
+  }
+  return o
+}
 function filtrosLigados(fl) {
   const o = {}
   for (const [k, v] of Object.entries(fl ?? {})) { if (v === true || (typeof v === 'string' && v && !(k === 'ordem' && v === 'prioridade'))) o[k] = v }
@@ -294,7 +317,7 @@ export default function Abordagem({ g, periodo }) {
   const montado = useRef(true)
   const ocupadoRef = useRef(null) // o mesmo, para o "Desfazer" do recado (que guarda a função de quando apareceu)
   const setOcupado = useCallback((v) => { ocupadoRef.current = v; setOcupadoJa(v) }, [])
-  const [filtros, setFiltros] = useState(lerFiltros)
+  const [filtros, setFiltros] = useState(() => (recado?.busca ? semConflito(lerFiltros(), 'todos') : lerFiltros()))
   const filtroRef = useRef({ visao, busca, filtros })
   const ultimaAcao = useRef(null)
   const buscaRef = useRef(null)
@@ -577,18 +600,24 @@ export default function Abordagem({ g, periodo }) {
     requestAnimationFrame(() => document.querySelector(`[data-lugar="${id}"]`)?.scrollIntoView({ block: 'nearest' }))
   }
   const noBanco = !dados?.completo
+  const guardarFiltros = (novo) => { setFiltros(novo); try { localStorage.setItem(CHAVE_FILTROS, JSON.stringify(novo)) } catch { /* sem armazenamento */ } }
   const trocarVisao = (v) => {
     setVisao(v); if (!largo) setFolha(false)
     clearTimeout(esperaBusca.current)
-    if (noBanco) { filtroRef.current = { ...filtroRef.current, visao: v, busca }; setCarregando(true); ler(dias, { visao: v, busca, base: false }) } else reordenar(v, busca)
+    // a aba clicada manda: o filtro "Situação"/"Nunca abordado" que a contradiz sai (senão a lista vinha vazia)
+    const fl = semConflito(filtros, v), mudou = JSON.stringify(fl) !== JSON.stringify(filtros)
+    if (mudou) guardarFiltros(fl)
+    if (noBanco || mudou) { filtroRef.current = { ...filtroRef.current, visao: v, busca, filtros: fl }; setCarregando(true); ler(dias, { visao: v, busca, base: mudou ? Boolean(cidade) && !filtrosLigados(fl) : false }) } else reordenar(v, busca)
   }
   // 354: trocar um filtro ou a ordem sempre consulta o banco (sem filtro nenhum, volta a fila de sempre)
   const mudarFiltros = (novo) => {
-    setFiltros(novo)
-    try { localStorage.setItem(CHAVE_FILTROS, JSON.stringify(novo)) } catch { /* sem armazenamento */ }
-    filtroRef.current = { visao, busca, filtros: novo }
+    guardarFiltros(novo)
+    // o filtro escolhido agora manda: se a aba aberta é de outra situação, a tela passa para "Todos"
+    let v = visao
+    if (SITUACOES.has(visao) && ((novo.situacao && novo.situacao !== visao) || (novo.nunca && visao !== 'a_abordar'))) { v = 'todos'; setVisao(v) }
+    filtroRef.current = { visao: v, busca, filtros: novo }
     setCarregando(true)
-    ler(dias, { visao, busca, base: Boolean(cidade) && !filtrosLigados(novo) })
+    ler(dias, { visao: v, busca, base: Boolean(cidade) && !filtrosLigados(novo) })
   }
   const buscar = (t) => {
     setBusca(t)
@@ -731,7 +760,8 @@ export default function Abordagem({ g, periodo }) {
           )}
           {lista.length === 0 ? (
             <div className="pa-vazio">
-              <Vazio>{busca ? 'Nenhum salão com essa busca neste filtro.' : visao === 'lembretes' ? 'Nenhum lembrete vencido. Bom trabalho.' : visao === 'pedidos' ? 'Nenhum pedido aberto na fila.' : itens.length ? 'Nenhum salão neste filtro.' : 'Nenhum salão no ar ainda. A fila aparece quando as páginas forem aprovadas na aba Revisar.'}</Vazio>
+              {filtrosEmTexto(filtros).length > 0 && <p className="pa-vazio-filtros" data-teste="pa-vazio-filtros">Há filtros ligados que podem estar escondendo salões: <b>{filtrosEmTexto(filtros).join(' · ')}</b>. <button type="button" className="pa-link" onClick={() => mudarFiltros({})}>Limpar filtros</button></p>}
+              <Vazio>{busca ? 'Nenhum salão com essa busca neste filtro.' : visao === 'lembretes' ? 'Nenhum lembrete vencido. Bom trabalho.' : visao === 'pedidos' ? 'Nenhum pedido aberto na fila.' : (itens.length || filtrosEmTexto(filtros).length || !['fila', 'todos'].includes(visao) || Number(contagem?.todos ?? 0) > 0) ? 'Nenhum salão neste filtro.' : 'Nenhum salão no ar ainda. A fila aparece quando as páginas forem aprovadas na aba Revisar.'}</Vazio>
             </div>
           ) : (
             <ol className="pa-itens">

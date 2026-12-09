@@ -78,7 +78,8 @@ export default function ResponderSolicitacao({ i, salao, contatos = [], onFechar
       } else {
         const chave = JSON.stringify([instancia, numero, atual.trim()])
         if (pedido.current?.chave !== chave) pedido.current = { chave, id: crypto.randomUUID() }
-        const r = await enviarAbordagem(disparo, { novo: { telefone: numero, nome: [i.nome, salao?.nome].filter(Boolean).join(' · ').slice(0, 80) }, instancia, pedido: pedido.current.id, texto: atual.trim(), digitacao: true })
+        // 5.61.2: reivindicação e correção vêm do próprio salão: a conversa nasce ligada a ele e ele vira "abordado" na fila
+        const r = await enviarAbordagem(disparo, { novo: { telefone: numero, nome: [i.nome, salao?.nome].filter(Boolean).join(' · ').slice(0, 80), ...(['sou_dono', 'corrigir'].includes(i.tipo) && i.lugar_id ? { lugar: i.lugar_id } : {}) }, instancia, pedido: pedido.current.id, texto: atual.trim(), digitacao: true })
         try { localStorage.setItem('mimo-copiloto-chip', instancia) } catch { /* sem armazenamento */ }
         // o número já tinha conversa no Copiloto: nada saiu; a equipe segue por lá
         if (r.existente === true) { if (vivo.current) setFeito({ canal, conversa: r.conversa, existente: true }); return }

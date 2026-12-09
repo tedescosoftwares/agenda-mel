@@ -77,17 +77,24 @@ export default function PedidosDoGuia({ pedidos, buscaInicial = '', ocupado, onA
   )
 }
 
+// o que a equipe já fez com o salão: só o que conta como "já falamos com ele"
+const JA_ABORDADO = { abordado: 'Abordado', respondeu: 'Respondeu à MIMO', negociando: 'Negociando', cliente: 'Já é cliente', sem_interesse: 'Sem interesse' }
+
 function Linha({ p, s, outros = [], aberto, onAbrir, ocupado, onAtendido, onReenviar, onConversa, onAbordagem, onAbordarAgora, onPorNaLista, onTirarDaLista, listando, onVerLista, listado, onFalarCliente, onTirar, tirado }) {
   const pagina = p.lugar_slug && p.cidade_slug && p.lugar_status === 'publicado' ? urlDoAmbiente('cliente', rotaDoLugar(p.cidade_slug, p.lugar_slug)) : null
   const podeAbordar = !!p.lugar_id && !!p.salao_tel && !tirado
   const msgs = p.salao_mensagens?.length > 0 ? p.salao_mensagens : p.resposta_salao ? [{ texto: p.resposta_salao }] : []
   const zapCliente = `https://wa.me/${String(p.cliente_tel).replace(/\D/g, '')}`
   const podeReenviar = ['falhou', 'fora_do_limite', 'pendente'].includes(p.status) && p.salao_tel
+  // a situação do salão na abordagem (vem do banco a partir da 372)
+  const ja = JA_ABORDADO[p.abordagem_status] ?? null
   // o próximo passo, num botão só
   const passo = tirado ? <span className="pd-tirado">fora do guia</span>
     : s.passo === 'reenviar' && podeReenviar ? <button type="button" className="pd-passo" onClick={() => onReenviar(p)} disabled={!!ocupado}><Send size={13} /> Reenviar</button>
       : s.passo === 'abordar' && p.lugar_id ? <>
-        {podeAbordar && onAbordarAgora && <button type="button" className="pd-passo venda" onClick={() => onAbordarAgora(p)} title="Abre já a mensagem para este salão, pelo chip de vendas"><Handshake size={13} /> Abordar agora</button>}
+        {/* 5.61.2 (372): quem a equipe já abordou aparece marcado, no lugar do "Abordar agora" (não se aborda duas vezes sem querer) */}
+        {ja ? <button type="button" className="pd-passo pd-ja-abordado" onClick={() => onAbordagem?.(p)} title={`A equipe já falou com este salão${p.abordado_em ? ` (último contato ${haQuanto(p.abordado_em)})` : ''}. Clique para ver a ficha dele na aba Salões.`} data-teste="wa-ja-abordado"><Check size={13} /> {ja}</button>
+          : podeAbordar && onAbordarAgora && <button type="button" className="pd-passo venda" onClick={() => onAbordarAgora(p)} title="Abre já a mensagem para este salão, pelo chip de vendas"><Handshake size={13} /> Abordar agora</button>}
         {onPorNaLista && (listado
           ? (onTirarDaLista
             ? <button type="button" className="pd-passo neutro pd-na-lista" onClick={() => onTirarDaLista(p)} disabled={!!ocupado || listando} aria-pressed="true" title="Este salão está na Lista para abordar. Clique para tirar." data-teste="wa-na-lista">{listando ? <LoaderCircle size={13} className="pg-gira" /> : <><Check size={13} className="pd-na-lista-sim" /><ListX size={13} className="pd-na-lista-tirar" /></>} <span><i className="pd-na-lista-sim">Na lista</i><i className="pd-na-lista-tirar">Tirar da lista</i></span></button>
@@ -148,7 +155,8 @@ function Linha({ p, s, outros = [], aberto, onAbrir, ocupado, onAtendido, onReen
           )}
           <div className="pd-acoes">
             <label className={'pd-atendido' + (p.atendido ? ' marcado' : '')}><input type="checkbox" checked={!!p.atendido} onChange={(e) => onAtendido(p.id, e.target.checked)} /> <Check size={13} /> Atendido pela equipe</label>
-            {podeAbordar && onAbordarAgora && <button type="button" className="plat-link" onClick={() => onAbordarAgora(p)}><Handshake size={13} /> Abordar agora</button>}
+            {ja ? <span className="pd-ja-texto" data-teste="wa-ja-abordado-texto"><Check size={13} /> {ja}{p.abordado_em ? ` · último contato ${haQuanto(p.abordado_em)}` : ''}</span>
+              : podeAbordar && onAbordarAgora && <button type="button" className="plat-link" onClick={() => onAbordarAgora(p)}><Handshake size={13} /> Abordar agora</button>}
             {p.lugar_id && onPorNaLista && !listado && <button type="button" className="plat-link" onClick={() => onPorNaLista(p, s)} disabled={!!ocupado || listando}><ListPlus size={13} /> Pôr na lista para abordar</button>}
             {p.lugar_id && listado && onVerLista && <button type="button" className="plat-link" onClick={onVerLista}><Check size={13} /> Está na lista para abordar · ver a lista</button>}
             {p.lugar_id && listado && onTirarDaLista && <button type="button" className="plat-link" onClick={() => onTirarDaLista(p)} disabled={!!ocupado || listando}><ListX size={13} /> Tirar da lista</button>}

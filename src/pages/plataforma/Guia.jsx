@@ -14,7 +14,7 @@ import PaginasCidade from '../../components/plataforma/guia/PaginasCidade'
 import Interesses from '../../components/plataforma/guia/Interesses'
 import NumerosDeVendas from '../../components/plataforma/guia/NumerosDeVendas'
 import ConfigurarComercial from '../../components/plataforma/guia/ConfigurarComercial'
-import SeletorCidade, { EscolherCidade } from '../../components/plataforma/guia/SeletorCidade'
+import { BarraDeCidades } from '../../components/plataforma/guia/SeletorCidade'
 import ConversasComercial from '../../components/plataforma/guia/ConversasComercial'
 import Desempenho from '../../components/plataforma/guia/Desempenho'
 import Abordagem from '../../components/plataforma/guia/Abordagem'
@@ -945,9 +945,6 @@ export default function Guia({ modo = 'guia' }) {
     <Shell>
       <div className={'pg-topo' + (comercial && aba === 'conversas' ? ' pc-enxuto' : '')}>
         <Cabecalho titulo={comercial ? 'Comercial' : 'Guia de salões'} sub={comercial ? 'Salões para abordar, solicitações, pedidos do guia e os números de WhatsApp, num lugar só.' : 'Uma página pública para cada salão da região, montada com os dados dele (de graça). Você aprova.'} direita={comercial ? <div className="pc-periodo" data-teste="comercial-periodo"><span className="pc-vivo" title="Os números desta página se atualizam sozinhos"><i aria-hidden="true" /> ao vivo</span><div className="pa-seg" role="radiogroup" aria-label="Período do Comercial">{PERIODOS_COMERCIAL.map(([d, r]) => <button key={d} type="button" role="radio" aria-checked={periodo === d} className={periodo === d ? 'ativo' : ''} onClick={() => mudarPeriodo(d)}>{r}</button>)}</div></div> : <div className="pg-topo-botoes"><button type="button" className="btn btn-ghost pg-novo-botao" onClick={abrirNovoSalao} data-teste="guia-novo-salao"><Plus size={16} aria-hidden="true" /> Novo salão</button><PublicarAgora avisar={avisar} /></div>} />
-        {comercial && Array.isArray(resumo) && cidades.length > 1 && (
-          <SeletorCidade grupos={agruparPorRegiao(cidades, (c) => c.slug, listaRegioes ?? undefined)} valor={cidade ?? ''} onEscolher={escolherCidade} lendo={cidade === null} semTodas />
-        )}
         {!comercial && Array.isArray(resumo) && cidades.length > 1 && (
           <div className="pg-cidade" data-teste="cidade">
             <label className="pg-cidade-sel">
@@ -996,13 +993,18 @@ export default function Guia({ modo = 'guia' }) {
       {aba === 'revisar' && <Revisar g={g} rev={rev} setRev={setRev} />}
       {aba === 'desempenho' && <Desempenho g={g} />}
       {aba === 'aovivo' && <AoVivo />}
-      {/* 5.45: no Comercial a fila só existe com uma cidade escolhida; sem cidade, a tela pede a cidade (nunca lê todas) */}
+      {/* 5.49: a aba Salões tem a própria barra de regiões e cidades; a fila só existe com uma cidade escolhida ali
+          (nunca lê todas). As outras abas do Comercial não filtram por cidade. */}
+      {aba === 'abordagem' && comercial && Array.isArray(resumo) && cidades.length > 0 && (
+        <BarraDeCidades grupos={agruparPorRegiao(cidades, (c) => c.slug, listaRegioes ?? undefined)} valor={cidade ?? ''} onEscolher={escolherCidade} />
+      )}
       {aba === 'abordagem' && comercial && !cidade && (
         Array.isArray(resumo) && cidades.length > 0
-          ? <EscolherCidade grupos={agruparPorRegiao(cidades, (c) => c.slug, listaRegioes ?? undefined)} onEscolher={escolherCidade} />
+          ? <div className="pg-carregando" data-teste="comercial-sem-cidade">Escolha uma cidade acima para abrir a fila de salões.</div>
           : <div className="pg-carregando" data-teste="comercial-sem-cidade">{resumo === null && !erro ? <><LoaderCircle className="pg-gira" size={18} /> Procurando as cidades…</> : <button type="button" className="btn btn-ghost" onClick={() => carregar()}><RefreshCw size={15} /> Tentar de novo</button>}</div>
       )}
       {aba === 'abordagem' && (!comercial || !!cidade) && <Abordagem g={g} periodo={comercial ? periodo : undefined} />}
+      {comercial && aba !== 'abordagem' && aba !== 'numeros' && aba !== 'configurar' && <p className="pc-todas-cidades">Esta aba mostra todas as cidades (não filtra pela cidade escolhida em Salões).</p>}
       {aba === 'conversas' && <ConversasComercial g={g} periodo={periodo} />}
       {aba === 'whatsapp' && <WhatsAppGuia g={g} periodo={comercial ? periodo : undefined} modo={comercial ? 'pedidos' : 'tudo'} />}
       {aba === 'numeros' && <NumerosDoGuia />}

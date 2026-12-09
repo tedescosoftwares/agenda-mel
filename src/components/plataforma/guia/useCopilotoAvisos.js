@@ -69,7 +69,8 @@ export function useCopilotoAvisos(){
  },[tocar])
  useEffect(()=>{
   vivo.current=true;lerLista()
-  const t=setInterval(lerLista,4000)
+  // 5.49: de 4 em 4 s, por aba aberta, era consulta demais para um banco pequeno: agora de 10 em 10 s e só com a aba à vista
+  const t=setInterval(()=>{if(document.visibilityState==='visible')lerLista()},10000)
   const atualizar=()=>{if(document.visibilityState==='visible')lerLista()}
   const desbloquear=()=>{if(somRef.current)preparar()}
   document.addEventListener('visibilitychange',atualizar)

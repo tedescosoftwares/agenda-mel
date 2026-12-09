@@ -379,7 +379,8 @@ export default function Abordagem({ g, periodo }) {
     if (document.visibilityState !== 'visible' || emVoo.current || ocupadoRef.current || rascunho || mensagemId || copiloto) return
     if ((dados?.carregados ?? 0) > POR_PAGINA) return
     // banco devagar: a leitura automática espera pelo menos 10 vezes o que a última levou (nunca empilha consulta)
-    if (Date.now() - custo.current.fim < Math.max(30000, custo.current.levou * 10)) return
+    // 5.49: a fila se renova sozinha no máximo de 2 em 2 minutos (e nunca se a última leitura passou de 3 s)
+    if (custo.current.levou > 3000 || Date.now() - custo.current.fim < Math.max(120000, custo.current.levou * 20)) return
     silencio.current = true; lerDeNovo()
   }
   useEffect(() => { if (periodo == null) return; const t = setInterval(() => vivoRef.current?.(), 10000); return () => clearInterval(t) }, [periodo])

@@ -1113,3 +1113,7 @@ Só front. `CopilotoAbordagem.jsx` no modo `pagina`: `caixaRef` + `altura` (jane
 ## Evolução 5.48.0 (migração 360)
 
 Retirada do tema de época. Removidos `src/components/guia/TemaNatal.jsx`, `tema-natal.css`, `src/lib/temaDoSite.js`, `src/components/plataforma/guia/TemaDoGuia.jsx`, os usos em `NavGuia.jsx` e `Guia.jsx` e os estilos `tg-*`. Migração 360: `drop` de `site_tema_publico`, `site_tema_salvar`, `site_tema_plataforma` e da tabela `site_tema`.
+
+## Evolução 5.49.0 (migrações 361 e 362)
+
+Migração 361: `site_eventos_dia (lugar_id, dia, tipo, n)` (PK nessa ordem; índices `(dia, lugar_id)` e `(lugar_id, dia) include (tipo, n)`), `site_eventos_dia_controle (ate_id, preenchido_em)` e o gatilho `site_eventos_dia_contar` (after insert or delete em `site_eventos`). Migração 362: soma os eventos com `id <= ate_id` no resumo (uma vez; `statement_timeout = 0`) e recria `guia_fila_abordagem` com os CTEs `ev` (lateral por salão em `site_eventos_dia`, com `tipos_contato` lido uma vez), `ev_tipo` e `ev_sem` vindos do resumo; `ev_pag` e `mel_pag` seguem em `site_eventos` (só os 100 da página, pelo índice). Front: `BarraDeCidades` (em `SeletorCidade.jsx`) na aba Salões no lugar do seletor do topo; aviso `pc-todas-cidades` nas abas que não filtram por cidade; `useCopilotoAvisos` a cada 10 s e só visível; leitura automática da fila no mínimo a cada 120 s.

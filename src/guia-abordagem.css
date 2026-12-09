@@ -662,3 +662,20 @@
 .pc-enxuto .plat-cabecalho h1 { font-size: 1.5rem; }
 .pc-enxuto .plat-cabecalho p { display: none; }
 .pc-enxuto.pg-topo { align-items: center; gap: 0.4rem 1rem; }
+
+/* 5.49: a barra de regiões e cidades da aba Salões */
+.bc { background: #fff; border: 1px solid var(--fio, #e6e6ec); border-radius: 16px; padding: 0.7rem 0.8rem; display: flex; flex-direction: column; gap: 0.6rem; margin-bottom: 0.9rem; }
+.bc-regioes { display: flex; gap: 0.4rem; flex-wrap: wrap; border-bottom: 1px solid var(--fio, #e6e6ec); padding-bottom: 0.6rem; }
+.bc-regioes button { border: 1px solid transparent; background: var(--cinza-0, #f4f4f7); border-radius: 10px; padding: 0.45rem 0.8rem; font: inherit; font-size: 0.86rem; font-weight: 600; color: var(--texto-2); cursor: pointer; }
+.bc-regioes button b { font-weight: 500; font-size: 0.76rem; color: var(--texto-3, #9a9ea8); margin-left: 0.2rem; font-variant-numeric: tabular-nums; }
+.bc-regioes button.ativa { background: #1f2026; color: #fff; }
+.bc-regioes button.ativa b { color: #d7d7dc; }
+.bc-cidades { display: flex; align-items: center; gap: 0.4rem; flex-wrap: wrap; }
+.bc-rotulo { display: inline-flex; align-items: center; gap: 0.3rem; font-size: 0.76rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--texto-3, #9a9ea8); margin-right: 0.2rem; }
+.bc-rotulo svg { color: var(--rosa); }
+.bc-cidade { border: 1px solid var(--fio, #e6e6ec); background: #fff; border-radius: 999px; padding: 0.4rem 0.75rem; font: inherit; font-size: 0.85rem; color: var(--texto); cursor: pointer; white-space: nowrap; }
+.bc-cidade b { font-weight: 500; font-size: 0.76rem; color: var(--texto-3, #9a9ea8); margin-left: 0.15rem; font-variant-numeric: tabular-nums; }
+.bc-cidade:hover { border-color: #ffc2d8; }
+.bc-cidade.ativa { background: #fff0f5; border-color: #ff7baa; color: #c81e63; font-weight: 700; }
+.bc-cidade.ativa b { color: #c81e63; }
+.pc-todas-cidades { margin: 0 0 0.7rem; font-size: 0.78rem; color: var(--texto-3, #9a9ea8); }

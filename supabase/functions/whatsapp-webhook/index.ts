@@ -516,12 +516,21 @@ Deno.serve(async (req) => {
   }
 
   // 5.26 (352): quando a mensagem traz o número e o identificador interno do contato, a conversa guarda o par
-  if (daEvolution && corpo?.event === 'messages.upsert' && corpo?.instance) {
+  // 5.60.5: o par também sai do que o próprio chip mandou (o eco da nossa mensagem traz a conversa pelos dois nomes) e
+  // dos avisos de entregue/lida. Antes só a resposta do contato ensinava o par: numa conversa em que o salão ainda não
+  // tinha respondido, o "digitando" chegava pelo identificador interno e não achava a conversa.
+  if (daEvolution && corpo?.instance && (corpo?.event === 'messages.upsert' || corpo?.event === 'messages.update')) {
     try {
-      const k = corpo?.data?.key ?? {}
-      const todos = [k.remoteJid, k.remoteJidAlt, k.senderPn, k.senderLid, k.participantAlt, corpo?.data?.senderLid].map((x) => String(x ?? ''))
+      const d = corpo?.data ?? {}
+      const k = d?.key ?? {}
+      const propria = k.fromMe === true || k.fromMe === 'true'
+      // na mensagem nossa, senderPn/senderLid são do chip, não do contato: só valem os dois nomes da conversa
+      const fontes = corpo.event === 'messages.update' ? [d.remoteJid, d.remoteJidAlt, k.remoteJid, k.remoteJidAlt]
+        : propria ? [k.remoteJid, k.remoteJidAlt]
+        : [k.remoteJid, k.remoteJidAlt, k.senderPn, k.senderLid, k.participantAlt, d?.senderLid]
+      const todos = fontes.map((x) => String(x ?? '')).filter((x) => !x.includes('@g.us'))
       const numero = todos.find((x) => x.endsWith('@s.whatsapp.net')), lid = todos.find((x) => x.endsWith('@lid'))
-      if (numero && lid && k.fromMe !== true && k.fromMe !== 'true') await db.rpc('abordagem_lid', { instancia_: corpo.instance, telefone_: numero.split('@')[0].split(':')[0], lid_: lid.split('@')[0].split(':')[0] })
+      if (numero && lid) await db.rpc('abordagem_lid', { instancia_: corpo.instance, telefone_: numero.split('@')[0].split(':')[0], lid_: lid.split('@')[0].split(':')[0] })
     } catch { /* melhor-esforço */ }
   }
   const lido = daEvolution ? lerEvolution(corpo) : { ...lerCloud(corpo), proprias: [] as Propria[] }

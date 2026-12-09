@@ -1177,3 +1177,7 @@ Só front. `filaDaRegiao.js`: `simultaneas = 1`, `TETO_DA_PARTE = 1500`, cidade 
 ## Evolução 5.60.4
 
 Só front. `Abordagem.jsx` › `ModalMensagem`: o fundo não fecha mais; `fechar` (X e Esc, via `fecharRef`) confirma quando o texto difere do modelo de `montarMensagem`. `ResponderSolicitacao.jsx`: o fundo não fecha mais (o X já confirmava).
+
+## Evolução 5.60.5 (funções `whatsapp-webhook` e `disparo`)
+
+`whatsapp-webhook`: o par número/`@lid` vai a `abordagem_lid` também em `messages.upsert` com `fromMe` (só `remoteJid`/`remoteJidAlt`) e em `messages.update` (`data.remoteJid`/`remoteJidAlt`). `disparo` › `copiloto_presenca`: sem `lid` na conversa, consulta `/chat/whatsappNumbers` e guarda o `lid` devolvido, quando houver.

@@ -1141,3 +1141,7 @@ Migração 366: `guia_lista_para_abordar()` (salões com `guia_abordagens.proxim
 ## Evolução 5.55.0
 
 Só front. `Abordagem.jsx`: o efeito de troca de cidade/região liga `carregando`, e `pa-carregando-tela` (fixo, sem capturar cliques) aparece enquanto `carregando`. `CopilotoAbordagem.jsx`: componente `Esperando` (`pa-esperando`, com contador de segundos) aparece para qualquer `busy` (`ia`, `enviar`, `implantacao`, `reiniciar`).
+
+## Evolução 5.56.0
+
+Só front. `Guia.jsx` expõe `g.paraAbordar`; `WhatsAppGuia` deriva `naLista` dela (mais `mudouLista`, o que acabou de mudar na tela) e ganha `tirarDaLista` (lembrete nulo); `PedidosDoGuia` troca "na lista · ver" pelo botão `pd-na-lista` (liga e desliga; no hover vira "Tirar da lista") e põe "ver a lista" e "Tirar da lista" no detalhe. `ListaParaAbordar.jsx`: blocos `pd-bloco` (recentes = `marcado_em` nas últimas 48 h; o resto), abas por origem e busca. Demonstração: `guia_lista_para_abordar` em `demoAbordagem.js` (o desvio em `Guia.lerParaAbordar` saiu).

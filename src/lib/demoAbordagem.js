@@ -279,7 +279,26 @@ function historico({ lugar_ } = {}) {
 
 // erro de regra (status desconhecido, desfazer fora de ordem) sobe como exceção: a
 // chamada no demo.js rejeita e a tela mostra a mensagem, como faria com o erro do banco
+// a lista para abordar (migração 366): os salões com lembrete marcado, de todas as cidades, com o motivo de quem pôs
+function listaParaAbordar() {
+  return [...ABORDAGENS.values()]
+    .filter((a) => a.proximo_contato && !['cliente', 'sem_interesse', 'nao_abordar'].includes(a.status))
+    .map((a) => {
+      const l = GUIA_LUGARES.find((x) => x.id === a.lugar_id && x.status !== 'removido' && !x.salon_id)
+      if (!l) return null
+      const u = ACOES.filter((h) => h.lugar_id === a.lugar_id && h.tipo === 'lembrete' && h.proximo_contato).sort((x, y) => String(y.em).localeCompare(String(x.em)) || y.id - x.id)[0]
+      return {
+        lugar_id: a.lugar_id, nome: l.nome, cidade: l.cidade, cidade_slug: l.cidade_slug, slug: l.slug, bairro: l.bairro, categoria: l.categoria, status_pagina: l.status,
+        telefone: l.whatsapp || l.telefone || null, status: a.status, proximo_contato: a.proximo_contato, nota: a.nota, ultimo_contato_em: a.ultimo_contato_em,
+        motivo: u?.dados?.motivo ?? null, origem: u?.dados?.origem ?? null, marcado_em: u?.em ?? null,
+      }
+    })
+    .filter(Boolean)
+    .sort((x, y) => String(x.proximo_contato).localeCompare(String(y.proximo_contato)) || String(y.marcado_em ?? '').localeCompare(String(x.marcado_em ?? '')))
+}
+
 export const ABORDAGEM_RPC = {
+  guia_lista_para_abordar: () => listaParaAbordar(),
   guia_fila_abordagem: (a) => fila(a ?? {}),
   guia_abordagem_registrar: (a) => registrar(a ?? {}),
   guia_abordagem_desfazer: (a) => desfazer(a ?? {}),

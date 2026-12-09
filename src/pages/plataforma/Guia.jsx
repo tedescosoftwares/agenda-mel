@@ -366,12 +366,6 @@ export default function Guia({ modo = 'guia' }) {
   const [erroLista, setErroLista] = useState('')
   const [verLista, setVerLista] = useState(false)
   const lerParaAbordar = useCallback(async () => {
-    if (isDemo) {
-      // demonstração: os salões da fila que têm lembrete marcado
-      const { data } = await supabase.rpc('guia_fila_abordagem', { dias: 30 })
-      setParaAbordar((data?.itens ?? []).filter((it) => it.proximo_contato && !it.na_mimo).map((it) => ({ lugar_id: it.lugar_id, nome: it.nome, cidade: it.cidade, cidade_slug: it.cidade_slug, slug: it.slug, bairro: it.bairro, status_pagina: it.status_pagina, telefone: it.whatsapp || it.telefone, status: it.status, proximo_contato: it.proximo_contato, nota: it.nota, ultimo_contato_em: it.ultimo_contato_em, motivo: null, marcado_em: null })))
-      return
-    }
     const { data, error } = await supabase.rpc('guia_lista_para_abordar')
     if (error) { setErroLista(/guia_lista_para_abordar|schema cache|could not find/i.test(error.message ?? '') ? 'A lista precisa da migração 366: rode o bat B.' : error.message); return }
     setErroLista(''); setParaAbordar(Array.isArray(data) ? data : [])
@@ -976,7 +970,7 @@ export default function Guia({ modo = 'guia' }) {
 
   const g = {
     lugares: lugares ?? [], paginas: paginas ?? [], interesses: interesses ?? [], carregando: lugares === null, lendo: !!carga.parcial || (cidade === '' && !!consulta?.lendo), listaNoTeto: !!carga.teto, erro,
-    cidade: cidade ?? '', cidades, escolherCidade, resumo: resumoVivo, lugarPorId: achar, garantirLugar, regiao: regiaoAtual, lerParaAbordar, abrirLista: () => { setVerLista(true); lerParaAbordar(); setAba('abordagem') }, ia, setIa, modelo: modelos[ia] ?? '', setModelo,
+    cidade: cidade ?? '', cidades, escolherCidade, resumo: resumoVivo, lugarPorId: achar, garantirLugar, regiao: regiaoAtual, lerParaAbordar, paraAbordar, abrirLista: () => { setVerLista(true); lerParaAbordar(); setAba('abordagem') }, ia, setIa, modelo: modelos[ia] ?? '', setModelo,
     paginacao: cidade === '' ? consulta : null, consultarGlobal, // 3.38: a página de "todas as cidades" e como pedir outra
     faseDe, temTexto, temRascunho, temConteudo, carregarTexto, gerando, falhas, lote, usuario: user?.id ?? null,
     carregar, salvarLugar, montarUm, gerarUm, iniciarLote, pausarLote, cancelarLote, fecharLote, aprovar, desfazerAprovacao,

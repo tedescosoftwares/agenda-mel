@@ -6,7 +6,7 @@
 //     âmbar = sem WhatsApp ou pedido que não saiu. As abas separam por isso;
 //   · o detalhe (o que aconteceu, a linha do tempo, o que o salão escreveu e as outras ações) só aparece ao abrir a linha.
 import { useMemo, useState } from 'react'
-import { ChevronDown, Search, X, Send, MessageCircle, Phone, Bot, Check, Circle, CircleCheck, TriangleAlert, Handshake, Ban, ListPlus, ExternalLink } from 'lucide-react'
+import { ChevronDown, Search, X, Send, MessageCircle, Phone, Bot, Check, Circle, CircleCheck, TriangleAlert, Handshake, Ban, ListPlus, ListX, LoaderCircle, ExternalLink } from 'lucide-react'
 import { rotaDoLugar } from '../../../lib/guia'
 import { urlDoAmbiente } from '../../../lib/ambiente'
 import { Vazio, haQuanto } from '../Pecas'
@@ -39,7 +39,7 @@ export function situacaoDoPedido(p) {
 
 const ABAS = [['todos', 'Todos'], ['sim', 'Vão atender'], ['nao', 'Não vão atender'], ['quer', 'Querem a MIMO'], ['espera', 'Sem resposta'], ['semzap', 'Sem WhatsApp'], ['problema', 'Não saiu']]
 
-export default function PedidosDoGuia({ pedidos, buscaInicial = '', ocupado, onAtendido, onReenviar, onConversa, onAbordagem, onAbordarAgora, onPorNaLista, naLista, onVerLista, onFalarCliente, onTirar, tirados }) {
+export default function PedidosDoGuia({ pedidos, buscaInicial = '', ocupado, onAtendido, onReenviar, onConversa, onAbordagem, onAbordarAgora, onPorNaLista, onTirarDaLista, listando, naLista, onVerLista, onFalarCliente, onTirar, tirados }) {
   const [busca, setBusca] = useState(buscaInicial)
   const [aberto, setAberto] = useState(null)
   // 5.50: os outros salões em que a mesma cliente pediu (pelo telefone), para ligar cliente e pedidos
@@ -70,14 +70,14 @@ export default function PedidosDoGuia({ pedidos, buscaInicial = '', ocupado, onA
       {lista.length === 0 ? <Vazio>Nenhum pedido aqui.</Vazio> : (
         <ul className="pd-lista pd-ped">
           <li className="pd-cab" aria-hidden="true"><span>Resposta do salão</span><span>Salão</span><span>Cliente</span><span>O que pediu</span><span>Recebido</span></li>
-          {lista.map(({ p, s, outros }) => <Linha key={p.id} p={p} s={s} outros={outros} onAbordarAgora={onAbordarAgora} onPorNaLista={onPorNaLista} onVerLista={onVerLista} listado={!!naLista?.has(p.lugar_id)} aberto={aberto === p.id} onAbrir={() => setAberto((a) => (a === p.id ? null : p.id))} ocupado={ocupado} onAtendido={onAtendido} onReenviar={onReenviar} onConversa={onConversa} onAbordagem={onAbordagem} onFalarCliente={onFalarCliente} onTirar={onTirar} tirado={!!tirados?.has(p.lugar_id)} />)}
+          {lista.map(({ p, s, outros }) => <Linha key={p.id} p={p} s={s} outros={outros} onAbordarAgora={onAbordarAgora} onPorNaLista={onPorNaLista} onTirarDaLista={onTirarDaLista} listando={listando === p.lugar_id} onVerLista={onVerLista} listado={!!naLista?.has(p.lugar_id)} aberto={aberto === p.id} onAbrir={() => setAberto((a) => (a === p.id ? null : p.id))} ocupado={ocupado} onAtendido={onAtendido} onReenviar={onReenviar} onConversa={onConversa} onAbordagem={onAbordagem} onFalarCliente={onFalarCliente} onTirar={onTirar} tirado={!!tirados?.has(p.lugar_id)} />)}
         </ul>
       )}
     </div>
   )
 }
 
-function Linha({ p, s, outros = [], aberto, onAbrir, ocupado, onAtendido, onReenviar, onConversa, onAbordagem, onAbordarAgora, onPorNaLista, onVerLista, listado, onFalarCliente, onTirar, tirado }) {
+function Linha({ p, s, outros = [], aberto, onAbrir, ocupado, onAtendido, onReenviar, onConversa, onAbordagem, onAbordarAgora, onPorNaLista, onTirarDaLista, listando, onVerLista, listado, onFalarCliente, onTirar, tirado }) {
   const pagina = p.lugar_slug && p.cidade_slug && p.lugar_status === 'publicado' ? urlDoAmbiente('cliente', rotaDoLugar(p.cidade_slug, p.lugar_slug)) : null
   const podeAbordar = !!p.lugar_id && !!p.salao_tel && !tirado
   const msgs = p.salao_mensagens?.length > 0 ? p.salao_mensagens : p.resposta_salao ? [{ texto: p.resposta_salao }] : []
@@ -89,8 +89,10 @@ function Linha({ p, s, outros = [], aberto, onAbrir, ocupado, onAtendido, onReen
       : s.passo === 'abordar' && p.lugar_id ? <>
         {podeAbordar && onAbordarAgora && <button type="button" className="pd-passo venda" onClick={() => onAbordarAgora(p)} title="Abre já a mensagem para este salão, pelo chip de vendas"><Handshake size={13} /> Abordar agora</button>}
         {onPorNaLista && (listado
-          ? (onVerLista ? <button type="button" className="pd-tirado pd-listado pd-ver-lista" onClick={onVerLista} title="Abrir a Lista para abordar"><Check size={12} /> na lista · ver</button> : <span className="pd-tirado pd-listado"><Check size={12} /> na lista</span>)
-          : <button type="button" className="pd-passo neutro" onClick={() => onPorNaLista(p, s)} disabled={!!ocupado} title="Pôr na lista: guarda este salão em Salões › Lembretes, para abordar depois"><ListPlus size={13} /> <span>Pôr na lista</span></button>)}
+          ? (onTirarDaLista
+            ? <button type="button" className="pd-passo neutro pd-na-lista" onClick={() => onTirarDaLista(p)} disabled={!!ocupado || listando} aria-pressed="true" title="Este salão está na Lista para abordar. Clique para tirar." data-teste="wa-na-lista">{listando ? <LoaderCircle size={13} className="pg-gira" /> : <><Check size={13} className="pd-na-lista-sim" /><ListX size={13} className="pd-na-lista-tirar" /></>} <span><i className="pd-na-lista-sim">Na lista</i><i className="pd-na-lista-tirar">Tirar da lista</i></span></button>
+            : <span className="pd-tirado pd-listado"><Check size={12} /> na lista</span>)
+          : <button type="button" className="pd-passo neutro" onClick={() => onPorNaLista(p, s)} disabled={!!ocupado || listando} title="Guarda este salão na Lista para abordar (aba Salões), para abordar depois" data-teste="wa-por-na-lista">{listando ? <LoaderCircle size={13} className="pg-gira" /> : <ListPlus size={13} />} <span>Pôr na lista</span></button>)}
       </>
         : s.passo === 'tirar' && p.lugar_id && onTirar ? <button type="button" className="pd-passo" onClick={() => onTirar(p)}><Ban size={13} /> Tirar do guia</button>
           : null
@@ -147,7 +149,9 @@ function Linha({ p, s, outros = [], aberto, onAbrir, ocupado, onAtendido, onReen
           <div className="pd-acoes">
             <label className={'pd-atendido' + (p.atendido ? ' marcado' : '')}><input type="checkbox" checked={!!p.atendido} onChange={(e) => onAtendido(p.id, e.target.checked)} /> <Check size={13} /> Atendido pela equipe</label>
             {podeAbordar && onAbordarAgora && <button type="button" className="plat-link" onClick={() => onAbordarAgora(p)}><Handshake size={13} /> Abordar agora</button>}
-            {p.lugar_id && onPorNaLista && !listado && <button type="button" className="plat-link" onClick={() => onPorNaLista(p, s)} disabled={!!ocupado}><ListPlus size={13} /> Pôr na lista para abordar</button>}
+            {p.lugar_id && onPorNaLista && !listado && <button type="button" className="plat-link" onClick={() => onPorNaLista(p, s)} disabled={!!ocupado || listando}><ListPlus size={13} /> Pôr na lista para abordar</button>}
+            {p.lugar_id && listado && onVerLista && <button type="button" className="plat-link" onClick={onVerLista}><Check size={13} /> Está na lista para abordar · ver a lista</button>}
+            {p.lugar_id && listado && onTirarDaLista && <button type="button" className="plat-link" onClick={() => onTirarDaLista(p)} disabled={!!ocupado || listando}><ListX size={13} /> Tirar da lista</button>}
             {p.lugar_id && !tirado && <button type="button" className="plat-link" onClick={() => onAbordagem(p)}><Handshake size={13} /> Abrir a ficha do salão</button>}
             {pagina && <a className="plat-link" href={pagina} target="_blank" rel="noopener noreferrer"><ExternalLink size={13} /> Ver a página do salão</a>}
             {onFalarCliente

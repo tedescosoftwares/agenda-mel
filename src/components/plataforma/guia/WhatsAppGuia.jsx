@@ -174,14 +174,33 @@ export default function WhatsAppGuia({ g, periodo, modo = 'tudo' }) {
   // 5.50: "Abordar agora" abre o salão em Salões já com a mensagem aberta; "Pôr na lista" deixa um lembrete para hoje,
   // com o motivo, e o salão aparece em Salões › Lembretes
   const abordarAgora = (p) => irParaAbordagem(p.salao_nome, p.lugar_id, { mensagem: p.lugar_id })
-  const [naLista, setNaLista] = useState(() => new Set())
+  // 5.56: o "na lista" vem da lista de verdade (g.paraAbordar), então continua marcado ao sair e voltar; o que a
+  // pessoa acabou de pôr ou tirar vale na hora, até a lista nova chegar
+  const [mudouLista, setMudouLista] = useState(() => new Map())
+  const [listando, setListando] = useState('')
+  const naLista = useMemo(() => {
+    const s = new Set((g?.paraAbordar ?? []).map((x) => x.lugar_id))
+    for (const [id, v] of mudouLista) { if (v) s.add(id); else s.delete(id) }
+    return s
+  }, [g?.paraAbordar, mudouLista])
+  const tirarDaLista = async (p) => {
+    if (!p.lugar_id || listando) return
+    setListando(p.lugar_id)
+    const { error } = await supabase.rpc('guia_abordagem_registrar', { lugar_: p.lugar_id, acao_: 'lembrete', status_: null, texto_: null, proximo_contato_: null, dados_: { origem: 'pedido_do_guia', pedido: p.id }, dias_: 30 })
+    setListando('')
+    if (error) { setAviso({ tipo: 'erro', texto: `Não deu para tirar da lista: ${error.message}` }); return }
+    setMudouLista((m) => new Map(m).set(p.lugar_id, false)); g?.lerParaAbordar?.(); g?.avisar?.(`${p.salao_nome} saiu da Lista para abordar.`)
+  }
   const porNaLista = async (p, sit) => {
-    if (!p.lugar_id) return
+    if (!p.lugar_id || listando) return
+    setListando(p.lugar_id)
     const hoje = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' })
-    const motivo = `Vale abordar: ${String(sit?.rotulo ?? 'respondeu a um pedido do guia').toLowerCase()} (pedido de ${p.cliente_nome || 'cliente'}${p.servico ? `, ${p.servico}` : ''}).`
+    const rot = String(sit?.rotulo ?? 'respondeu a um pedido do guia')
+    const motivo = `Vale abordar: ${rot.charAt(0).toLowerCase() + rot.slice(1)} (pedido de ${p.cliente_nome || 'cliente'}${p.servico ? `, ${p.servico}` : ''}).`
     const { error } = await supabase.rpc('guia_abordagem_registrar', { lugar_: p.lugar_id, acao_: 'lembrete', status_: null, texto_: motivo, proximo_contato_: hoje, dados_: { origem: 'pedido_do_guia', pedido: p.id, motivo }, dias_: 30 })
+    setListando('')
     if (error) { setAviso({ tipo: 'erro', texto: `Não deu para pôr na lista: ${error.message}` }); return }
-    setNaLista((v) => new Set(v).add(p.lugar_id)); g?.lerParaAbordar?.(); g?.avisar?.(`${p.salao_nome} entrou na Lista para abordar (aba Salões).`)
+    setMudouLista((m) => new Map(m).set(p.lugar_id, true)); g?.lerParaAbordar?.(); g?.avisar?.(`${p.salao_nome} entrou na Lista para abordar (aba Salões).`)
   }
   // o salão sem WhatsApp sai do guia (status removido: a importação não traz de volta)
   const [tirados, setTirados] = useState(() => new Set())
@@ -265,7 +284,7 @@ export default function WhatsAppGuia({ g, periodo, modo = 'tudo' }) {
 
       {secao === 'pedidos' && (
         <section className="pg-wa-secao">
-          <PedidosDoGuia pedidos={pedidos} buscaInicial={busca} ocupado={ocupado} onAtendido={atendido} onReenviar={(p) => agir('reenviar', { lead: p.id })} onConversa={abrirConversa} onAbordagem={(p) => irParaAbordagem(p.salao_nome, p.lugar_id)} onAbordarAgora={g?.irPara ? abordarAgora : null} onPorNaLista={porNaLista} naLista={naLista} onVerLista={g?.abrirLista ?? null} onFalarCliente={g?.irPara ? falarComCliente : null} onTirar={g?.salvarLugar ? tirarDoGuia : null} tirados={tirados} />
+          <PedidosDoGuia pedidos={pedidos} buscaInicial={busca} ocupado={ocupado} onAtendido={atendido} onReenviar={(p) => agir('reenviar', { lead: p.id })} onConversa={abrirConversa} onAbordagem={(p) => irParaAbordagem(p.salao_nome, p.lugar_id)} onAbordarAgora={g?.irPara ? abordarAgora : null} onPorNaLista={porNaLista} onTirarDaLista={tirarDaLista} listando={listando} naLista={naLista} onVerLista={g?.abrirLista ?? null} onFalarCliente={g?.irPara ? falarComCliente : null} onTirar={g?.salvarLugar ? tirarDoGuia : null} tirados={tirados} />
         </section>
       )}
 

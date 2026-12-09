@@ -1149,3 +1149,7 @@ Só front. `Guia.jsx` expõe `g.paraAbordar`; `WhatsAppGuia` deriva `naLista` de
 ## Evolução 5.57.0 (função `disparo`)
 
 Função `disparo`: ações `perfis` (`{instancias?}` → `{perfis: {[instancia]: {foto, nome}}}`, via `/instance/fetchInstances` e `/chat/fetchProfilePictureUrl`) e `foto_trocar` (`{instancia, imagem}` em base64 → `/chat/updateProfilePicture`). Só instâncias da MIMO (chips de `disparo_painel`, a do guia, as de `guia_whats_instancias` e a de `comercial_config`; `comercial` é apelido da última) e só com o número conectado. Front: `FotoDoChip.jsx` (`usePerfisDosChips`, corte quadrado em canvas, prévia em modal `pg-fchip-*`), usado em `NumerosDeVendas` e `NumerosDoGuia`.
+
+## Evolução 5.58.0
+
+Só front. `src/lib/filaDaRegiao.js`: `partesDaRegiao` (grupos de até 2.000 salões pelos totais de `g.resumo`), `compararNaFila` (o mesmo `order by` da CTE `pagina` de `guia_fila_abordagem`) e `criarLeitorDaRegiao` (`primeira(aoProgredir)` e `mais()`: junta as páginas dos grupos e só entrega um salão quando nenhum grupo com mais páginas tem a fronteira antes dele; soma `resumo` e `total`; grupo que falha é refeito cidade por cidade; `cidadesFalhas`). `Abordagem.jsx`: com região, `ler` usa o leitor (`leitorRef`), `aplicar` aceita `parcial`, estado `andamento` no aviso de carregando, `lerMais` continua pelo leitor. Teste: `scripts/fila_da_regiao.teste.mjs`.

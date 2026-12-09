@@ -12,6 +12,7 @@ import { urlDoAmbiente } from '../../../lib/ambiente'
 import { SITE_GUIA } from '../../../lib/guiaSeo'
 import { mensagemParaDono, zapDoDono, formatar, n0, PEDIDO_DE_FOTOS, paginaSemFoto, pelaMel, PITCH_AGENDA } from '../../../lib/guiaMetricas'
 import { deixarRecado, pegarRecado } from '../../../lib/guiaPontes'
+import { partesDaRegiao, criarLeitorDaRegiao } from '../../../lib/filaDaRegiao'
 import {
   Send, Phone, AtSign, Footprints, Mail, Search, X, ExternalLink, Copy, Check, LoaderCircle, Keyboard, RotateCcw, ArrowLeft,
   ChevronUp, ChevronDown, AlarmClock, StickyNote, History, Inbox, Handshake, Info, ClipboardCheck, ArrowDownWideNarrow, MessageCircle, TrendingUp, TrendingDown, Minus, UserX,
@@ -308,17 +309,21 @@ export default function Abordagem({ g, periodo }) {
   const custo = useRef({ fim: 0, levou: 0 }) // quando acabou e quanto levou a última leitura (a automática respeita)
   const silencio = useRef(false) // a próxima leitura é a automática: não reordena a lista
   const emVoo = useRef(false) // uma leitura completa a caminho (pode ter saído antes de uma ação)
+  const [andamento, setAndamento] = useState(null) // 5.58: a região chegando em partes ({ feitas, de })
+  const leitorRef = useRef(null) // quem lê a região em partes (guarda de onde o "Mostrar mais" continua)
+  const resumoRef = useRef(g.resumo); resumoRef.current = g.resumo
   const ultimaConsulta = useRef(null) // a última leitura (para ler de novo a mesma coisa depois de uma ação)
-  const aplicar = useCallback((n, r, { anexar = false, cidadePedida = null } = {}) => {
+  const aplicar = useCallback((n, r, { anexar = false, cidadePedida = null, parcial = false } = {}) => {
     if (!montado.current || n !== pedido.current) return
-    const quieto = silencio.current; silencio.current = false
-    emVoo.current = false
-    setCarregando(false)
+    const quieto = silencio.current
+    // 5.58: a região chega em partes; a parcial mostra o que já veio e o "carregando" continua até a última
+    if (!parcial) { silencio.current = false; emVoo.current = false; setCarregando(false); setAndamento(null) }
     if (r.erro) { setErro(r.erro); return }
     const veio = r.data ?? { itens: [] }
     // a cidade inteira está aqui: o filtro e a busca rodam na tela (banco sem a 190: veio tudo, também)
     const completo = r.antigo || (veio.visao === 'todos' && !veio.busca && !veio.mais && !veio.filtros)
-    setErro('')
+    // uma cidade da região que não respondeu fica de fora, com aviso (o resto da região aparece)
+    setErro(veio.cidadesFalhas?.length ? `Não deu para ler ${veio.cidadesFalhas.length === 1 ? 'uma cidade' : veio.cidadesFalhas.length + ' cidades'} desta região agora (${veio.cidadesFalhas.join(', ')}). O resto está na tela; toque em Atualizar para tentar de novo.` : '')
     if (anexar) {
       // a página seguinte vai para o fim, na ordem do banco (a que já está na tela não se mexe)
       const ids = (veio.itens ?? []).map((it) => it.lugar_id)
@@ -353,6 +358,29 @@ export default function Abordagem({ g, periodo }) {
     const fl = regiaoRef.current ? { ...(flTela ?? {}), cidades: regiaoRef.current.cidades } : flTela
     if (fl) base = false   // com filtro (ou região), quem filtra e ordena é o banco
     ultimaConsulta.current = { d, v, b, base }
+    leitorRef.current = null
+    // 5.58: a região é lida em partes (grupos de cidades que o banco aguenta) e juntada aqui, na mesma ordem
+    if (regiaoRef.current) {
+      const reg = regiaoRef.current
+      const totais = new Map((Array.isArray(resumoRef.current) ? resumoRef.current : []).map((c) => [c.cidade_slug, Number(c.total ?? 0)]))
+      const leitor = criarLeitorDaRegiao({
+        pedir: (cidades, depois, limite) => chamar('guia_fila_abordagem', { dias: d, cidade_: cidade, visao_: v, busca_: b.trim() || null, limite, depois, filtros_: { ...(flTela ?? {}), cidades } }),
+        partes: partesDaRegiao(reg.cidades, (slug) => totais.get(slug)), visao: v, ordem: flTela?.ordem, filtros: fl, porPagina: POR_PAGINA,
+      })
+      const calado = silencio.current
+      let rr = await leitor.primeira(({ feitas, de, data }) => {
+        if (n !== pedido.current || !montado.current) return
+        if (de > 1) setAndamento({ feitas, de })
+        if (data && de > 1 && !calado) aplicar(n, { data }, { cidadePedida: 'regiao:' + reg.slug, parcial: true })
+      })
+      if (n !== pedido.current) return
+      if (rr.erro && /filtros_/.test(rr.cru ?? rr.erro ?? '')) rr = { erro: 'A fila por região precisa das migrações 354 e 365 (rode o bat B). Enquanto isso, escolha uma cidade.' }
+      else if (!rr.erro && (rr.data?.itens ?? []).some((it) => it.cidade_slug && !reg.cidades.includes(it.cidade_slug))) rr = { erro: 'A fila por região precisa da migração 365 (rode o bat B). Enquanto isso, escolha uma cidade.' }
+      else if (!rr.erro) leitorRef.current = leitor
+      aplicar(n, await comVotos(rr), { cidadePedida: 'regiao:' + reg.slug })
+      custo.current = { fim: Date.now(), levou: Date.now() - saiu }
+      return
+    }
     let r = await chamar('guia_fila_abordagem', base ? { ...comum, visao_: 'todos', busca_: null } : { ...comum, visao_: v, busca_: b.trim() || null, ...(fl ? { filtros_: fl } : {}) })
     if (n !== pedido.current) return
     if (r.erro && fl && /filtros_/.test(r.cru ?? r.erro ?? '')) r = { ...r, erro: 'Os filtros novos da fila precisam da migração 354 (rode o bat B). Limpe os filtros para ver a fila de sempre.' }
@@ -369,7 +397,8 @@ export default function Abordagem({ g, periodo }) {
     if (!dados?.mais) return
     const n = ++pedido.current
     setCarregando(true)
-    const r = await chamar('guia_fila_abordagem', { dias: dados.dias, cidade_: cidade, visao_: dados.visao, busca_: dados.busca, limite: POR_PAGINA, depois: dados.carregados, ...(dados.filtros ? { filtros_: dados.filtros } : {}) })
+    const r = leitorRef.current ? await leitorRef.current.mais()
+      : await chamar('guia_fila_abordagem', { dias: dados.dias, cidade_: cidade, visao_: dados.visao, busca_: dados.busca, limite: POR_PAGINA, depois: dados.carregados, ...(dados.filtros ? { filtros_: dados.filtros } : {}) })
     aplicar(n, await comVotos(r), { anexar: true })
   }, [aplicar, cidade, dados])
   const lerDeNovo = useCallback(() => { const q = ultimaConsulta.current; return ler(q?.d ?? memoria.dias, q ? { visao: q.v, busca: q.b, base: q.base } : {}) }, [ler])
@@ -642,7 +671,8 @@ export default function Abordagem({ g, periodo }) {
       {/* 5.55: trocar de cidade, região, período ou filtro mostra que está carregando (antes a lista antiga ficava parada na tela) */}
       {carregando && (
         <div className="pa-carregando-tela" role="status" aria-live="polite" data-teste="fila-carregando">
-          <div><LoaderCircle className="pg-gira" size={26} /><b>Carregando</b><span>{regiao ? `os salões da região ${regiao.nome}` : `os salões de ${(g.cidades ?? []).find((c) => c.slug === cidade)?.nome ?? 'todas as cidades'}`}…</span></div>
+          <div><LoaderCircle className="pg-gira" size={26} /><b>Carregando</b><span>{regiao ? `os salões da região ${regiao.nome}` : `os salões de ${(g.cidades ?? []).find((c) => c.slug === cidade)?.nome ?? 'todas as cidades'}`}…</span>
+            {andamento && <small data-teste="fila-andamento">parte {Math.min(andamento.feitas + 1, andamento.de)} de {andamento.de}{andamento.feitas > 0 ? ' · o que já chegou está na tela' : ''}</small>}</div>
         </div>
       )}
       {erro && <div className="alert alert-error">{erro}</div>}

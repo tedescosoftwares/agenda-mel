@@ -707,3 +707,4 @@
 .pa-esperando-roda { flex: none; width: 26px; height: 26px; border-radius: 50%; border: 3px solid rgba(255, 255, 255, 0.25); border-top-color: #ff7baa; animation: pa-gira 0.8s linear infinite; }
 @keyframes pa-gira { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .pa-esperando-roda { animation-duration: 2.4s; } }
+.pa-carregando-tela small { font-size: 0.78rem; color: var(--texto-3, #8a8d98); }

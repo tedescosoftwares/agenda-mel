@@ -1404,3 +1404,22 @@ svg.pd-na-lista-tirar { display: none; }
 .pd-na-lista:hover:not(:disabled) .pd-na-lista-tirar, .pd-na-lista:focus-visible .pd-na-lista-tirar { visibility: visible; }
 .pd-na-lista:hover:not(:disabled) svg.pd-na-lista-sim, .pd-na-lista:focus-visible svg.pd-na-lista-sim { display: none; }
 .pd-na-lista:hover:not(:disabled) svg.pd-na-lista-tirar, .pd-na-lista:focus-visible svg.pd-na-lista-tirar { display: inline; }
+
+/* 5.57: a foto de perfil do número, no cartão do chip */
+.pg-fchip { flex: none; }
+.pg-fchip-botao { position: relative; width: 48px; height: 48px; border-radius: 50%; border: 1px solid var(--fio); background: #f3f2f6; color: var(--texto-3); display: grid; place-items: center; padding: 0; cursor: pointer; }
+.pg-fchip-botao img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; display: block; }
+.pg-fchip-botao i { position: absolute; right: -3px; bottom: -3px; width: 20px; height: 20px; border-radius: 50%; background: #1f2026; color: #fff; display: grid; place-items: center; border: 2px solid #fff; }
+.pg-fchip-botao:hover:not(:disabled) { border-color: #ff2d7a; }
+.pg-fchip-botao:disabled { cursor: default; opacity: 0.7; }
+.pg-fchip-fundo { position: fixed; inset: 0; z-index: 400; background: rgba(20, 16, 28, 0.45); display: grid; place-items: center; padding: 1rem; }
+.pg-fchip-previa { width: min(380px, 100%); background: #fff; border-radius: 18px; padding: 1.4rem; display: flex; flex-direction: column; align-items: center; gap: 0.7rem; text-align: center; box-shadow: 0 24px 60px rgba(20, 16, 28, 0.28); }
+.pg-fchip-previa img { border-radius: 50%; object-fit: cover; border: 1px solid var(--fio); }
+.pg-fchip-previa b { font-size: 1rem; }
+.pg-fchip-previa em { font-style: normal; font-size: 0.86rem; font-weight: 600; color: var(--texto-2); margin-top: -0.4rem; }
+.pg-num-topo .pg-num-quem { flex: 1; }
+.pg-num-topo .pg-num-quem small { white-space: normal; overflow-wrap: anywhere; }
+.pg-fchip-previa small { font-size: 0.82rem; color: var(--texto-2); line-height: 1.45; white-space: normal; }
+.pg-fchip-previa span { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.4rem; margin-top: 0.3rem; }
+.pg-fchip-erro { color: #b42318 !important; }
+.pg-num-perfil { color: var(--texto-3) !important; }

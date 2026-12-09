@@ -5,6 +5,7 @@ import { Plus, Plug, Unplug, RefreshCw, Trash2, Pause, Play, LoaderCircle, Trian
 import { chamar } from '../../../lib/pagamento'
 import { isDemo } from '../../../lib/supabase'
 import { tel, telValido } from '../../../lib/guiaWa'
+import FotoDoChip, { usePerfisDosChips } from './FotoDoChip'
 
 const ESTADO = { open: ['Conectado', 'verde'], connecting: ['Aguardando leitura', 'ambar'], close: ['Desconectado', 'carmim'], caiu: ['Caiu', 'carmim'], nao_existe: ['Nunca conectado', 'cinza'], erro: ['Sem resposta', 'carmim'] }
 const DEMO = [
@@ -28,6 +29,8 @@ export default function NumerosDoGuia() {
     catch (e) { if (vivo.current) { setErro(e.message); setNumeros((n) => n ?? []) } }
   }, [])
   useEffect(() => { ler() }, [ler])
+  // 5.57: a foto de perfil de cada número conectado
+  const { perfis, trocou } = usePerfisDosChips((numeros ?? []).filter((n) => n.estado === 'open').map((n) => n.instancia))
   // enquanto houver um QR na tela, confere de tempos em tempos se o número já entrou
   const pareando = Object.keys(pares).length > 0
   useEffect(() => { if (!pareando) return; const t = setInterval(ler, 6000); return () => clearInterval(t) }, [pareando, ler])
@@ -80,8 +83,9 @@ export default function NumerosDoGuia() {
           return (
             <article key={n.instancia} className={'pg-num' + (n.ativo ? '' : ' pausado')} data-teste="wa-numero">
               <div className="pg-num-topo">
+                <FotoDoChip instancia={n.instancia} perfil={perfis[n.instancia]} conectado={n.estado === 'open'} nome={n.numero ? tel(n.numero) : 'este número'} onTrocou={trocou} />
                 <span className={'pg-wa-luz ' + cor} aria-hidden="true" />
-                <div className="pg-num-quem"><b>{n.numero ? tel(n.numero) : 'sem número'}</b><small>{rotulo}{n.principal ? ' · principal' : ''}</small></div>
+                <div className="pg-num-quem"><b>{n.numero ? tel(n.numero) : 'sem número'}</b><small>{rotulo}{n.principal ? ' · principal' : ''}</small>{perfis[n.instancia]?.nome && <small className="pg-num-perfil">no WhatsApp: {perfis[n.instancia].nome}</small>}</div>
               </div>
               <div className="pg-num-uso">
                 <div className="pg-num-barra" role="img" aria-label={`${n.novas_hoje} de ${n.limite_dia} conversas novas hoje`}><i style={{ width: Math.min(100, Math.round((n.novas_hoje / n.limite_dia) * 100)) + '%' }} className={cheio ? 'cheio' : ''} /></div>

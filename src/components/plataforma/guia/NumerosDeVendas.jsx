@@ -8,6 +8,7 @@ import { disparo, ESTADO_NUMERO } from '../../../lib/disparo'
 import { supabase, isDemo } from '../../../lib/supabase'
 import { haQuanto } from '../Pecas'
 import { tel, telValido } from '../../../lib/guiaWa'
+import FotoDoChip, { usePerfisDosChips } from './FotoDoChip'
 
 const DEMO = [
   { id: 'mimo-disparo', tipo: 'abordagem', nome: 'Chip 1', papel: 'Abordagem (Copiloto)', numero: '5513990000001', estado: 'open' },
@@ -56,6 +57,8 @@ export default function NumerosDeVendas({ onConfigurar, periodo = 7 }) {
     setChips((antes) => { const veio = new Set(lista.map((n) => n.tipo)); return [...lista, ...(antes ?? []).filter((n) => !veio.has(n.tipo) && ((n.tipo === 'abordagem' && a.status === 'rejected') || (n.tipo === 'comercial' && c.status === 'rejected')))] })
   }, [])
   useEffect(() => { ler() }, [ler])
+  // 5.57: a foto de perfil de cada chip conectado
+  const { perfis, trocou } = usePerfisDosChips((chips ?? []).filter((n) => n.estado === 'open').map((n) => n.id))
   const pareando = Object.keys(pares).length > 0
   useEffect(() => { if (!pareando) return; const t = setInterval(ler, 6000); return () => clearInterval(t) }, [pareando, ler])
   useEffect(() => { if (!chips) return; setPares((p) => { const q = { ...p }; let mudou = false; for (const n of chips) if (n.estado === 'open' && q[n.id]) { delete q[n.id]; mudou = true } return mudou ? q : p }) }, [chips])
@@ -139,8 +142,9 @@ export default function NumerosDeVendas({ onConfigurar, periodo = 7 }) {
           return (
             <article key={n.id} className="pg-num" data-teste="chip-de-vendas">
               <div className="pg-num-topo">
+                <FotoDoChip instancia={n.id} perfil={perfis[n.id]} conectado={n.estado === 'open'} nome={n.nome} onTrocou={trocou} />
                 <span className={'pg-wa-luz ' + cor} aria-hidden="true" />
-                <div className="pg-num-quem"><b>{n.nome}</b><small>{n.numero ? tel(n.numero) : 'sem número salvo'} · {rotulo}</small></div>
+                <div className="pg-num-quem"><b>{n.nome}</b><small>{n.numero ? tel(n.numero) : 'sem número salvo'} · {rotulo}</small>{perfis[n.id]?.nome && <small className="pg-num-perfil">no WhatsApp: {perfis[n.id].nome}</small>}</div>
               </div>
               <div className="pg-num-uso">
                 <small className="muted">{n.papel}</small>

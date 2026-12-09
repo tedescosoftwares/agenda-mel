@@ -575,6 +575,52 @@ Deno.serve(async (req) => {
       if(!er&&reg?.acao_id)await servico.from('guia_abordagem_envios').update({acao_id:reg.acao_id}).eq('pedido',pedido)
       return json({ok:true,conversa,registrado:!er&&!!reg?.acao_id,item:reg?.item??null,aviso:er?.message??null})
     }
+    // 5.57: a foto de perfil dos números da MIMO (chips de vendas, assistente comercial e números do guia).
+    // "perfis" devolve a foto e o nome que o WhatsApp mostra; "foto_trocar" publica uma foto nova no número.
+    if (acao === 'perfis' || acao === 'foto_trocar') {
+      const numeros = new Map<string, string | null>()
+      const { data: painel } = await quem.rpc('disparo_painel')
+      const pn = painel as { guia?: { instancia?: string; numero?: string | null }; numeros?: { instancia: string; numero: string | null }[] } | null
+      for (const n of pn?.numeros ?? []) numeros.set(n.instancia, n.numero)
+      if (pn?.guia?.instancia) numeros.set(pn.guia.instancia, pn.guia.numero ?? null)
+      if (guia.instancia && !numeros.has(guia.instancia)) numeros.set(guia.instancia, guia.numero ?? null)
+      try { const r = await servico.rpc('guia_whats_instancias'); if (!r.error && Array.isArray(r.data)) for (const i of r.data as unknown[]) if (i && !numeros.has(String(i))) numeros.set(String(i), null) } catch { /* sem a 353 */ }
+      const { data: com } = await servico.from('comercial_config').select('instancia, numero').eq('id', 1).maybeSingle()
+      const comercial = String((com as { instancia?: string } | null)?.instancia ?? '')
+      if (comercial) numeros.set(comercial, (com as { numero?: string | null } | null)?.numero ?? null)
+      const real = (i: string) => (i === 'comercial' ? comercial : i)
+
+      if (acao === 'perfis') {
+        const pedidas = (Array.isArray(corpo.instancias) ? (corpo.instancias as unknown[]).map(String) : [...numeros.keys()]).filter((i) => numeros.has(real(i))).slice(0, 30)
+        const perfis: Record<string, { foto: string | null; nome: string | null }> = {}
+        await Promise.all(pedidas.map(async (pedida) => {
+          const inst = real(pedida), enc = encodeURIComponent(inst)
+          const r = await evolution(`/instance/fetchInstances?instanceName=${enc}`)
+          const bruto = (Array.isArray(r.json) ? r.json[0] : r.json) as Record<string, unknown> | null
+          const item = ((bruto?.instance as Record<string, unknown> | undefined) ?? bruto ?? {}) as Record<string, unknown>
+          let foto = String(item.profilePicUrl ?? item.profilePictureUrl ?? '') || null
+          const nome = String(item.profileName ?? '') || null
+          const dono = soDigitos(String(item.ownerJid ?? item.owner ?? '').split('@')[0].split(':')[0]) || soDigitos(String(numeros.get(inst) ?? ''))
+          if (String(item.connectionStatus ?? item.status ?? '') === 'open' && dono) {
+            const f = await evolution(`/chat/fetchProfilePictureUrl/${enc}`, 'POST', { number: dono })
+            if (f.ok) foto = String((f.json as Record<string, unknown> | null)?.profilePictureUrl ?? '') || null
+          }
+          perfis[pedida] = { foto, nome }
+        }))
+        return json({ perfis })
+      }
+
+      const inst = real(String(corpo.instancia ?? ''))
+      if (!inst || !numeros.has(inst)) return json({ erro: 'esse número não é da MIMO' }, 400)
+      const imagem = String(corpo.imagem ?? '').replace(/^data:image\/[a-z+]+;base64,/i, '')
+      if (imagem.length < 200 || !/^[A-Za-z0-9+/]+=*$/.test(imagem)) return json({ erro: 'a imagem não chegou inteira; escolha a foto de novo' }, 400)
+      if (imagem.length > 1_400_000) return json({ erro: 'a foto ficou grande demais (até 1 MB)' }, 400)
+      if (await estadoDe(inst) !== 'open') return json({ erro: 'Conecte o número antes de trocar a foto.' }, 409)
+      const r = await evolution(`/chat/updateProfilePicture/${encodeURIComponent(inst)}`, 'POST', { picture: imagem })
+      if (!r.ok) return json({ erro: `O WhatsApp não aceitou a foto: ${r.erro || 'sem detalhe'}` }, 502)
+      return json({ ok: true })
+    }
+
     if (acao === 'estado') {
       const { data: painel, error } = await quem.rpc('disparo_painel')
       if (error) return json({ erro: /disparo_painel|schema cache|does not exist/i.test(error.message) ? 'o banco ainda não tem a migração 254 (rode o bat B)' : error.message }, 500)

@@ -1145,3 +1145,7 @@ Só front. `Abordagem.jsx`: o efeito de troca de cidade/região liga `carregando
 ## Evolução 5.56.0
 
 Só front. `Guia.jsx` expõe `g.paraAbordar`; `WhatsAppGuia` deriva `naLista` dela (mais `mudouLista`, o que acabou de mudar na tela) e ganha `tirarDaLista` (lembrete nulo); `PedidosDoGuia` troca "na lista · ver" pelo botão `pd-na-lista` (liga e desliga; no hover vira "Tirar da lista") e põe "ver a lista" e "Tirar da lista" no detalhe. `ListaParaAbordar.jsx`: blocos `pd-bloco` (recentes = `marcado_em` nas últimas 48 h; o resto), abas por origem e busca. Demonstração: `guia_lista_para_abordar` em `demoAbordagem.js` (o desvio em `Guia.lerParaAbordar` saiu).
+
+## Evolução 5.57.0 (função `disparo`)
+
+Função `disparo`: ações `perfis` (`{instancias?}` → `{perfis: {[instancia]: {foto, nome}}}`, via `/instance/fetchInstances` e `/chat/fetchProfilePictureUrl`) e `foto_trocar` (`{instancia, imagem}` em base64 → `/chat/updateProfilePicture`). Só instâncias da MIMO (chips de `disparo_painel`, a do guia, as de `guia_whats_instancias` e a de `comercial_config`; `comercial` é apelido da última) e só com o número conectado. Front: `FotoDoChip.jsx` (`usePerfisDosChips`, corte quadrado em canvas, prévia em modal `pg-fchip-*`), usado em `NumerosDeVendas` e `NumerosDoGuia`.

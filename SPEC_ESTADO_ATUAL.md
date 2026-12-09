@@ -1173,3 +1173,7 @@ Só front. `filaDaRegiao.js`: `simultaneas = 1`, `TETO_DA_PARTE = 1500`, cidade 
 ## Evolução 5.60.3 (migração 368, função `whatsapp-webhook`)
 
 `whatsapp-webhook`: `jidDoContato(key, data)` troca `…@lid` pelo número de `remoteJidAlt`/`senderPn`/`participantAlt` quando existe; `Recebida` ganha `lid` e `semNumero`; antes de `disparo_evento`, mensagem só com o identificador pede o número a `abordagem_tel_do_lid`; captura que devolve `false` vira `console.error('copiloto: resposta sem conversa no chip', …)`. Migração 368: `abordagem_tel_do_lid(instancia_, lid_)` (só `service_role`), `abordagem_reiniciar_teste` copia `lid`, e as conversas reiniciadas abertas herdam o `lid` da anterior.
+
+## Evolução 5.60.4
+
+Só front. `Abordagem.jsx` › `ModalMensagem`: o fundo não fecha mais; `fechar` (X e Esc, via `fecharRef`) confirma quando o texto difere do modelo de `montarMensagem`. `ResponderSolicitacao.jsx`: o fundo não fecha mais (o X já confirmava).

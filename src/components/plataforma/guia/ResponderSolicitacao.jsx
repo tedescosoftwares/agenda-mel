@@ -93,7 +93,7 @@ export default function ResponderSolicitacao({ i, salao, contatos = [], onFechar
 
   return (
     <Portal>
-      <div className="modal-fundo plat-modal-fundo" onClick={fechar}>
+      <div className="modal-fundo plat-modal-fundo">
         <div className="modal-caixa plat-modal rs" role="dialog" aria-modal="true" aria-label="Responder a solicitação" onClick={(e) => e.stopPropagation()} data-teste="responder-solicitacao">
           <header className="pa-modal-topo">
             <h3>Responder · {TIPO[i.tipo] ?? i.tipo}</h3>

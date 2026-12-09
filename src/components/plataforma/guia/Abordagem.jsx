@@ -1168,6 +1168,7 @@ function ModalMensagem({ it, dias, hoje, semFotos = false, onFechar, onEnviou, o
   const [copiado, setCopiado] = useState(false)
   const [enviandoDireto,setEnviandoDireto]=useState(false)
   const [erroDireto,setErroDireto]=useState('')
+  const fecharRef = useRef(null) // o fechar de agora, para o Esc
   const [remetente,setRemetente]=useState(null)
   const [gerando,setGerando]=useState(false)
   const pedidoDireto=useRef(null)
@@ -1187,10 +1188,19 @@ function ModalMensagem({ it, dias, hoje, semFotos = false, onFechar, onEnviou, o
     return () => antes?.focus?.()
   }, [])
   useEffect(() => {
-    const tecla = (e) => { if (e.key === 'Escape' && !travaDireto.current) { e.preventDefault(); onFechar() } }
+    const tecla = (e) => { if (e.key === 'Escape' && !travaDireto.current) { e.preventDefault(); fecharRef.current?.() } }
     window.addEventListener('keydown', tecla)
     return () => window.removeEventListener('keydown', tecla)
-  }, [onFechar])
+  }, [])
+  // 5.60.4: clicar fora não fecha mais (um toque sem querer jogava fora o que estava escrito). Fecha pelo X ou pelo Esc;
+  // se o texto foi mexido (à mão ou pela IA), pergunta antes
+  const fechar = () => {
+    if (travaDireto.current) return
+    const mexido = texto.trim() !== montarMensagem(it, { dias, para, semFotos }).trim()
+    if (mexido && !window.confirm('Fechar e perder o texto que está escrito?')) return
+    onFechar()
+  }
+  fecharRef.current = fechar
 
   async function enviarDireto() {
     if(travaDireto.current||gerando||!remetente||!texto.trim()||isDemo)return
@@ -1215,11 +1225,11 @@ function ModalMensagem({ it, dias, hoje, semFotos = false, onFechar, onEnviou, o
 
   return (
     <Portal>
-      <div className="modal-fundo plat-modal-fundo pa-modal-fundo" onClick={() => {if(!travaDireto.current)onFechar()}} role="presentation">
+      <div className="modal-fundo plat-modal-fundo pa-modal-fundo" role="presentation" data-teste="modal-mensagem-fundo">
         <div className="modal-caixa plat-modal pa-modal" role="dialog" aria-modal="true" aria-labelledby="pa-msg-t" onClick={(e) => e.stopPropagation()}>
           <div className="pa-modal-topo">
             <h3 id="pa-msg-t">Mensagem para {it.nome}</h3>
-            <button type="button" onClick={onFechar} disabled={enviandoDireto} aria-label="Fechar"><X size={16} /></button>
+            <button type="button" onClick={fechar} disabled={enviandoDireto} aria-label="Fechar"><X size={16} /></button>
           </div>
           <div className="pa-modal-corpo">
           {temDono && (

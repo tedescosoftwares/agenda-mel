@@ -679,3 +679,7 @@
 .bc-cidade.ativa { background: #fff0f5; border-color: #ff7baa; color: #c81e63; font-weight: 700; }
 .bc-cidade.ativa b { color: #c81e63; }
 .pc-todas-cidades { margin: 0 0 0.7rem; font-size: 0.78rem; color: var(--texto-3, #9a9ea8); }
+
+/* 5.52: "Toda a região" na barra de cidades */
+.bc-toda { border-style: dashed; font-weight: 600; }
+.bc-toda.ativa { border-style: solid; }

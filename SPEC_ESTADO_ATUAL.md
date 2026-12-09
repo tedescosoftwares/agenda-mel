@@ -1125,3 +1125,7 @@ Migração 363: `guia_whats_painel` devolve, por conversa, `cliente_nome`, `ulti
 ## Evolução 5.51.0 (migração 364)
 
 Migração 364: `guia_cidades_resumo()` (mesmo formato de `guia_resumo`, com `gerar`/`revisar`/`nova` zerados; só `fases` por status e `nomes`). Front (`Guia.jsx`): `lerCidadesDoComercial()` usa a função nova com queda para `lerResumo()` e guarda em `mimo-comercial-cidades`; `resumo` começa de `cidadesGuardadas()` no modo comercial; o efeito inicial repete `lerBaseDe` em 6 s e 20 s quando `base.falha`; barra reduzida `barra-de-cidades-esperando` quando não há cidades conhecidas.
+
+## Evolução 5.52.0 (migração 365)
+
+Migração 365: `guia_fila_abordagem` lê `filtros_.cidades` (array de slugs) em `cids` e filtra `ev`, `mel` e `cand` por `cidade_slug = any(cids)`. Front: `Guia.jsx` guarda `regiaoSel` (`mimo-comercial-regiao`), calcula `gruposComercial` e `regiaoAtual` (só vale com `cidade` vazia) e passa `g.regiao`; `BarraDeCidades` ganha `regiaoSel`, `onRegiao` e o botão "Toda a região"; `Abordagem.jsx` usa `regiaoRef`, `chaveLugar` (cache e dependência de `ler`), junta `cidades` ao filtro, esconde `DemandaSemDono`, mostra a cidade na linha (`comCidade`) e recusa a resposta se vier salão de fora da região (banco sem a 365).

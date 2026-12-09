@@ -87,29 +87,35 @@ export function EscolherCidade({ grupos, onEscolher }) {
 
 // A barra de regiões e cidades da aba Salões (5.49): as regiões como botões e, embaixo, as cidades da região escolhida.
 // A fila de salões só abre com uma cidade escolhida aqui; nada é lido de todas as cidades de uma vez.
-export function BarraDeCidades({ grupos, valor, onEscolher }) {
+export function BarraDeCidades({ grupos, valor, regiaoSel = null, onEscolher, onRegiao }) {
   const daCidade = grupos.find((g) => g.cidades.some((c) => c.slug === valor))?.regiao.slug ?? null
-  const [regiao, setRegiao] = useState(daCidade ?? grupos[0]?.regiao.slug ?? null)
+  const [regiao, setRegiao] = useState(regiaoSel ?? daCidade ?? grupos[0]?.regiao.slug ?? null)
   const [vista, setVista] = useState(daCidade)
   // trocou de cidade por fora (ex.: veio de uma solicitação): a barra acompanha
   if (daCidade && daCidade !== vista) { setVista(daCidade); setRegiao(daCidade) }
   const grupo = grupos.find((g) => g.regiao.slug === regiao) ?? grupos[0]
   if (!grupo) return null
+  const totalDe = (g) => g.cidades.reduce((n, c) => n + Number(c.total ?? 0), 0)
+  const nomeDe = (g) => (g.regiao.slug === 'outras' ? 'Sem região' : g.regiao.nome)
   return (
     <div className="bc" data-teste="barra-de-cidades">
-      {grupos.length > 1 && (
-        <div className="bc-regioes" role="tablist" aria-label="Região">
-          {grupos.map((g) => (
-            <button key={g.regiao.slug} type="button" role="tab" aria-selected={g.regiao.slug === grupo.regiao.slug} className={g.regiao.slug === grupo.regiao.slug ? 'ativa' : ''} onClick={() => setRegiao(g.regiao.slug)}>
-              {g.regiao.slug === 'outras' ? 'Sem região' : g.regiao.nome} <b>{nf(g.cidades.reduce((n, c) => n + Number(c.total ?? 0), 0))}</b>
-            </button>
-          ))}
-        </div>
-      )}
+      <div className="bc-regioes" role="tablist" aria-label="Região">
+        {grupos.map((g) => (
+          <button key={g.regiao.slug} type="button" role="tab" aria-selected={g.regiao.slug === grupo.regiao.slug} className={g.regiao.slug === grupo.regiao.slug ? 'ativa' : ''}
+            title={onRegiao ? `Carregar os salões de toda a região ${nomeDe(g)}` : undefined} onClick={() => { setRegiao(g.regiao.slug); onRegiao?.(g.regiao.slug) }}>
+            {nomeDe(g)} <b>{nf(totalDe(g))}</b>
+          </button>
+        ))}
+      </div>
       <div className="bc-cidades" role="group" aria-label="Cidade">
-        <span className="bc-rotulo"><MapPin size={14} aria-hidden="true" /> {valor ? 'Cidade' : 'Escolha a cidade'}</span>
+        <span className="bc-rotulo"><MapPin size={14} aria-hidden="true" /> {valor || regiaoSel ? 'Mostrando' : 'Escolha'}</span>
+        {onRegiao && grupo.cidades.length > 1 && (
+          <button type="button" className={'bc-cidade bc-toda' + (regiaoSel === grupo.regiao.slug ? ' ativa' : '')} aria-pressed={regiaoSel === grupo.regiao.slug} onClick={() => onRegiao(grupo.regiao.slug)}>
+            Toda a região <b>{nf(totalDe(grupo))}</b>
+          </button>
+        )}
         {grupo.cidades.map((c) => (
-          <button key={c.slug} type="button" className={'bc-cidade' + (c.slug === valor ? ' ativa' : '')} aria-pressed={c.slug === valor} onClick={() => { if (c.slug !== valor) onEscolher(c.slug) }}>
+          <button key={c.slug} type="button" className={'bc-cidade' + (!regiaoSel && c.slug === valor ? ' ativa' : '')} aria-pressed={!regiaoSel && c.slug === valor} onClick={() => { if (regiaoSel || c.slug !== valor) onEscolher(c.slug) }}>
             {c.nome} <b>{nf(c.total)}</b>
           </button>
         ))}

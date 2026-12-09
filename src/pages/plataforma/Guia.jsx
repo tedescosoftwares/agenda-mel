@@ -357,6 +357,9 @@ export default function Guia({ modo = 'guia' }) {
   const [paginas, setPaginas] = useState(null)
   const [interesses, setInteresses] = useState(null)
   const [periodo, setPeriodo] = useState(lerPeriodo)
+  // 5.52: a região escolhida na aba Salões (carrega todas as cidades dela); a cidade fica vazia enquanto vale a região
+  const [regiaoSel, setRegiaoSel] = useState(() => { try { return (modo === 'comercial' && localStorage.getItem('mimo-comercial-regiao')) || null } catch { return null } })
+  const lembrarRegiao = (v) => { setRegiaoSel(v); try { if (v) localStorage.setItem('mimo-comercial-regiao', v); else localStorage.removeItem('mimo-comercial-regiao') } catch { /* sem armazenamento */ } }
   const mudarPeriodo = (d) => { setPeriodo(d); try { localStorage.setItem(CHAVE_PERIODO, String(d)) } catch { /* sem armazenamento: só não lembra */ } }
   const [imagensCategorias, setImagensCategorias] = useState({}) // 3.33: { categoria: url } (guia_categorias, migração 180)
   const [regioesDb, setRegioesDb] = useState(null) // 3.37: { regioes, vinculos: { cidade_slug: regiao_slug } } ou null (sem a 182)
@@ -899,6 +902,13 @@ export default function Guia({ modo = 'guia' }) {
       : [...new Map((lugares ?? []).map((l) => [l.cidade_slug, l.cidade]))].map(([slug, nome]) => ({ slug, nome, total: 0, esperando: 0, gerar: 0 }))
     return base.sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'))
   }, [resumoVivo, lugares])
+  // 5.52: as regiões do Comercial (com as cidades de cada uma) e a região escolhida, se ainda existir
+  const gruposComercial = useMemo(() => (comercial ? agruparPorRegiao(cidades, (c) => c.slug, listaRegioes ?? undefined) : []), [comercial, cidades, listaRegioes])
+  const regiaoAtual = useMemo(() => {
+    if (!comercial || !regiaoSel || cidade) return null
+    const gr = gruposComercial.find((x) => x.regiao.slug === regiaoSel)
+    return gr ? { slug: gr.regiao.slug, nome: gr.regiao.slug === 'outras' ? 'Sem região' : gr.regiao.nome, cidades: gr.cidades.map((c) => c.slug) } : null
+  }, [comercial, regiaoSel, cidade, gruposComercial])
   const totalGeral = Array.isArray(resumoVivo) ? resumoVivo.reduce((n, r) => n + Number(r.total ?? 0), 0) : 0
 
   // os números do topo: da lista carregada (inteira para a cidade); antes de ela chegar, dos totais do banco
@@ -948,7 +958,7 @@ export default function Guia({ modo = 'guia' }) {
 
   const g = {
     lugares: lugares ?? [], paginas: paginas ?? [], interesses: interesses ?? [], carregando: lugares === null, lendo: !!carga.parcial || (cidade === '' && !!consulta?.lendo), listaNoTeto: !!carga.teto, erro,
-    cidade: cidade ?? '', cidades, escolherCidade, resumo: resumoVivo, lugarPorId: achar, garantirLugar, ia, setIa, modelo: modelos[ia] ?? '', setModelo,
+    cidade: cidade ?? '', cidades, escolherCidade, resumo: resumoVivo, lugarPorId: achar, garantirLugar, regiao: regiaoAtual, ia, setIa, modelo: modelos[ia] ?? '', setModelo,
     paginacao: cidade === '' ? consulta : null, consultarGlobal, // 3.38: a página de "todas as cidades" e como pedir outra
     faseDe, temTexto, temRascunho, temConteudo, carregarTexto, gerando, falhas, lote, usuario: user?.id ?? null,
     carregar, salvarLugar, montarUm, gerarUm, iniciarLote, pausarLote, cancelarLote, fecharLote, aprovar, desfazerAprovacao,
@@ -1013,17 +1023,18 @@ export default function Guia({ modo = 'guia' }) {
       {/* 5.49: a aba Salões tem a própria barra de regiões e cidades; a fila só existe com uma cidade escolhida ali
           (nunca lê todas). As outras abas do Comercial não filtram por cidade. */}
       {aba === 'abordagem' && comercial && Array.isArray(resumo) && cidades.length > 0 && (
-        <BarraDeCidades grupos={agruparPorRegiao(cidades, (c) => c.slug, listaRegioes ?? undefined)} valor={cidade ?? ''} onEscolher={escolherCidade} />
+        <BarraDeCidades grupos={gruposComercial} valor={cidade ?? ''} regiaoSel={regiaoAtual?.slug ?? null}
+          onEscolher={(slug) => { lembrarRegiao(null); escolherCidade(slug) }} onRegiao={(slug) => { lembrarRegiao(slug); escolherCidade('') }} />
       )}
-      {aba === 'abordagem' && comercial && !(Array.isArray(resumo) && cidades.length > 0) && !!cidade && (
+      {aba === 'abordagem' && comercial && !(Array.isArray(resumo) && cidades.length > 0) && !!cidade && !regiaoAtual && (
         <div className="bc" data-teste="barra-de-cidades-esperando"><div className="bc-cidades"><span className="bc-rotulo"><MapPin size={14} aria-hidden="true" /> Cidade</span><span className="bc-cidade ativa">{cidade}</span><small className="muted"><LoaderCircle className="pg-gira" size={13} /> buscando as outras cidades…</small><button type="button" className="plat-link" onClick={() => carregar()}><RefreshCw size={13} /> Tentar agora</button></div></div>
       )}
-      {aba === 'abordagem' && comercial && !cidade && (
+      {aba === 'abordagem' && comercial && !cidade && !regiaoAtual && (
         Array.isArray(resumo) && cidades.length > 0
           ? <div className="pg-carregando" data-teste="comercial-sem-cidade">Escolha uma cidade acima para abrir a fila de salões.</div>
           : <div className="pg-carregando" data-teste="comercial-sem-cidade">{resumo === null && !erro ? <><LoaderCircle className="pg-gira" size={18} /> Procurando as cidades…</> : <button type="button" className="btn btn-ghost" onClick={() => carregar()}><RefreshCw size={15} /> Tentar de novo</button>}</div>
       )}
-      {aba === 'abordagem' && (!comercial || !!cidade) && <Abordagem g={g} periodo={comercial ? periodo : undefined} />}
+      {aba === 'abordagem' && (!comercial || !!cidade || !!regiaoAtual) && <Abordagem g={g} periodo={comercial ? periodo : undefined} />}
       {comercial && aba !== 'abordagem' && aba !== 'numeros' && aba !== 'configurar' && <p className="pc-todas-cidades">Esta aba mostra todas as cidades (não filtra pela cidade escolhida em Salões).</p>}
       {aba === 'conversas' && <ConversasComercial g={g} periodo={periodo} />}
       {aba === 'whatsapp' && <WhatsAppGuia g={g} periodo={comercial ? periodo : undefined} modo={comercial ? 'pedidos' : 'tudo'} />}

@@ -263,7 +263,11 @@ function useMidia(consulta) {
 export default function Abordagem({ g, periodo }) {
   const largo = useMidia('(min-width: 1100px)')
   const cidade = g.cidade || null
-  const daMemoria = memoria.cidade === cidade ? memoria.dados : null
+  // 5.52: a fila pode ser de uma região inteira (as cidades dela vão no filtro); a cidade fica vazia nesse caso
+  const regiao = g.regiao ?? null
+  const regiaoRef = useRef(regiao); regiaoRef.current = regiao
+  const chaveLugar = regiao ? 'regiao:' + regiao.slug : cidade
+  const daMemoria = memoria.cidade === chaveLugar ? memoria.dados : null
   const [dias, setDias] = useState(periodo ?? memoria.dias)
   const [dados, setDados] = useState(daMemoria)
   const [erro, setErro] = useState('')
@@ -345,8 +349,9 @@ export default function Abordagem({ g, periodo }) {
     emVoo.current = true
     const saiu = Date.now()
     const comum = { dias: d, cidade_: cidade, limite: POR_PAGINA, depois: 0 }
-    const fl = filtrosLigados(filtroRef.current.filtros)
-    if (fl) base = false   // com filtro, quem filtra e ordena é o banco
+    const flTela = filtrosLigados(filtroRef.current.filtros)
+    const fl = regiaoRef.current ? { ...(flTela ?? {}), cidades: regiaoRef.current.cidades } : flTela
+    if (fl) base = false   // com filtro (ou região), quem filtra e ordena é o banco
     ultimaConsulta.current = { d, v, b, base }
     let r = await chamar('guia_fila_abordagem', base ? { ...comum, visao_: 'todos', busca_: null } : { ...comum, visao_: v, busca_: b.trim() || null, ...(fl ? { filtros_: fl } : {}) })
     if (n !== pedido.current) return
@@ -355,9 +360,11 @@ export default function Abordagem({ g, periodo }) {
     else if (base && !r.erro && r.data?.mais && (v !== 'todos' || b.trim())) {
       r = await chamar('guia_fila_abordagem', { ...comum, visao_: v, busca_: b.trim() || null, ...(fl ? { filtros_: fl } : {}) })
     }
-    aplicar(n, await comVotos(r), { cidadePedida: cidade })
+    // 5.52: num banco sem a migração 365 o filtro de região é ignorado e viriam salões de fora: não mostra, avisa
+    if (!r.erro && regiaoRef.current && (r.data?.itens ?? []).some((it) => it.cidade_slug && !regiaoRef.current.cidades.includes(it.cidade_slug))) r = { erro: 'A fila por região precisa da migração 365 (rode o bat B). Enquanto isso, escolha uma cidade.' }
+    aplicar(n, await comVotos(r), { cidadePedida: regiaoRef.current ? 'regiao:' + regiaoRef.current.slug : cidade })
     custo.current = { fim: Date.now(), levou: Date.now() - saiu }
-  }, [aplicar, cidade])
+  }, [aplicar, cidade, chaveLugar])
   const lerMais = useCallback(async () => {
     if (!dados?.mais) return
     const n = ++pedido.current
@@ -370,7 +377,7 @@ export default function Abordagem({ g, periodo }) {
   // 5.38: com o período do topo, a primeira leitura já sai com ele (antes saíam duas: a de 30 dias e a do período)
   const periodoRef = useRef(periodo); periodoRef.current = periodo
   // 5.45: no Comercial (com período do topo) a fila nunca é pedida sem cidade
-  useEffect(() => { if (periodoRef.current != null && !cidade) return; const d = periodoRef.current ?? memoria.dias; memoria = { ...memoria, dias: d }; ler(d) }, [ler, cidade])
+  useEffect(() => { if (periodoRef.current != null && !cidade && !regiaoRef.current) return; const d = periodoRef.current ?? memoria.dias; memoria = { ...memoria, dias: d }; ler(d) }, [ler, cidade])
   const carregar = (d) => { setDias(d); setCarregando(true); ler(d) }
   // 5.36: no Comercial o período vem do topo da página, e a fila se renova sozinha a cada 30 s (só a primeira página,
   // sem ação em andamento, sem nota sendo escrita e com a aba à vista)
@@ -650,10 +657,10 @@ export default function Abordagem({ g, periodo }) {
       </div>
 
       <Funil n={resumo.funil} contagem={contagem} mel={resumo.mel} dias={dados.dias} />
-      <DemandaSemDono dias={dados.dias} cidade={cidade} />
+      {!regiao && <DemandaSemDono dias={dados.dias} cidade={cidade} />}
       {noBanco && (
         <p className="pa-parcial muted" data-teste="abordagem-parcial">
-          {cidade ? 'Cidade grande' : 'Todas as cidades'}: a fila vem do banco em páginas de {POR_PAGINA}, já na ordem de prioridade; o filtro e a busca vão ao banco.
+          {regiao ? `Região ${regiao.nome}` : cidade ? 'Cidade grande' : 'Todas as cidades'}: a fila vem do banco em páginas de {POR_PAGINA}, já na ordem de prioridade; o filtro e a busca vão ao banco.
           {' '}Na tela: {formatar(itens.length)} de {formatar(dados.total ?? itens.length)}{busca.trim() ? ' com essa busca' : visao !== 'todos' ? ' neste filtro' : ''}.
         </p>
       )}
@@ -673,7 +680,7 @@ export default function Abordagem({ g, periodo }) {
         <button type="button" role="tab" aria-selected={visao === 'todos'} className={'pa-visao' + (visao === 'todos' ? ' ativo' : '')} onClick={() => trocarVisao('todos')}>Todos <b>{contagem.todos}</b></button>
       </div>
 
-      <FiltrosFila filtros={filtros} onMudar={mudarFiltros} bairros={dados.bairros} categorias={dados.categorias} cidade={dados.cidade ? (itens.find((it) => it.cidade_slug === dados.cidade || !it.cidade_slug)?.cidade || bairrosNome(dados.cidade)) : null} total={dados.total ?? itens.length} ocupado={carregando} />
+      <FiltrosFila regiao={regiao?.nome} filtros={filtros} onMudar={mudarFiltros} bairros={dados.bairros} categorias={dados.categorias} cidade={dados.cidade ? (itens.find((it) => it.cidade_slug === dados.cidade || !it.cidade_slug)?.cidade || bairrosNome(dados.cidade)) : null} total={dados.total ?? itens.length} ocupado={carregando} />
 
       <div className={'pa-mesa' + (largo ? '' : ' estreita')}>
         <section className="pa-lista" aria-label="Salões">
@@ -689,7 +696,7 @@ export default function Abordagem({ g, periodo }) {
           ) : (
             <ol className="pa-itens">
               {lista.map((it, n) => (
-                <Linha key={it.lugar_id} it={it} n={n + 1} hoje={hoje} ativo={atual?.lugar_id === it.lugar_id}
+                <Linha key={it.lugar_id} comCidade={!!regiao} it={it} n={n + 1} hoje={hoje} ativo={atual?.lugar_id === it.lugar_id}
                   saiu={!passaNaVisao(it, visao, hoje)} onSelecionar={selecionar} onMensagem={mensagemDa} />
               ))}
             </ol>
@@ -811,7 +818,7 @@ function DemandaSemDono({ dias, cidade }) {
 }
 
 // ---- 5.29 (354): os filtros e a ordem da fila ----
-function FiltrosFila({ filtros, onMudar, bairros, categorias, cidade, total, ocupado }) {
+function FiltrosFila({ filtros, onMudar, bairros, categorias, cidade, regiao, total, ocupado }) {
   const ligados = filtrosLigados(filtros)
   const por = (k, v) => { const n = { ...filtros }; if (v === '' || v === false || v == null) delete n[k]; else n[k] = v; onMudar(n) }
   // sem a migração 354 o banco não devolve os bairros nem as categorias: os seletores somem e o resto segue
@@ -819,7 +826,7 @@ function FiltrosFila({ filtros, onMudar, bairros, categorias, cidade, total, ocu
   return (
     <div className="pa-filtros" data-teste="abordagem-filtros">
       <div className="pa-filtros-linha">
-        <span className="pa-filtro-cidade" title="A cidade é escolhida no topo da página">{cidade ? <>Cidade: <b>{cidade}</b></> : 'Todas as cidades'}</span>
+        <span className="pa-filtro-cidade" title="A cidade é escolhida no topo da página">{regiao ? <>Região: <b>{regiao}</b></> : cidade ? <>Cidade: <b>{cidade}</b></> : 'Todas as cidades'}</span>
         {temListas && (
           <>
             <label className="pa-sel">Bairro
@@ -868,7 +875,7 @@ const bairrosNome = (slug) => String(slug).split('-').map((p) => p.charAt(0).toU
 
 // ---- uma linha da fila ----
 // memo: trocar o salão aberto não redesenha as outras linhas
-const Linha = memo(function Linha({ it, n, hoje, ativo, saiu, onSelecionar, onMensagem }) {
+const Linha = memo(function Linha({ it, n, hoje, ativo, saiu, onSelecionar, onMensagem, comCidade = false }) {
   const c = calor(it)
   const motivos = (it.motivos ?? []).filter((m) => m.peso !== 0 || m.tipo === 'info').slice(0, 4)
   const atrasado = it.proximo_contato && it.proximo_contato <= hoje
@@ -883,7 +890,7 @@ const Linha = memo(function Linha({ it, n, hoje, ativo, saiu, onSelecionar, onMe
             {it.fora_motivo === 'remover' && <span className="pa-pilula carmim">pediu remoção</span>}
           </span>
           <span className="pa-item-sub">
-            {[it.bairro, categoriaDoGuia(it.categoria).curto, it.status_pagina !== 'publicado' ? 'fora do ar' : null].filter(Boolean).join(' · ')}
+            {[comCidade ? it.cidade : null, it.bairro, categoriaDoGuia(it.categoria).curto, it.status_pagina !== 'publicado' ? 'fora do ar' : null].filter(Boolean).join(' · ')}
             {it.nota_google != null && <span className="pa-google" title="Nota no Google: só desempata (nunca vai para o site)">{String(it.nota_google).replace('.', ',')}★</span>}
             {it.proximo_contato && <span className={'pa-quando' + (atrasado ? ' atrasado' : '')}><AlarmClock size={12} /> {quando(it.proximo_contato, hoje)}</span>}
             {saiu && <span className="pa-saiu-tag">saiu deste filtro</span>}

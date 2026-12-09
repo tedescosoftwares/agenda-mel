@@ -6,7 +6,9 @@
 //     âmbar = sem WhatsApp ou pedido que não saiu. As abas separam por isso;
 //   · o detalhe (o que aconteceu, a linha do tempo, o que o salão escreveu e as outras ações) só aparece ao abrir a linha.
 import { useMemo, useState } from 'react'
-import { ChevronDown, Search, X, Send, MessageCircle, Phone, Bot, Check, Circle, CircleCheck, TriangleAlert, Handshake, Ban } from 'lucide-react'
+import { ChevronDown, Search, X, Send, MessageCircle, Phone, Bot, Check, Circle, CircleCheck, TriangleAlert, Handshake, Ban, ListPlus, ExternalLink } from 'lucide-react'
+import { rotaDoLugar } from '../../../lib/guia'
+import { urlDoAmbiente } from '../../../lib/ambiente'
 import { Vazio, haQuanto } from '../Pecas'
 import { tel, quando, normal } from '../../../lib/guiaWa'
 
@@ -37,10 +39,15 @@ export function situacaoDoPedido(p) {
 
 const ABAS = [['todos', 'Todos'], ['sim', 'Vão atender'], ['nao', 'Não vão atender'], ['quer', 'Querem a MIMO'], ['espera', 'Sem resposta'], ['semzap', 'Sem WhatsApp'], ['problema', 'Não saiu']]
 
-export default function PedidosDoGuia({ pedidos, buscaInicial = '', ocupado, onAtendido, onReenviar, onConversa, onAbordagem, onFalarCliente, onTirar, tirados }) {
+export default function PedidosDoGuia({ pedidos, buscaInicial = '', ocupado, onAtendido, onReenviar, onConversa, onAbordagem, onAbordarAgora, onPorNaLista, naLista, onFalarCliente, onTirar, tirados }) {
   const [busca, setBusca] = useState(buscaInicial)
   const [aberto, setAberto] = useState(null)
-  const comSituacao = useMemo(() => pedidos.map((p) => ({ p, s: situacaoDoPedido(p) })), [pedidos])
+  // 5.50: os outros salões em que a mesma cliente pediu (pelo telefone), para ligar cliente e pedidos
+  const comSituacao = useMemo(() => {
+    const porCliente = new Map()
+    for (const p of pedidos) { const k = String(p.cliente_tel ?? ''); if (!porCliente.has(k)) porCliente.set(k, []); porCliente.get(k).push(p) }
+    return pedidos.map((p) => ({ p, s: situacaoDoPedido(p), outros: (porCliente.get(String(p.cliente_tel ?? '')) ?? []).filter((o) => o.id !== p.id && o.salao_nome !== p.salao_nome).map((o) => o.salao_nome).filter((v, i, a) => a.indexOf(v) === i) }))
+  }, [pedidos])
   const contagem = useMemo(() => { const c = { todos: comSituacao.length }; for (const x of comSituacao) c[x.s.grupo] = (c[x.s.grupo] ?? 0) + 1; return c }, [comSituacao])
   const [aba, setAba] = useState('todos')
   const q = normal(busca).trim()
@@ -63,21 +70,28 @@ export default function PedidosDoGuia({ pedidos, buscaInicial = '', ocupado, onA
       {lista.length === 0 ? <Vazio>Nenhum pedido aqui.</Vazio> : (
         <ul className="pd-lista">
           <li className="pd-cab" aria-hidden="true"><span>Resposta do salão</span><span>Salão e cliente</span><span>O que pediu</span><span>Recebido</span></li>
-          {lista.map(({ p, s }) => <Linha key={p.id} p={p} s={s} aberto={aberto === p.id} onAbrir={() => setAberto((a) => (a === p.id ? null : p.id))} ocupado={ocupado} onAtendido={onAtendido} onReenviar={onReenviar} onConversa={onConversa} onAbordagem={onAbordagem} onFalarCliente={onFalarCliente} onTirar={onTirar} tirado={!!tirados?.has(p.lugar_id)} />)}
+          {lista.map(({ p, s, outros }) => <Linha key={p.id} p={p} s={s} outros={outros} onAbordarAgora={onAbordarAgora} onPorNaLista={onPorNaLista} listado={!!naLista?.has(p.lugar_id)} aberto={aberto === p.id} onAbrir={() => setAberto((a) => (a === p.id ? null : p.id))} ocupado={ocupado} onAtendido={onAtendido} onReenviar={onReenviar} onConversa={onConversa} onAbordagem={onAbordagem} onFalarCliente={onFalarCliente} onTirar={onTirar} tirado={!!tirados?.has(p.lugar_id)} />)}
         </ul>
       )}
     </div>
   )
 }
 
-function Linha({ p, s, aberto, onAbrir, ocupado, onAtendido, onReenviar, onConversa, onAbordagem, onFalarCliente, onTirar, tirado }) {
+function Linha({ p, s, outros = [], aberto, onAbrir, ocupado, onAtendido, onReenviar, onConversa, onAbordagem, onAbordarAgora, onPorNaLista, listado, onFalarCliente, onTirar, tirado }) {
+  const pagina = p.lugar_slug && p.cidade_slug && p.lugar_status === 'publicado' ? urlDoAmbiente('cliente', rotaDoLugar(p.cidade_slug, p.lugar_slug)) : null
+  const podeAbordar = !!p.lugar_id && !!p.salao_tel && !tirado
   const msgs = p.salao_mensagens?.length > 0 ? p.salao_mensagens : p.resposta_salao ? [{ texto: p.resposta_salao }] : []
   const zapCliente = `https://wa.me/${String(p.cliente_tel).replace(/\D/g, '')}`
   const podeReenviar = ['falhou', 'fora_do_limite', 'pendente'].includes(p.status) && p.salao_tel
   // o próximo passo, num botão só
   const passo = tirado ? <span className="pd-tirado">fora do guia</span>
     : s.passo === 'reenviar' && podeReenviar ? <button type="button" className="pd-passo" onClick={() => onReenviar(p)} disabled={!!ocupado}><Send size={13} /> Reenviar</button>
-      : s.passo === 'abordar' && p.lugar_id ? <button type="button" className="pd-passo venda" onClick={() => onAbordagem(p)} title="Abre o salão em Comercial › Salões, para mandar mensagem pelo chip de vendas"><Handshake size={13} /> Abordar o salão</button>
+      : s.passo === 'abordar' && p.lugar_id ? <>
+        {podeAbordar && onAbordarAgora && <button type="button" className="pd-passo venda" onClick={() => onAbordarAgora(p)} title="Abre já a mensagem para este salão, pelo chip de vendas"><Handshake size={13} /> Abordar agora</button>}
+        {onPorNaLista && (listado
+          ? <span className="pd-tirado pd-listado"><Check size={12} /> na lista</span>
+          : <button type="button" className="pd-passo neutro" onClick={() => onPorNaLista(p, s)} disabled={!!ocupado} title="Guarda este salão em Salões › Lembretes, para abordar depois"><ListPlus size={13} /> Pôr na lista</button>)}
+      </>
         : s.passo === 'tirar' && p.lugar_id && onTirar ? <button type="button" className="pd-passo" onClick={() => onTirar(p)}><Ban size={13} /> Tirar do guia</button>
           : null
   // a linha do tempo, em frases: feito (✓) ou ainda não (○)
@@ -96,7 +110,7 @@ function Linha({ p, s, aberto, onAbrir, ocupado, onAtendido, onReenviar, onConve
       <div className="pd-resumo">
         <button type="button" className="pd-abrir" onClick={onAbrir} aria-expanded={aberto} aria-label={`${aberto ? 'Fechar' : 'Abrir'} o pedido de ${p.cliente_nome || 'cliente'}`}>
           <span className={'pd-sit ' + s.grupo} data-teste={p.voto ? 'wa-voto' : undefined}><i aria-hidden="true" /><span><b>{s.rotulo}</b>{s.sub && <small>{s.sub}</small>}</span></span>
-          <span className="pd-quem"><b>{p.salao_nome}</b><small>{p.cidade ? `${p.cidade} · ` : ''}cliente: {p.cliente_nome || 'sem nome'}</small></span>
+          <span className="pd-quem"><b>{p.salao_nome}</b><small>{p.cidade ? `${p.cidade} · ` : ''}cliente: {p.cliente_nome || 'sem nome'}{outros.length > 0 ? ` (também pediu em ${outros.join(', ')})` : ''}</small></span>
           <span className="pd-oque"><span>{[p.servico, p.preferencia].filter(Boolean).join(' · ') || 'Sem detalhes'}</span>{s.cliente && <small>{s.cliente}</small>}</span>
           <span className="pd-quando" title={quando(p.criado_em)}>{haQuanto(p.criado_em)}</span>
         </button>
@@ -117,7 +131,7 @@ function Linha({ p, s, aberto, onAbrir, ocupado, onAtendido, onReenviar, onConve
               <h5>O pedido</h5>
               <dl className="pd-dados">
                 <div><dt>Salão</dt><dd>{p.salao_nome}{p.salao_tel ? ` · ${tel(p.salao_tel)}` : ' · sem WhatsApp no cadastro'}</dd></div>
-                <div><dt>Cliente</dt><dd>{p.cliente_nome || 'Sem nome'} · {tel(p.cliente_tel)}</dd></div>
+                <div><dt>Cliente</dt><dd>{p.cliente_nome || 'Sem nome'} · {tel(p.cliente_tel)}{outros.length > 0 ? ` · também pediu em ${outros.join(', ')}` : ''}</dd></div>
                 <div><dt>Pedido</dt><dd>{[p.servico, p.preferencia].filter(Boolean).join(' · ') || 'Sem detalhes'}</dd></div>
                 {p.observacao && <div><dt>Observação</dt><dd>{p.observacao}</dd></div>}
               </dl>
@@ -131,7 +145,10 @@ function Linha({ p, s, aberto, onAbrir, ocupado, onAtendido, onReenviar, onConve
           )}
           <div className="pd-acoes">
             <label className={'pd-atendido' + (p.atendido ? ' marcado' : '')}><input type="checkbox" checked={!!p.atendido} onChange={(e) => onAtendido(p.id, e.target.checked)} /> <Check size={13} /> Atendido pela equipe</label>
-            {p.lugar_id && !tirado && <button type="button" className="plat-link" onClick={() => onAbordagem(p)}><Handshake size={13} /> Abordar o salão</button>}
+            {podeAbordar && onAbordarAgora && <button type="button" className="plat-link" onClick={() => onAbordarAgora(p)}><Handshake size={13} /> Abordar agora</button>}
+            {p.lugar_id && onPorNaLista && !listado && <button type="button" className="plat-link" onClick={() => onPorNaLista(p, s)} disabled={!!ocupado}><ListPlus size={13} /> Pôr na lista para abordar</button>}
+            {p.lugar_id && !tirado && <button type="button" className="plat-link" onClick={() => onAbordagem(p)}><Handshake size={13} /> Abrir a ficha do salão</button>}
+            {pagina && <a className="plat-link" href={pagina} target="_blank" rel="noopener noreferrer"><ExternalLink size={13} /> Ver a página do salão</a>}
             {onFalarCliente
               ? <button type="button" className="plat-link" onClick={() => onFalarCliente(p)} title="Abre uma conversa com a cliente pelo chip de vendas, no Copiloto"><MessageCircle size={13} /> Falar com a cliente</button>
               : <a className="plat-link" href={zapCliente} target="_blank" rel="noopener noreferrer"><MessageCircle size={13} /> Falar com a cliente</a>}

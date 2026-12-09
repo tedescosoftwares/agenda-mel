@@ -270,6 +270,7 @@ export default function Abordagem({ g, periodo }) {
   const [carregando, setCarregando] = useState(true)
   // 3.59: a aba WhatsApp pode mandar abrir esta com uma busca (o nome do salão)
   const [recado] = useState(() => pegarRecado('abordagem'))
+  const mensagemPedida = useRef(recado?.mensagem ?? null) // 5.50: "Abordar agora" vem com o salão cuja mensagem abre sozinha
   const [visao, setVisao] = useState(recado?.busca ? 'todos' : memoria.visao)
   const [busca, setBusca] = useState(recado?.busca ?? '')
   // a ordem da lista (ids): só muda quando chega uma leitura completa, troca o filtro ou a busca, ou em "Reordenar"
@@ -394,6 +395,11 @@ export default function Abordagem({ g, periodo }) {
   const hoje = dados?.hoje ?? new Date().toISOString().slice(0, 10)
   const itens = useMemo(() => dados?.itens ?? [], [dados])
   const porId = useMemo(() => new Map(itens.map((it) => [it.lugar_id, it])), [itens])
+  useEffect(() => {
+    const id = mensagemPedida.current
+    if (!id || !porId.has(id)) return
+    mensagemPedida.current = null; setSelId(id); setMensagemId(id)
+  }, [porId])
   const reordenar = (v = visao, b = busca) => { if (dados?.filtros) { setMexidos(new Set()); setCarregando(true); lerDeNovo(); return } setOrdem(ordenarIds(itens, v, dados && !dados.completo ? '' : b, hoje)); setMexidos(new Set()) }
   const lista = useMemo(() => ordem.map((id) => porId.get(id)).filter(Boolean), [ordem, porId])
   // no computador, sempre há um salão aberto ao lado da lista (o primeiro, se nenhum foi escolhido)

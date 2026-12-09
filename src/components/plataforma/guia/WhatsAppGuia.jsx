@@ -164,13 +164,25 @@ export default function WhatsAppGuia({ g, periodo, modo = 'tudo' }) {
     if (data) setConversa(data)
   }
   // 5.42: o salão abre na cidade dele (o pedido pode ser de outra cidade que não a escolhida no topo)
-  const irParaAbordagem = async (nome, lugarId) => {
-    deixarRecado('abordagem', { busca: nome })
+  const irParaAbordagem = async (nome, lugarId, extra = null) => {
+    deixarRecado('abordagem', { busca: nome, ...(extra ?? {}) })
     if (lugarId) { const { data } = await supabase.from('guia_lugares').select('cidade_slug').eq('id', lugarId).maybeSingle(); if (data?.cidade_slug && data.cidade_slug !== g?.cidade) g?.escolherCidade?.(data.cidade_slug) }
     g?.irPara?.('abordagem')
   }
   // falar com a cliente pelo chip de vendas: abre o Copiloto em "Nova conversa por número", já com o número dela
   const falarComCliente = (p) => { deixarRecado('conversas', { novo: { telefone: String(p.cliente_tel ?? '').replace(/\D/g, ''), nome: p.cliente_nome || '' } }); g?.irPara?.('conversas') }
+  // 5.50: "Abordar agora" abre o salão em Salões já com a mensagem aberta; "Pôr na lista" deixa um lembrete para hoje,
+  // com o motivo, e o salão aparece em Salões › Lembretes
+  const abordarAgora = (p) => irParaAbordagem(p.salao_nome, p.lugar_id, { mensagem: p.lugar_id })
+  const [naLista, setNaLista] = useState(() => new Set())
+  const porNaLista = async (p, sit) => {
+    if (!p.lugar_id) return
+    const hoje = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' })
+    const motivo = `Vale abordar: ${String(sit?.rotulo ?? 'respondeu a um pedido do guia').toLowerCase()} (pedido de ${p.cliente_nome || 'cliente'}${p.servico ? `, ${p.servico}` : ''}).`
+    const { error } = await supabase.rpc('guia_abordagem_registrar', { lugar_: p.lugar_id, acao_: 'lembrete', status_: null, texto_: motivo, proximo_contato_: hoje, dados_: { origem: 'pedido_do_guia', pedido: p.id }, dias_: 30 })
+    if (error) { setAviso({ tipo: 'erro', texto: `Não deu para pôr na lista: ${error.message}` }); return }
+    setNaLista((v) => new Set(v).add(p.lugar_id)); g?.avisar?.(`${p.salao_nome} está na lista: aparece em Salões › Lembretes.`)
+  }
   // o salão sem WhatsApp sai do guia (status removido: a importação não traz de volta)
   const [tirados, setTirados] = useState(() => new Set())
   const tirarDoGuia = async (p) => {
@@ -253,7 +265,7 @@ export default function WhatsAppGuia({ g, periodo, modo = 'tudo' }) {
 
       {secao === 'pedidos' && (
         <section className="pg-wa-secao">
-          <PedidosDoGuia pedidos={pedidos} buscaInicial={busca} ocupado={ocupado} onAtendido={atendido} onReenviar={(p) => agir('reenviar', { lead: p.id })} onConversa={abrirConversa} onAbordagem={(p) => irParaAbordagem(p.salao_nome, p.lugar_id)} onFalarCliente={g?.irPara ? falarComCliente : null} onTirar={g?.salvarLugar ? tirarDoGuia : null} tirados={tirados} />
+          <PedidosDoGuia pedidos={pedidos} buscaInicial={busca} ocupado={ocupado} onAtendido={atendido} onReenviar={(p) => agir('reenviar', { lead: p.id })} onConversa={abrirConversa} onAbordagem={(p) => irParaAbordagem(p.salao_nome, p.lugar_id)} onAbordarAgora={g?.irPara ? abordarAgora : null} onPorNaLista={porNaLista} naLista={naLista} onFalarCliente={g?.irPara ? falarComCliente : null} onTirar={g?.salvarLugar ? tirarDoGuia : null} tirados={tirados} />
         </section>
       )}
 
@@ -295,13 +307,21 @@ export default function WhatsAppGuia({ g, periodo, modo = 'tudo' }) {
 
       {secao === 'conversas' && (
         <section className="pg-wa-secao">
-          <p className="muted pg-wa-secao-sub">As últimas conversas no número do guia (as de teste não entram). Toque para ler.</p>
+          <p className="muted pg-wa-secao-sub">Aqui ficam as conversas de quem escreveu para a Mel (clientes e, às vezes, donas de salão). O que cada salão respondeu a um pedido fica no próprio pedido, na aba Pedidos. Toque numa linha para ler a conversa inteira.</p>
           {(dados.conversas ?? []).length === 0 ? <Vazio>Nenhuma conversa no período.</Vazio> : (
-            <ListaPd teste="wa-conversas" cab={['Situação', 'Salão e cliente', 'Última mensagem', 'Quando']}>
+            <ListaPd teste="wa-conversas" cab={['Situação', 'Quem escreveu para a Mel', 'Pedido e última mensagem', 'Quando']}>
               {dados.conversas.map((c) => {
                 const sit = { conversando: ['espera', 'Conversando'], confirmando: ['quer', 'Confirmando o pedido'], enviado: ['sim', 'Pedido enviado'], encerrada: ['espera', 'Encerrada'] }[c.estado] ?? ['espera', c.estado]
-                return <LinhaPd key={c.id} grupo={sit[0]} rotulo={sit[1]} sub={`${c.n} ${c.n === 1 ? 'mensagem' : 'mensagens'}`} titulo={c.salao || 'Sem salão ainda'} subtitulo={`${c.cidade ? `${c.cidade} · ` : ''}${tel(c.telefone)}`}
-                  texto={c.ultima ? `“${String(c.ultima).slice(0, 110)}”` : 'Sem mensagens'} quando={haQuanto(c.atualizada_em)} aoClicar={() => abrirConversa(c.id)} apagado={c.estado === 'encerrada'} />
+                // os pedidos que saíram desta conversa (uma cliente pode pedir em mais de um salão)
+                const dela = pedidos.filter((p) => p.conversa_id === c.id)
+                const nome = c.cliente_nome || dela.find((p) => p.cliente_nome)?.cliente_nome || null
+                const saloes = [...new Set(dela.map((p) => p.salao_nome))]
+                const quem = c.ultima_de === 'mel' ? 'Mel' : c.ultima_de === 'equipe' ? 'Equipe' : c.ultima_de ? (c.dona ? 'Dona' : 'Cliente') : null
+                return <LinhaPd key={c.id} grupo={sit[0]} rotulo={sit[1]} sub={`${c.n} ${c.n === 1 ? 'mensagem' : 'mensagens'}`}
+                  titulo={`${c.dona ? 'Dona de salão' : 'Cliente'}: ${nome || 'sem nome'}`} subtitulo={tel(c.telefone)}
+                  texto={saloes.length ? `Pediu em ${saloes.join(', ')}` : c.salao ? `${c.dona ? 'Sobre' : 'Falando do'} ${c.salao}${c.cidade ? ` · ${c.cidade}` : ''}` : 'Ainda sem salão escolhido'}
+                  textoSub={c.ultima ? `${quem ? `${quem}: ` : ''}“${String(c.ultima).slice(0, 110)}”` : 'Sem mensagens'}
+                  quando={haQuanto(c.atualizada_em)} aoClicar={() => abrirConversa(c.id)} apagado={c.estado === 'encerrada'} />
               })}
             </ListaPd>
           )}

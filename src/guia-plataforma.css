@@ -1335,3 +1335,9 @@
 
 /* 5.45: o pareamento de um chip que ainda não apareceu na lista */
 .pg-num-par-solto { border: 1px dashed #ffc2d8; border-radius: 14px; padding: 0.9rem; background: #fff8fb; }
+
+/* 5.50: dois botões na linha do pedido (abordar agora e pôr na lista) */
+.pd-dir { width: 318px; }
+.pd-cab { padding-right: calc(0.6rem + 318px + 0.6rem); }
+.pd-listado { display: inline-flex; align-items: center; gap: 0.25rem; color: #0b7a50; font-weight: 600; }
+@media (max-width: 900px) { .pd-dir { flex-wrap: wrap; } }

@@ -1341,3 +1341,41 @@
 .pd-cab { padding-right: calc(0.6rem + 318px + 0.6rem); }
 .pd-listado { display: inline-flex; align-items: center; gap: 0.25rem; color: #0b7a50; font-weight: 600; }
 @media (max-width: 900px) { .pd-dir { flex-wrap: wrap; } }
+
+/* 5.53: a linha do pedido com o salão e a cliente cada um na sua coluna, sem texto apagado nem cortado */
+.pd-ped .pd-cab, .pd-ped .pd-abrir { grid-template-columns: 178px minmax(0, 1.15fr) minmax(0, 1fr) minmax(0, 1.25fr) 78px; gap: 1rem; align-items: start; }
+.pd-ped .pd-abrir { padding: 0.85rem 0; }
+.pd-ped .pd-resumo { align-items: flex-start; }
+.pd-ped .pd-dir { padding-top: 0.7rem; }
+.pd-ped .pd-quando { padding-top: 0.15rem; }
+.pd-cli { display: flex; flex-direction: column; min-width: 0; }
+.pd-quem em, .pd-cli em { display: none; font-style: normal; }
+.pd-ped .pd-quem b, .pd-ped .pd-cli b { font-size: 0.93rem; font-weight: 700; color: var(--texto); white-space: normal; overflow: visible; overflow-wrap: anywhere; line-height: 1.3; }
+.pd-ped .pd-quem small, .pd-ped .pd-cli small { font-size: 0.8rem; color: #4b4f5a; white-space: normal; overflow: visible; overflow-wrap: anywhere; line-height: 1.35; }
+.pd-ped .pd-cli .pd-tambem { color: #7a4700; }
+.pd-ped .pd-oque { color: var(--texto); }
+.pd-ped .pd-oque span, .pd-ped .pd-oque small { white-space: normal; overflow: visible; overflow-wrap: anywhere; line-height: 1.35; }
+.pd-ped .pd-oque small { font-size: 0.8rem; color: #4b4f5a; }
+.pd-ped .pd-oque .pd-desfecho { color: #0b7a50; font-weight: 600; }
+.pd-ped .pd-sit b { white-space: normal; line-height: 1.25; }
+.pd-ped .pd-sit { align-items: flex-start; }
+.pd-ped .pd-sit i { margin-top: 0.38rem; }
+@media (max-width: 1500px) {
+  .pd-ped .pd-dir { width: 212px; }
+  .pd-ped .pd-cab { padding-right: calc(0.6rem + 212px + 0.6rem); }
+  .pd-ped .pd-passo.neutro span { display: none; }
+  .pd-ped .pd-passo.neutro { padding: 0 0.6rem; }
+}
+@media (max-width: 1180px) { .pd-ped .pd-cab, .pd-ped .pd-abrir { grid-template-columns: 150px minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr) 70px; gap: 0.7rem; } }
+@media (max-width: 900px) {
+  .pd-ped .pd-abrir { grid-template-columns: minmax(0, 1fr) auto; gap: 0.35rem 0.6rem; }
+  .pd-ped .pd-sit { grid-column: 1; grid-row: 1; }
+  .pd-ped .pd-quando { grid-column: 2; grid-row: 1; padding-top: 0; }
+  .pd-ped .pd-quem { grid-column: 1 / -1; grid-row: 2; }
+  .pd-ped .pd-cli { grid-column: 1 / -1; grid-row: 3; }
+  .pd-ped .pd-oque { grid-column: 1 / -1; grid-row: 4; }
+  .pd-quem em, .pd-cli em { display: block; font-size: 0.66rem; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; color: var(--texto-3); }
+  .pd-ped .pd-dir { width: 100%; padding-top: 0; }
+  .pd-ped .pd-dir:not(:has(.pd-passo)) { width: auto; }
+  .pd-ped .pd-passo.neutro span { display: inline; }
+}

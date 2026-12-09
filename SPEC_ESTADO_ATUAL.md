@@ -1129,3 +1129,7 @@ Migração 364: `guia_cidades_resumo()` (mesmo formato de `guia_resumo`, com `ge
 ## Evolução 5.52.0 (migração 365)
 
 Migração 365: `guia_fila_abordagem` lê `filtros_.cidades` (array de slugs) em `cids` e filtra `ev`, `mel` e `cand` por `cidade_slug = any(cids)`. Front: `Guia.jsx` guarda `regiaoSel` (`mimo-comercial-regiao`), calcula `gruposComercial` e `regiaoAtual` (só vale com `cidade` vazia) e passa `g.regiao`; `BarraDeCidades` ganha `regiaoSel`, `onRegiao` e o botão "Toda a região"; `Abordagem.jsx` usa `regiaoRef`, `chaveLugar` (cache e dependência de `ler`), junta `cidades` ao filtro, esconde `DemandaSemDono`, mostra a cidade na linha (`comCidade`) e recusa a resposta se vier salão de fora da região (banco sem a 365).
+
+## Evolução 5.53.0
+
+Só front. `PedidosDoGuia.jsx`: a lista ganha a classe `pd-ped` e cinco colunas (resposta, salão, cliente, pedido, recebido); a linha separa `pd-quem` (salão: nome, cidade, telefone) de `pd-cli` (cliente: nome, telefone, `pd-tambem`), e `pd-oque` mostra observação e `pd-desfecho`. Estilos `pd-ped *` no fim de `guia-plataforma.css` (sem reticências; botão neutro só com ícone abaixo de 1500px; rótulos `em` no celular).

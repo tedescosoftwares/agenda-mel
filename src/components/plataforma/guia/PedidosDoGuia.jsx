@@ -68,8 +68,8 @@ export default function PedidosDoGuia({ pedidos, buscaInicial = '', ocupado, onA
       </div>
 
       {lista.length === 0 ? <Vazio>Nenhum pedido aqui.</Vazio> : (
-        <ul className="pd-lista">
-          <li className="pd-cab" aria-hidden="true"><span>Resposta do salão</span><span>Salão e cliente</span><span>O que pediu</span><span>Recebido</span></li>
+        <ul className="pd-lista pd-ped">
+          <li className="pd-cab" aria-hidden="true"><span>Resposta do salão</span><span>Salão</span><span>Cliente</span><span>O que pediu</span><span>Recebido</span></li>
           {lista.map(({ p, s, outros }) => <Linha key={p.id} p={p} s={s} outros={outros} onAbordarAgora={onAbordarAgora} onPorNaLista={onPorNaLista} listado={!!naLista?.has(p.lugar_id)} aberto={aberto === p.id} onAbrir={() => setAberto((a) => (a === p.id ? null : p.id))} ocupado={ocupado} onAtendido={onAtendido} onReenviar={onReenviar} onConversa={onConversa} onAbordagem={onAbordagem} onFalarCliente={onFalarCliente} onTirar={onTirar} tirado={!!tirados?.has(p.lugar_id)} />)}
         </ul>
       )}
@@ -90,7 +90,7 @@ function Linha({ p, s, outros = [], aberto, onAbrir, ocupado, onAtendido, onReen
         {podeAbordar && onAbordarAgora && <button type="button" className="pd-passo venda" onClick={() => onAbordarAgora(p)} title="Abre já a mensagem para este salão, pelo chip de vendas"><Handshake size={13} /> Abordar agora</button>}
         {onPorNaLista && (listado
           ? <span className="pd-tirado pd-listado"><Check size={12} /> na lista</span>
-          : <button type="button" className="pd-passo neutro" onClick={() => onPorNaLista(p, s)} disabled={!!ocupado} title="Guarda este salão em Salões › Lembretes, para abordar depois"><ListPlus size={13} /> Pôr na lista</button>)}
+          : <button type="button" className="pd-passo neutro" onClick={() => onPorNaLista(p, s)} disabled={!!ocupado} title="Pôr na lista: guarda este salão em Salões › Lembretes, para abordar depois"><ListPlus size={13} /> <span>Pôr na lista</span></button>)}
       </>
         : s.passo === 'tirar' && p.lugar_id && onTirar ? <button type="button" className="pd-passo" onClick={() => onTirar(p)}><Ban size={13} /> Tirar do guia</button>
           : null
@@ -110,8 +110,9 @@ function Linha({ p, s, outros = [], aberto, onAbrir, ocupado, onAtendido, onReen
       <div className="pd-resumo">
         <button type="button" className="pd-abrir" onClick={onAbrir} aria-expanded={aberto} aria-label={`${aberto ? 'Fechar' : 'Abrir'} o pedido de ${p.cliente_nome || 'cliente'}`}>
           <span className={'pd-sit ' + s.grupo} data-teste={p.voto ? 'wa-voto' : undefined}><i aria-hidden="true" /><span><b>{s.rotulo}</b>{s.sub && <small>{s.sub}</small>}</span></span>
-          <span className="pd-quem"><b>{p.salao_nome}</b><small>{p.cidade ? `${p.cidade} · ` : ''}cliente: {p.cliente_nome || 'sem nome'}{outros.length > 0 ? ` (também pediu em ${outros.join(', ')})` : ''}</small></span>
-          <span className="pd-oque"><span>{[p.servico, p.preferencia].filter(Boolean).join(' · ') || 'Sem detalhes'}</span>{s.cliente && <small>{s.cliente}</small>}</span>
+          <span className="pd-quem"><em>Salão</em><b>{p.salao_nome}</b><small>{[p.cidade, p.salao_tel ? tel(p.salao_tel) : 'sem WhatsApp no cadastro'].filter(Boolean).join(' · ')}</small></span>
+          <span className="pd-cli"><em>Cliente</em><b>{p.cliente_nome || 'Sem nome'}</b><small>{tel(p.cliente_tel)}</small>{outros.length > 0 && <small className="pd-tambem">também pediu em {outros.join(', ')}</small>}</span>
+          <span className="pd-oque"><span>{[p.servico, p.preferencia].filter(Boolean).join(' · ') || 'Sem detalhes'}</span>{p.observacao && <small>{p.observacao}</small>}{s.cliente && <small className="pd-desfecho">{s.cliente}</small>}</span>
           <span className="pd-quando" title={quando(p.criado_em)}>{haQuanto(p.criado_em)}</span>
         </button>
         <span className="pd-dir">{passo}<button type="button" className="pd-seta" onClick={onAbrir} aria-hidden="true" tabIndex={-1}><ChevronDown size={16} /></button></span>

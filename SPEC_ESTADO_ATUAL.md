@@ -1137,3 +1137,7 @@ Só front. `PedidosDoGuia.jsx`: a lista ganha a classe `pd-ped` e cinco colunas 
 ## Evolução 5.54.0 (migração 366)
 
 Migração 366: `guia_lista_para_abordar()` (salões com `guia_abordagens.proximo_contato` marcado, fora removidos, clientes, `sem_interesse` e `nao_abordar`; traz `motivo`/`origem` da última ação `lembrete`). Front: `ListaParaAbordar.jsx`; `Guia.jsx` guarda `paraAbordar`, `verLista`, expõe `g.lerParaAbordar` e `g.abrirLista`, e passa `lista` à `BarraDeCidades` (botão `bc-lista`); `WhatsAppGuia.porNaLista` grava `dados.motivo` e relê a lista; `PedidosDoGuia` mostra "na lista · ver".
+
+## Evolução 5.55.0
+
+Só front. `Abordagem.jsx`: o efeito de troca de cidade/região liga `carregando`, e `pa-carregando-tela` (fixo, sem capturar cliques) aparece enquanto `carregando`. `CopilotoAbordagem.jsx`: componente `Esperando` (`pa-esperando`, com contador de segundos) aparece para qualquer `busy` (`ia`, `enviar`, `implantacao`, `reiniciar`).

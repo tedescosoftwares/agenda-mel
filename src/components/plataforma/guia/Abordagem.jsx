@@ -377,7 +377,7 @@ export default function Abordagem({ g, periodo }) {
   // 5.38: com o período do topo, a primeira leitura já sai com ele (antes saíam duas: a de 30 dias e a do período)
   const periodoRef = useRef(periodo); periodoRef.current = periodo
   // 5.45: no Comercial (com período do topo) a fila nunca é pedida sem cidade
-  useEffect(() => { if (periodoRef.current != null && !cidade && !regiaoRef.current) return; const d = periodoRef.current ?? memoria.dias; memoria = { ...memoria, dias: d }; ler(d) }, [ler, cidade])
+  useEffect(() => { if (periodoRef.current != null && !cidade && !regiaoRef.current) return; const d = periodoRef.current ?? memoria.dias; memoria = { ...memoria, dias: d }; setCarregando(true); ler(d) }, [ler, cidade])
   const carregar = (d) => { setDias(d); setCarregando(true); ler(d) }
   // 5.36: no Comercial o período vem do topo da página, e a fila se renova sozinha a cada 30 s (só a primeira página,
   // sem ação em andamento, sem nota sendo escrita e com a aba à vista)
@@ -639,6 +639,12 @@ export default function Abordagem({ g, periodo }) {
 
   return (<>
     <div className={'pa' + (carregando ? ' pa-recarregando' : '')} inert={folhaAberta || fichaAberta || undefined}>
+      {/* 5.55: trocar de cidade, região, período ou filtro mostra que está carregando (antes a lista antiga ficava parada na tela) */}
+      {carregando && (
+        <div className="pa-carregando-tela" role="status" aria-live="polite" data-teste="fila-carregando">
+          <div><LoaderCircle className="pg-gira" size={26} /><b>Carregando</b><span>{regiao ? `os salões da região ${regiao.nome}` : `os salões de ${(g.cidades ?? []).find((c) => c.slug === cidade)?.nome ?? 'todas as cidades'}`}…</span></div>
+        </div>
+      )}
       {erro && <div className="alert alert-error">{erro}</div>}
 
       <div className="pa-barra">

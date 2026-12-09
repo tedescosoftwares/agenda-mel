@@ -43,7 +43,7 @@ export function useCopilotoAvisos(){
  },[preparar,tocar])
  const mudarAuto=useCallback(v=>{setAutomatico(v);guardar('mimo-copiloto-auto',v)},[])
  const lerLista=useCallback(async()=>{
-  if(isDemo||emVoo.current)return
+  if(emVoo.current)return
   emVoo.current=true
   try{
    const r=await supabase.rpc('abordagem_caixa')

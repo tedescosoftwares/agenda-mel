@@ -1,40 +1,318 @@
-// Comercial › Conversas (5.32; três caixas na 5.35): todas as conversas de WhatsApp do comercial num lugar só.
-// "Abordagem" é o Copiloto (a equipe falando com os salões); "Chamaram o comercial" são as conversas da assistente
-// comercial; "Criando a conta" são as do onboarding. Cada caixa mostra só as conversas, sem conexão nem configuração.
-import { useState } from 'react'
-import { Handshake, Briefcase, UserPlus } from 'lucide-react'
-import CopilotoAbordagem from './CopilotoAbordagem'
-import ComercialGuia from './ComercialGuia'
-import OnboardingGuia from './OnboardingGuia'
-import { useCopilotoAvisos } from './useCopilotoAvisos'
+// Comercial › Conversas (5.59): uma caixa de entrada só.
+// Antes eram três telas embaixo de um seletor (Abordagem, Chamaram o comercial, Criando a conta), cada uma com a sua
+// lista e o seu jeito de abrir a conversa. Agora todas as conversas ficam numa lista, filtradas pelo que a equipe precisa
+// fazer (Para responder, Aguardando retorno, Com a assistente, Encerradas); a origem é uma etiqueta em cada conversa.
+// A conversa abre sempre no mesmo lugar: o Copiloto (com a Inteligência comercial, o Treinamento e o Exportar) para as
+// conversas que a equipe abriu; a conversa do número comercial para quem chamou; o cadastro, só para leitura.
+// Os números do período (funis) continuam em "ver números".
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Search, X, Plus, ArrowLeft, BarChart3, LoaderCircle, MessagesSquare, Send, Play, Pause, Undo2, Smartphone, ExternalLink, Handshake, Bot, RefreshCw } from 'lucide-react'
+import { supabase } from '../../../lib/supabase'
+import { chamar } from '../../../lib/pagamento'
+import { haQuanto } from '../Pecas'
+import { tel, quando } from '../../../lib/guiaWa'
 import { pegarRecado } from '../../../lib/guiaPontes'
+import { BALDES, ORIGENS, juntarConversas, filtrarConversas, contarPorBalde, comEquipe, iniciais } from '../../../lib/caixaComercial'
+import { useCopilotoAvisos } from './useCopilotoAvisos'
+import CopilotoAbordagem from './CopilotoAbordagem'
+import NovaConversaCopiloto from './NovaConversaCopiloto'
+import ComercialGuia, { SITUACAO } from './ComercialGuia'
+import OnboardingGuia from './OnboardingGuia'
+import '../../../guia-conversas.css'
 
-const CHAVE = 'mimo-comercial-conversas'
-const CAIXAS = [
-  ['abordagem', 'Abordagem', Handshake, 'A equipe falando com os salões, com a ajuda do Copiloto.'],
-  ['comercial', 'Chamaram o comercial', Briefcase, 'Salões que escreveram para o número comercial; a assistente atende.'],
-  ['onboarding', 'Criando a conta', UserPlus, 'Quem chegou pelo WhatsApp para criar a conta.'],
-]
-const lerCaixa = () => { try { const v = localStorage.getItem(CHAVE); return CAIXAS.some(([id]) => id === v) ? v : 'abordagem' } catch { return 'abordagem' } }
+const CHAVE_BALDE = 'mimo-comercial-conversas-balde'
+const lerBalde = () => { try { const v = localStorage.getItem(CHAVE_BALDE); return BALDES.some(([id]) => id === v) ? v : 'responder' } catch { return 'responder' } }
+const hora = (iso) => (iso ? new Date(iso).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) : '')
 
 export default function ConversasComercial({ g, periodo }) {
   const avisos = useCopilotoAvisos()
-  // 5.39: quem vem de uma solicitação respondida chega com a conversa certa já aberta no Copiloto
+  const dias = periodo ?? 30
+  // quem vem de uma solicitação respondida chega com a conversa certa aberta; quem vem de um pedido do guia, com o número
   const [recado] = useState(() => pegarRecado('conversas'))
-  const [caixa, setCaixaJa] = useState(() => (recado?.conversa || recado?.novo ? 'abordagem' : lerCaixa()))
-  const setCaixa = (v) => { setCaixaJa(v); try { localStorage.setItem(CHAVE, v) } catch { /* sem armazenamento: só não lembra */ } }
-  const atual = CAIXAS.find(([id]) => id === caixa)
+  const [com, setCom] = useState(null)       // comercial_painel
+  const [cad, setCad] = useState(null)       // guia_onboarding_painel
+  const [erro, setErro] = useState('')
+  const vivo = useRef(true)
+  useEffect(() => { vivo.current = true; return () => { vivo.current = false } }, [])
+  const ler = useCallback(async () => {
+    const [a, b] = await Promise.allSettled([supabase.rpc('comercial_painel', { dias_: dias }), supabase.rpc('guia_onboarding_painel', { dias_: dias })])
+    if (!vivo.current) return
+    const falhas = []
+    if (a.status === 'fulfilled' && !a.value.error) setCom(a.value.data ?? {}); else { falhas.push('as conversas do número comercial'); setCom((v) => v ?? {}) }
+    if (b.status === 'fulfilled' && !b.value.error) setCad(b.value.data ?? {}); else { falhas.push('os cadastros pelo WhatsApp'); setCad((v) => v ?? {}) }
+    setErro(falhas.length ? `Não deu para ler ${falhas.join(' nem ')} agora. O resto está na tela.` : '')
+  }, [dias])
+  useEffect(() => { ler(); const t = setInterval(() => { if (document.visibilityState === 'visible') ler() }, 20000); return () => clearInterval(t) }, [ler])
+
+  const linhas = useMemo(() => juntarConversas({ abordagem: avisos.lista, comercial: com?.conversas, cadastro: cad?.leads, novas: avisos.novas }), [avisos.lista, avisos.novas, com, cad])
+  const contagem = useMemo(() => contarPorBalde(linhas), [linhas])
+  const [balde, setBaldeJa] = useState(() => (recado?.conversa || recado?.novo ? 'retorno' : lerBalde()))
+  const setBalde = (v) => { setBaldeJa(v); try { localStorage.setItem(CHAVE_BALDE, v) } catch { /* sem armazenamento: só não lembra */ } }
+  const [origem, setOrigem] = useState('todas')
+  const [busca, setBusca] = useState('')
+  const [sel, setSel] = useState(recado?.conversa ? 'a:' + recado.conversa : null)
+  const [nova, setNova] = useState(!!recado?.novo)
+  const [novaInicial, setNovaInicial] = useState(recado?.novo ?? null)   // o número já preenchido em "Nova conversa"
+  const [aviso, setAviso] = useState('')
+  const [numeros, setNumeros] = useState(false)
+  const [celularAberto, setCelularAberto] = useState(!!recado?.conversa || !!recado?.novo)
+
+  // com busca, procura em todos os baldes (a pessoa quer achar a conversa, esteja onde estiver)
+  const visiveis = useMemo(() => filtrarConversas(linhas, { balde: busca.trim() ? null : balde, origem, busca }), [linhas, balde, origem, busca])
+  const pronto = com !== null && cad !== null
+  // a conversa aberta: a escolhida (mesmo que tenha mudado de balde) ou a primeira da lista
+  const atual = (sel && linhas.find((l) => l.chave === sel)) || (sel?.startsWith('a:') ? { chave: sel, origem: 'abordagem', id: sel.slice(2), titulo: '' } : null) || visiveis[0] || null
+  const abrir = (l) => { setSel(l.chave); setNova(false); setCelularAberto(true) }
+  const mudarBalde = (id) => { setBalde(id); setSel(null); setNova(false) }
+
+  // a caixa vai até o fim da tela
+  const caixaRef = useRef(null)
+  const [altura, setAltura] = useState(null)
+  useEffect(() => {
+    if (numeros) return
+    const medir = () => { const el = caixaRef.current; if (!el) return; const topo = el.getBoundingClientRect().top; if (topo < 40) return; setAltura(Math.max(540, Math.round(window.innerHeight - topo - 16))) }
+    medir(); const t1 = setTimeout(medir, 120), t2 = setTimeout(medir, 600)
+    window.addEventListener('resize', medir)
+    return () => { clearTimeout(t1); clearTimeout(t2); window.removeEventListener('resize', medir) }
+  }, [numeros, erro])
+
+  const totais = com?.totais ?? {}
+  if (numeros) return <NumerosDoPeriodo g={g} periodo={periodo} onVoltar={() => setNumeros(false)} />
   return (
-    <div className="pc-config" data-teste="comercial-conversas">
-      <div className="pc-config-topo">
-        <div className="pa-seg" role="radiogroup" aria-label="Quais conversas">
-          {CAIXAS.map(([id, rotulo, Icone]) => <button key={id} type="button" role="radio" aria-checked={caixa === id} className={caixa === id ? 'ativo' : ''} onClick={() => setCaixa(id)}><Icone size={14} /> {rotulo}</button>)}
+    <div className="cx" data-teste="comercial-conversas">
+      <div className="cx-topo">
+        <div className="cx-baldes" role="tablist" aria-label="O que precisa ser feito">
+          {BALDES.map(([id, rotulo, cor, dica]) => (
+            <button key={id} type="button" role="tab" aria-selected={balde === id && !busca.trim()} className={'cx-balde ' + cor + (balde === id && !busca.trim() ? ' ativo' : '')} onClick={() => mudarBalde(id)} title={dica} data-teste={'cx-balde-' + id}>
+              <i aria-hidden="true" />{rotulo} <b>{pronto ? contagem[id] : '…'}</b>
+            </button>
+          ))}
         </div>
-        <small>{atual[3]}</small>
+        <button type="button" className="cx-numeros" onClick={() => setNumeros(true)} data-teste="cx-ver-numeros">
+          <BarChart3 size={15} aria-hidden="true" />
+          <span><b>{linhas.length}</b> {linhas.length === 1 ? 'conversa' : 'conversas'} {dias === 1 ? 'hoje' : `em ${dias} dias`}{Number(totais.quer_comecar ?? 0) > 0 ? <> · <b>{totais.quer_comecar}</b> {Number(totais.quer_comecar) === 1 ? 'quer' : 'querem'} começar</> : null}</span>
+          <em>ver números</em>
+        </button>
       </div>
-      {caixa === 'abordagem' && <CopilotoAbordagem pagina avisos={avisos} inicial={recado?.conversa ?? null} novaInicial={recado?.novo ?? null} dias={periodo ?? 30} onFechar={() => {}} />}
-      {caixa === 'comercial' && <ComercialGuia g={g} modo="conversas" periodo={periodo} />}
-      {caixa === 'onboarding' && <OnboardingGuia modo="conversas" periodo={periodo} />}
+      {(erro || avisos.erro) && <div className="alert alert-error cx-erro">{erro || avisos.erro} <button type="button" className="plat-link" onClick={() => { ler(); avisos.lerLista() }}><RefreshCw size={13} /> Tentar de novo</button></div>}
+
+      <div className={'cx-caixa' + (celularAberto ? ' aberta' : '')} ref={caixaRef} style={altura ? { height: altura } : undefined}>
+        <aside className="cx-col cx-lista-col">
+          <div className="cx-busca">
+            <label><Search size={15} aria-hidden="true" /><input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Salão, pessoa ou telefone" aria-label="Buscar conversa" data-teste="cx-busca" />{busca && <button type="button" onClick={() => setBusca('')} aria-label="Limpar"><X size={13} /></button>}</label>
+            <button type="button" className="cx-nova" onClick={() => { setAviso(''); setNovaInicial(null); setNova(true); setCelularAberto(true) }} data-teste="cx-nova" title="Abrir uma conversa por número, pelo chip de vendas"><Plus size={15} /> Nova</button>
+          </div>
+          <div className="cx-sub">
+            <span>{busca.trim() ? `${visiveis.length} ${visiveis.length === 1 ? 'achada' : 'achadas'} em todas` : `${visiveis.length} ${visiveis.length === 1 ? 'conversa' : 'conversas'}`}</span>
+            <select value={origem} onChange={(e) => { setOrigem(e.target.value); setSel(null) }} aria-label="De onde veio a conversa" data-teste="cx-origem">
+              <option value="todas">Todas as origens</option>
+              {Object.entries(ORIGENS).map(([id, [rotulo]]) => <option key={id} value={id}>{rotulo}</option>)}
+            </select>
+          </div>
+          <ul className="cx-lista" data-teste="cx-lista">
+            {!pronto && linhas.length === 0 && <li className="cx-vazio"><LoaderCircle className="pg-gira" size={18} /> Abrindo as conversas…</li>}
+            {pronto && visiveis.length === 0 && <li className="cx-vazio">{busca.trim() ? 'Nenhuma conversa com essa busca.' : VAZIO[balde]}</li>}
+            {visiveis.map((l) => <Item key={l.chave} l={l} ativo={atual?.chave === l.chave && !nova} onAbrir={() => abrir(l)} />)}
+          </ul>
+        </aside>
+
+        <section className="cx-conversa" data-teste="cx-conversa">
+          <button type="button" className="cx-voltar" onClick={() => setCelularAberto(false)}><ArrowLeft size={15} /> Conversas</button>
+          {aviso && <p className="cx-aviso">{aviso} <button type="button" onClick={() => setAviso('')} aria-label="Fechar aviso"><X size={13} /></button></p>}
+          {nova ? (
+            <div className="cx-meio cx-nova-caixa" data-teste="cx-nova-caixa">
+              <header className="cx-cab"><span className="cx-av">+</span><div><b>Nova conversa</b><small>Pelo chip de vendas, para um número que ainda não está na lista</small></div></header>
+              <div className="cx-nova-form">
+                <NovaConversaCopiloto key={novaInicial?.telefone ?? 'vazia'} inicial={novaInicial} digitacao={false} onFechar={() => setNova(false)}
+                  aoAbrir={async (conversa, existente) => { setNova(false); setAviso(existente ? 'Esse número já tinha uma conversa aqui. Abri a que existe; nada foi enviado.' : ''); await avisos.lerLista(); setBaldeJa('retorno'); setSel('a:' + conversa) }} />
+              </div>
+            </div>
+          ) : !atual ? (
+            <div className="cx-nada"><MessagesSquare size={30} aria-hidden="true" /><b>Nenhuma conversa aberta</b><span>{pronto ? VAZIO[balde] : 'Abrindo as conversas…'}</span></div>
+          ) : atual.origem === 'abordagem' ? (
+            <CopilotoAbordagem key={atual.id} embutido avisos={avisos} inicial={atual.id} dias={dias} onFechar={() => {}} />
+          ) : atual.origem === 'comercial' ? (
+            <ConversaComercial key={atual.id} linha={atual} cfg={com?.config} g={g} onMudou={ler} onAviso={setAviso} />
+          ) : (
+            <ConversaCadastro key={atual.id} linha={atual} onChamar={(novo) => { setAviso(''); setNovaInicial(novo); setNova(true) }} />
+          )}
+        </section>
+      </div>
+    </div>
+  )
+}
+const VAZIO = {
+  responder: 'Ninguém esperando resposta da equipe agora.',
+  retorno: 'Nenhuma conversa aguardando o salão voltar.',
+  assistente: 'A assistente não está conversando com ninguém agora.',
+  encerradas: 'Nenhuma conversa encerrada no período.',
+}
+const QUEM = { salao: '', equipe: 'Equipe: ', assistente: 'Assistente: ' }
+
+function Item({ l, ativo, onAbrir }) {
+  const [rotOrigem, corOrigem] = ORIGENS[l.origem]
+  return (
+    <li>
+      <button type="button" className={'cx-item' + (ativo ? ' ativo' : '') + (l.nova ? ' nova' : '')} onClick={onAbrir} data-teste="cx-item" data-origem={l.origem}>
+        <span className={'cx-av ' + l.origem} aria-hidden="true">{iniciais(l.titulo)}</span>
+        <span className="cx-item-meio">
+          <b>{l.titulo}</b>
+          <span className="cx-item-msg">{l.pessoa && l.ultimaDe === 'salao' ? l.pessoa.split(' ')[0] + ': ' : QUEM[l.ultimaDe] ?? ''}{l.ultima || 'sem mensagens'}</span>
+          <span className="cx-tags"><span className={'cx-tag ' + corOrigem}>{rotOrigem}</span>{l.etapa && <span className={'cx-tag ' + (l.etapa[1] || '')}>{l.etapa[0]}</span>}</span>
+        </span>
+        <span className="cx-item-fim"><time title={l.em ? quando(l.em) : undefined}>{haQuanto(l.em)}</time>{l.nova && <i aria-label="mensagem nova" />}</span>
+      </button>
+    </li>
+  )
+}
+
+// as bolhas, iguais para todas as origens: branco = salão, lilás = assistente (robô), rosa = equipe
+function Bolhas({ mensagens, quemE = 'Salão' }) {
+  const ref = useRef(null)
+  const n = mensagens?.length ?? 0
+  useEffect(() => { ref.current?.scrollTo({ top: ref.current.scrollHeight }) }, [n])
+  return (
+    <div className="cx-msgs" ref={ref} data-teste="cx-msgs">
+      {n === 0 && <p className="cx-msgs-vazio">Sem mensagens ainda.</p>}
+      {(mensagens ?? []).map((m, i) => {
+        const tipo = m.q === 'lead' || m.q === 'cliente' ? 'salao' : m.q === 'equipe' ? 'equipe' : m.q === 'sistema' ? 'sistema' : 'ia'
+        if (tipo === 'sistema') return <div key={i} className="cx-sistema">{m.t}</div>
+        return <div key={i} className={'cx-b ' + tipo}>{m.t}<small>{tipo === 'salao' ? quemE : tipo === 'equipe' ? 'equipe' : 'assistente'}{m.em || m.h ? ' · ' + hora(m.em || m.h) : ''}</small></div>
+      })}
+    </div>
+  )
+}
+
+// ---- o salão chamou o número comercial: a assistente atende e a equipe pode assumir ----
+function ConversaComercial({ linha, cfg, g, onMudou, onAviso }) {
+  const [c, setC] = useState(null)
+  const [erro, setErro] = useState('')
+  const [texto, setTexto] = useState('')
+  const [ocupado, setOcupado] = useState('')
+  const vivo = useRef(true)
+  useEffect(() => { vivo.current = true; return () => { vivo.current = false } }, [])
+  const ler = useCallback(async () => {
+    const { data, error } = await supabase.rpc('comercial_conversa', { id_: linha.id })
+    if (!vivo.current) return
+    if (error) setErro(error.message); else { setErro(''); setC(data) }
+  }, [linha.id])
+  useEffect(() => { ler(); const t = setInterval(() => { if (document.visibilityState === 'visible') ler() }, 8000); return () => clearInterval(t) }, [ler])
+  const acao = async (nome, fn) => {
+    setOcupado(nome)
+    try { await fn(); await ler(); onMudou?.() } catch (e) { onAviso?.(e.message) } finally { if (vivo.current) setOcupado('') }
+  }
+  const rpc = (nome, args) => supabase.rpc(nome, args).then(({ error }) => { if (error) throw new Error(error.message) })
+  const responder = (e) => { e.preventDefault(); const t = texto.trim(); if (!t) return; acao('enviar', async () => { await chamar('comercial', { acao: 'enviar', conversa: linha.id, texto: t }); setTexto('') }) }
+  if (!c) return <div className="cx-nada">{erro ? <span>{erro}</span> : <><LoaderCircle className="pg-gira" size={22} /><span>Abrindo a conversa…</span></>}</div>
+  const d = c.dados ?? {}
+  const nossa = comEquipe(c)
+  const assistente = cfg?.nome || 'a assistente'
+  const nome = d.nome || c.nome_perfil || ''
+  const titulo = c.lugar?.nome || d.salao || nome || 'Sem nome ainda'
+  const fatos = [
+    d.cidade && ['Cidade', d.cidade + (d.cidade_coberta === false ? ' (fora do guia)' : '')], d.salao && ['Salão', d.salao],
+    d.autonoma != null && ['Como atende', d.autonoma === true ? 'Autônoma' : 'Salão com equipe'], d.email && ['E-mail', d.email], d.interesse && ['Interesse', d.interesse],
+    d.fotos_pedidas && ['Fotos', 'Pediu as fotos (e-mail enviado)'], d.incluir_guia && ['Guia', 'Quer entrar no guia'],
+  ].filter(Boolean)
+  return (<>
+    <div className="cx-meio" data-teste="cx-conversa-comercial">
+      <header className="cx-cab">
+        <span className="cx-av comercial" aria-hidden="true">{iniciais(titulo)}</span>
+        <div><b>{titulo}</b><small>{[nome && nome !== titulo ? nome : null, tel(c.telefone), d.cidade || c.lugar?.cidade].filter(Boolean).join(' · ')}</small></div>
+        <select className="cx-etapa" value={c.situacao} disabled={!!ocupado} onChange={(e) => acao('situacao', () => rpc('comercial_situacao', { id_: c.id, situacao_: e.target.value }))} aria-label="Em que pé está" data-teste="cx-situacao">
+          {Object.entries(SITUACAO).map(([k, [r]]) => <option key={k} value={k}>{r.replace(' 💗', '')}</option>)}
+        </select>
+      </header>
+      <div className={'cx-quem ' + (c.pausada ? 'cinza' : nossa ? 'ambar' : 'roxo')} data-teste="cx-quem">
+        <Bot size={15} aria-hidden="true" />
+        <span>{c.pausada ? 'Pausada: a assistente não responde aqui.' : nossa ? `A equipe assumiu até ${hora(c.humano_ate)}: a assistente está calada.` : `Quem está respondendo é ${assistente} (robô).`}</span>
+        {(nossa || c.pausada) && <button type="button" disabled={!!ocupado} onClick={() => acao('reativar', () => rpc('comercial_reativar', { id_: c.id }))} data-teste="cx-devolver"><Play size={13} /> Devolver para a assistente</button>}
+        {!nossa && !c.pausada && <button type="button" disabled={!!ocupado} onClick={() => acao('intervir', () => rpc('comercial_intervir', { id_: c.id }))} data-teste="cx-assumir"><Undo2 size={13} /> Assumir por {cfg?.silencio_min ?? 30} min</button>}
+      </div>
+      <Bolhas mensagens={c.mensagens} quemE={nome ? nome.split(' ')[0] : 'Salão'} />
+      {!c.teste && (
+        <form className="cx-comp" onSubmit={responder}>
+          <textarea value={texto} onChange={(e) => setTexto(e.target.value)} rows={2} maxLength={4000} placeholder="Escreva a resposta…" aria-label="Resposta da equipe" data-teste="cx-resposta" />
+          <div className="cx-comp-linha">
+            <small>Sai pelo <b>número comercial</b>. Ao enviar, a assistente cala por {cfg?.silencio_min ?? 30} min.</small>
+            <button type="submit" className="cx-enviar" disabled={!!ocupado || !texto.trim()} data-teste="cx-enviar">{ocupado === 'enviar' ? <LoaderCircle className="pg-gira" size={15} /> : <Send size={15} />} Enviar</button>
+          </div>
+        </form>
+      )}
+    </div>
+    <aside className="cx-lado" data-teste="cx-lado">
+      <div><h4>Em que pé está</h4><p><b>{(SITUACAO[c.situacao]?.[0] ?? c.situacao).replace(' 💗', '')}</b></p><small>{c.mensagens?.length ?? 0} mensagens · começou {haQuanto(c.criado_em)}</small></div>
+      <div><h4>O que a assistente anotou</h4>
+        {fatos.length === 0 ? <small>Nada anotado ainda.</small> : <dl className="cx-fatos">{fatos.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>}
+      </div>
+      {c.lugar && (
+        <div><h4>O salão no guia</h4>
+          <p><b>{c.lugar.nome}</b>{c.lugar.na_mimo ? ' · já na MIMO' : ''}</p>
+          <a className="cx-link" href={`/saloes/${c.lugar.cidade_slug}/${c.lugar.slug}`} target="_blank" rel="noopener noreferrer"><ExternalLink size={13} /> Ver a página do salão</a>
+          {g?.irPara && <button type="button" className="cx-link" onClick={() => g.irPara('abordagem', { busca: c.lugar.nome })}><Handshake size={13} /> Abrir a ficha em Salões</button>}
+        </div>
+      )}
+      <div><h4>Mais</h4>
+        {!c.pausada && <button type="button" className="cx-link" disabled={!!ocupado} onClick={() => acao('pausar', () => rpc('comercial_pausar', { id_: c.id, pausar_: true }))} data-teste="cx-pausar"><Pause size={13} /> Pausar a assistente de vez nesta conversa</button>}
+        <a className="cx-link" href={`https://wa.me/${String(c.telefone).replace(/\D/g, '')}`} target="_blank" rel="noopener noreferrer"><Smartphone size={13} /> Abrir no celular</a>
+      </div>
+    </aside>
+  </>)
+}
+
+// ---- criando a conta pelo WhatsApp: quem conversa é a assistente de cadastro; a equipe lê e pode chamar pelo chip ----
+const PASSO = { tipo: 'tipo de conta', documento: 'CNPJ/CPF', endereco: 'endereço', nome: 'nome do negócio', profissionais: 'profissionais', servicos: 'serviços', horarios: 'horários', email: 'e-mail', telefone: 'WhatsApp do salão', explicacoes: 'explicações', resumo: 'resumo', link: 'link' }
+function ConversaCadastro({ linha, onChamar }) {
+  const [l, setL] = useState(null)
+  const [erro, setErro] = useState('')
+  useEffect(() => {
+    let vivo = true
+    const ler = async () => { const { data, error } = await supabase.rpc('guia_onboarding_lead', { id_: linha.id }); if (!vivo) return; if (error) setErro(error.message); else { setErro(''); setL(data) } }
+    ler(); const t = setInterval(() => { if (document.visibilityState === 'visible') ler() }, 10000)
+    return () => { vivo = false; clearInterval(t) }
+  }, [linha.id])
+  if (!l) return <div className="cx-nada">{erro ? <span>{erro}</span> : <><LoaderCircle className="pg-gira" size={22} /><span>Abrindo a conversa…</span></>}</div>
+  const d = l.dados ?? {}
+  const titulo = d.nome || linha.titulo
+  const onde = l.concluido_em ? 'Conta criada' : l.token_expira ? (l.aberto_em ? 'Abriu o link; falta criar a senha' : 'Link enviado; ainda não abriu') : l.estado === 'encerrada' ? `Parou em: ${PASSO[d.passo] ?? d.passo ?? 'início'}` : l.estado === 'coletando' ? `Está em: ${PASSO[d.passo] ?? d.passo}` : 'A assistente perguntou se é profissional'
+  const fatos = [
+    d.tipo && ['Tipo de conta', d.tipo === 'autonoma' ? 'Autônoma' : d.tipo === 'salao' ? 'Salão' : d.tipo], d.cnpj && ['CNPJ', d.cnpj], d.email && ['E-mail', d.email], d.endereco?.cidade && ['Cidade', d.endereco.cidade],
+    d.profissionais && ['Profissionais', String(d.profissionais)], l.salao && ['Conta criada', l.salao],
+  ].filter(Boolean)
+  const aberta = !['concluido', 'encerrada'].includes(l.estado)
+  return (<>
+    <div className="cx-meio" data-teste="cx-conversa-cadastro">
+      <header className="cx-cab">
+        <span className="cx-av cadastro" aria-hidden="true">{iniciais(titulo)}</span>
+        <div><b>{titulo}</b><small>{[tel(l.telefone), d.endereco?.cidade].filter(Boolean).join(' · ')}</small></div>
+        <span className="cx-tag roxo">{linha.etapa?.[0] ?? l.estado}</span>
+      </header>
+      <div className="cx-quem roxo"><Bot size={15} aria-hidden="true" /><span>{aberta ? 'Quem conversa aqui é a assistente de cadastro (robô). A equipe só lê.' : 'Cadastro terminado. A equipe só lê.'}</span>
+        <button type="button" onClick={() => onChamar({ telefone: String(l.telefone ?? '').replace(/\D/g, ''), nome: d.nome || '' })} data-teste="cx-chamar"><Handshake size={13} /> Chamar pelo chip de vendas</button>
+      </div>
+      <Bolhas mensagens={l.mensagens} quemE={d.nome ? String(d.nome).split(' ')[0] : 'Pessoa'} />
+    </div>
+    <aside className="cx-lado" data-teste="cx-lado">
+      <div><h4>Em que pé está</h4><p><b>{onde}</b></p><small>{l.mensagens?.length ?? 0} mensagens · entrou {haQuanto(l.criado_em)}</small></div>
+      <div><h4>O que já informou</h4>{fatos.length === 0 ? <small>Nada ainda.</small> : <dl className="cx-fatos">{fatos.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>}</div>
+      <div><h4>Mais</h4><a className="cx-link" href={`https://wa.me/${String(l.telefone).replace(/\D/g, '')}`} target="_blank" rel="noopener noreferrer"><Smartphone size={13} /> Abrir no celular</a></div>
+    </aside>
+  </>)
+}
+
+// ---- os números do período: os dois funis de antes, sem tirar nada ----
+function NumerosDoPeriodo({ g, periodo, onVoltar }) {
+  const [qual, setQual] = useState('comercial')
+  return (
+    <div className="cx cx-numeros-tela" data-teste="cx-numeros-tela">
+      <div className="cx-topo">
+        <button type="button" className="cx-voltar-numeros" onClick={onVoltar}><ArrowLeft size={15} /> Voltar às conversas</button>
+        <div className="cx-baldes" role="tablist" aria-label="Quais números">
+          <button type="button" role="tab" aria-selected={qual === 'comercial'} className={'cx-balde' + (qual === 'comercial' ? ' ativo' : '')} onClick={() => setQual('comercial')}>O salão chamou (número comercial)</button>
+          <button type="button" role="tab" aria-selected={qual === 'cadastro'} className={'cx-balde' + (qual === 'cadastro' ? ' ativo' : '')} onClick={() => setQual('cadastro')}>Criando a conta (cadastro pelo WhatsApp)</button>
+        </div>
+      </div>
+      {qual === 'comercial' ? <ComercialGuia g={g} modo="conversas" periodo={periodo} /> : <OnboardingGuia modo="conversas" periodo={periodo} />}
     </div>
   )
 }

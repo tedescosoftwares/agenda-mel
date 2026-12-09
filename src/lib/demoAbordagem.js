@@ -297,7 +297,28 @@ function listaParaAbordar() {
     .sort((x, y) => String(x.proximo_contato).localeCompare(String(y.proximo_contato)) || String(y.marcado_em ?? '').localeCompare(String(x.marcado_em ?? '')))
 }
 
+// 5.59: duas conversas do Copiloto para a caixa de entrada do Comercial não abrir vazia na demonstração
+const min = (n) => new Date(Date.now() - n * 60000).toISOString()
+const CONVERSAS_DEMO = [
+  { id: 'demo-conversa-1', lugar: 'Studio Lírio', telefone: '5513990001101', instancia: 'mimo-disparo', rotulo: 'Chip 1', mensagens: [
+    { id: 1, direcao: 'equipe', texto: 'Oi! Aqui é o Bruno, da MIMO. A página do Studio Lírio no nosso guia teve 84 visitas este mês. Posso te mostrar como receber os agendamentos direto por ela?', em: min(190), status: 'lido' },
+    { id: 2, direcao: 'cliente', texto: 'Oi Bruno! Pode sim. Hoje eu marco tudo pelo WhatsApp e me perco.', em: min(40) },
+    { id: 3, direcao: 'equipe', texto: 'Entendo. Na MIMO a cliente escolhe o horário sozinha e você recebe o lembrete pronto. Quantas pessoas atendem aí?', em: min(35), status: 'entregue' },
+    { id: 4, direcao: 'cliente', texto: 'Somos 3. E quanto fica por mês com 3 cadeiras?', em: min(12) },
+  ] },
+  { id: 'demo-conversa-2', lugar: 'Olhar Lash Studio', telefone: '5513990001104', instancia: 'mimo-disparo', rotulo: 'Chip 1', mensagens: [
+    { id: 5, direcao: 'cliente', texto: 'Vi a mensagem de vocês. Do que se trata?', em: min(60 * 26) },
+    { id: 6, direcao: 'equipe', texto: 'Oi! É sobre a página do Olhar Lash Studio no guia da MIMO. Ela está no ar, de graça. Quer que eu mostre como fica a agenda num sábado cheio?', em: min(60 * 25), status: 'entregue' },
+  ] },
+]
+const lugarDemo = (nome) => GUIA_LUGARES.find((l) => l.nome === nome)
+const caixaDemo = () => CONVERSAS_DEMO.map((c) => { const u = c.mensagens.at(-1); return { id: c.id, lugar_id: lugarDemo(c.lugar)?.id ?? null, instancia: c.instancia, telefone: c.telefone, para: c.telefone, nome: c.lugar, avulsa: false, rotulo: c.rotulo, ultima: u.texto, direcao: u.direcao, ultimo_em: u.em, ultimo_id: u.id } })
+  .sort((a, b) => String(b.ultimo_em).localeCompare(String(a.ultimo_em)))
+const conversaDemo = ({ id_ } = {}) => { const c = CONVERSAS_DEMO.find((x) => x.id === id_); return c ? { id: c.id, lugar_id: lugarDemo(c.lugar)?.id ?? null, instancia: c.instancia, telefone: c.telefone, para: c.telefone, implantacao_estado: 'comercial', pode_reiniciar: false, testes_anteriores: [], mensagens: c.mensagens, perfil_comercial: null } : null }
+
 export const ABORDAGEM_RPC = {
+  abordagem_caixa: () => caixaDemo(),
+  abordagem_conversa: (a) => conversaDemo(a ?? {}),
   guia_lista_para_abordar: () => listaParaAbordar(),
   guia_fila_abordagem: (a) => fila(a ?? {}),
   guia_abordagem_registrar: (a) => registrar(a ?? {}),

@@ -1052,7 +1052,7 @@ export default function Guia({ modo = 'guia' }) {
           : <div className="pg-carregando" data-teste="comercial-sem-cidade">{resumo === null && !erro ? <><LoaderCircle className="pg-gira" size={18} /> Procurando as cidades…</> : <button type="button" className="btn btn-ghost" onClick={() => carregar()}><RefreshCw size={15} /> Tentar de novo</button>}</div>
       )}
       {aba === 'abordagem' && !(comercial && verLista) && (!comercial || !!cidade || !!regiaoAtual) && <Abordagem g={g} periodo={comercial ? periodo : undefined} />}
-      {comercial && aba !== 'abordagem' && aba !== 'numeros' && aba !== 'configurar' && <p className="pc-todas-cidades">Esta aba mostra todas as cidades (não filtra pela cidade escolhida em Salões).</p>}
+      {comercial && aba !== 'abordagem' && aba !== 'conversas' && aba !== 'numeros' && aba !== 'configurar' && <p className="pc-todas-cidades">Esta aba mostra todas as cidades (não filtra pela cidade escolhida em Salões).</p>}
       {aba === 'conversas' && <ConversasComercial g={g} periodo={periodo} />}
       {aba === 'whatsapp' && <WhatsAppGuia g={g} periodo={comercial ? periodo : undefined} modo={comercial ? 'pedidos' : 'tudo'} />}
       {aba === 'numeros' && <NumerosDoGuia />}

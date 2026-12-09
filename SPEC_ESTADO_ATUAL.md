@@ -1121,3 +1121,7 @@ Migração 361: `site_eventos_dia (lugar_id, dia, tipo, n)` (PK nessa ordem; ín
 ## Evolução 5.50.0 (migração 363)
 
 Migração 363: `guia_whats_painel` devolve, por conversa, `cliente_nome`, `ultima_de`, `dona`, `lugar_id`; por pedido, `cidade_slug`, `lugar_slug`, `lugar_status`. Front: `PedidosDoGuia.jsx` (props `onAbordarAgora`, `onPorNaLista`, `naLista`; `outros` = outros salões da mesma cliente; link da página); `WhatsAppGuia.jsx` (`abordarAgora` deixa o recado `abordagem` com `mensagem: lugar_id`; `porNaLista` chama `guia_abordagem_registrar` com `acao_ = 'lembrete'` para hoje; lista de conversas com cliente, salões e autor); `Abordagem.jsx` abre `ModalMensagem` do salão em `recado.mensagem` quando ele chega na lista.
+
+## Evolução 5.51.0 (migração 364)
+
+Migração 364: `guia_cidades_resumo()` (mesmo formato de `guia_resumo`, com `gerar`/`revisar`/`nova` zerados; só `fases` por status e `nomes`). Front (`Guia.jsx`): `lerCidadesDoComercial()` usa a função nova com queda para `lerResumo()` e guarda em `mimo-comercial-cidades`; `resumo` começa de `cidadesGuardadas()` no modo comercial; o efeito inicial repete `lerBaseDe` em 6 s e 20 s quando `base.falha`; barra reduzida `barra-de-cidades-esperando` quando não há cidades conhecidas.

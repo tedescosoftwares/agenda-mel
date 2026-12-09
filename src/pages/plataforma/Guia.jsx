@@ -233,8 +233,19 @@ const lerBase = () => Promise.all([
 ])
 // 5.45: o Comercial lê só o que usa. Os totais por cidade (para saber a cidade), as solicitações e as regiões; cada
 // leitura vale sozinha (uma que demore ou falhe não segura as outras). As páginas das cidades (texto) ficam de fora.
+// 5.51: as cidades do Comercial vêm de uma consulta leve (migração 364: só nome e total, lendo índices); num banco
+// sem ela, da de sempre. A última resposta boa fica guardada no navegador: a barra de cidades aparece na hora, mesmo
+// que o banco demore ou falhe.
+const CHAVE_CIDADES = 'mimo-comercial-cidades'
+function cidadesGuardadas() { try { const v = JSON.parse(localStorage.getItem(CHAVE_CIDADES) || 'null'); return Array.isArray(v) && v.length ? v : null } catch { return null } }
+async function lerCidadesDoComercial() {
+  const { data, error } = await supabase.rpc('guia_cidades_resumo')
+  const r = !error && Array.isArray(data) ? data : await lerResumo()
+  if (Array.isArray(r) && r.length) { try { localStorage.setItem(CHAVE_CIDADES, JSON.stringify(r.map((x) => ({ cidade: x.cidade, cidade_slug: x.cidade_slug, uf: x.uf, total: x.total, no_ar: x.no_ar, gerar: 0, revisar: 0, nova: 0 })))) } catch { /* sem armazenamento */ } }
+  return r
+}
 async function lerBaseComercial() {
-  const [r, i, rg] = await Promise.allSettled([lerResumo(), lerTudo('guia_interesses', '*', 'criado_em'), lerRegioesDoGuia()])
+  const [r, i, rg] = await Promise.allSettled([lerCidadesDoComercial(), lerTudo('guia_interesses', '*', 'criado_em'), lerRegioesDoGuia()])
   const base = [r.status === 'fulfilled' ? r.value : null, [], i.status === 'fulfilled' ? i.value : null, {}, rg.status === 'fulfilled' ? rg.value : null]
   base.falha = [r, i].find((x) => x.status === 'rejected')?.reason ?? null
   return base
@@ -334,7 +345,7 @@ export default function Guia({ modo = 'guia' }) {
   useEffect(() => { modelosRef.current = modelos }, [modelos])
   const setModelo = useCallback((id, m) => { setModelosBruto((x) => ({ ...x, [id]: m })); lembrarModelo(id, m) }, [])
   // 3.25: os totais por cidade (174), a cidade escolhida e a lista daquela cidade
-  const [resumo, setResumo] = useState(null)      // null = lendo; false = banco sem a 174 (tudo de uma vez); [] = por cidade
+  const [resumo, setResumo] = useState(() => (modo === 'comercial' ? cidadesGuardadas() : null))      // 5.51: no Comercial começa das cidades guardadas; null = lendo; false = banco sem a 174 (tudo de uma vez); [] = por cidade
   const [cidade, setCidade] = useState(() => (modo === 'comercial' ? (cidadeLembrada() || null) : null))      // 5.45: no Comercial a cidade lembrada vale na hora; null até saber as cidades; '' = todas; o slug
   const [carga, setCarga] = useState({ cidade: null, lista: null, parcial: false, teto: false }) // a lista lida e de que cidade ela é; parcial: ainda chegando (3.36); chave: a consulta, em "todas" (3.38)
   // 3.38: em "todas as cidades" a lista é uma página de POR_PAGINA pedida pela aba: { aba, pagina, paginas, total, lendo, erro }
@@ -382,7 +393,7 @@ export default function Guia({ modo = 'guia' }) {
     if (!montado.current) return
     // 5.45: no Comercial uma leitura pode ter falhado sozinha (base.falha): o que chegou vale, o que não chegou fica como estava
     setResumo((x) => (r === null ? x : r)); setPaginas(p); setInteresses((x) => i ?? x ?? []); setImagensCategorias(m ?? {}); setRegioesDb((x) => rg ?? x ?? null)
-    setErro(base.falha ? `Parte do Comercial não carregou agora (${/statement timeout/i.test(String(base.falha?.message ?? base.falha)) ? 'o banco demorou a responder' : String(base.falha?.message ?? base.falha)}). Toque em atualizar a página em instantes.` : '')
+    setErro(base.falha ? `O banco demorou a responder e uma parte do Comercial (os totais das cidades ou as solicitações) não atualizou. Estou tentando de novo sozinho; o que está na tela continua valendo.${/statement timeout/i.test(String(base.falha?.message ?? base.falha)) ? '' : ` (${String(base.falha?.message ?? base.falha)})`}` : '')
     // a cidade: a lembrada ou a com mais trabalho; a escolhida some do resumo (apagou a cidade) -> outra
     setCidade((c) => (r === null ? c : c === null || (c && Array.isArray(r) && !r.some((x) => x.cidade_slug === c)) ? cidadeInicial(r) : c))
     // os salões que os interesses citam, de qualquer cidade (a lista carregada é de uma só)
@@ -499,9 +510,15 @@ export default function Guia({ modo = 'guia' }) {
 
   useEffect(() => {
     montado.current = true
-    lerBaseDe(comercial).then(aplicarBase, falhouLeitura)
-    return () => { montado.current = false; if (loteCtl.current) loteCtl.current.cancelado = true }
-  }, [aplicarBase, falhouLeitura])
+    // 5.51: no Comercial, se uma parte falhou (banco lento), tenta de novo sozinho em 6 s e em 20 s, sem pedir F5
+    let tentativa = 0, relogio = null
+    const ler = () => lerBaseDe(comercial).then((base) => {
+      aplicarBase(base)
+      if (comercial && base.falha && montado.current && tentativa < 2) { tentativa += 1; relogio = setTimeout(ler, tentativa === 1 ? 6000 : 20000) }
+    }, falhouLeitura)
+    ler()
+    return () => { montado.current = false; clearTimeout(relogio); if (loteCtl.current) loteCtl.current.cancelado = true }
+  }, [aplicarBase, falhouLeitura, comercial])
 
   // sair da tela no meio do lote para a geração: avisa antes de fechar a aba
   useEffect(() => {
@@ -997,6 +1014,9 @@ export default function Guia({ modo = 'guia' }) {
           (nunca lê todas). As outras abas do Comercial não filtram por cidade. */}
       {aba === 'abordagem' && comercial && Array.isArray(resumo) && cidades.length > 0 && (
         <BarraDeCidades grupos={agruparPorRegiao(cidades, (c) => c.slug, listaRegioes ?? undefined)} valor={cidade ?? ''} onEscolher={escolherCidade} />
+      )}
+      {aba === 'abordagem' && comercial && !(Array.isArray(resumo) && cidades.length > 0) && !!cidade && (
+        <div className="bc" data-teste="barra-de-cidades-esperando"><div className="bc-cidades"><span className="bc-rotulo"><MapPin size={14} aria-hidden="true" /> Cidade</span><span className="bc-cidade ativa">{cidade}</span><small className="muted"><LoaderCircle className="pg-gira" size={13} /> buscando as outras cidades…</small><button type="button" className="plat-link" onClick={() => carregar()}><RefreshCw size={13} /> Tentar agora</button></div></div>
       )}
       {aba === 'abordagem' && comercial && !cidade && (
         Array.isArray(resumo) && cidades.length > 0

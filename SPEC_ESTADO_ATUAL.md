@@ -1181,3 +1181,7 @@ Só front. `Abordagem.jsx` › `ModalMensagem`: o fundo não fecha mais; `fechar
 ## Evolução 5.60.5 (funções `whatsapp-webhook` e `disparo`)
 
 `whatsapp-webhook`: o par número/`@lid` vai a `abordagem_lid` também em `messages.upsert` com `fromMe` (só `remoteJid`/`remoteJidAlt`) e em `messages.update` (`data.remoteJid`/`remoteJidAlt`). `disparo` › `copiloto_presenca`: sem `lid` na conversa, consulta `/chat/whatsappNumbers` e guarda o `lid` devolvido, quando houver.
+
+## Evolução 5.60.6
+
+Só front. `CopilotoAbordagem.jsx`: componente `Selo` (`pa-selo enviado|entregue|lido`) em cada mensagem da equipe; faixa `pa-situacao` acima do editor quando a última mensagem é da equipe e tem status; `pa-cab-digitando` no cabeçalho (embutido) e balão `pa-digitando` com `pa-pontos`. Estilos no fim de `guia-abordagem.css`. Demonstração: a conversa 2 vem com `digitando`.

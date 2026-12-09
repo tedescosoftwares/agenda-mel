@@ -708,3 +708,22 @@
 @keyframes pa-gira { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .pa-esperando-roda { animation-duration: 2.4s; } }
 .pa-carregando-tela small { font-size: 0.78rem; color: var(--texto-3, #8a8d98); }
+
+/* 5.60.6: enviada / entregue / lida, o "digitando" e a situação da última mensagem, bem visíveis */
+.pa-selo { display: inline-flex; align-items: center; gap: 4px; align-self: flex-end; margin-top: 5px; padding: 2px 9px; border-radius: 999px; font-size: 0.74rem; font-weight: 700; white-space: nowrap; background: #eef0f4; color: #4b4f5a; }
+.pa-selo.entregue { background: #e9eefc; color: #33508f; }
+.pa-selo.lido { background: #e1f1ff; color: #0f6cbd; }
+.pa-copiloto-bolha { display: flex; flex-direction: column; }
+.pa-copiloto.pa-copiloto-embutido .pa-copiloto-bolha.equipe .pa-selo { background: rgba(255, 255, 255, 0.22); color: #fff; }
+.pa-copiloto.pa-copiloto-embutido .pa-copiloto-bolha.equipe .pa-selo.lido { background: #fff; color: #0f6cbd; }
+.pa-situacao { display: flex; align-items: center; gap: 7px; padding: 8px 18px; font-size: 0.82rem; font-weight: 600; border-top: 1px solid var(--fio, #ececf1); background: #f7f7f9; color: #4b4f5a; }
+.pa-situacao.entregue { background: #f1f4fd; color: #33508f; }
+.pa-situacao.lido { background: #e8f4ff; color: #0f6cbd; }
+.pa-copiloto-bolha.pa-digitando { flex-direction: row; align-items: center; gap: 10px; background: #eafaf1 !important; border: 1px solid #b7e3cf !important; color: #0b7a50; font-weight: 600; }
+.pa-digitando > div { font-style: normal; color: inherit; }
+.pa-pontos { display: inline-flex; gap: 4px; align-items: center; }
+.pa-pontos i { width: 7px; height: 7px; border-radius: 50%; background: #17a36b; animation: pa-pula 1.1s infinite ease-in-out; }
+.pa-pontos i:nth-child(2) { animation-delay: 0.15s; } .pa-pontos i:nth-child(3) { animation-delay: 0.3s; }
+@keyframes pa-pula { 0%, 60%, 100% { transform: translateY(0); opacity: 0.45; } 30% { transform: translateY(-5px); opacity: 1; } }
+.pa-cab-digitando { color: #0b7a50; font-weight: 700; }
+@media (prefers-reduced-motion: reduce) { .pa-pontos i { animation: none; opacity: 1; } }

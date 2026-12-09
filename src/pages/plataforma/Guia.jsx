@@ -57,19 +57,28 @@ import '../../guia-plataforma.css'
 // salões que os interesses citam vêm à parte, de qualquer cidade. Num banco
 // sem a 174, tudo de uma vez, como antes.
 
+// 5.61.3: o Guia de salões fica com o que é da página pública (revisar, desempenho, publicar, importar). O que é
+// trabalho comercial mora só no item Comercial do menu, e as abas repetidas saíram daqui:
+//   Abordagem -> Comercial › Salões          WhatsApp -> Comercial › Pedidos do guia, Números e Configurar › Mel do guia
+//   Interesses -> Comercial › Solicitações   Onboarding e Comercial (a assistente antiga) -> fora de uso desde a 5.60
+// Nada foi apagado: ABAS_ANTIGAS_DO_GUIA = true traz as cinco de volta. Um clique que pedia uma delas (o número
+// "interesses novos", "ver na abordagem") leva para a aba certa do Comercial (irPara já faz esse salto).
+const ABAS_ANTIGAS_DO_GUIA = false
 const ABAS = [
   ['revisar', 'Revisar', ClipboardCheck],
   ['desempenho', 'Desempenho', BarChart3],
   ['aovivo', 'Ao vivo', Radio], // 3.44
-  ['abordagem', 'Abordagem', Handshake],
-  ['whatsapp', 'WhatsApp', MessageCircle], // 3.48
-  ['onboarding', 'Onboarding', UserPlus], // 3.55
-  ['comercial', 'Comercial', Briefcase], // 3.74
+  ...(ABAS_ANTIGAS_DO_GUIA ? [
+    ['abordagem', 'Abordagem', Handshake],
+    ['whatsapp', 'WhatsApp', MessageCircle], // 3.48
+    ['onboarding', 'Onboarding', UserPlus], // 3.55
+    ['comercial', 'Comercial', Briefcase], // 3.74
+  ] : []),
   ['instagram', 'Instagram', IconeInsta], // 3.99.1
   ['publicadas', 'Publicadas', Globe2],
   ['importar', 'Importar', Upload],
   ['paginas', 'Páginas da cidade', MapPinned],
-  ['interesses', 'Interesses', Inbox],
+  ...(ABAS_ANTIGAS_DO_GUIA ? [['interesses', 'Interesses', Inbox]] : []),
 ]
 
 // só o que a tela usa: origem (o CSV cru) e as coordenadas ficam no banco

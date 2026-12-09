@@ -6,9 +6,10 @@
 // conversas que a equipe abriu; a conversa do número comercial para quem chamou; o cadastro, só para leitura.
 // Os números do período (funis) continuam em "ver números".
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Search, X, Plus, ArrowLeft, BarChart3, LoaderCircle, MessagesSquare, Send, Play, Pause, Undo2, Smartphone, ExternalLink, Handshake, Bot, RefreshCw, GraduationCap, SlidersHorizontal } from 'lucide-react'
+import { Search, X, Plus, ArrowLeft, BarChart3, LoaderCircle, MessagesSquare, Send, Play, Pause, Undo2, Smartphone, ExternalLink, Handshake, Bot, RefreshCw, GraduationCap, SlidersHorizontal, History } from 'lucide-react'
 import { supabase } from '../../../lib/supabase'
 import { chamar } from '../../../lib/pagamento'
+import { disparo } from '../../../lib/disparo'
 import { haQuanto } from '../Pecas'
 import { tel, quando } from '../../../lib/guiaWa'
 import { pegarRecado, deixarRecado } from '../../../lib/guiaPontes'
@@ -60,6 +61,22 @@ export default function ConversasComercial({ g, periodo }) {
   const [numeros, setNumeros] = useState(false)
   const [treino, setTreino] = useState(false)       // o Treinamento do Copiloto (com o simulador e a base de conhecimento)
   const [prefs, setPrefs] = useState(false)         // o quadro de preferências aberto
+  // 5.60.8: confere o histórico do número de vendas e devolve às conversas as respostas que não chegaram ao painel
+  const [buscando, setBuscando] = useState(false)
+  const [achado, setAchado] = useState('')          // o resultado da busca, logo abaixo dos botões (aparece também no celular)
+  const buscarPerdidas = async () => {
+    if (buscando) return
+    setBuscando(true); setAchado('')
+    try {
+      const r = await disparo('copiloto_recuperar')
+      const n = Number(r?.recuperadas ?? 0), c = Number(r?.conversas ?? 0)
+      setAchado(n > 0
+        ? `${n} ${n === 1 ? 'resposta recuperada' : 'respostas recuperadas'} em ${c} ${c === 1 ? 'conversa' : 'conversas'}. Elas entram no fim da conversa, com a hora em que chegaram.`
+        : `Nenhuma resposta perdida: conferi ${Number(r?.lidas ?? 0)} mensagens dos últimos 30 dias e todas já estão aqui.`)
+      await avisos.lerLista()
+    } catch (e) { setAchado(`Não deu para buscar agora: ${e?.message || 'tente de novo'}`) }
+    finally { if (vivo.current) setBuscando(false) }
+  }
   const [digitacao, setDigitacaoJa] = useState(() => { try { return localStorage.getItem('mimo-copiloto-digitacao') === '1' } catch { return false } })
   const setDigitacao = (v) => { setDigitacaoJa(v); try { localStorage.setItem('mimo-copiloto-digitacao', v ? '1' : '0') } catch { /* sem armazenamento */ } }
   // da conversa para a ficha do salão, na aba Salões (na cidade dele)
@@ -113,6 +130,7 @@ export default function ConversasComercial({ g, periodo }) {
             </button>
           )}
           <button type="button" className="cx-acao" onClick={() => setTreino(true)} title="O que a IA sabe e como ela conduz: a Academia, a base de conhecimento e o simulador de conversas" data-teste="cx-treino"><GraduationCap size={15} aria-hidden="true" /> Treinamento e simulador</button>
+          <button type="button" className="cx-acao" onClick={buscarPerdidas} disabled={buscando} title="Confere o histórico do número de vendas (30 dias) e traz as respostas que não chegaram ao painel. Não envia nada." data-teste="cx-perdidas">{buscando ? <LoaderCircle size={15} className="pg-gira" aria-hidden="true" /> : <History size={15} aria-hidden="true" />} {buscando ? 'Buscando…' : 'Buscar respostas perdidas'}</button>
           <div className="cx-prefs">
             <button type="button" className={'cx-acao' + (prefs ? ' ativo' : '')} onClick={() => setPrefs((v) => !v)} aria-expanded={prefs} data-teste="cx-prefs"><SlidersHorizontal size={15} aria-hidden="true" /> Preferências</button>
             {prefs && (<>
@@ -126,6 +144,7 @@ export default function ConversasComercial({ g, periodo }) {
           </div>
         </div>
       </div>
+      {achado && <p className="cx-aviso cx-achado" role="status" data-teste="cx-achado">{achado} <button type="button" onClick={() => setAchado('')} aria-label="Fechar aviso"><X size={13} /></button></p>}
       {(erro || avisos.erro) && <div className="alert alert-error cx-erro">{erro || avisos.erro} <button type="button" className="plat-link" onClick={() => { ler(); avisos.lerLista() }}><RefreshCw size={13} /> Tentar de novo</button></div>}
 
       <div className={'cx-caixa' + (celularAberto ? ' aberta' : '')} ref={caixaRef} style={altura ? { height: altura } : undefined}>

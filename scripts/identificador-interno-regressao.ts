@@ -1,6 +1,6 @@
 // Bancada isolada: sem Supabase, sem Evolution e sem dados reais (telefones e identificadores inventados).
 // deno test --no-check scripts/identificador-interno-regressao.ts
-import { lerGuardadas, parearPeloEco, parearPelaEvolution, recuperarRespostas, type Guardada } from '../supabase/functions/_shared/identificador_interno.ts'
+import { lerGuardadas, parearPeloEco, parearPelaEvolution, recuperarRespostas, varrerHistorico, textoSimples, type Guardada } from '../supabase/functions/_shared/identificador_interno.ts'
 
 const igual = (a: unknown, b: unknown, o: string) => { if (JSON.stringify(a) !== JSON.stringify(b)) throw new Error(`${o}: ${JSON.stringify(a)} != ${JSON.stringify(b)}`) }
 const texto = (m: unknown) => String((m as { conversation?: string } | null)?.conversation ?? '')
@@ -65,4 +65,38 @@ Deno.test('recupera as respostas perdidas, da mais antiga para a mais nova, sem 
   gravadas.length = 0
   await recuperarRespostas(rpc, 'mimo-disparo', '+5511900000001', lista, null)
   igual(gravadas.map((g) => g.msg_), ['R1', 'R2'], 'ordem')
+})
+
+Deno.test('a busca manual: junta por contato, pareia o identificador e só olha número com conversa aberta', async () => {
+  const AGORA = 1_800_100_000_000
+  const seg = AGORA / 1000
+  const m = (id: string, fromMe: boolean, jid: string, t: string, ha: number) => ({ key: { id, fromMe, remoteJid: jid }, message: { conversation: t }, messageTimestamp: seg - ha })
+  const paginas: Record<number, unknown> = {
+    1: { messages: { records: [
+      m('R3', false, `${LID}@lid`, 'ainda tem interesse?', 60),
+      m('E1', true, `${LID}@lid`, 'Oi, tudo bem?', 600),
+      m('N1', false, '5511900000002@s.whatsapp.net', 'resposta pelo número', 700),
+      m('X1', false, '5511977776666@s.whatsapp.net', 'de quem não tem conversa', 800),
+      m('G1', false, '120363000@g.us', 'grupo', 900),
+      m('S1', false, '777000111222333@lid', 'identificador a quem nunca mandamos', 950),
+    ] } },
+    2: { messages: { records: [
+      m('R1', false, `${LID}@lid`, 'oi', 5000),
+      m('E1', true, `${LID}@lid`, 'Oi, tudo bem?', 600),
+      m('V1', false, `${LID}@lid`, 'velha demais', 40 * 86400),
+    ] } },
+    3: { messages: { records: [m('Q1', false, `${LID}@lid`, 'não deveria ler esta página', 50 * 86400)] } },
+  }
+  const pedidas: number[] = [], chamadas: Record<string, unknown>[] = []
+  const rpc = (f: string, a: Record<string, unknown>) => {
+    chamadas.push({ f, ...a })
+    if (f === 'abordagem_lid_pela_mensagem') return Promise.resolve({ data: a.lid_ === LID ? { telefone: '+5511900000001', novo: true } : null, error: null })
+    return Promise.resolve({ data: true, error: null })
+  }
+  const r = await varrerHistorico({ rpc, instancia: 'mimo-disparo', finais: new Set(['00000002']), agora: AGORA, pagina: (p) => { pedidas.push(p); return Promise.resolve(paginas[p] ?? null) } })
+  igual(pedidas, [1, 2], 'para quando passa dos 30 dias')
+  igual(r, { lidas: 7, conversas: 2, recuperadas: 3, identificadores: 1 }, 'resumo')
+  igual(chamadas.filter((c) => c.f === 'abordagem_recuperar').map((c) => `${c.telefone_}:${c.msg_}`), ['+5511900000001:R1', '+5511900000001:R3', '+5511900000002:N1'], 'o que recuperou, em ordem')
+  igual(chamadas.filter((c) => c.f === 'abordagem_lid_pela_mensagem').map((c) => c.lid_), [LID], 'só pareia identificador a quem mandamos')
+  igual(textoSimples({ ephemeralMessage: { message: { extendedTextMessage: { text: 'some em 7 dias' } } } }), 'some em 7 dias', 'mensagem temporária')
 })

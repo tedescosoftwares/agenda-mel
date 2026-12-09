@@ -27,6 +27,7 @@ import { MODELO_COPILOTO, validarPersona, vozPersona } from '../_shared/copiloto
 import { criarAnaliseComercial, sistemaComercial, politicaSupervisor, aplicarGuardasComerciais, academiaComercial } from '../_shared/copiloto_inteligencia.ts'
 import { portaAutomatica, respostaAutomatica, ofertaAntiga, pedeNaoContato } from '../_shared/abordagem_guardas.ts'
 import { montarMensagem, linkDoEnvio, lerErroDoEnvio } from '../_shared/disparo_texto.js'
+import { varrerHistorico } from '../_shared/identificador_interno.ts'
 
 const v = (k: string) => Deno.env.get(k) ?? ''
 const URL_SUPABASE = v('SUPABASE_URL')
@@ -348,6 +349,28 @@ Deno.serve(async (req) => {
       }
       const {data:diag}=await servico.from('abordagem_presenca_diag').select('em,tipo,presenca,casou,total').eq('instancia',c.instancia).maybeSingle()
       return json({ok:r.ok,status:r.status,ultimo_aviso:diag??null})
+    }
+    // 5.60.8: "Buscar respostas perdidas". Confere o que a Evolution guardou de cada número de vendas (30 dias) e devolve
+    // às conversas abertas as respostas que o app não tem. Não envia nada e pode ser repetida: o que já existe é pulado.
+    if(acao==='copiloto_recuperar'){
+      const {data:chips,error}=await servico.from('disparo_numeros').select('instancia')
+      if(error)return json({erro:error.message},500)
+      const total={lidas:0,conversas:0,recuperadas:0,identificadores:0}
+      for(const ch of chips??[]){
+        const inst=String(ch.instancia)
+        const {data:abertas}=await servico.from('abordagem_conversas').select('telefone').eq('instancia',inst).is('arquivada_em',null).limit(5000)
+        const finais=new Set((abertas??[]).map(x=>soDigitos(String(x.telefone)).slice(-8)).filter(x=>x.length===8))
+        if(!finais.size)continue
+        let falhou=''
+        const r=await varrerHistorico({rpc:(f,a)=>servico.rpc(f,a),instancia:inst,finais,pagina:async(p)=>{
+          const w=await evolution(`/chat/findMessages/${encodeURIComponent(inst)}`,'POST',{where:{},page:p,offset:100})
+          if(!w.ok&&p===1)falhou=w.erro||'a Evolution não respondeu'
+          return w.ok?w.json:null
+        }})
+        if(falhou)return json({erro:`Não deu para ler o histórico do número de vendas: ${falhou}`},502)
+        total.lidas+=r.lidas;total.conversas+=r.conversas;total.recuperadas+=r.recuperadas;total.identificadores+=r.identificadores
+      }
+      return json({ok:true,...total})
     }
     if(acao==='copiloto_exportar'){
       const id=String(corpo.conversa??'')

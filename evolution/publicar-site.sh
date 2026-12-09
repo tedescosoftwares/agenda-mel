@@ -178,6 +178,17 @@ registrar_pub() { # $1 = 1 (feito) ou 0 (falhou); $2 = resumo
 # rodada, o que estava no ar continua no ar, com as URLs no sitemap. Antes, um build com o banco ocupado tirava o guia
 # inteiro do ar e deixava o sitemap com 42 endereços
 GUIA_ANTERIOR="$RAIZ/.guia-anterior"
+# 5.60.2: uma publicação interrompida no meio (Ctrl+C, a janela fechada, a conexão caindo) deixava o guia guardado ao
+# lado e o dist sem ele; a publicação seguinte apagava a pasta guardada e o guia saía do ar. O que ficou guardado de uma
+# rodada interrompida volta para o dist ANTES de a pasta ser limpa.
+if [ -d "$GUIA_ANTERIOR/saloes" ] && [ ! -d dist/saloes ]; then
+  mkdir -p dist && mv "$GUIA_ANTERIOR/saloes" dist/saloes
+  amarelo '  a publicação anterior foi interrompida: devolvi o guia de salões que tinha ficado guardado'
+fi
+if [ -d "$GUIA_ANTERIOR/dados/guia" ] && [ ! -d dist/dados/guia ]; then mkdir -p dist/dados && mv "$GUIA_ANTERIOR/dados/guia" dist/dados/guia; fi
+if [ -f "$GUIA_ANTERIOR/sitemap.xml" ] && [ ! -f dist/sitemap.xml ]; then mkdir -p dist && cp "$GUIA_ANTERIOR/sitemap.xml" dist/sitemap.xml; fi
+if [ -d "$GUIA_ANTERIOR/sitemaps" ] && [ ! -d dist/sitemaps ]; then mkdir -p dist && cp -r "$GUIA_ANTERIOR/sitemaps" dist/sitemaps; fi
+if [ -d "$GUIA_ANTERIOR/assets" ] && [ -d dist/assets ]; then cp -an "$GUIA_ANTERIOR/assets/." dist/assets/ 2>/dev/null || true; fi
 rm -rf "$GUIA_ANTERIOR"; mkdir -p "$GUIA_ANTERIOR/dados"
 [ -d dist/saloes ] && mv dist/saloes "$GUIA_ANTERIOR/saloes"
 [ -d dist/dados/guia ] && mv dist/dados/guia "$GUIA_ANTERIOR/dados/guia"
@@ -203,6 +214,8 @@ devolver_guia() {
   [ -d "$GUIA_ANTERIOR/sitemaps" ] && [ ! -d dist/sitemaps ] && cp -r "$GUIA_ANTERIOR/sitemaps" dist/sitemaps
   true
 }
+# 5.60.2: interromper no meio do build (Ctrl+C) também devolve o guia e os arquivos do app anterior
+trap 'echo; amarelo "  publicação interrompida: devolvendo o guia de salões ao lugar…"; devolver_guia; devolver_assets; exit 130' INT TERM
 # o build inteiro vai para um log; na tela só o fim. Se falhar, as últimas
 # 40 linhas aparecem aqui mesmo (o erro do vite vem antes do "closeBundle")
 LOG_BUILD=/tmp/mimo-build.log
@@ -246,6 +259,7 @@ if [ -n "${INDEXNOW_KEY:-}" ]; then
   node scripts/indexnow.mjs --so-chave || amarelo '  não consegui gravar o arquivo da chave do IndexNow'
 fi
 # o guia guardado já voltou (ou foi refeito): a pasta do lado sai
+trap - INT TERM
 rm -rf "$GUIA_ANTERIOR"
 chmod -R a+rX dist
 verde "  dist/ pronto ($(du -sh dist | cut -f1))"

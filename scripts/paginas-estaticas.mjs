@@ -146,9 +146,12 @@ for (const a of ARTIGOS) {
 // ---- 2. do banco, quando dá ----------------------------------------------
 const URL = globalThis.process.env.VITE_SUPABASE_URL, CHAVE = globalThis.process.env.VITE_SUPABASE_ANON_KEY
 let homeDoBanco = null // a linha '/' de seo_pages: metas e, se editado, as perguntas da home
+// 5.60.2: com o banco sem responder, cada leitura ficava esperando minutos e a publicação parecia travada. Agora cada
+// uma desiste em 60 s e o gerador segue com o que já está no ar (os try/catch abaixo)
+const buscarNoBanco = (endereco, opcoes = {}) => fetch(endereco, { ...opcoes, signal: AbortSignal.timeout(60_000) })
 if (URL && CHAVE && !globalThis.process.env.VITE_DEMO) {
   const pegar = async (q) => {
-    const r = await fetch(`${URL}/rest/v1/${q}`, { headers: { apikey: CHAVE, Authorization: `Bearer ${CHAVE}` } })
+    const r = await buscarNoBanco(`${URL}/rest/v1/${q}`, { headers: { apikey: CHAVE, Authorization: `Bearer ${CHAVE}` } })
     if (!r.ok) throw new Error(`${r.status} em ${q.split('?')[0]}`)
     const j = await r.json()
     if (!Array.isArray(j)) throw new Error(`resposta inesperada em ${q.split('?')[0]}`)
@@ -199,7 +202,7 @@ if (URL && CHAVE && !globalThis.process.env.VITE_DEMO) {
     }
     // os termos publicados na Plataforma (120); sem eles, a versão do código
     try {
-      const r = await fetch(`${URL}/rest/v1/rpc/documentos_vigentes`, { method: 'POST', headers: { apikey: CHAVE, Authorization: `Bearer ${CHAVE}`, 'Content-Type': 'application/json' }, body: '{}' })
+      const r = await buscarNoBanco(`${URL}/rest/v1/rpc/documentos_vigentes`, { method: 'POST', headers: { apikey: CHAVE, Authorization: `Bearer ${CHAVE}`, 'Content-Type': 'application/json' }, body: '{}' })
       const vindos = r.ok ? await r.json() : null
       if (vindos && typeof vindos === 'object' && !Array.isArray(vindos)) {
         for (const t of TIPOS_LEGAIS) { const v = vindos[t.tipo]; if (v?.conteudo) docsLegais[t.tipo] = { tipo: t.tipo, titulo: v.titulo || DOCUMENTOS_LEGAIS[t.tipo].titulo, versao: v.versao, conteudo: v.conteudo, publicado_em: v.publicado_em } }
@@ -225,7 +228,7 @@ if (URL && CHAVE && !globalThis.process.env.VITE_DEMO) {
       // 3.38.4: a leitura antiga, de uma vez, só serve a um banco sem a 171 (sem a função por cidade). Num tempo esgotado ou
       // numa chave errada ela só confundia o log (e dá 403 desde a 173, que exige a chave)
       if (!/PGRST202|could not find the function|404 em rpc\/guia_(cidades|publicadas)/i.test(String(e?.message ?? e))) throw e
-      const r = await fetch(`${URL}/rest/v1/rpc/guia_publicadas`, { headers: { apikey: CHAVE, Authorization: `Bearer ${CHAVE}` } })
+      const r = await buscarNoBanco(`${URL}/rest/v1/rpc/guia_publicadas`, { headers: { apikey: CHAVE, Authorization: `Bearer ${CHAVE}` } })
       if (!r.ok) throw new Error(`${e.message}; e ${r.status} em rpc/guia_publicadas de uma vez`)
       guia = await r.json()
       console.log(`paginas-estaticas: guia lido de uma vez, do jeito antigo (${e.message}); rode a migração 171 para ler cidade a cidade`)

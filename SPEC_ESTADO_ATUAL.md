@@ -1165,3 +1165,7 @@ Migração 367: `abordagem_caixa()` devolve também `cidade`, `bairro`, `implant
 ## Evolução 5.60.1
 
 Só front. `filaDaRegiao.js`: `simultaneas = 1`, `TETO_DA_PARTE = 1500`, cidade sem total vai sozinha, `cancelar()` (interrompe `emLotes` e `tirar`). `Abordagem.jsx`: `emRegiao` cancela a leitura em andamento ao começar outra e ao desmontar. `ConversasComercial.jsx`: `atual` só com conversa escolhida (sem abrir a primeira da lista).
+
+## Evolução 5.60.2
+
+`scripts/paginas-estaticas.mjs`: `buscarNoBanco` (fetch com `AbortSignal.timeout(60_000)`) nas três leituras do banco. `evolution/publicar-site.sh`: recuperação do que ficou em `.guia-anterior` de uma rodada interrompida antes do `rm -rf`; `trap` em INT/TERM durante o build (devolve o guia e os assets), desligado depois que o guia volta.

@@ -455,7 +455,9 @@ Deno.serve(async (req) => {
       const contexto=it?{salao:it.nome,cidade:it.cidade,pagina_publicada:it.status_pagina==='publicado',pagina:it.status_pagina==='publicado'?it.pagina:null}: {salao:l?.nome??c.nome_avulso??null}
       const ultima=mensagens.at(-1)
       const bloqueado=Boolean(it?.fora_motivo || (it?.mel as Record<string,unknown>|undefined)?.sair)
-      const instrucao=String(corpo.instrucao??'').slice(0,600)
+      // 5.60.10: "Escrever mesmo assim": a pessoa quer o rascunho mesmo quando a regra é esperar
+      const forcar=corpo.forcar===true
+      const instrucao=(String(corpo.instrucao??'').slice(0,600)+(forcar?' [Pedido do operador: escreva o rascunho agora, mesmo que a regra seja aguardar. Se a última mensagem do contato for automática, escreva para a pessoa responsável, sem responder ao menu do robô. Se a última mensagem for nossa, escreva uma retomada curta, sem cobrança.]':'')).trim()
       const ia=criarAnaliseComercial(Deno.env,fetch as unknown as Parameters<typeof iaJsonDe>[1],mensagens)
       const {data:treino,error:et}=await servico.from('abordagem_treinamento').select('conteudo,revisao').eq('id',1).single()
       if(et||!treino)return json({erro:'Treinamento indisponível. Verifique a migração 326.'},500)
@@ -477,7 +479,7 @@ Deno.serve(async (req) => {
       // Mantém o modelo escolhido e o contrato de Perfil; só o resultado revisado vai à memória.
       const candidato={...r.leitura}
       const porta=portaAutomatica(mensagens)
-      const revisar=!bloqueado&&ultima?.de==='cliente'&&!porta
+      const revisar=!bloqueado&&(forcar||(ultima?.de==='cliente'&&!porta))
       let supervisor:Record<string,unknown>={estado:'dispensado',motivo:bloqueado?'contato bloqueado':porta?'resposta automática':'aguardando cliente'}
       if(revisar){
         const inicioRevisao=Date.now()
@@ -492,7 +494,7 @@ Deno.serve(async (req) => {
         }
         r.leitura=rev.leitura
       }
-      aplicarGuardasComerciais(r.leitura,mensagens,bloqueado)
+      aplicarGuardasComerciais(r.leitura,mensagens,bloqueado,forcar)
       if(await mudou())return obsoleta()
       const {texto,...perfil}=r.leitura
       const {data:salvo,error:ep}=await servico.rpc('abordagem_salvar_perfil',{id_:id,ultimo_:ultimo,perfil_:perfil})

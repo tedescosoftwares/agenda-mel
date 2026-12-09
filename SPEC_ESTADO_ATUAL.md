@@ -1206,3 +1206,10 @@ Só front. `CopilotoAbordagem.jsx`: componente `Selo` (`pa-selo enviado|entregue
 - **Mudança** (`disparo` › `abordagem_escrever`, `_shared/abordagem_contexto.ts`): `contexto.historico` com fatos registrados (`historicoDoSalao`: só o que existe; zero e vazio não entram); `REGRAS_DA_INSTRUCAO` no sistema: a instrução manda no assunto quando diverge do objetivo, fatos afirmados pelo operador valem, o histórico pode ser citado e impede escrever como primeiro contato, e o texto da caixa só é reescrito em objetivo de reescrita ou a pedido. Objetivos `retorno` e `sem_resposta` deixam de proibir a menção ao que está no histórico.
 - **Privacidade**: a nota interna da equipe não é enviada; do pedido de contato vai só o recado (até 300 caracteres) e o primeiro nome, como antes.
 - **Não verificado com a IA real**: a montagem do contexto e as regras têm teste; a qualidade do texto gerado só se confirma em uso.
+
+## Evolução 5.60.10
+
+- **Problema**: no Copiloto, "Gerar resposta" (manual ou automático) deixava a caixa vazia em conversas em que o salão respondeu com mensagem automática. Não era falha de leitura: `portaAutomatica` devolve `aguardar` quando a resposta automática se repete, e `aplicarGuardasComerciais` zera o rascunho; o mesmo quando a última mensagem é da equipe. O motivo só aparecia no painel lateral ("Próximo passo").
+- **Tela**: com a análise da conversa atual sem texto, um aviso acima da caixa mostra o motivo (`risco_operacional`, `proximo_passo` ou `estrategia`) e o botão "Escrever mesmo assim".
+- **`copiloto_analisar` com `forcar: true`**: acrescenta à instrução o pedido de rascunho, roda o supervisor e chama `aplicarGuardasComerciais(..., forcar)`: nas regras de espera o texto da IA é mantido (sem texto, no caso do robô, entra `TEXTO_PEDIR_HUMANO`). Não vale para contato bloqueado, pedido de não contato, recusa nem oferta antiga.
+- **Relacionado**: mensagens recuperadas pela busca (5.60.8) entram no fim da conversa; duas respostas automáticas recuperadas em sequência caem nessa regra de espera.

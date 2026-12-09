@@ -91,11 +91,23 @@ export const politicaSupervisor=[
 ].join('\n')
 
 // Mesmas guardas finais no endpoint e no simulador; não envia mensagens.
-export function aplicarGuardasComerciais(perfil:Perfil,mensagens:MensagemComercial[],bloqueado=false){
+// 5.60.10: forcar = a pessoa clicou em "Escrever mesmo assim". As regras de ESPERAR (a última mensagem é nossa; o
+// WhatsApp do salão respondeu no automático de novo) deixam de zerar o rascunho. Bloqueio, pedido de não contato,
+// recusa e oferta antiga continuam valendo: esses não são espera, são limite.
+export const TEXTO_PEDIR_HUMANO='Oi! Aqui é da MIMO. Gostaria de falar com a pessoa responsável pela agenda e pelo atendimento do estabelecimento. É sobre o nosso guia de beleza e a organização dos agendamentos.'
+export function aplicarGuardasComerciais(perfil:Perfil,mensagens:MensagemComercial[],bloqueado=false,forcar=false){
 const ultima=mensagens.at(-1),porta=portaAutomatica(mensagens)
+const insistir=forcar&&!bloqueado&&!(ultima?.de==='cliente'&&pedeNaoContato(ultima.texto))
+if(insistir&&(ultima?.de==='equipe'||porta==='aguardar')){
+  if(!String(perfil.texto??'').trim()&&porta==='aguardar')perfil.texto=TEXTO_PEDIR_HUMANO
+  perfil.viabilidade='disponivel'
+  perfil.proximo_passo=porta?'Rascunho escrito a pedido, mesmo com o WhatsApp do salão respondendo no automático. Revise antes de enviar.':'Rascunho escrito a pedido, sem resposta do salão à última mensagem. Revise antes de enviar.'
+  if(ofertaAntiga(perfil.texto)){perfil.texto='';perfil.risco_operacional='Rascunho bloqueado: oferta antiga de gratuidade. Regere com os planos atuais.'}
+  return perfil
+}
 if(bloqueado || ultima?.de==='equipe'){perfil.viabilidade=bloqueado?'bloqueada':'aguardar';perfil.texto='';perfil.proximo_passo=bloqueado?'Respeitar o status de contato e não enviar.':'Aguardar resposta da cliente antes de sugerir novo contato.'}
 if(porta&&!bloqueado){
-  perfil.texto=porta==='pedir'?'Oi! Aqui é da MIMO. Gostaria de falar com a pessoa responsável pela agenda e pelo atendimento do estabelecimento. É sobre o nosso guia de beleza e a organização dos agendamentos.':''
+  perfil.texto=porta==='pedir'?TEXTO_PEDIR_HUMANO:''
   perfil.estrategia=porta==='pedir'?'Identificar a MIMO e pedir contato humano. Não apresentar preço, planos ou corrigir ofertas nesta resposta automática.':'Aguardar atendimento humano; não repetir mensagens para o bot.'
   perfil.proximo_passo='Aguardar resposta humana; corrigir eventual oferta incorreta antes de adesão.'
   perfil.viabilidade=porta==='pedir'?'disponivel':'aguardar';perfil.status='manter'

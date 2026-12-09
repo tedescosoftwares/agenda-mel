@@ -347,23 +347,13 @@ Deno.serve(async (req) => {
     try {
       // 3.77: o relógio passou (a aba WhatsApp mostra "há X min"); num banco sem a 222, nada
       try { await db.rpc('guia_whats_relogio_bateu') } catch { /* melhor-esforço */ }
-      // 5.61.0 (370): o mesmo relógio confere se os números da MIMO (do guia e de vendas) estão conectados. Quem cai
-      // gera aviso no sino, push e e-mail para a Plataforma; se houver um número de avisos da equipe, vai também por
-      // WhatsApp, por um número do guia que esteja de pé. Num banco sem a 370, nada acontece.
+      // 5.61.0 (370/371): o mesmo relógio confere se os números da MIMO (do guia e de vendas) estão conectados. Quem cai
+      // gera um aviso no sino da Plataforma, dizendo por qual número o atendimento segue; a volta também avisa. Só no
+      // painel: sem e-mail, sem push e sem WhatsApp. Num banco sem a 370, nada acontece.
       let numerosVigia: { conferidos: number; caiu: number; voltou: number } | null = null
       try {
         const vg = await vigiarNumeros((f, a) => db.rpc(f, a))
-        if (vg) {
-          numerosVigia = { conferidos: vg.conferidos, caiu: vg.avisos.filter((a) => a.tipo === 'caiu').length, voltou: vg.avisos.filter((a) => a.tipo === 'voltou').length }
-          if (vg.avisos.length) {
-            const { data: cf } = await db.from('guia_whats_config').select('instancia, numero_avisos').eq('id', 1).maybeSingle()
-            const para = String((cf as { numero_avisos?: string | null } | null)?.numero_avisos ?? '').trim(), pelo = String((cf as { instancia?: string | null } | null)?.instancia ?? '')
-            if (para && pelo) for (const a of vg.avisos) {
-              const env = await enviarDoGuia(db, { telefone: para, corpo: `${a.tipo === 'caiu' ? '⚠️' : '✅'} ${a.titulo}\n${a.texto}`, identificador: pelo })
-              if (!env.ok) console.error('vigia dos números: o aviso por WhatsApp não saiu', env.erro)
-            }
-          }
-        }
+        if (vg) numerosVigia = { conferidos: vg.conferidos, caiu: vg.avisos.filter((a) => a.tipo === 'caiu').length, voltou: vg.avisos.filter((a) => a.tipo === 'voltou').length }
       } catch (e) { console.error('vigia dos números:', String((e as Error)?.message ?? e).slice(0, 200)) }
       const { data, error } = await db.rpc('guia_whats_ociosas')
       if (error) return json({ erro: error.message }, 500)

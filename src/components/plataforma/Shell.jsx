@@ -3,7 +3,8 @@ import { NavLink, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext'
 import { useDialogo } from '../../context/DialogoContext'
 import { supabase } from '../../lib/supabase'
-import { MarcaIcon, HomeIcon, PredioIcon, UsersIcon, LinkIcon, ListaIcon, MailIcon, GraficoIcon, EngrenagemIcon, SearchIcon, BellIcon, MaisIcon, MegafoneIcon, WhatsIcon, LogoMimo } from '../icons'
+import { FaixaDeNumeros, SinoDaPlataforma } from './AvisosDaPlataforma'
+import { MarcaIcon, HomeIcon, PredioIcon, UsersIcon, LinkIcon, ListaIcon, MailIcon, GraficoIcon, EngrenagemIcon, SearchIcon, MaisIcon, MegafoneIcon, WhatsIcon, LogoMimo } from '../icons'
 import { BadgePercent, Globe, Scale, Sparkles, LayoutGrid, MapPinned, UserPlus, Handshake } from 'lucide-react'
 
 // A casa da plataforma é um painel de PC (056): barra lateral com as
@@ -113,7 +114,7 @@ export default function Shell({ children, acao }) {
           </div>
           <div className="plat-topo-acoes">
             {acao && <button className="btn btn-primary plat-acao" onClick={acao.onClick}><MaisIcon /> {acao.rotulo}</button>}
-            <button className="plat-sino" aria-label="Avisos"><BellIcon /><span className="nav-ponto" /></button>
+            <SinoDaPlataforma />
             <div className="plat-usuaria" onClick={() => setMenuAberto((v) => !v)}>
               <span className="plat-avatar">{nome.charAt(0).toUpperCase()}</span>
               <span className="plat-usuaria-texto"><strong>{nome.split(' ').slice(0, 2).join(' ')}</strong><small>Admin · MIMO</small></span>
@@ -122,6 +123,7 @@ export default function Shell({ children, acao }) {
             </div>
           </div>
         </header>
+        <FaixaDeNumeros />
         <main className="plat-conteudo">{children}</main>
       </div>
     </div>

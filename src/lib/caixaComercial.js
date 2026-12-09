@@ -8,12 +8,17 @@
 //  assistente = quem está conversando é a assistente (robô)
 //  encerradas = virou cliente, perdeu, sem interesse, conta criada ou cadastro encerrado
 
+// 5.60: a assistente comercial antiga (Lia) e o cadastro antigo pelo WhatsApp saíram da tela do Comercial. O código e
+// os dados continuam; ligar de novo é pôr `true` aqui (a caixa volta a ler as três origens e a mostrar "ver números").
+export const ORIGENS_ANTIGAS = false
+
 export const BALDES = [
   ['responder', 'Para responder', 'rosa', 'A última mensagem foi do salão e é a equipe que responde.'],
   ['retorno', 'Aguardando retorno', 'ambar', 'A equipe já respondeu; falta o salão voltar.'],
-  ['assistente', 'Com a assistente', 'roxo', 'Quem está conversando é a assistente (robô). Dá para assumir.'],
-  ['encerradas', 'Encerradas', 'cinza', 'Viraram clientes, desistiram ou terminaram o cadastro.'],
+  ['assistente', ORIGENS_ANTIGAS ? 'Com a assistente' : 'Em implantação', 'roxo', ORIGENS_ANTIGAS ? 'Quem está conversando é a assistente (robô). Dá para assumir.' : 'A assistente de implantação está fazendo o cadastro nesta conversa. Dá para pausar e assumir.'],
+  ['encerradas', ORIGENS_ANTIGAS ? 'Encerradas' : 'Contas criadas', 'cinza', ORIGENS_ANTIGAS ? 'Viraram clientes, desistiram ou terminaram o cadastro.' : 'A implantação terminou: a conta foi criada.'],
 ]
+const PASSO = { tipo: 'tipo de conta', documento: 'CNPJ/CPF', endereco: 'endereço', nome: 'nome do negócio', profissionais: 'profissionais', servicos: 'serviços', horarios: 'horários', email: 'e-mail', telefone: 'WhatsApp do salão', explicacoes: 'explicações', resumo: 'resumo', link: 'link' }
 export const ORIGENS = {
   abordagem: ['Nós chamamos', ''],
   comercial: ['O salão chamou', 'rosa'],
@@ -30,10 +35,16 @@ const so = (t) => String(t ?? '').replace(/\D/g, '')
 
 function daAbordagem(x, novas) {
   const veio = x.direcao === 'cliente'
+  // 367: a implantação (a assistente fazendo o cadastro nesta mesma conversa)
+  const impl = x.implantacao_estado
+  const implantando = impl === 'ativa' || impl === 'iniciando'
+  const criada = impl === 'concluida'
+  const passo = PASSO[x.implantacao_passo] ?? x.implantacao_passo
+  const etapa = criada ? ['Conta criada', 'verde'] : implantando ? ['Em implantação' + (passo ? ': ' + passo : ''), 'roxo'] : impl === 'pausada' ? ['Implantação pausada', 'ambar'] : veio ? ['Respondeu', 'rosa'] : null
   return {
-    chave: 'a:' + x.id, origem: 'abordagem', id: x.id, titulo: x.nome || 'Contato', pessoa: '', telefone: x.telefone, cidade: '', lugar_id: x.lugar_id ?? null,
-    ultima: x.ultima || (x.direcao ? '' : 'Ainda sem mensagens'), ultimaDe: veio ? 'salao' : x.direcao === 'equipe' ? 'equipe' : null, em: x.ultimo_em,
-    etapa: veio ? ['Respondeu', 'rosa'] : null, balde: veio ? 'responder' : 'retorno', nova: novas?.[x.id] != null, chip: x.rotulo || x.instancia || '',
+    chave: 'a:' + x.id, origem: 'abordagem', id: x.id, titulo: x.nome || 'Contato', pessoa: '', telefone: x.telefone, cidade: x.cidade || '', lugar_id: x.lugar_id ?? null,
+    ultima: x.ultima || (x.direcao ? '' : 'Ainda sem mensagens'), ultimaDe: veio ? 'salao' : x.direcao === 'equipe' ? (implantando ? 'assistente' : 'equipe') : null, em: x.ultimo_em,
+    etapa, balde: criada ? 'encerradas' : implantando ? 'assistente' : veio ? 'responder' : 'retorno', nova: novas?.[x.id] != null, chip: x.rotulo || x.instancia || '', avulsa: !!x.avulsa,
   }
 }
 function doComercial(c) {
@@ -61,8 +72,8 @@ function doCadastro(l) {
 export function juntarConversas({ abordagem, comercial, cadastro, novas } = {}) {
   return [
     ...(abordagem ?? []).map((x) => daAbordagem(x, novas)),
-    ...(comercial ?? []).map(doComercial),
-    ...(cadastro ?? []).map(doCadastro),
+    ...(ORIGENS_ANTIGAS ? (comercial ?? []).map(doComercial) : []),
+    ...(ORIGENS_ANTIGAS ? (cadastro ?? []).map(doCadastro) : []),
   ].sort((a, b) => String(b.em ?? '').localeCompare(String(a.em ?? '')))
 }
 

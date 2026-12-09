@@ -136,3 +136,64 @@
 .pa-copiloto.pa-copiloto-embutido .pa-ed-mais { margin-left: auto; }
 .pa-copiloto.pa-copiloto-embutido .pa-copiloto-editor > .btn-primary { height: 38px; padding: 0 18px; border-radius: 10px; }
 @media (max-width: 900px) { .cx-cab { flex-wrap: wrap; } .cx-cab > div { flex: 1 1 60%; } .cx-etapa { max-width: none; flex: 1 1 100%; } }
+
+/* 5.60: as ações do topo (Treinamento e Preferências), as chaves de ligar e desligar e o painel da direita do Copiloto */
+.cx-acoes { margin-left: auto; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.cx-acoes .cx-numeros { margin-left: 0; }
+.cx-acao { display: inline-flex; align-items: center; gap: 7px; height: 40px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--fio, #e6e6ec); background: #fff; font: inherit; font-weight: 600; font-size: 13.5px; color: #1f2026; cursor: pointer; white-space: nowrap; }
+.cx-acao svg { color: #6b6e7b; }
+.cx-acao:hover, .cx-acao.ativo { border-color: #ff2d7a; } .cx-acao.ativo svg, .cx-acao:hover svg { color: #ff2d7a; }
+.cx-prefs { position: relative; }
+.cx-prefs-fundo { position: fixed; inset: 0; z-index: 60; border: none; background: transparent; cursor: default; }
+.cx-prefs-caixa { position: absolute; right: 0; top: calc(100% + 8px); z-index: 61; width: min(360px, 88vw); background: #fff; border: 1px solid var(--fio, #e6e6ec); border-radius: 16px; box-shadow: 0 24px 60px rgba(31, 32, 38, 0.18); padding: 6px; display: flex; flex-direction: column; }
+.cx-chave { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 12px; align-items: start; padding: 11px 12px; border-radius: 12px; cursor: pointer; }
+.cx-chave:hover { background: #fafafc; }
+.cx-chave input { position: absolute; opacity: 0; width: 0; height: 0; }
+.cx-chave i { width: 38px; height: 22px; border-radius: 999px; background: #d5d7de; position: relative; flex: none; margin-top: 1px; transition: background 0.15s ease; }
+.cx-chave i::after { content: ''; position: absolute; top: 2px; left: 2px; width: 18px; height: 18px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25); transition: transform 0.15s ease; }
+.cx-chave input:checked + i { background: #ff2d7a; } .cx-chave input:checked + i::after { transform: translateX(16px); }
+.cx-chave input:focus-visible + i { outline: 2px solid #1f2026; outline-offset: 2px; }
+.cx-chave span { display: flex; flex-direction: column; gap: 2px; }
+.cx-chave b { font-size: 13.5px; } .cx-chave small { font-size: 12.5px; color: #6b6e7b; line-height: 1.4; }
+.cx-sub-nota { font-weight: 400; color: #8a8d98; }
+.cx-tags small { font-size: 11.5px; color: #8a8d98; align-self: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cx-treino { background: #fff; border: 1px solid var(--fio, #e6e6ec); border-radius: 18px; padding: 16px; display: flex; flex-direction: column; min-height: 560px; height: calc(100dvh - 250px); overflow: hidden; font-size: 14px; }
+.cx-treino > * { flex: 1; min-height: 0; }
+
+.pa-copiloto.pa-copiloto-embutido .pa-copiloto-v3 .pa-copiloto-cab { display: grid; grid-template-columns: minmax(0, 1fr) auto auto auto; gap: 2px 8px; align-items: center; }
+.pa-copiloto.pa-copiloto-embutido .pa-copiloto-cab > b { grid-column: 1; grid-row: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pa-copiloto.pa-copiloto-embutido .pa-copiloto-cab > small { grid-column: 1; grid-row: 2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pa-copiloto.pa-copiloto-embutido .pa-copiloto-cab > :is(button, select) { grid-row: 1 / span 2; align-self: center; justify-self: end; width: auto; }
+.pa-copiloto.pa-copiloto-embutido .pa-copiloto-inteligencia { padding: 0; overflow-y: auto; }
+.pp { display: flex; flex-direction: column; gap: 16px; padding: 16px; font-size: 13px; }
+.pp-proximo { border: 1px solid #ffc2d8; background: #fff4f8; border-radius: 14px; padding: 11px 13px; display: flex; flex-direction: column; gap: 3px; }
+.pp-proximo b { color: #c81e63; font-size: 12px; }
+.pp-proximo p { margin: 0; line-height: 1.45; font-size: 13.5px; }
+.pp-proximo small { color: #8a5200; font-size: 12px; }
+.pp-proximo.vazio { border-color: #e6e6ec; background: #fff; } .pp-proximo.vazio b { color: #6b6e7b; } .pp-proximo.vazio p { color: #6b6e7b; font-size: 13px; }
+.pp-bloco { display: flex; flex-direction: column; gap: 7px; }
+.pp-bloco h4 { margin: 0 0 2px; font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; color: #8a8d98; font-weight: 700; }
+.pp-bloco small { color: #6b6e7b; font-size: 12.5px; line-height: 1.45; }
+.pp-calor { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.pp-obs { font-size: 11.5px !important; color: #8a8d98 !important; }
+.pp-texto span { display: block; font-size: 11.5px; color: #8a8d98; }
+.pp-texto p { margin: 1px 0 0; line-height: 1.5; }
+.pp-grupo { border-top: 1px solid #ececf1; padding-top: 2px; }
+.pp-grupo summary { list-style: none; display: flex; align-items: center; justify-content: space-between; cursor: pointer; padding: 8px 0; font-weight: 700; font-size: 13px; }
+.pp-grupo summary::-webkit-details-marker { display: none; }
+.pp-grupo summary svg { color: #8a8d98; transition: transform 0.15s ease; }
+.pp-grupo[open] summary svg { transform: rotate(180deg); }
+.pp-grupo dl { margin: 0 0 8px; display: flex; flex-direction: column; gap: 8px; }
+.pp-grupo dt { font-size: 11.5px; color: #8a8d98; }
+.pp-grupo dd { margin: 0; line-height: 1.45; overflow-wrap: anywhere; }
+.pp-grupo dd.falta { color: #a9acb6; }
+.pp-linha { margin: 0; display: flex; align-items: flex-start; gap: 7px; color: #4b4f5a; line-height: 1.4; }
+.pp-linha svg { flex: none; margin-top: 2px; color: #8a8d98; }
+.pp-linha b { color: #1f2026; }
+.pp-nota { margin: 2px 0 0; padding: 8px 10px; background: #fff; border: 1px solid #ececf1; border-radius: 10px; line-height: 1.45; }
+.pp-links { display: flex; flex-direction: column; gap: 4px; margin-top: 2px; }
+.pp-links :is(a, button) { display: inline-flex; align-items: center; gap: 6px; border: none; background: none; padding: 2px 0; font: inherit; font-size: 13px; font-weight: 600; color: #ff2d7a; cursor: pointer; text-decoration: none; text-align: left; }
+@media (max-width: 900px) { .cx-acoes { margin-left: 0; } .cx-acao { height: 36px; padding: 0 12px; font-size: 13px; } .cx-prefs-caixa { right: auto; left: 0; } }
+.cx-balde { padding: 0 14px; }
+.cx-acao { padding: 0 12px; font-size: 13px; }
+.pa-copiloto.pa-copiloto-embutido .pa-copiloto-editor .pa-msg-texto { min-height: 64px; }

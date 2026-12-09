@@ -306,15 +306,26 @@ const CONVERSAS_DEMO = [
     { id: 3, direcao: 'equipe', texto: 'Entendo. Na MIMO a cliente escolhe o horário sozinha e você recebe o lembrete pronto. Quantas pessoas atendem aí?', em: min(35), status: 'entregue' },
     { id: 4, direcao: 'cliente', texto: 'Somos 3. E quanto fica por mês com 3 cadeiras?', em: min(12) },
   ] },
-  { id: 'demo-conversa-2', lugar: 'Olhar Lash Studio', telefone: '5513990001104', instancia: 'mimo-disparo', rotulo: 'Chip 1', mensagens: [
+  { id: 'demo-conversa-2', lugar: 'Olhar Lash Studio', telefone: '5513990001104', instancia: 'mimo-disparo', rotulo: 'Chip 1', perfil: {
+    temperatura: 'morna', score: 58, status: 'respondeu', etapa: 'descoberta', intencao: 'entender do que se trata', tipo_sinal: 'pergunta_aberta', tom_observado: 'curioso', acao_comercial: 'mostrar_valor',
+    responsavel: 'Paula (dona)', forma_atendimento: 'Sozinha, com hora marcada', sistema_atual: 'Agenda de papel e WhatsApp', necessidades: 'Parar de perder horário de sábado', objecoes: 'Nenhuma ainda', desconhecido: 'Quantos atendimentos por semana',
+    compatibilidade: 'alta', necessidade_nivel: 'media', intencao_compra: 'baixa', viabilidade: 'boa', requisito_indispensavel: null, objetivo_comercial: 'Marcar uma demonstração de 10 minutos', lacuna_critica: 'Ainda não viu a agenda funcionando', risco_operacional: 'Baixo',
+    resumo: 'Ela respondeu à abordagem perguntando do que se trata. A equipe explicou a página no guia e ofereceu mostrar a agenda num sábado cheio.', evidencias: 'Respondeu em menos de um dia; fez pergunta aberta.', argumentos_ja_usados: 'Página no ar e de graça; agenda de sábado', sinais_ids: [5],
+    estrategia: 'Não empurrar plano agora: mostrar um print da agenda de um sábado e perguntar como ela organiza os encaixes.', proximo_passo: 'Mandar o exemplo da agenda de sábado e perguntar se ela prefere ver por vídeo ou por ligação.', ultimo_id: 6,
+  }, mensagens: [
     { id: 5, direcao: 'cliente', texto: 'Vi a mensagem de vocês. Do que se trata?', em: min(60 * 26) },
     { id: 6, direcao: 'equipe', texto: 'Oi! É sobre a página do Olhar Lash Studio no guia da MIMO. Ela está no ar, de graça. Quer que eu mostre como fica a agenda num sábado cheio?', em: min(60 * 25), status: 'entregue' },
   ] },
+  { id: 'demo-conversa-3', lugar: 'Ateliê Cabelo & Arte', telefone: '5513990001103', instancia: 'mimo-disparo', rotulo: 'Chip 1', implantacao: ['ativa', 'email', 'coletando'], mensagens: [
+    { id: 7, direcao: 'cliente', texto: 'Quero testar os 7 dias! Como eu faço?', em: min(75) },
+    { id: 8, direcao: 'equipe', texto: 'Que bom, Daniela! Vou te passar para a nossa assistente de implantação: ela monta a conta com você aqui mesmo, em poucos minutos.', em: min(70), status: 'lido' },
+    { id: 9, direcao: 'equipe', texto: 'Oi, Daniela! Sou a assistente de implantação da MIMO. Somos 3 profissionais no Ateliê, certo? Qual e-mail você quer usar na conta?', em: min(68), status: 'lido' },
+  ] },
 ]
 const lugarDemo = (nome) => GUIA_LUGARES.find((l) => l.nome === nome)
-const caixaDemo = () => CONVERSAS_DEMO.map((c) => { const u = c.mensagens.at(-1); return { id: c.id, lugar_id: lugarDemo(c.lugar)?.id ?? null, instancia: c.instancia, telefone: c.telefone, para: c.telefone, nome: c.lugar, avulsa: false, rotulo: c.rotulo, ultima: u.texto, direcao: u.direcao, ultimo_em: u.em, ultimo_id: u.id } })
+const caixaDemo = () => CONVERSAS_DEMO.map((c) => { const u = c.mensagens.at(-1); return { id: c.id, lugar_id: lugarDemo(c.lugar)?.id ?? null, instancia: c.instancia, telefone: c.telefone, para: c.telefone, nome: c.lugar, avulsa: false, rotulo: c.rotulo, ultima: u.texto, direcao: u.direcao, ultimo_em: u.em, ultimo_id: u.id, cidade: lugarDemo(c.lugar)?.cidade ?? null, bairro: lugarDemo(c.lugar)?.bairro ?? null, implantacao_estado: c.implantacao?.[0] ?? 'comercial', implantacao_passo: c.implantacao?.[1] ?? null, implantacao_cadastro: c.implantacao?.[2] ?? null } })
   .sort((a, b) => String(b.ultimo_em).localeCompare(String(a.ultimo_em)))
-const conversaDemo = ({ id_ } = {}) => { const c = CONVERSAS_DEMO.find((x) => x.id === id_); return c ? { id: c.id, lugar_id: lugarDemo(c.lugar)?.id ?? null, instancia: c.instancia, telefone: c.telefone, para: c.telefone, implantacao_estado: 'comercial', pode_reiniciar: false, testes_anteriores: [], mensagens: c.mensagens, perfil_comercial: null } : null }
+const conversaDemo = ({ id_ } = {}) => { const c = CONVERSAS_DEMO.find((x) => x.id === id_); return c ? { id: c.id, lugar_id: lugarDemo(c.lugar)?.id ?? null, instancia: c.instancia, telefone: c.telefone, para: c.telefone, implantacao_estado: c.implantacao?.[0] ?? 'comercial', implantacao_passo: c.implantacao?.[1] ?? null, implantacao_cadastro: c.implantacao?.[2] ?? null, pode_reiniciar: false, testes_anteriores: [], mensagens: c.mensagens, perfil_comercial: c.perfil ?? null, perfil_ultimo_id: c.perfil?.ultimo_id ?? null } : null }
 
 export const ABORDAGEM_RPC = {
   abordagem_caixa: () => caixaDemo(),

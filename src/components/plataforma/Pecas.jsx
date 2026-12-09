@@ -79,7 +79,7 @@ export function haQuanto(iso) {
   const s = Math.max(0, (Date.now() - new Date(iso).getTime()) / 1000)
   if (s < 60) return 'agora'
   if (s < 3600) return `há ${Math.round(s / 60)} min`
-  if (s < 86400) return `há ${Math.round(s / 3600)} horas`
+  if (s < 86400) { const h = Math.round(s / 3600); return h === 1 ? 'há 1 hora' : `há ${h} horas` }
   const d = Math.round(s / 86400)
   return d === 1 ? 'há 1 dia' : d < 30 ? `há ${d} dias` : new Date(iso).toLocaleDateString('pt-BR')
 }

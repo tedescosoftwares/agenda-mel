@@ -1379,3 +1379,6 @@
   .pd-ped .pd-dir:not(:has(.pd-passo)) { width: auto; }
   .pd-ped .pd-passo.neutro span { display: inline; }
 }
+
+/* 5.54: "na lista · ver" e os botões da lista */
+.pd-ver-lista { border: none; background: none; font: inherit; font-size: 0.78rem; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }

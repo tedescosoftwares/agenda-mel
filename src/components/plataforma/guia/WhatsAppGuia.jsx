@@ -179,9 +179,9 @@ export default function WhatsAppGuia({ g, periodo, modo = 'tudo' }) {
     if (!p.lugar_id) return
     const hoje = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' })
     const motivo = `Vale abordar: ${String(sit?.rotulo ?? 'respondeu a um pedido do guia').toLowerCase()} (pedido de ${p.cliente_nome || 'cliente'}${p.servico ? `, ${p.servico}` : ''}).`
-    const { error } = await supabase.rpc('guia_abordagem_registrar', { lugar_: p.lugar_id, acao_: 'lembrete', status_: null, texto_: motivo, proximo_contato_: hoje, dados_: { origem: 'pedido_do_guia', pedido: p.id }, dias_: 30 })
+    const { error } = await supabase.rpc('guia_abordagem_registrar', { lugar_: p.lugar_id, acao_: 'lembrete', status_: null, texto_: motivo, proximo_contato_: hoje, dados_: { origem: 'pedido_do_guia', pedido: p.id, motivo }, dias_: 30 })
     if (error) { setAviso({ tipo: 'erro', texto: `Não deu para pôr na lista: ${error.message}` }); return }
-    setNaLista((v) => new Set(v).add(p.lugar_id)); g?.avisar?.(`${p.salao_nome} está na lista: aparece em Salões › Lembretes.`)
+    setNaLista((v) => new Set(v).add(p.lugar_id)); g?.lerParaAbordar?.(); g?.avisar?.(`${p.salao_nome} entrou na Lista para abordar (aba Salões).`)
   }
   // o salão sem WhatsApp sai do guia (status removido: a importação não traz de volta)
   const [tirados, setTirados] = useState(() => new Set())
@@ -265,7 +265,7 @@ export default function WhatsAppGuia({ g, periodo, modo = 'tudo' }) {
 
       {secao === 'pedidos' && (
         <section className="pg-wa-secao">
-          <PedidosDoGuia pedidos={pedidos} buscaInicial={busca} ocupado={ocupado} onAtendido={atendido} onReenviar={(p) => agir('reenviar', { lead: p.id })} onConversa={abrirConversa} onAbordagem={(p) => irParaAbordagem(p.salao_nome, p.lugar_id)} onAbordarAgora={g?.irPara ? abordarAgora : null} onPorNaLista={porNaLista} naLista={naLista} onFalarCliente={g?.irPara ? falarComCliente : null} onTirar={g?.salvarLugar ? tirarDoGuia : null} tirados={tirados} />
+          <PedidosDoGuia pedidos={pedidos} buscaInicial={busca} ocupado={ocupado} onAtendido={atendido} onReenviar={(p) => agir('reenviar', { lead: p.id })} onConversa={abrirConversa} onAbordagem={(p) => irParaAbordagem(p.salao_nome, p.lugar_id)} onAbordarAgora={g?.irPara ? abordarAgora : null} onPorNaLista={porNaLista} naLista={naLista} onVerLista={g?.abrirLista ?? null} onFalarCliente={g?.irPara ? falarComCliente : null} onTirar={g?.salvarLugar ? tirarDoGuia : null} tirados={tirados} />
         </section>
       )}
 

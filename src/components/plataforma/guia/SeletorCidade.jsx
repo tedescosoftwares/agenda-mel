@@ -1,7 +1,7 @@
 // O seletor de cidade do Comercial (5.40): no lugar da caixa do navegador, um botão com a cidade e o total, e uma
 // lista com busca, agrupada por região, com o número de salões alinhado à direita.
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { MapPin, ChevronDown, Search, Check } from 'lucide-react'
+import { MapPin, ChevronDown, Search, Check, ListChecks } from 'lucide-react'
 
 const normal = (t) => String(t ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
 const nf = (n) => Number(n ?? 0).toLocaleString('pt-BR')
@@ -87,7 +87,7 @@ export function EscolherCidade({ grupos, onEscolher }) {
 
 // A barra de regiões e cidades da aba Salões (5.49): as regiões como botões e, embaixo, as cidades da região escolhida.
 // A fila de salões só abre com uma cidade escolhida aqui; nada é lido de todas as cidades de uma vez.
-export function BarraDeCidades({ grupos, valor, regiaoSel = null, onEscolher, onRegiao }) {
+export function BarraDeCidades({ grupos, valor, regiaoSel = null, onEscolher, onRegiao, lista = null }) {
   const daCidade = grupos.find((g) => g.cidades.some((c) => c.slug === valor))?.regiao.slug ?? null
   const [regiao, setRegiao] = useState(regiaoSel ?? daCidade ?? grupos[0]?.regiao.slug ?? null)
   const [vista, setVista] = useState(daCidade)
@@ -100,14 +100,19 @@ export function BarraDeCidades({ grupos, valor, regiaoSel = null, onEscolher, on
   return (
     <div className="bc" data-teste="barra-de-cidades">
       <div className="bc-regioes" role="tablist" aria-label="Região">
+        {lista && (
+          <button type="button" role="tab" aria-selected={lista.aberta} className={'bc-lista' + (lista.aberta ? ' ativa' : '')} onClick={lista.onAbrir} data-teste="abrir-lista-para-abordar" title="Os salões marcados para abordar, de todas as cidades">
+            <ListChecks size={14} aria-hidden="true" /> Lista para abordar <b>{lista.n ?? '…'}</b>
+          </button>
+        )}
         {grupos.map((g) => (
-          <button key={g.regiao.slug} type="button" role="tab" aria-selected={g.regiao.slug === grupo.regiao.slug} className={g.regiao.slug === grupo.regiao.slug ? 'ativa' : ''}
+          <button key={g.regiao.slug} type="button" role="tab" aria-selected={!lista?.aberta && g.regiao.slug === grupo.regiao.slug} className={!lista?.aberta && g.regiao.slug === grupo.regiao.slug ? 'ativa' : ''}
             title={onRegiao ? `Carregar os salões de toda a região ${nomeDe(g)}` : undefined} onClick={() => { setRegiao(g.regiao.slug); onRegiao?.(g.regiao.slug) }}>
             {nomeDe(g)} <b>{nf(totalDe(g))}</b>
           </button>
         ))}
       </div>
-      <div className="bc-cidades" role="group" aria-label="Cidade">
+      {!lista?.aberta && <div className="bc-cidades" role="group" aria-label="Cidade">
         <span className="bc-rotulo"><MapPin size={14} aria-hidden="true" /> {valor || regiaoSel ? 'Mostrando' : 'Escolha'}</span>
         {onRegiao && grupo.cidades.length > 1 && (
           <button type="button" className={'bc-cidade bc-toda' + (regiaoSel === grupo.regiao.slug ? ' ativa' : '')} aria-pressed={regiaoSel === grupo.regiao.slug} onClick={() => onRegiao(grupo.regiao.slug)}>
@@ -119,7 +124,7 @@ export function BarraDeCidades({ grupos, valor, regiaoSel = null, onEscolher, on
             {c.nome} <b>{nf(c.total)}</b>
           </button>
         ))}
-      </div>
+      </div>}
     </div>
   )
 }

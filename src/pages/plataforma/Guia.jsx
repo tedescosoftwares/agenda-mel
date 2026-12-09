@@ -14,6 +14,8 @@ import PaginasCidade from '../../components/plataforma/guia/PaginasCidade'
 import Interesses from '../../components/plataforma/guia/Interesses'
 import NumerosDeVendas from '../../components/plataforma/guia/NumerosDeVendas'
 import ConfigurarComercial from '../../components/plataforma/guia/ConfigurarComercial'
+import { deixarRecado as deixarRecadoDaqui } from '../../lib/guiaPontes'
+import ListaParaAbordar from '../../components/plataforma/guia/ListaParaAbordar'
 import { BarraDeCidades } from '../../components/plataforma/guia/SeletorCidade'
 import ConversasComercial from '../../components/plataforma/guia/ConversasComercial'
 import Desempenho from '../../components/plataforma/guia/Desempenho'
@@ -359,6 +361,22 @@ export default function Guia({ modo = 'guia' }) {
   const [periodo, setPeriodo] = useState(lerPeriodo)
   // 5.52: a região escolhida na aba Salões (carrega todas as cidades dela); a cidade fica vazia enquanto vale a região
   const [regiaoSel, setRegiaoSel] = useState(() => { try { return (modo === 'comercial' && localStorage.getItem('mimo-comercial-regiao')) || null } catch { return null } })
+  // 5.54: a lista para abordar (todas as cidades): os salões marcados, e se ela está aberta na aba Salões
+  const [paraAbordar, setParaAbordar] = useState(null)
+  const [erroLista, setErroLista] = useState('')
+  const [verLista, setVerLista] = useState(false)
+  const lerParaAbordar = useCallback(async () => {
+    if (isDemo) {
+      // demonstração: os salões da fila que têm lembrete marcado
+      const { data } = await supabase.rpc('guia_fila_abordagem', { dias: 30 })
+      setParaAbordar((data?.itens ?? []).filter((it) => it.proximo_contato && !it.na_mimo).map((it) => ({ lugar_id: it.lugar_id, nome: it.nome, cidade: it.cidade, cidade_slug: it.cidade_slug, slug: it.slug, bairro: it.bairro, status_pagina: it.status_pagina, telefone: it.whatsapp || it.telefone, status: it.status, proximo_contato: it.proximo_contato, nota: it.nota, ultimo_contato_em: it.ultimo_contato_em, motivo: null, marcado_em: null })))
+      return
+    }
+    const { data, error } = await supabase.rpc('guia_lista_para_abordar')
+    if (error) { setErroLista(/guia_lista_para_abordar|schema cache|could not find/i.test(error.message ?? '') ? 'A lista precisa da migração 366: rode o bat B.' : error.message); return }
+    setErroLista(''); setParaAbordar(Array.isArray(data) ? data : [])
+  }, [])
+  useEffect(() => { if (modo === 'comercial') lerParaAbordar() }, [modo, lerParaAbordar])
   const lembrarRegiao = (v) => { setRegiaoSel(v); try { if (v) localStorage.setItem('mimo-comercial-regiao', v); else localStorage.removeItem('mimo-comercial-regiao') } catch { /* sem armazenamento */ } }
   const mudarPeriodo = (d) => { setPeriodo(d); try { localStorage.setItem(CHAVE_PERIODO, String(d)) } catch { /* sem armazenamento: só não lembra */ } }
   const [imagensCategorias, setImagensCategorias] = useState({}) // 3.33: { categoria: url } (guia_categorias, migração 180)
@@ -958,7 +976,7 @@ export default function Guia({ modo = 'guia' }) {
 
   const g = {
     lugares: lugares ?? [], paginas: paginas ?? [], interesses: interesses ?? [], carregando: lugares === null, lendo: !!carga.parcial || (cidade === '' && !!consulta?.lendo), listaNoTeto: !!carga.teto, erro,
-    cidade: cidade ?? '', cidades, escolherCidade, resumo: resumoVivo, lugarPorId: achar, garantirLugar, regiao: regiaoAtual, ia, setIa, modelo: modelos[ia] ?? '', setModelo,
+    cidade: cidade ?? '', cidades, escolherCidade, resumo: resumoVivo, lugarPorId: achar, garantirLugar, regiao: regiaoAtual, lerParaAbordar, abrirLista: () => { setVerLista(true); lerParaAbordar(); setAba('abordagem') }, ia, setIa, modelo: modelos[ia] ?? '', setModelo,
     paginacao: cidade === '' ? consulta : null, consultarGlobal, // 3.38: a página de "todas as cidades" e como pedir outra
     faseDe, temTexto, temRascunho, temConteudo, carregarTexto, gerando, falhas, lote, usuario: user?.id ?? null,
     carregar, salvarLugar, montarUm, gerarUm, iniciarLote, pausarLote, cancelarLote, fecharLote, aprovar, desfazerAprovacao,
@@ -1024,17 +1042,22 @@ export default function Guia({ modo = 'guia' }) {
           (nunca lê todas). As outras abas do Comercial não filtram por cidade. */}
       {aba === 'abordagem' && comercial && Array.isArray(resumo) && cidades.length > 0 && (
         <BarraDeCidades grupos={gruposComercial} valor={cidade ?? ''} regiaoSel={regiaoAtual?.slug ?? null}
-          onEscolher={(slug) => { lembrarRegiao(null); escolherCidade(slug) }} onRegiao={(slug) => { lembrarRegiao(slug); escolherCidade('') }} />
+          lista={{ n: paraAbordar?.length ?? null, aberta: verLista, onAbrir: () => { setVerLista(true); lerParaAbordar() } }}
+          onEscolher={(slug) => { setVerLista(false); lembrarRegiao(null); escolherCidade(slug) }} onRegiao={(slug) => { setVerLista(false); lembrarRegiao(slug); escolherCidade('') }} />
       )}
       {aba === 'abordagem' && comercial && !(Array.isArray(resumo) && cidades.length > 0) && !!cidade && !regiaoAtual && (
         <div className="bc" data-teste="barra-de-cidades-esperando"><div className="bc-cidades"><span className="bc-rotulo"><MapPin size={14} aria-hidden="true" /> Cidade</span><span className="bc-cidade ativa">{cidade}</span><small className="muted"><LoaderCircle className="pg-gira" size={13} /> buscando as outras cidades…</small><button type="button" className="plat-link" onClick={() => carregar()}><RefreshCw size={13} /> Tentar agora</button></div></div>
       )}
-      {aba === 'abordagem' && comercial && !cidade && !regiaoAtual && (
+      {aba === 'abordagem' && comercial && verLista && (
+        <ListaParaAbordar lista={paraAbordar} erro={erroLista} onReler={lerParaAbordar} avisar={avisar}
+          onAbordar={(s) => { deixarRecadoDaqui('abordagem', { busca: s.nome, mensagem: s.lugar_id }); setVerLista(false); lembrarRegiao(null); escolherCidade(s.cidade_slug) }} />
+      )}
+      {aba === 'abordagem' && comercial && !verLista && !cidade && !regiaoAtual && (
         Array.isArray(resumo) && cidades.length > 0
           ? <div className="pg-carregando" data-teste="comercial-sem-cidade">Escolha uma cidade acima para abrir a fila de salões.</div>
           : <div className="pg-carregando" data-teste="comercial-sem-cidade">{resumo === null && !erro ? <><LoaderCircle className="pg-gira" size={18} /> Procurando as cidades…</> : <button type="button" className="btn btn-ghost" onClick={() => carregar()}><RefreshCw size={15} /> Tentar de novo</button>}</div>
       )}
-      {aba === 'abordagem' && (!comercial || !!cidade || !!regiaoAtual) && <Abordagem g={g} periodo={comercial ? periodo : undefined} />}
+      {aba === 'abordagem' && !(comercial && verLista) && (!comercial || !!cidade || !!regiaoAtual) && <Abordagem g={g} periodo={comercial ? periodo : undefined} />}
       {comercial && aba !== 'abordagem' && aba !== 'numeros' && aba !== 'configurar' && <p className="pc-todas-cidades">Esta aba mostra todas as cidades (não filtra pela cidade escolhida em Salões).</p>}
       {aba === 'conversas' && <ConversasComercial g={g} periodo={periodo} />}
       {aba === 'whatsapp' && <WhatsAppGuia g={g} periodo={comercial ? periodo : undefined} modo={comercial ? 'pedidos' : 'tudo'} />}

@@ -1133,3 +1133,7 @@ Migração 365: `guia_fila_abordagem` lê `filtros_.cidades` (array de slugs) em
 ## Evolução 5.53.0
 
 Só front. `PedidosDoGuia.jsx`: a lista ganha a classe `pd-ped` e cinco colunas (resposta, salão, cliente, pedido, recebido); a linha separa `pd-quem` (salão: nome, cidade, telefone) de `pd-cli` (cliente: nome, telefone, `pd-tambem`), e `pd-oque` mostra observação e `pd-desfecho`. Estilos `pd-ped *` no fim de `guia-plataforma.css` (sem reticências; botão neutro só com ícone abaixo de 1500px; rótulos `em` no celular).
+
+## Evolução 5.54.0 (migração 366)
+
+Migração 366: `guia_lista_para_abordar()` (salões com `guia_abordagens.proximo_contato` marcado, fora removidos, clientes, `sem_interesse` e `nao_abordar`; traz `motivo`/`origem` da última ação `lembrete`). Front: `ListaParaAbordar.jsx`; `Guia.jsx` guarda `paraAbordar`, `verLista`, expõe `g.lerParaAbordar` e `g.abrirLista`, e passa `lista` à `BarraDeCidades` (botão `bc-lista`); `WhatsAppGuia.porNaLista` grava `dados.motivo` e relê a lista; `PedidosDoGuia` mostra "na lista · ver".

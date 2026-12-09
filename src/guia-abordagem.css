@@ -683,3 +683,9 @@
 /* 5.52: "Toda a região" na barra de cidades */
 .bc-toda { border-style: dashed; font-weight: 600; }
 .bc-toda.ativa { border-style: solid; }
+
+/* 5.54: o botão da Lista para abordar na barra da aba Salões */
+.bc-regioes .bc-lista { display: inline-flex; align-items: center; gap: 0.35rem; background: #fff0f5; color: #c81e63; border-color: #ffc2d8; }
+.bc-regioes .bc-lista b { color: #c81e63; font-weight: 700; }
+.bc-regioes .bc-lista.ativa { background: #ff2d7a; border-color: #ff2d7a; color: #fff; }
+.bc-regioes .bc-lista.ativa b { color: #fff; }

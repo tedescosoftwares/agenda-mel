@@ -39,7 +39,7 @@ export function situacaoDoPedido(p) {
 
 const ABAS = [['todos', 'Todos'], ['sim', 'Vão atender'], ['nao', 'Não vão atender'], ['quer', 'Querem a MIMO'], ['espera', 'Sem resposta'], ['semzap', 'Sem WhatsApp'], ['problema', 'Não saiu']]
 
-export default function PedidosDoGuia({ pedidos, buscaInicial = '', ocupado, onAtendido, onReenviar, onConversa, onAbordagem, onAbordarAgora, onPorNaLista, naLista, onFalarCliente, onTirar, tirados }) {
+export default function PedidosDoGuia({ pedidos, buscaInicial = '', ocupado, onAtendido, onReenviar, onConversa, onAbordagem, onAbordarAgora, onPorNaLista, naLista, onVerLista, onFalarCliente, onTirar, tirados }) {
   const [busca, setBusca] = useState(buscaInicial)
   const [aberto, setAberto] = useState(null)
   // 5.50: os outros salões em que a mesma cliente pediu (pelo telefone), para ligar cliente e pedidos
@@ -70,14 +70,14 @@ export default function PedidosDoGuia({ pedidos, buscaInicial = '', ocupado, onA
       {lista.length === 0 ? <Vazio>Nenhum pedido aqui.</Vazio> : (
         <ul className="pd-lista pd-ped">
           <li className="pd-cab" aria-hidden="true"><span>Resposta do salão</span><span>Salão</span><span>Cliente</span><span>O que pediu</span><span>Recebido</span></li>
-          {lista.map(({ p, s, outros }) => <Linha key={p.id} p={p} s={s} outros={outros} onAbordarAgora={onAbordarAgora} onPorNaLista={onPorNaLista} listado={!!naLista?.has(p.lugar_id)} aberto={aberto === p.id} onAbrir={() => setAberto((a) => (a === p.id ? null : p.id))} ocupado={ocupado} onAtendido={onAtendido} onReenviar={onReenviar} onConversa={onConversa} onAbordagem={onAbordagem} onFalarCliente={onFalarCliente} onTirar={onTirar} tirado={!!tirados?.has(p.lugar_id)} />)}
+          {lista.map(({ p, s, outros }) => <Linha key={p.id} p={p} s={s} outros={outros} onAbordarAgora={onAbordarAgora} onPorNaLista={onPorNaLista} onVerLista={onVerLista} listado={!!naLista?.has(p.lugar_id)} aberto={aberto === p.id} onAbrir={() => setAberto((a) => (a === p.id ? null : p.id))} ocupado={ocupado} onAtendido={onAtendido} onReenviar={onReenviar} onConversa={onConversa} onAbordagem={onAbordagem} onFalarCliente={onFalarCliente} onTirar={onTirar} tirado={!!tirados?.has(p.lugar_id)} />)}
         </ul>
       )}
     </div>
   )
 }
 
-function Linha({ p, s, outros = [], aberto, onAbrir, ocupado, onAtendido, onReenviar, onConversa, onAbordagem, onAbordarAgora, onPorNaLista, listado, onFalarCliente, onTirar, tirado }) {
+function Linha({ p, s, outros = [], aberto, onAbrir, ocupado, onAtendido, onReenviar, onConversa, onAbordagem, onAbordarAgora, onPorNaLista, onVerLista, listado, onFalarCliente, onTirar, tirado }) {
   const pagina = p.lugar_slug && p.cidade_slug && p.lugar_status === 'publicado' ? urlDoAmbiente('cliente', rotaDoLugar(p.cidade_slug, p.lugar_slug)) : null
   const podeAbordar = !!p.lugar_id && !!p.salao_tel && !tirado
   const msgs = p.salao_mensagens?.length > 0 ? p.salao_mensagens : p.resposta_salao ? [{ texto: p.resposta_salao }] : []
@@ -89,7 +89,7 @@ function Linha({ p, s, outros = [], aberto, onAbrir, ocupado, onAtendido, onReen
       : s.passo === 'abordar' && p.lugar_id ? <>
         {podeAbordar && onAbordarAgora && <button type="button" className="pd-passo venda" onClick={() => onAbordarAgora(p)} title="Abre já a mensagem para este salão, pelo chip de vendas"><Handshake size={13} /> Abordar agora</button>}
         {onPorNaLista && (listado
-          ? <span className="pd-tirado pd-listado"><Check size={12} /> na lista</span>
+          ? (onVerLista ? <button type="button" className="pd-tirado pd-listado pd-ver-lista" onClick={onVerLista} title="Abrir a Lista para abordar"><Check size={12} /> na lista · ver</button> : <span className="pd-tirado pd-listado"><Check size={12} /> na lista</span>)
           : <button type="button" className="pd-passo neutro" onClick={() => onPorNaLista(p, s)} disabled={!!ocupado} title="Pôr na lista: guarda este salão em Salões › Lembretes, para abordar depois"><ListPlus size={13} /> <span>Pôr na lista</span></button>)}
       </>
         : s.passo === 'tirar' && p.lugar_id && onTirar ? <button type="button" className="pd-passo" onClick={() => onTirar(p)}><Ban size={13} /> Tirar do guia</button>

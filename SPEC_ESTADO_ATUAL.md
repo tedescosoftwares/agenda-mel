@@ -1169,3 +1169,7 @@ Só front. `filaDaRegiao.js`: `simultaneas = 1`, `TETO_DA_PARTE = 1500`, cidade 
 ## Evolução 5.60.2
 
 `scripts/paginas-estaticas.mjs`: `buscarNoBanco` (fetch com `AbortSignal.timeout(60_000)`) nas três leituras do banco. `evolution/publicar-site.sh`: recuperação do que ficou em `.guia-anterior` de uma rodada interrompida antes do `rm -rf`; `trap` em INT/TERM durante o build (devolve o guia e os assets), desligado depois que o guia volta.
+
+## Evolução 5.60.3 (migração 368, função `whatsapp-webhook`)
+
+`whatsapp-webhook`: `jidDoContato(key, data)` troca `…@lid` pelo número de `remoteJidAlt`/`senderPn`/`participantAlt` quando existe; `Recebida` ganha `lid` e `semNumero`; antes de `disparo_evento`, mensagem só com o identificador pede o número a `abordagem_tel_do_lid`; captura que devolve `false` vira `console.error('copiloto: resposta sem conversa no chip', …)`. Migração 368: `abordagem_tel_do_lid(instancia_, lid_)` (só `service_role`), `abordagem_reiniciar_teste` copia `lid`, e as conversas reiniciadas abertas herdam o `lid` da anterior.

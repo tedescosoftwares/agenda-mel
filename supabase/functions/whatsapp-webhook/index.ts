@@ -30,7 +30,9 @@ const db = createClient(
 )
 
 type Recebida = { telefone: string; texto: string; id: string | null;
-                  enquete?: string | null; instancia?: string | null; nome?: string | null; citado?: string | null }
+                  enquete?: string | null; instancia?: string | null; nome?: string | null; citado?: string | null;
+                  // 5.60.3: o identificador interno (@lid) de quem escreveu, e se a mensagem veio só com ele (sem o número)
+                  lid?: string | null; semNumero?: boolean }
 type Status = { id: string; status: string; detalhe: string | null }
 // 3.74: o que saiu do NOSSO número (fromMe): no comercial, diz se alguém da equipe escreveu pelo celular do chip
 // 3.95: no número próprio do salão também (o id separa o eco do que a gente mandou da equipe pelo celular)
@@ -249,6 +251,18 @@ function votoDaEnquete(d: any): string {
   return String(escolhidas[0])
 }
 
+// 5.60.3: o WhatsApp passou a endereçar parte dos contatos por um identificador interno (…@lid) em vez do número. A
+// Evolution manda o número ao lado (remoteJidAlt, senderPn). Antes, o identificador era lido como se fosse o telefone:
+// a resposta do salão não achava a conversa e sumia. Agora o número de verdade é usado sempre que vem junto.
+// deno-lint-ignore no-explicit-any
+function jidDoContato(k: any, d?: any): { jid: string; lid: string | null } {
+  const jid = String(k?.remoteJid ?? '')
+  if (!jid.endsWith('@lid')) return { jid, lid: null }
+  const alt = [k?.remoteJidAlt, k?.senderPn, k?.participantAlt, d?.senderPn].map((x) => String(x ?? '')).find((x) => x.endsWith('@s.whatsapp.net'))
+  return { jid: alt || jid, lid: jid.split('@')[0].split(':')[0] }
+}
+const numeroDoJid = (jid: string) => '+' + jid.split('@')[0].split(':')[0]
+
 function lerEvolution(corpo: any): { mensagens: Recebida[]; status: Status[]; proprias: Propria[] } {
   const mensagens: Recebida[] = []
   const status: Status[] = []
@@ -259,12 +273,12 @@ function lerEvolution(corpo: any): { mensagens: Recebida[]; status: Status[]; pr
   if (evento === 'messages.upsert') {
     // fromMe: é a própria profissional escrevendo, não a cliente (3.74: no comercial, isso interessa — a equipe pelo celular)
     if (d?.key?.fromMe === true || d?.key?.fromMe === 'true') {
-      const jid: string = d?.key?.remoteJid ?? ''
+      const jid: string = jidDoContato(d?.key, d).jid
       const texto = d?.messageType === 'pollUpdateMessage' ? '' : textoDaMensagem(d?.message)
-      if (jid && !jid.includes('@g.us') && texto) proprias.push({ telefone: '+' + jid.split('@')[0], texto, instancia: corpo?.instance ?? null, id: d?.key?.id ?? null })
+      if (jid && !jid.includes('@g.us') && texto) proprias.push({ telefone: numeroDoJid(jid), texto, instancia: corpo?.instance ?? null, id: d?.key?.id ?? null })
     }
     if (d?.key?.fromMe === false || d?.key?.fromMe === 'false') {
-      const jid: string = d?.key?.remoteJid ?? ''
+      const { jid, lid } = jidDoContato(d?.key, d)
       // grupo não interessa
       if (jid && !jid.includes('@g.us')) {
         const ehVoto = d?.messageType === 'pollUpdateMessage'
@@ -276,7 +290,8 @@ function lerEvolution(corpo: any): { mensagens: Recebida[]; status: Status[]; pr
             // com o "+" na frente: o JID sempre traz o país, e sem o
             // sinal um número de 11 dígitos dos EUA seria lido como
             // celular brasileiro sem DDI
-            telefone: '+' + jid.split('@')[0],
+            telefone: numeroDoJid(jid),
+            lid, semNumero: jid.endsWith('@lid'),
             texto,
             id: d?.key?.id ?? null,
             // qual número NOSSO recebeu: é isso que diz de que salão é a
@@ -513,7 +528,7 @@ Deno.serve(async (req) => {
   const { mensagens, status, proprias } = lido
   // Mídias somente no chip e na etapa operacional de uma implantação autorizada.
   if(daEvolution&&corpo?.event==='messages.upsert'&&mensagens.length===0){
-    const d=corpo?.data,k=d?.key,msg=d?.message??{},inst=String(corpo?.instance??''),jid=String(k?.remoteJid??'');
+    const d=corpo?.data,k=d?.key,msg=d?.message??{},inst=String(corpo?.instance??''),jid=jidDoContato(k,d).jid;
     const midia=msg.imageMessage?'imagem':msg.audioMessage?'audio':null;
     if(midia&&inst&&k?.id&&(k.fromMe===false||k.fromMe==='false')&&/^[0-9]+@s\.whatsapp\.net$/.test(jid)){
       const tel='+'+jid.split('@')[0];const {data:autorizado,error}=await db.rpc('implantacao_v1_midia_permitida',{instancia_:inst,tel_:tel});
@@ -541,6 +556,17 @@ Deno.serve(async (req) => {
   // quem respondeu a um disparo (só marca: na Mel a conversa segue para ela, como sempre). Um chip de disparo não tem
   // atendente: o evento dele para aqui e não passa para a Mel nem para a assistente dos salões. Para os outros números,
   // o banco responde vazio na hora. Sem a 254, o erro é ignorado e tudo segue como antes.
+  // 5.60.3 (368): a mensagem veio só com o identificador interno, sem o número ao lado: a conversa do Copiloto guarda o
+  // par (abordagem_lid), então o número sai dela. Num banco sem a 368, o erro é ignorado e tudo segue como antes.
+  if (daEvolution && corpo?.instance) {
+    for (const m of mensagens) {
+      if (!m.semNumero || !m.lid) continue
+      try {
+        const { data: t } = await db.rpc('abordagem_tel_do_lid', { instancia_: corpo.instance, lid_: m.lid })
+        if (typeof t === 'string' && t) { m.telefone = t.startsWith('+') ? t : '+' + t.replace(/\D/g, ''); m.semNumero = false }
+      } catch { /* melhor-esforço */ }
+    }
+  }
   if (daEvolution && corpo?.instance && (status.length || mensagens.length || proprias.length)) {
     const { data: dd, error: ed } = await db.rpc('disparo_evento', {
       instancia_: corpo.instance,
@@ -551,7 +577,10 @@ Deno.serve(async (req) => {
       // 5.23 (349): entregue e lido também na conversa do Copiloto (sem a 349, o erro é ignorado)
       for (const s of status) { if (['enviado','entregue','lido'].includes(s.status)) { try { await db.rpc('abordagem_status', { instancia_: corpo.instance, msg_: s.id, status_: s.status }) } catch { /* melhor-esforço */ } } }
       for (const m of mensagens) {
-        if(m.id) { const r=await db.rpc('abordagem_capturar',{instancia_:corpo.instance,telefone_:m.telefone,msg_:m.id,direcao_:'cliente',texto_:m.texto}); if(r.error)console.error('copiloto captura:',r.error.code);else if(r.data===true)await seguirImplantacao(db as unknown as Parameters<typeof seguirImplantacao>[0],corpo.instance,m.telefone) }
+        if(m.id) { const r=await db.rpc('abordagem_capturar',{instancia_:corpo.instance,telefone_:m.telefone,msg_:m.id,direcao_:'cliente',texto_:m.texto}); if(r.error)console.error('copiloto captura:',r.error.code);else if(r.data===true)await seguirImplantacao(db as unknown as Parameters<typeof seguirImplantacao>[0],corpo.instance,m.telefone)
+          // 5.60.3: a resposta chegou ao chip e nenhuma conversa aberta bate com quem escreveu: fica registrado (só o
+          // final do número), para não sumir em silêncio
+          else console.error('copiloto: resposta sem conversa no chip', JSON.stringify({ instancia: corpo.instance, final: String(m.telefone).slice(-4), so_identificador: m.semNumero === true })) }
       }
       for (const m of proprias) {
         if(m.id) { const r=await db.rpc('abordagem_capturar',{instancia_:corpo.instance,telefone_:m.telefone,msg_:m.id,direcao_:'equipe',texto_:m.texto}); if(r.error)console.error('copiloto captura:',r.error.code) }

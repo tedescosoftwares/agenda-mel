@@ -338,16 +338,9 @@ Deno.serve(async (req) => {
       if(error||!c?.instancia||!c?.telefone)return json({erro:'Conversa indisponível.'},404)
       await ouvirPresenca(String(c.instancia))
       const r=await vigiarPresenca(String(c.instancia),String(c.telefone))
-      // 5.60.5: o "digitando" do contato chega pelo identificador interno do WhatsApp (@lid). Se a conversa ainda não
-      // guarda esse identificador (o salão ainda não respondeu), pergunta à Evolution qual é o do número e guarda.
-      if(!c.lid){
-        try{
-          const w=await evolution(`/chat/whatsappNumbers/${encodeURIComponent(String(c.instancia))}`,'POST',{numbers:[soDigitos(String(c.telefone))]})
-          const achado=(Array.isArray(w.json)?w.json:[]).map(x=>x as Record<string,unknown>).find(x=>x&&x.exists!==false)
-          const lid=String(achado?.lid??'').split('@')[0].split(':')[0]
-          if(w.ok&&/^\d{5,}$/.test(lid))await servico.rpc('abordagem_lid',{instancia_:c.instancia,telefone_:String(c.telefone),lid_:lid})
-        }catch{/* melhor-esforço */}
-      }
+      // 5.61.5: saiu daqui a consulta ao WhatsApp pelo identificador do contato (5.60.5), que rodava a cada 40 s enquanto
+      // a conversa sem identificador ficava aberta. Desde a 5.60.7 o identificador é aprendido pelo eco do próprio envio;
+      // a consulta repetida era tráfego a mais na conta do chip, sem ganho.
       const {data:diag}=await servico.from('abordagem_presenca_diag').select('em,tipo,presenca,casou,total').eq('instancia',c.instancia).maybeSingle()
       return json({ok:r.ok,status:r.status,ultimo_aviso:diag??null})
     }

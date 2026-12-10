@@ -1249,3 +1249,8 @@ Só front. `CopilotoAbordagem.jsx`: componente `Selo` (`pa-selo enviado|entregue
 - **Mudança**: `evolution/docker-compose.yml` de `v2.3.7` para `v2.3.8`; `evolution/atualizar-evolution.sh` (cópia do banco, pull, recria só o container, confere os números). `.gitignore` ignora a cópia do banco.
 - **Não confirmado**: se a 2.3.8 também resolve o envio que falha depois de parear de novo. Há um relato aberto no repositório da Evolution (envio para o número falha após novo pareamento, envio para o identificador interno funciona). Se persistir, o próximo passo é enviar pelo identificador interno quando ele foi aprendido por um caminho seguro (id da mensagem), nunca pelo aprendido por texto.
 - **Diagnóstico**: situação de cada envio (`status` / `MessageUpdate`) quando a Evolution devolve; filtro de log sem chaves de sessão.
+
+## Evolução 5.61.5
+
+- `disparo` › `copiloto_presenca`: removida a chamada a `/chat/whatsappNumbers` que rodava a cada ciclo (40 s) para conversas sem `lid`. O par telefone + identificador vem do eco do envio e do aviso de entregue (5.60.7). O ciclo fica só com `ouvirPresenca` e `vigiarPresenca`.
+- **Contexto**: um envio direto pela API da Evolution (sem o código do app) pelo chip afetado também não foi entregue; o caminho de envio do app não é a causa. A consulta repetida era a única chamada do app àquela conta que não tinha função e foi retirada por higiene.

@@ -222,6 +222,11 @@ ev_rec = ev_env = 0
 if not isinstance(recs, list):
     print('          a Evolution não listou as mensagens guardadas:', cru('msgs.json'))
 else:
+    # o que o WhatsApp respondeu a cada envio, segundo a Evolution (PENDING = aceitou mas não confirmou; ERROR = recusou)
+    def situacao(r):
+        mu = r.get('MessageUpdate') or r.get('messageUpdate') or []
+        ult = (mu[-1] or {}).get('status') if isinstance(mu, list) and mu else None
+        return ' / '.join(str(x) for x in (r.get('status'), ult) if x) or 'sem situação'
     linhas = []
     # cada envio fica guardado duas vezes (pelo número e pelo identificador interno): o id é o mesmo?
     ao_numero = {str((r.get('key') or {}).get('id')) for r in recs if str((r.get('key') or {}).get('remoteJid') or '').endswith('@s.whatsapp.net')}
@@ -238,7 +243,8 @@ else:
         linhas.append((ts, f"{'ENVIADA ' if minha else 'RECEBIDA'} {ha(ts)} · contato final {final(jid)} · "
                            f"{'identificador interno' if jid.endswith('@lid') else 'número'}"
                            f"{'' if tem_num else ' SEM número ao lado'} · {r.get('messageType') or '?'}"
-                           f"{(' · mesmo id do envio ao número: ' + ('sim' if str(k.get('id')) in ao_numero else 'não')) if minha and jid.endswith('@lid') else ''}"))
+                           f"{(' · mesmo id do envio ao número: ' + ('sim' if str(k.get('id')) in ao_numero else 'não')) if minha and jid.endswith('@lid') else ''}"
+                           f"{(' · WhatsApp: ' + situacao(r)) if minha else ''}"))
     linhas.sort(reverse=True)
     print(f'          Evolution: última RECEBIDA {ha(ev_rec)} · última ENVIADA {ha(ev_env)}')
     for _, l in linhas[:8]: print('            ', l)
@@ -285,7 +291,8 @@ PYDIAG
 
     nota 'o que o log da Evolution falou deste número (e de entrega ao app) nos últimos 30 min:'
     docker compose logs evolution --since 30m 2>/dev/null \
-      | grep -iE "${C}|decrypt|bad mac|no session|no matching sessions|webhook|ETIMEDOUT|ECONNRESET|stream errored|conflict|timed out" \
+      | grep -iE "${C}|decrypt|bad mac|no session|no matching sessions|webhook|ETIMEDOUT|ECONNRESET|stream errored|conflict|timed out|error in ack|rate-overlimit|not-acceptable|forbidden" \
+      | grep -viE "privKey|pubKey|rootKey|chainKey|baseKey|EphemeralKey|IdentityKey|registrationId|wuid:" \
       | sed -E 's/eyJ[A-Za-z0-9._-]+/***/g; s/token=[^ "&]*/token=***/g; s/[0-9]{6,}([0-9]{4})/…\1/g' \
       | cut -c1-240 | tail -25 | sed 's/^/            /'
   done

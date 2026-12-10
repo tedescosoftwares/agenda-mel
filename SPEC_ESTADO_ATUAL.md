@@ -1254,3 +1254,9 @@ Só front. `CopilotoAbordagem.jsx`: componente `Selo` (`pa-selo enviado|entregue
 
 - `disparo` › `copiloto_presenca`: removida a chamada a `/chat/whatsappNumbers` que rodava a cada ciclo (40 s) para conversas sem `lid`. O par telefone + identificador vem do eco do envio e do aviso de entregue (5.60.7). O ciclo fica só com `ouvirPresenca` e `vigiarPresenca`.
 - **Contexto**: um envio direto pela API da Evolution (sem o código do app) pelo chip afetado também não foi entregue; o caminho de envio do app não é a causa. A consulta repetida era a única chamada do app àquela conta que não tinha função e foi retirada por higiene.
+
+## Evolução 5.61.6
+
+- **Contexto**: depois da v2.3.8, com o painel fechado, o envio direto pela API da Evolution pelo chip afetado continuou sem ser entregue; o guia, na mesma Evolution, envia. A recusa do WhatsApp (se há) não aparecia: o Baileys registra `received error in ack` em nível de aviso, e o padrão da Evolution é só erro.
+- `evolution/docker-compose.yml`: `LOG_BAILEYS: warn`.
+- `evolution/teste-envio.sh <instância>`: confere e liga o registro (recria o container se preciso), consulta `/chat/whatsappNumbers`, envia "teste A" ao número e "teste B" ao `<lid>@lid` quando `abordagem_conversas` tem o identificador daquele telefone, e procura no log, pelo id de cada mensagem, a resposta do WhatsApp. Filtra chaves de sessão e conteúdo; mascara telefones.

@@ -53,6 +53,9 @@ services:
       # não apaga a instância sozinha se a sessão cair
       DEL_INSTANCE: 'false'
       LOG_LEVEL: ERROR,WARN,INFO
+      # 5.61.6: o Baileys (quem fala com o WhatsApp) passa a registrar AVISOS. É neles que aparece quando o WhatsApp
+      # recusa uma mensagem ("received error in ack", com o código do erro). Sem isto a recusa era invisível.
+      LOG_BAILEYS: warn
       LOG_COLOR: 'false'
     volumes:
       - evolution_instances:/evolution/instances

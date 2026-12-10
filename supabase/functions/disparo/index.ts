@@ -354,23 +354,28 @@ Deno.serve(async (req) => {
     // 5.71.0 (383): "Sincronizar conversas". Lê o que a Evolution guardou de cada número de vendas e traz para a aba
     // Conversas o que foi falado por fora da MIMO (abre a conversa que falta e completa as que já existem).
     if(acao==='copiloto_sincronizar'){
-      const {data:chips,error}=await servico.from('disparo_numeros').select('instancia')
+      const {data:chips,error}=await servico.from('disparo_numeros').select('instancia,rotulo').order('criado_em')
       if(error)return json({erro:error.message},500)
       const inicio=Date.now()
-      const total={lidas:0,contatos:0,criadas:0,mensagens:0,sem_numero:0,identificadores:0,parcial:false}
+      const total={lidas:0,contatos:0,criadas:0,mensagens:0,sem_numero:0,identificadores:0,pelo_numero_ao_lado:0,pelo_mesmo_envio:0,parcial:false}
+      // 5.71.1: o que foi lido de cada número, para a tela mostrar que todos entraram na conta
+      const por_numero:{rotulo:string;lidas:number;mensagens:number;criadas:number;sem_numero:number;erro?:string}[]=[]
       for(const ch of chips??[]){
-        if(Date.now()-inicio>100_000){total.parcial=true;break}
-        const inst=String(ch.instancia)
+        const inst=String(ch.instancia),rot=String(ch.rotulo||ch.instancia)
+        if(Date.now()-inicio>100_000){total.parcial=true;por_numero.push({rotulo:rot,lidas:0,mensagens:0,criadas:0,sem_numero:0,erro:'não deu tempo de ler'});continue}
         let falhou=''
         const r=await sincronizarHistorico({rpc:(f,a)=>servico.rpc(f,a),instancia:inst,ate:inicio+110_000,pagina:async(p)=>{
           const w=await evolution(`/chat/findMessages/${encodeURIComponent(inst)}`,'POST',{where:{},page:p,offset:100})
           if(!w.ok&&p===1)falhou=w.erro||'a Evolution não respondeu'
           return w.ok?w.json:null
         }})
-        if(falhou)return json({erro:`Não deu para ler o histórico do número de vendas: ${falhou}`},502)
-        total.lidas+=r.lidas;total.contatos+=r.contatos;total.criadas+=r.criadas;total.mensagens+=r.mensagens;total.sem_numero+=r.sem_numero;total.identificadores+=r.identificadores;total.parcial=total.parcial||r.parcial
+        // um número fora do ar não impede a leitura dos outros
+        if(falhou){por_numero.push({rotulo:rot,lidas:0,mensagens:0,criadas:0,sem_numero:0,erro:falhou});continue}
+        por_numero.push({rotulo:rot,lidas:r.lidas,mensagens:r.mensagens,criadas:r.criadas,sem_numero:r.sem_numero})
+        total.lidas+=r.lidas;total.contatos+=r.contatos;total.criadas+=r.criadas;total.mensagens+=r.mensagens;total.sem_numero+=r.sem_numero;total.identificadores+=r.identificadores;total.pelo_numero_ao_lado+=r.pelo_numero_ao_lado;total.pelo_mesmo_envio+=r.pelo_mesmo_envio;total.parcial=total.parcial||r.parcial
       }
-      return json({ok:true,...total})
+      if(por_numero.length&&por_numero.every(x=>x.erro))return json({erro:`Não deu para ler o histórico dos números de vendas: ${por_numero[0].erro}`},502)
+      return json({ok:true,...total,por_numero})
     }
     if(acao==='copiloto_recuperar'){
       const {data:chips,error}=await servico.from('disparo_numeros').select('instancia')

@@ -98,7 +98,9 @@ export default function ConversasComercial({ g, periodo }) {
       // 5.71.0 (383): além das respostas perdidas, traz o que foi conversado por fora da MIMO (WhatsApp Web ou celular)
       const r = await disparo('copiloto_sincronizar')
       const n = Number(r?.mensagens ?? 0), c = Number(r?.contatos ?? 0), novas = Number(r?.criadas ?? 0), sem = Number(r?.sem_numero ?? 0)
-      const resto = (sem > 0 ? ` ${sem} ${sem === 1 ? 'contato ficou' : 'contatos ficaram'} de fora porque o WhatsApp não informou o número.` : '') + (r?.parcial ? ' A leitura não terminou a tempo: toque de novo para continuar.' : '')
+      // 5.71.1: o que foi lido de cada número (todos entram na leitura; o que não respondeu aparece com o motivo)
+      const cada = (r?.por_numero ?? []).map((x) => (x.erro ? `${x.rotulo}: não foi lido (${x.erro})` : `${x.rotulo}: ${x.lidas} lidas, ${x.mensagens} trazidas${x.sem_numero ? `, ${x.sem_numero} sem número` : ''}`)).join(' · ')
+      const resto = (sem > 0 ? ` ${sem} ${sem === 1 ? 'contato ficou' : 'contatos ficaram'} de fora porque o WhatsApp não informou o número.` : '') + (r?.parcial ? ' Ainda há histórico para ler: toque de novo para continuar.' : '') + (cada ? ` Por número: ${cada}.` : '')
       setAchado((n > 0
         ? `${n} ${n === 1 ? 'mensagem trazida' : 'mensagens trazidas'} em ${c} ${c === 1 ? 'conversa' : 'conversas'}${novas > 0 ? ` (${novas} ${novas === 1 ? 'conversa nova' : 'conversas novas'})` : ''}. Entram com a hora em que aconteceram.`
         : `Nada novo: conferi ${Number(r?.lidas ?? 0)} mensagens dos últimos 30 dias e todas já estão aqui.`) + resto)

@@ -16,7 +16,7 @@ function segundos(v: unknown): number {
   return !Number.isFinite(n) || n <= 0 ? 0 : n > 1e12 ? n / 1000 : n
 }
 
-type Registro = { key?: { id?: unknown; fromMe?: unknown; remoteJid?: unknown }; message?: unknown; messageTimestamp?: unknown }
+type Registro = { key?: { id?: unknown; fromMe?: unknown; remoteJid?: unknown; remoteJidAlt?: unknown; senderPn?: unknown; participantAlt?: unknown }; senderPn?: unknown; message?: unknown; messageTimestamp?: unknown }
 function registros(j: unknown): Registro[] {
   const o = j as { messages?: { records?: unknown }; records?: unknown } | null
   const recs = Array.isArray(j) ? j : (o?.messages?.records ?? o?.records ?? [])
@@ -147,7 +147,15 @@ export async function varrerHistorico(o: {
 //  - contato pelo número: entra sempre;
 //  - contato só pelo identificador interno: entra se o app já conhece o par ou consegue achá-lo; senão fica contado em
 //    sem_numero (não dá para abrir conversa sem o telefone).
-export type Sincronia = { lidas: number; contatos: number; criadas: number; mensagens: number; sem_numero: number; identificadores: number; parcial: boolean }
+export type Sincronia = { lidas: number; contatos: number; criadas: number; mensagens: number; sem_numero: number; identificadores: number; parcial: boolean; pelo_numero_ao_lado: number; pelo_mesmo_envio: number }
+// 5.71.1: o número que a Evolution guardou ao lado do identificador interno. Na mensagem nossa, senderPn é do próprio
+// chip, então só vale o par da conversa (remoteJidAlt); na recebida valem também senderPn e participantAlt.
+function numeroAoLado(r: Registro, minha: boolean): string {
+  const k = r?.key ?? {}
+  const fontes = minha ? [k.remoteJidAlt] : [k.remoteJidAlt, k.senderPn, k.participantAlt, r?.senderPn]
+  const jid = fontes.map((x) => String(x ?? '')).find((x) => x.endsWith('@s.whatsapp.net'))
+  return jid ? base(jid).replace(/\D/g, '') : ''
+}
 export async function sincronizarHistorico(o: {
   rpc: Rpc; pagina: (p: number) => Promise<unknown>; instancia: string
   agora?: number; dias?: number; paginas?: number; ate?: number; texto?: (m: unknown) => string
@@ -155,8 +163,12 @@ export async function sincronizarHistorico(o: {
   const texto = o.texto ?? textoSimples, agora = o.agora ?? Date.now(), limite = agora / 1000 - (o.dias ?? 30) * 86400
   const semTempo = () => o.ate != null && Date.now() > o.ate
   const porJid = new Map<string, { nome: string; msgs: Map<string, Guardada> }>()
-  const total: Sincronia = { lidas: 0, contatos: 0, criadas: 0, mensagens: 0, sem_numero: 0, identificadores: 0, parcial: false }
-  for (let p = 1; p <= (o.paginas ?? 30); p++) {
+  // de onde sai o telefone de um identificador interno, sem perguntar nada ao WhatsApp:
+  const aoLado = new Map<string, string>()          // lid -> telefone guardado ao lado, em alguma mensagem da conversa
+  const idNoNumero = new Map<string, string>()      // id da mensagem -> telefone (o envio que saiu endereçado ao número)
+  const total: Sincronia = { lidas: 0, contatos: 0, criadas: 0, mensagens: 0, sem_numero: 0, identificadores: 0, parcial: false, pelo_numero_ao_lado: 0, pelo_mesmo_envio: 0 }
+  const paginas = o.paginas ?? 30
+  for (let p = 1; p <= paginas; p++) {
     if (semTempo()) { total.parcial = true; break }
     const recs = registros(await o.pagina(p))
     if (!recs.length) break
@@ -165,9 +177,13 @@ export async function sincronizarHistorico(o: {
       const jid = String(r?.key?.remoteJid ?? '')
       const g = guardada(r, texto)
       if (g.em > 0) antiga = Math.min(antiga, g.em)
-      if (!g.id || !g.texto || !(jid.endsWith('@lid') || jid.endsWith('@s.whatsapp.net')) || g.em < limite) continue
+      if (!g.id || !(jid.endsWith('@lid') || jid.endsWith('@s.whatsapp.net')) || g.em < limite) continue
+      // os pares valem mesmo em mensagem sem texto (foto, áudio): ela não entra, mas diz de quem é o identificador
+      if (jid.endsWith('@lid')) { const n = numeroAoLado(r, g.minha); if (n && !aoLado.has(base(jid))) aoLado.set(base(jid), n) }
+      else if (g.minha) idNoNumero.set(g.id, base(jid).replace(/\D/g, ''))
+      if (!g.texto) continue
       total.lidas++
-      const chave = jid.endsWith('@lid') ? 'lid:' + base(jid) : 'tel:' + base(jid)
+      const chave = jid.endsWith('@lid') ? 'lid:' + base(jid) : 'tel:' + base(jid).replace(/\D/g, '')
       if (!porJid.has(chave)) porJid.set(chave, { nome: '', msgs: new Map() })
       const c = porJid.get(chave)!
       c.msgs.set(g.id, g)
@@ -175,19 +191,37 @@ export async function sincronizarHistorico(o: {
       if (!g.minha && nome && !c.nome) c.nome = nome
     }
     if (antiga < limite) break
+    if (p === paginas) total.parcial = true      // ainda havia histórico dentro do prazo e o limite de páginas acabou
+  }
+  // junta por telefone: a conversa pelo número e a mesma conversa pelo identificador viram uma só
+  const porTel = new Map<string, { nome: string; msgs: Map<string, Guardada>; lid: string | null }>()
+  const juntar = (tel: string, c: { nome: string; msgs: Map<string, Guardada> }, lid: string | null) => {
+    if (!porTel.has(tel)) porTel.set(tel, { nome: '', msgs: new Map(), lid: null })
+    const d = porTel.get(tel)!
+    for (const [id, g] of c.msgs) d.msgs.set(id, g)
+    if (!d.nome && c.nome) d.nome = c.nome
+    if (lid && !d.lid) d.lid = lid
   }
   for (const [chave, c] of porJid) {
     if (semTempo()) { total.parcial = true; break }
-    const lista = [...c.msgs.values()].sort((a, b) => a.em - b.em), quem = chave.slice(4)
-    let telefone: string | null = null
-    if (chave.startsWith('lid:')) {
+    const quem = chave.slice(4)
+    if (chave.startsWith('tel:')) { if (quem) juntar(quem, c, null); continue }
+    let telefone = aoLado.get(quem) ?? ''
+    if (telefone) total.pelo_numero_ao_lado++
+    if (!telefone) { for (const id of c.msgs.keys()) { const t = idNoNumero.get(id); if (t) { telefone = t; total.pelo_mesmo_envio++; break } } }
+    if (!telefone) {
+      const lista = [...c.msgs.values()]
       let par: Par = null
       try { const r = await o.rpc('abordagem_tel_do_lid', { instancia_: o.instancia, lid_: quem }); if (!r.error && typeof r.data === 'string' && r.data) par = { telefone: r.data, novo: false } } catch { /* segue para a outra forma */ }
       if (!par) { par = await parearPelaEvolution(o.rpc, lista, o.instancia, quem); if (par?.novo) total.identificadores++ }
-      if (!par) { total.sem_numero++; continue }
-      telefone = par.telefone
-    } else telefone = quem.replace(/\D/g, '')
-    if (!telefone) continue
+      if (par) telefone = par.telefone.replace(/\D/g, '')
+    }
+    if (!telefone) { total.sem_numero++; continue }
+    juntar(telefone, c, quem)
+  }
+  for (const [telefone, c] of porTel) {
+    if (semTempo()) { total.parcial = true; break }
+    const lista = [...c.msgs.values()].sort((a, b) => a.em - b.em)
     try {
       const r = await o.rpc('abordagem_sincronizar_contato', {
         instancia_: o.instancia, telefone_: telefone, nome_: c.nome || null, so_de_fora_: true,
@@ -195,6 +229,8 @@ export async function sincronizarHistorico(o: {
       })
       const d = r.data as { ok?: boolean; criada?: boolean; inseridas?: number; ignorada?: boolean } | null
       if (r.error || !d?.ok || d.ignorada) continue
+      // a conversa passa a conhecer o identificador: a próxima resposta que vier só com ele já é reconhecida
+      if (c.lid) { try { await o.rpc('abordagem_lid', { instancia_: o.instancia, telefone_: telefone, lid_: c.lid }) } catch { /* melhor-esforço */ } }
       if (d.criada) total.criadas++
       if (Number(d.inseridas ?? 0) > 0) { total.contatos++; total.mensagens += Number(d.inseridas) }
     } catch { /* melhor-esforço: um contato que falha não para os outros */ }

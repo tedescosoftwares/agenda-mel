@@ -1340,3 +1340,10 @@ Só front. `CopilotoAbordagem.jsx`: componente `Selo` (`pa-selo enviado|entregue
 - **Funções**: `_shared/api_envios.ts` (`registrarEnvioDaApi`, chamada em `canais.ts › enviarPelaEvolution` e em `disparo › mandar`, só para instâncias `mimo-disparo*`); `whatsapp-webhook` chama `abordagem_sincronizar_contato` quando a captura não acha conversa (na mensagem nossa, depois de 2,5 s, para a anotação do envio chegar); `disparo`, ação `copiloto_sincronizar`, com `sincronizarHistorico` em `_shared/identificador_interno.ts` (30 páginas de 100, 30 dias, limite de tempo com `parcial`).
 - **Telas**: `ConversasComercial.jsx` (o botão `cx-perdidas` virou "Sincronizar conversas") e `CopilotoAbordagem.jsx` (marca `copiloto-fora`).
 - **Teste**: `scripts/sincronizar-conversas-regressao.ts`.
+
+## Evolução 5.71.1
+
+- **`sincronizarHistorico`** (`_shared/identificador_interno.ts`): para registros `@lid`, o telefone sai de `key.remoteJidAlt` (e, só nas recebidas, de `senderPn`/`participantAlt`) ou do mesmo `key.id` guardado também num registro `@s.whatsapp.net`; depois vêm `abordagem_tel_do_lid` e `parearPelaEvolution`. As mensagens são juntadas por telefone antes de `abordagem_sincronizar_contato`, e o par vai para `abordagem_lid`. Novos contadores `pelo_numero_ao_lado` e `pelo_mesmo_envio`; `parcial` também quando o limite de páginas acaba com histórico dentro do prazo.
+- **`disparo` › `copiloto_sincronizar`**: devolve `por_numero` (rótulo, lidas, trazidas, criadas, sem número, erro) e segue para o próximo número quando um falha.
+- **Tela**: o resultado mostra a linha "Por número".
+- Sem migração.

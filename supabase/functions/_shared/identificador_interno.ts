@@ -140,3 +140,64 @@ export async function varrerHistorico(o: {
   }
   return total
 }
+
+// 5.71.0 (383): "Sincronizar conversas". A mesma leitura, mas trazendo tudo o que foi falado com cada contato (as duas
+// direções) e abrindo a conversa que ainda não existe na MIMO. O banco decide o que é novo, liga ao salão do guia quando
+// o telefone é dele e marca como "de fora" a mensagem nossa que não saiu pela MIMO.
+//  - contato pelo número: entra sempre;
+//  - contato só pelo identificador interno: entra se o app já conhece o par ou consegue achá-lo; senão fica contado em
+//    sem_numero (não dá para abrir conversa sem o telefone).
+export type Sincronia = { lidas: number; contatos: number; criadas: number; mensagens: number; sem_numero: number; identificadores: number; parcial: boolean }
+export async function sincronizarHistorico(o: {
+  rpc: Rpc; pagina: (p: number) => Promise<unknown>; instancia: string
+  agora?: number; dias?: number; paginas?: number; ate?: number; texto?: (m: unknown) => string
+}): Promise<Sincronia> {
+  const texto = o.texto ?? textoSimples, agora = o.agora ?? Date.now(), limite = agora / 1000 - (o.dias ?? 30) * 86400
+  const semTempo = () => o.ate != null && Date.now() > o.ate
+  const porJid = new Map<string, { nome: string; msgs: Map<string, Guardada> }>()
+  const total: Sincronia = { lidas: 0, contatos: 0, criadas: 0, mensagens: 0, sem_numero: 0, identificadores: 0, parcial: false }
+  for (let p = 1; p <= (o.paginas ?? 30); p++) {
+    if (semTempo()) { total.parcial = true; break }
+    const recs = registros(await o.pagina(p))
+    if (!recs.length) break
+    let antiga = Infinity
+    for (const r of recs) {
+      const jid = String(r?.key?.remoteJid ?? '')
+      const g = guardada(r, texto)
+      if (g.em > 0) antiga = Math.min(antiga, g.em)
+      if (!g.id || !g.texto || !(jid.endsWith('@lid') || jid.endsWith('@s.whatsapp.net')) || g.em < limite) continue
+      total.lidas++
+      const chave = jid.endsWith('@lid') ? 'lid:' + base(jid) : 'tel:' + base(jid)
+      if (!porJid.has(chave)) porJid.set(chave, { nome: '', msgs: new Map() })
+      const c = porJid.get(chave)!
+      c.msgs.set(g.id, g)
+      const nome = String((r as { pushName?: unknown }).pushName ?? '').trim()
+      if (!g.minha && nome && !c.nome) c.nome = nome
+    }
+    if (antiga < limite) break
+  }
+  for (const [chave, c] of porJid) {
+    if (semTempo()) { total.parcial = true; break }
+    const lista = [...c.msgs.values()].sort((a, b) => a.em - b.em), quem = chave.slice(4)
+    let telefone: string | null = null
+    if (chave.startsWith('lid:')) {
+      let par: Par = null
+      try { const r = await o.rpc('abordagem_tel_do_lid', { instancia_: o.instancia, lid_: quem }); if (!r.error && typeof r.data === 'string' && r.data) par = { telefone: r.data, novo: false } } catch { /* segue para a outra forma */ }
+      if (!par) { par = await parearPelaEvolution(o.rpc, lista, o.instancia, quem); if (par?.novo) total.identificadores++ }
+      if (!par) { total.sem_numero++; continue }
+      telefone = par.telefone
+    } else telefone = quem.replace(/\D/g, '')
+    if (!telefone) continue
+    try {
+      const r = await o.rpc('abordagem_sincronizar_contato', {
+        instancia_: o.instancia, telefone_: telefone, nome_: c.nome || null, so_de_fora_: true,
+        itens_: lista.slice(-300).map((x) => ({ id: x.id, minha: x.minha, texto: x.texto, em: x.em })),
+      })
+      const d = r.data as { ok?: boolean; criada?: boolean; inseridas?: number; ignorada?: boolean } | null
+      if (r.error || !d?.ok || d.ignorada) continue
+      if (d.criada) total.criadas++
+      if (Number(d.inseridas ?? 0) > 0) { total.contatos++; total.mensagens += Number(d.inseridas) }
+    } catch { /* melhor-esforço: um contato que falha não para os outros */ }
+  }
+  return total
+}

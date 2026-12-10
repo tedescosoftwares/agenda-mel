@@ -765,3 +765,7 @@
 .pa-troca-aviso.nao { background: #fde8ec; color: #8a1230; }
 .pa-troca-marca { align-self: center; margin: .2rem 0; padding: .25rem .7rem; border-radius: 999px; background: #f1eefb; color: #4b3a8f; font-size: .74rem; font-weight: 600; text-align: center; }
 .pa-cab-trocar { white-space: nowrap; }
+
+/* 5.71.0: mensagem nossa escrita por fora da MIMO */
+.pa-fora { display: inline-block; margin-left: .25rem; padding: .08rem .5rem; border-radius: 999px; background: #fff; color: #b3134d; font-size: .68rem; font-weight: 700; letter-spacing: .01em; opacity: 1; }
+.pa-copiloto-bolha.equipe > small:first-child:has(.pa-fora) { opacity: 1; }

@@ -42,6 +42,19 @@ type Propria = { telefone: string; texto: string; instancia: string | null; id?:
                  // 5.60.7: a conversa veio só pelo identificador interno do contato (sem o número)
                  lid?: string | null; semNumero?: boolean }
 
+// 5.71.0 (383): abre a conversa que falta para uma mensagem que passou por um número de vendas (melhor-esforço)
+// deno-lint-ignore no-explicit-any
+async function sincronizarDeFora(db: any, instancia: string, telefone: string, m: { id: string; minha: boolean; texto: string }, nome: string | null): Promise<boolean> {
+  try {
+    const r = await db.rpc('abordagem_sincronizar_contato', { instancia_: instancia, telefone_: telefone, nome_: nome, so_de_fora_: true,
+      itens_: [{ id: m.id, minha: m.minha, texto: m.texto, em: Math.floor(Date.now() / 1000) }] })
+    const d = r.data as { ok?: boolean; ignorada?: boolean; inseridas?: number; criada?: boolean } | null
+    if (r.error || !d?.ok || d.ignorada) return false
+    if (d.criada) console.log('copiloto: conversa aberta pelo que veio de fora', JSON.stringify({ instancia, final: String(telefone).slice(-4), da_equipe: m.minha }))
+    return Number(d.inseridas ?? 0) > 0
+  } catch { return false }
+}
+
 function json(corpo: unknown, status = 200) {
   return new Response(JSON.stringify(corpo), {
     status,
@@ -642,10 +655,16 @@ Deno.serve(async (req) => {
         if(m.id) { const r=await db.rpc('abordagem_capturar',{instancia_:corpo.instance,telefone_:m.telefone,msg_:m.id,direcao_:'cliente',texto_:m.texto}); if(r.error)console.error('copiloto captura:',r.error.code);else if(r.data===true)await seguirImplantacao(db as unknown as Parameters<typeof seguirImplantacao>[0],corpo.instance,m.telefone)
           // 5.60.3: a resposta chegou ao chip e nenhuma conversa aberta bate com quem escreveu: fica registrado (só o
           // final do número), para não sumir em silêncio
+          // 5.71.0 (383): quem escreveu para o número de vendas sem ter conversa na MIMO ganha uma (ligada ao salão do
+          // guia quando o telefone é dele). Só pelo identificador interno, sem o número, não dá para abrir.
+          else if (m.semNumero !== true && await sincronizarDeFora(db, corpo.instance, m.telefone, { id: m.id, minha: false, texto: m.texto }, m.nome ?? null)) { /* a conversa nasceu */ }
           else console.error('copiloto: resposta sem conversa no chip', JSON.stringify({ instancia: corpo.instance, final: String(m.telefone).slice(-4), so_identificador: m.semNumero === true })) }
       }
       for (const m of proprias) {
-        if(m.id) { const r=await db.rpc('abordagem_capturar',{instancia_:corpo.instance,telefone_:m.telefone,msg_:m.id,direcao_:'equipe',texto_:m.texto}); if(r.error)console.error('copiloto captura:',r.error.code) }
+        if(m.id) { const r=await db.rpc('abordagem_capturar',{instancia_:corpo.instance,telefone_:m.telefone,msg_:m.id,direcao_:'equipe',texto_:m.texto}); if(r.error)console.error('copiloto captura:',r.error.code)
+          // 5.71.0 (383): a equipe escreveu por fora da MIMO (WhatsApp Web ou celular) para quem não tem conversa aqui.
+          // A espera deixa a anotação do envio chegar: o eco de um disparo da própria MIMO não abre conversa.
+          else if (r.data !== true && m.semNumero !== true) { await new Promise((ok) => setTimeout(ok, 2500)); await sincronizarDeFora(db, corpo.instance, m.telefone, { id: m.id, minha: true, texto: m.texto }, null) } }
       }
       return json({ ok: true, disparo: true })
     }

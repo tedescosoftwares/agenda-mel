@@ -4,6 +4,8 @@
 // a mesma coisa (deu certo? qual o id da mensagem lá do outro lado?).
 // Trocar de canal é trocar uma linha na tabela whatsapp_channels.
 
+import { registrarEnvioDaApi } from './api_envios.ts'
+
 export type Botao = { type: 'reply'; displayText: string; id: string }
 
 export type EstiloBotao = 'texto' | 'enquete' | 'lista' | 'nativo'
@@ -38,6 +40,12 @@ export type Resultado =
 // aplicativo. Fora dos termos do WhatsApp: use chip dedicado.
 // ---------------------------------------------------------------
 export async function enviarPelaEvolution(e: Envio): Promise<Resultado> {
+  const r = await enviarPelaEvolutionCru(e)
+  // 5.71.0 (383): o que a MIMO mandou por um número de vendas fica anotado (para distinguir do que foi escrito por fora)
+  if (r.ok && r.providerId) await registrarEnvioDaApi(e.identificador ?? Deno.env.get('EVOLUTION_INSTANCIA'), r.providerId)
+  return r
+}
+async function enviarPelaEvolutionCru(e: Envio): Promise<Resultado> {
   const base = Deno.env.get('EVOLUTION_URL')
   const chave = Deno.env.get('EVOLUTION_API_KEY')
   const instancia = e.identificador ?? Deno.env.get('EVOLUTION_INSTANCIA')

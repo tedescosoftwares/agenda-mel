@@ -27,7 +27,8 @@ import { MODELO_COPILOTO, validarPersona, vozPersona } from '../_shared/copiloto
 import { criarAnaliseComercial, sistemaComercial, politicaSupervisor, aplicarGuardasComerciais, academiaComercial } from '../_shared/copiloto_inteligencia.ts'
 import { portaAutomatica, respostaAutomatica, ofertaAntiga, pedeNaoContato } from '../_shared/abordagem_guardas.ts'
 import { montarMensagem, linkDoEnvio, lerErroDoEnvio } from '../_shared/disparo_texto.js'
-import { varrerHistorico } from '../_shared/identificador_interno.ts'
+import { varrerHistorico, sincronizarHistorico } from '../_shared/identificador_interno.ts'
+import { registrarEnvioDaApi } from '../_shared/api_envios.ts'
 import { historicoDoSalao, REGRAS_DA_INSTRUCAO } from '../_shared/abordagem_contexto.ts'
 
 const v = (k: string) => Deno.env.get(k) ?? ''
@@ -119,7 +120,11 @@ async function mandar(instancia: string, telefone: string, texto: string, atraso
   const r = await evolution(`/message/sendText/${encodeURIComponent(instancia)}`, 'POST', {
     number: soDigitos(telefone), text: texto, linkPreview: true, delay: atraso ?? (1200 + Math.round(Math.random() * 1600)),
   })
-  if (r.ok) return { ok: true as const, id: String(((r.json as Record<string, unknown> | null)?.key as Record<string, unknown> | undefined)?.id ?? '') || null }
+  if (r.ok) {
+    const id = String(((r.json as Record<string, unknown> | null)?.key as Record<string, unknown> | undefined)?.id ?? '') || null
+    await registrarEnvioDaApi(instancia, id)   // 5.71.0 (383): o que a MIMO mandou fica anotado
+    return { ok: true as const, id }
+  }
   return { ok: false as const, ...lerErroDoEnvio(r.status, r.texto || r.erro) }
 }
 
@@ -346,6 +351,27 @@ Deno.serve(async (req) => {
     }
     // 5.60.8: "Buscar respostas perdidas". Confere o que a Evolution guardou de cada número de vendas (30 dias) e devolve
     // às conversas abertas as respostas que o app não tem. Não envia nada e pode ser repetida: o que já existe é pulado.
+    // 5.71.0 (383): "Sincronizar conversas". Lê o que a Evolution guardou de cada número de vendas e traz para a aba
+    // Conversas o que foi falado por fora da MIMO (abre a conversa que falta e completa as que já existem).
+    if(acao==='copiloto_sincronizar'){
+      const {data:chips,error}=await servico.from('disparo_numeros').select('instancia')
+      if(error)return json({erro:error.message},500)
+      const inicio=Date.now()
+      const total={lidas:0,contatos:0,criadas:0,mensagens:0,sem_numero:0,identificadores:0,parcial:false}
+      for(const ch of chips??[]){
+        if(Date.now()-inicio>100_000){total.parcial=true;break}
+        const inst=String(ch.instancia)
+        let falhou=''
+        const r=await sincronizarHistorico({rpc:(f,a)=>servico.rpc(f,a),instancia:inst,ate:inicio+110_000,pagina:async(p)=>{
+          const w=await evolution(`/chat/findMessages/${encodeURIComponent(inst)}`,'POST',{where:{},page:p,offset:100})
+          if(!w.ok&&p===1)falhou=w.erro||'a Evolution não respondeu'
+          return w.ok?w.json:null
+        }})
+        if(falhou)return json({erro:`Não deu para ler o histórico do número de vendas: ${falhou}`},502)
+        total.lidas+=r.lidas;total.contatos+=r.contatos;total.criadas+=r.criadas;total.mensagens+=r.mensagens;total.sem_numero+=r.sem_numero;total.identificadores+=r.identificadores;total.parcial=total.parcial||r.parcial
+      }
+      return json({ok:true,...total})
+    }
     if(acao==='copiloto_recuperar'){
       const {data:chips,error}=await servico.from('disparo_numeros').select('instancia')
       if(error)return json({erro:error.message},500)

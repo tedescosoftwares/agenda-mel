@@ -95,13 +95,15 @@ export default function ConversasComercial({ g, periodo }) {
     if (buscando) return
     setBuscando(true); setAchado('')
     try {
-      const r = await disparo('copiloto_recuperar')
-      const n = Number(r?.recuperadas ?? 0), c = Number(r?.conversas ?? 0)
-      setAchado(n > 0
-        ? `${n} ${n === 1 ? 'resposta recuperada' : 'respostas recuperadas'} em ${c} ${c === 1 ? 'conversa' : 'conversas'}. Elas entram no fim da conversa, com a hora em que chegaram.`
-        : `Nenhuma resposta perdida: conferi ${Number(r?.lidas ?? 0)} mensagens dos últimos 30 dias e todas já estão aqui.`)
+      // 5.71.0 (383): além das respostas perdidas, traz o que foi conversado por fora da MIMO (WhatsApp Web ou celular)
+      const r = await disparo('copiloto_sincronizar')
+      const n = Number(r?.mensagens ?? 0), c = Number(r?.contatos ?? 0), novas = Number(r?.criadas ?? 0), sem = Number(r?.sem_numero ?? 0)
+      const resto = (sem > 0 ? ` ${sem} ${sem === 1 ? 'contato ficou' : 'contatos ficaram'} de fora porque o WhatsApp não informou o número.` : '') + (r?.parcial ? ' A leitura não terminou a tempo: toque de novo para continuar.' : '')
+      setAchado((n > 0
+        ? `${n} ${n === 1 ? 'mensagem trazida' : 'mensagens trazidas'} em ${c} ${c === 1 ? 'conversa' : 'conversas'}${novas > 0 ? ` (${novas} ${novas === 1 ? 'conversa nova' : 'conversas novas'})` : ''}. Entram com a hora em que aconteceram.`
+        : `Nada novo: conferi ${Number(r?.lidas ?? 0)} mensagens dos últimos 30 dias e todas já estão aqui.`) + resto)
       await avisos.lerLista()
-    } catch (e) { setAchado(`Não deu para buscar agora: ${e?.message || 'tente de novo'}`) }
+    } catch (e) { setAchado(`Não deu para sincronizar agora: ${e?.message || 'tente de novo'}`) }
     finally { if (vivo.current) setBuscando(false) }
   }
   const [digitacao, setDigitacaoJa] = useState(() => { try { return localStorage.getItem('mimo-copiloto-digitacao') === '1' } catch { return false } })
@@ -169,7 +171,7 @@ export default function ConversasComercial({ g, periodo }) {
             </button>
           )}
           <button type="button" className="cx-acao" onClick={() => setTreino(true)} title="O que a IA sabe e como ela conduz: a Academia, a base de conhecimento e o simulador de conversas" data-teste="cx-treino"><GraduationCap size={15} aria-hidden="true" /> Treinamento e simulador</button>
-          <button type="button" className="cx-acao" onClick={buscarPerdidas} disabled={buscando} title="Confere o histórico do número de vendas (30 dias) e traz as respostas que não chegaram ao painel. Não envia nada." data-teste="cx-perdidas">{buscando ? <LoaderCircle size={15} className="pg-gira" aria-hidden="true" /> : <History size={15} aria-hidden="true" />} {buscando ? 'Buscando…' : 'Buscar respostas perdidas'}</button>
+          <button type="button" className="cx-acao" onClick={buscarPerdidas} disabled={buscando} title="Confere o histórico dos números de vendas (30 dias) e traz as conversas e respostas que não estão aqui, inclusive o que foi escrito pelo WhatsApp Web ou pelo celular. Não envia nada." data-teste="cx-perdidas">{buscando ? <LoaderCircle size={15} className="pg-gira" aria-hidden="true" /> : <History size={15} aria-hidden="true" />} {buscando ? 'Sincronizando…' : 'Sincronizar conversas'}</button>
           <div className="cx-prefs">
             <button type="button" className={'cx-acao' + (prefs ? ' ativo' : '')} onClick={() => setPrefs((v) => !v)} aria-expanded={prefs} data-teste="cx-prefs"><SlidersHorizontal size={15} aria-hidden="true" /> Preferências</button>
             {prefs && (<>

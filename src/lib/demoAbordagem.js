@@ -314,7 +314,7 @@ const CONVERSAS_DEMO = [
     estrategia: 'Não empurrar plano agora: mostrar um print da agenda de um sábado e perguntar como ela organiza os encaixes.', proximo_passo: 'Mandar o exemplo da agenda de sábado e perguntar se ela prefere ver por vídeo ou por ligação.', ultimo_id: 6,
   }, mensagens: [
     { id: 5, direcao: 'cliente', texto: 'Vi a mensagem de vocês. Do que se trata?', em: min(60 * 26) },
-    { id: 6, direcao: 'equipe', texto: 'Oi! É sobre a página do Olhar Lash Studio no guia da MIMO. Ela está no ar, de graça. Quer que eu mostre como fica a agenda num sábado cheio?', em: min(60 * 25), status: 'entregue' },
+    { id: 6, fora: true, direcao: 'equipe', texto: 'Oi! É sobre a página do Olhar Lash Studio no guia da MIMO. Ela está no ar, de graça. Quer que eu mostre como fica a agenda num sábado cheio?', em: min(60 * 25), status: 'entregue' },
   ] },
   { id: 'demo-conversa-3', lugar: 'Ateliê Cabelo & Arte', telefone: '5513990001103', instancia: 'mimo-disparo', rotulo: 'Chip 1', implantacao: ['ativa', 'email', 'coletando'], mensagens: [
     { id: 7, direcao: 'cliente', texto: 'Quero testar os 7 dias! Como eu faço?', em: min(75) },
@@ -325,7 +325,7 @@ const CONVERSAS_DEMO = [
 const lugarDemo = (nome) => GUIA_LUGARES.find((l) => l.nome === nome)
 const QUEM_DEMO = { 'demo-conversa-1': 'Bruno Tedesco', 'demo-conversa-2': 'Marina Lopes' }   // 5.68.0: quem enviou pela MIMO
 const enviouDemo = (c) => { const m = c.mensagens.filter((x) => x.direcao === 'equipe').at(-1); return QUEM_DEMO[c.id] && m ? { enviou_por: QUEM_DEMO[c.id], enviou_em: m.em, enviou_id: QUEM_DEMO[c.id] === 'Bruno Tedesco' ? 'pl1' : 'eq-2' } : {} }
-const caixaDemo = () => CONVERSAS_DEMO.map((c) => { const u = c.mensagens.at(-1); return { ...enviouDemo(c), ultima_por: u.direcao === 'equipe' ? QUEM_DEMO[c.id] ?? null : null, id: c.id, lugar_id: lugarDemo(c.lugar)?.id ?? null, instancia: c.instancia, telefone: c.telefone, para: c.telefone, nome: c.lugar, avulsa: false, rotulo: c.rotulo, ultima: u.texto, direcao: u.direcao, ultimo_em: u.em, ultimo_id: u.id, cidade: lugarDemo(c.lugar)?.cidade ?? null, bairro: lugarDemo(c.lugar)?.bairro ?? null, implantacao_estado: c.implantacao?.[0] ?? 'comercial', implantacao_passo: c.implantacao?.[1] ?? null, implantacao_cadastro: c.implantacao?.[2] ?? null } })
+const caixaDemo = () => CONVERSAS_DEMO.map((c) => { const u = c.mensagens.at(-1); return { ...enviouDemo(c), ultima_por: u.direcao === 'equipe' && !u.fora ? QUEM_DEMO[c.id] ?? null : null, id: c.id, lugar_id: lugarDemo(c.lugar)?.id ?? null, instancia: c.instancia, telefone: c.telefone, para: c.telefone, nome: c.lugar, avulsa: false, rotulo: c.rotulo, ultima: u.texto, direcao: u.direcao, ultimo_em: u.em, ultimo_id: u.id, cidade: lugarDemo(c.lugar)?.cidade ?? null, bairro: lugarDemo(c.lugar)?.bairro ?? null, implantacao_estado: c.implantacao?.[0] ?? 'comercial', implantacao_passo: c.implantacao?.[1] ?? null, implantacao_cadastro: c.implantacao?.[2] ?? null } })
   .sort((a, b) => String(b.ultimo_em).localeCompare(String(a.ultimo_em)))
 // 5.62.0: com o pedido de demonstração (sessionStorage), a última mensagem nossa aparece recusada pelo WhatsApp
 const recusaDemo = () => { try { return sessionStorage.getItem('demo-chip-recusando') === '1' } catch { return false } }
@@ -344,7 +344,7 @@ export function demoTrocarNumero({ conversa, instancia, modo }) {
   c.instancia = instancia; c.rotulo = r.para
   return r
 }
-const conversaDemo = ({ id_ } = {}) => { const c = CONVERSAS_DEMO.find((x) => x.id === id_); return c ? { rotulo: c.rotulo, trocas: c.trocas ?? [], id: c.id, lugar_id: lugarDemo(c.lugar)?.id ?? null, instancia: c.instancia, telefone: c.telefone, para: c.telefone, implantacao_estado: c.implantacao?.[0] ?? 'comercial', implantacao_passo: c.implantacao?.[1] ?? null, implantacao_cadastro: c.implantacao?.[2] ?? null, pode_reiniciar: false, testes_anteriores: [], mensagens: mensagensDemo(c).map((m) => (m.direcao === 'equipe' && QUEM_DEMO[c.id] ? { ...m, por_nome: QUEM_DEMO[c.id] } : m)), digitando: c.id === 'demo-conversa-2' && !recusaDemo(), perfil_comercial: c.perfil ?? null, perfil_ultimo_id: c.perfil?.ultimo_id ?? null } : null }
+const conversaDemo = ({ id_ } = {}) => { const c = CONVERSAS_DEMO.find((x) => x.id === id_); return c ? { rotulo: c.rotulo, trocas: c.trocas ?? [], id: c.id, lugar_id: lugarDemo(c.lugar)?.id ?? null, instancia: c.instancia, telefone: c.telefone, para: c.telefone, implantacao_estado: c.implantacao?.[0] ?? 'comercial', implantacao_passo: c.implantacao?.[1] ?? null, implantacao_cadastro: c.implantacao?.[2] ?? null, pode_reiniciar: false, testes_anteriores: [], mensagens: mensagensDemo(c).map((m) => (m.direcao === 'equipe' && QUEM_DEMO[c.id] && !m.fora ? { ...m, por_nome: QUEM_DEMO[c.id] } : m)), digitando: c.id === 'demo-conversa-2' && !recusaDemo(), perfil_comercial: c.perfil ?? null, perfil_ultimo_id: c.perfil?.ultimo_id ?? null } : null }
 
 export const ABORDAGEM_RPC = {
   abordagem_caixa: () => caixaDemo(),

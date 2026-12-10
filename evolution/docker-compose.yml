@@ -15,7 +15,10 @@ services:
     # o projeto mudou de namespace: era atendai/, agora é evoapicloud/.
     # versão fixada de propósito — :latest hoje aponta para um release
     # candidate, e um pull futuro te quebraria sem aviso
-    image: evoapicloud/evolution-api:v2.3.7
+    # 5.61.4: v2.3.7 -> v2.3.8. A 2.3.8 corrige o que aparecia no log como "stream errored out" com ack class="status":
+    # o WhatsApp passou a mandar um aviso novo dos status dos contatos e a 2.3.7 respondia errado; a conexão caía a cada
+    # ~50 minutos e o número ficava "open" sem receber (ou sem enviar). Para aplicar na VPS: ./atualizar-evolution.sh
+    image: evoapicloud/evolution-api:v2.3.8
     container_name: evolution
     restart: always
     depends_on:

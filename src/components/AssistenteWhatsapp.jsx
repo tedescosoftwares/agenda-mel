@@ -24,6 +24,9 @@ export function Bolhas({ mensagens, nome, digitando }) {
   )
 }
 
+// no computador o QR já abre: ler com a câmera leva segundos e não depende de digitar dentro do prazo
+const naTelaGrande = () => { try { return window.matchMedia('(min-width: 900px)').matches } catch { return false } }
+
 // onConectou(dados, { jaEstava }): o celular conectou (dados = assistente_do_salao); onComecou: limpar avisos da tela
 export function ConectarWhatsapp({ salaoId, onConectou, onComecou, dica = true }) {
   const [numero, setNumero] = useState('')
@@ -32,26 +35,43 @@ export function ConectarWhatsapp({ salaoId, onConectou, onComecou, dica = true }
   const avisar = useRef(onConectou)
   useEffect(() => { avisar.current = onConectou }, [onConectou])
 
-  // enquanto o código está na tela, pergunta a cada 4 s se o celular já conectou (até 3 min)
+  // enquanto o código está na tela, pergunta a cada 4 s se o celular já conectou (até 10 min).
+  // 5.72.0: o WhatsApp troca o código e o QR a cada 45 segundos. A resposta traz o que está valendo agora, e a tela
+  // acompanha: antes ficava mostrando o primeiro código, que depois de 45 s já não conectava.
+  const numeroRef = useRef('')
+  useEffect(() => { numeroRef.current = con.numero || numero }, [con.numero, numero])
   useEffect(() => {
     if (con.fase !== 'codigo') return
     let vivo = true
     const desde = Date.now()
     const t = setInterval(async () => {
-      if (Date.now() - desde > 180_000) { clearInterval(t); if (vivo) setCon({ fase: 'erro', erro: 'O código expirou. Gere outro e digite no celular em até 2 minutos.', jaGerou: true }); return }
+      if (Date.now() - desde > 600_000) { clearInterval(t); if (vivo) setCon({ fase: 'erro', erro: 'Passou muito tempo sem o celular conectar. Gere outro código quando estiver com o WhatsApp do salão aberto.', jaGerou: true }); return }
       try {
-        const e = await chamar('assistente', { acao: 'estado', salao: salaoId })
-        if (vivo && e?.estado === 'open') {
+        const e = await chamar('assistente', { acao: 'estado', salao: salaoId, numero: numeroRef.current })
+        if (!vivo) return
+        if (e?.estado === 'open') {
           clearInterval(t)
           const { data } = await supabase.rpc('assistente_do_salao', { salao: salaoId })
           if (!vivo) return
           setCon({ fase: 'livre' })
           await avisar.current?.(data, { jaEstava: false })
+          return
         }
+        // o código ou o QR mudou: mostra o novo e recomeça a contagem
+        if (e?.pairingCode || e?.qr) setCon((c) => (c.fase !== 'codigo' || ((e.pairingCode ?? c.codigo) === c.codigo && (e.qr ?? c.qr) === c.qr) ? c
+          : { ...c, codigo: e.pairingCode ?? c.codigo, qr: e.qr ?? c.qr, desde: Date.now(), trocas: (c.trocas ?? 0) + 1 }))
       } catch { /* tenta de novo no próximo */ }
     }, 4000)
     return () => { vivo = false; clearInterval(t) }
   }, [con.fase, salaoId])
+  // quanto ainda vale o código da tela (o primeiro já chega com uns segundos de idade; os seguintes são vistos com até 4 s)
+  const [agora, setAgora] = useState(() => Date.now())
+  useEffect(() => {
+    if (con.fase !== 'codigo') return
+    const t = setInterval(() => setAgora(Date.now()), 1000)
+    return () => clearInterval(t)
+  }, [con.fase])
+  const resta = con.fase === 'codigo' && con.desde ? Math.max(0, Math.round(((con.trocas ? 40 : 37) * 1000 - (agora - con.desde)) / 1000)) : null
 
   // novo (3.96.2): "Gerar outro código" recomeça a conexão do zero (o código anterior deixa de valer)
   async function gerarCodigo(novo = false) {
@@ -64,7 +84,8 @@ export function ConectarWhatsapp({ salaoId, onConectou, onComecou, dica = true }
         await avisar.current?.(data, { jaEstava: true })
         return
       }
-      setCon({ fase: 'codigo', codigo: r?.pairingCode ?? null, qr: r?.qr ?? null, numero: r?.numero ?? numero })
+      setCon({ fase: 'codigo', codigo: r?.pairingCode ?? null, qr: r?.qr ?? null, numero: r?.numero ?? numero, desde: Date.now(), trocas: 0 })
+      setVerQr(naTelaGrande())
     } catch (e) {
       setCon({ fase: 'erro', erro: e.message || 'Não deu para gerar o código agora.', jaGerou: novo })
     }
@@ -81,6 +102,7 @@ export function ConectarWhatsapp({ salaoId, onConectou, onComecou, dica = true }
           {con.fase === 'gerando' ? <><Loader2 size={16} className="as-gira" /> Gerando…</> : con.jaGerou ? <><RotateCcw size={16} /> Gerar outro código</> : 'Gerar código'}
         </button>
         {con.fase === 'erro' && <p className="as-erro-linha">{con.erro}</p>}
+        <small className="asx-dica asx-antes">Antes de gerar, deixe o WhatsApp do salão aberto em <b>Aparelhos conectados › Conectar um aparelho</b>: o código vale menos de um minuto.</small>
         {dica && <small className="asx-dica">Use o número que as clientes já conhecem (de preferência WhatsApp Business). Enquanto não conectar, nenhuma mensagem sai pelo WhatsApp: os avisos continuam no app.</small>}
       </div>
     )
@@ -94,8 +116,9 @@ export function ConectarWhatsapp({ salaoId, onConectou, onComecou, dica = true }
         <li>Toque em <b>Conectar um aparelho</b></li>
         <li>Escolha <b>Conectar com número de telefone</b> e digite o código</li>
       </ol>
+      {resta != null && <p className={'as-validade' + (resta <= 10 ? ' quase' : '')} role="status" data-teste="as-validade">{resta > 0 ? <>Este código vale por mais <b>{resta} s</b>. Quando ele mudar, o novo aparece aqui sozinho.</> : 'O código está sendo trocado: espere o novo aparecer aqui antes de digitar.'}</p>}
       <p className="as-esperando"><Loader2 size={16} className="as-gira" /> Esperando o celular conectar…</p>
-      <p className="asx-nao-chegou">O código não funcionou ou o celular pediu outro? Gere um novo: o anterior deixa de valer.</p>
+      <p className="asx-nao-chegou">No computador é mais rápido pelo QR code: em <b>Conectar um aparelho</b>, aponte a câmera para ele. O QR também se renova sozinho. Se nada funcionar, gere outro código.</p>
       <div className="asx-botoes">
         <button type="button" className="btn btn-ghost" onClick={() => gerarCodigo(true)}><RotateCcw size={16} /> Gerar outro código</button>
         {con.qr && <button type="button" className="btn btn-ghost" onClick={() => setVerQr((v) => !v)}><QrCode size={16} /> {verQr ? 'Esconder o QR code' : 'Ler um QR code'}</button>}

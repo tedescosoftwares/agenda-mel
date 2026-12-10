@@ -1347,3 +1347,10 @@ Só front. `CopilotoAbordagem.jsx`: componente `Selo` (`pa-selo enviado|entregue
 - **`disparo` › `copiloto_sincronizar`**: devolve `por_numero` (rótulo, lidas, trazidas, criadas, sem número, erro) e segue para o próximo número quando um falha.
 - **Tela**: o resultado mostra a linha "Por número".
 - Sem migração.
+
+## Evolução 5.72.0
+
+- **Causa**: na Evolution 2.3.8, cada evento de QR faz `requestPairingCode` de novo e o socket usa `qrTimeout: 45_000`; o código e o QR devolvidos por `/instance/create` ou `/instance/connect` valem só até o QR seguinte.
+- **Função `assistente`**, ação `estado`: com a instância em `connecting`, chama `/instance/connect/<inst>` (nesse estado a Evolution só devolve o `qrCode` atual, sem reiniciar) e devolve `pairingCode` e `qr`.
+- **`ConectarWhatsapp`** (`AssistenteWhatsapp.jsx`): a consulta de 4 s troca o código e o QR quando mudam, a linha `as-validade` conta o tempo, a espera vai a 10 minutos, o QR abre sozinho em tela de 900 px ou mais, e há a dica de preparar o WhatsApp antes de gerar.
+- As telas de conectar número da Plataforma (números de vendas e do guia) continuam mostrando o QR recebido uma vez.

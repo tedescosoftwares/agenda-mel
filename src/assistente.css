@@ -387,3 +387,8 @@
 .pk-pronto .saldo b { font-size: 1.6rem; color: #ff2d7a; }
 .pk-pronto .saldo small { color: #6b6f7a; }
 .pk-pronto .ck-botao { width: 100%; }
+
+/* 5.72.0: a validade do código de pareamento (o WhatsApp troca o código e o QR a cada 45 segundos) */
+.as-validade { margin: 0; padding: 8px 12px; border-radius: 10px; background: #eef7f1; color: #0a5c3f; font-size: 0.84rem; line-height: 1.4; }
+.as-validade.quase { background: #fff3d6; color: #6b4a12; }
+.asx-antes { color: var(--texto-2); }

@@ -1,7 +1,8 @@
 // assistente (3.95, migração 235): o que a tela "Assistente do WhatsApp" do salão pede.
 //
 //   estado       o número do salão está conectado? Se a Evolution diz que sim e o banco ainda não sabia, anota (o canal
-//                do salão passa a ser a instância dele).
+//                do salão passa a ser a instância dele). Com a conexão em andamento, devolve também o código de
+//                pareamento e o QR que estão valendo agora (eles mudam a cada 45 segundos).
 //   conectar     cria a instância do salão (se não existe), aponta o webhook e devolve o código de pareamento e o QR
 //                (novo: true recomeça do zero, para o "Gerar outro código")
 //   desconectar  desliga o número do salão (logout e apaga a instância); o salão volta para o número da casa
@@ -204,7 +205,17 @@ Deno.serve(async (req) => {
         const { error } = await servico.rpc('assistente_numero_conectado', { salao, instancia_: inst, numero_: numero })
         if (error) return json({ erro: `conectou, mas o banco não anotou: ${error.message} (a migração 235 rodou?)` }, 500)
       }
-      return json({ estado, numero, erro: r.ok || r.status === 404 ? null : r.erro, segredos })
+      // 5.72.0: enquanto o celular não conecta, a Evolution troca o QR e o código de pareamento a cada 45 segundos
+      // (ela pede um código novo a cada QR novo). A tela mostrava o primeiro por 3 minutos: depois de 45 s, o código
+      // exibido já não valia. Com a conexão em andamento, o /instance/connect só devolve o que está valendo agora
+      // (não reinicia nada), então a tela pode acompanhar.
+      let pairingCode: string | null = null, qr: string | null = null
+      if (estado === 'connecting') {
+        const n = numeroLimpo(corpo.numero)
+        const c = await evolution(`/instance/connect/${encodeURIComponent(inst)}${n ? `?number=${encodeURIComponent(n)}` : ''}`)
+        if (c.ok) ({ pairingCode, qr } = codigoDa(c.json))
+      }
+      return json({ estado, numero, pairingCode, qr, erro: r.ok || r.status === 404 ? null : r.erro, segredos })
     }
 
     if (acao === 'conectar') {

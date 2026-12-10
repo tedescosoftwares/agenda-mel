@@ -79,6 +79,10 @@ export async function demoAssistente(corpo = {}) {
     }
   }
   if (corpo.acao === 'estado') {
+    // 5.72.0: com o pedido de demonstração (sessionStorage), o celular demora e o código vai trocando, como no WhatsApp
+    let lenta = false
+    try { lenta = sessionStorage.getItem('demo-conexao-lenta') === '1' } catch { /* sem armazenamento */ }
+    if (lenta && e.pendente) return { estado: 'connecting', numero: null, pairingCode: ['MIMO2K95', 'R7T4QX2M', 'K9W3ZB6D'][Math.floor((Date.now() - e.pendente.desde) / 12000) % 3], qr: null }
     if (e.pendente && Date.now() - e.pendente.desde > 8000) {
       e.numero_proprio = true; e.numero = e.pendente.numero; e.conectado_em = new Date().toISOString(); e.pendente = null; gravar(e)
     }

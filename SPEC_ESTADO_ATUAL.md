@@ -1269,3 +1269,9 @@ Só front. `CopilotoAbordagem.jsx`: componente `Selo` (`pa-selo enviado|entregue
 - **Funções**: `whatsapp-webhook` converte o status `falhou` (ERROR da Evolution) em `recusada` nos números de vendas; `disparo` › `abordagem_enviar` consulta `abordagem_pode_abordar` e devolve 409 com o texto do freio.
 - **Tela**: selo "Recusada pelo WhatsApp" / "Sem confirmação do WhatsApp" (derivado: 3 min a 48 h sem status) com Reenviar; faixa da última mensagem; aviso `cx-recusando` em Conversas; em Números, barra "N de [teto] abordagens novas hoje", teto editável e alerta de recusa.
 - **Não verificado em produção**: se a Evolution v2.3.8 entrega o aviso de erro (`messages.update` com `ERROR`) ao webhook. Se não entregar, a mensagem fica como "Sem confirmação" após 3 minutos e o freio por recusa não arma (o teto diário vale de qualquer forma).
+
+## Evolução 5.63.0
+
+- **"Restrito até"** (migração 374): `disparo_numeros.restrito_ate`; `disparo_numero_restrito(instancia_, ate_)` (Plataforma; de agora até 30 dias; nulo tira a marca); `abordagem_chips_dados()` devolve `restrito_ate` só enquanto está no futuro; `abordagem_pode_abordar` freia a conversa nova com `motivo = restrito` antes de olhar recusa e teto. A função `disparo` não muda (já repassa o texto do freio).
+- **Tela**: `NumerosDeVendas` (marcar por dias/horas/minutos que faltam, alerta com contagem, tirar a marca); `ConversasComercial` (o aviso do topo mostra o prazo; sem prazo marcado, sugere marcar em Números); `src/lib/restricao.js` (`faltam`, `ateQuando`, `prazoDaRestricao`).
+- **Por que é manual**: a Evolution v2.3.8 embute o Baileys 7.0.0-rc.9, que não lê o prazo; a leitura entrou no Baileys na rc10 e a Evolution não expõe endpoint para isso. Quando houver, o campo passa a ser preenchido sozinho.

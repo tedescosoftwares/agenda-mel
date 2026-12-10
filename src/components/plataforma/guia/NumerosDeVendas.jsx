@@ -19,6 +19,7 @@ const DEMO = [
 const DEMO_USO = { 'mimo-disparo': { enviadas: 84, recebidas: 31, hoje_enviadas: 12, hoje_recebidas: 5, conversas: 46, novas: 22, disparos: 0, ultima: new Date(Date.now() - 6 * 60000).toISOString() }, 'mimo-disparo-2': { enviadas: 9, recebidas: 2, hoje_enviadas: 0, hoje_recebidas: 0, conversas: 7, novas: 4, disparos: 0, ultima: new Date(Date.now() - 26 * 3600000).toISOString() }, comercial: { enviadas: 37, recebidas: 29, hoje_enviadas: 6, hoje_recebidas: 5, conversas: 11, novas: 4, disparos: 0, ultima: new Date(Date.now() - 40 * 60000).toISOString() } }
 // 5.62.0 (373): o freio de cada número (abordagens novas hoje, teto do dia e se o WhatsApp está recusando)
 const DEMO_FREIO = { 'mimo-disparo': { novas_hoje: 12, teto: 30, teto_automatico: true, dias: 9, recusando: false }, 'mimo-disparo-2': { novas_hoje: 10, teto: 10, teto_automatico: true, dias: 2, recusando: true, ultima_recusa_em: new Date(Date.now() - 14 * 60000).toISOString() } }
+import { faltam, ateQuando, prazoDaRestricao } from '../../../lib/restricao'
 const n0 = (v) => Number(v ?? 0)
 const nf = (v) => n0(v).toLocaleString('pt-BR')
 
@@ -48,6 +49,14 @@ export default function NumerosDeVendas({ onConfigurar, periodo = 7 }) {
     setFreio(Object.fromEntries(data.map((x) => [x.instancia, x])))
   }, [])
   useEffect(() => { lerFreio(); const t = setInterval(() => { if (document.visibilityState === 'visible') lerFreio() }, 30000); return () => clearInterval(t) }, [lerFreio])
+  // 5.63.0 (374): "restrito até": o prazo que aparece no aviso do WhatsApp do chip, copiado por quem viu
+  const [marcando, setMarcando] = useState(null)   // { id, dias, horas, min }
+  const marcarRestricao = async (n, ate) => {
+    if (isDemo) { setFreio((f) => ({ ...f, [n.id]: { ...f[n.id], restrito_ate: ate } })); setMarcando(null); return }
+    const { error } = await supabase.rpc('disparo_numero_restrito', { instancia_: n.id, ate_: ate })
+    if (error) setErro(/disparo_numero_restrito|schema cache/i.test(error.message ?? '') ? 'Marcar a restrição precisa da migração 374: rode o bat B.' : `Não deu para marcar: ${error.message}`)
+    else { setErro(''); setMarcando(null); lerFreio() }
+  }
   const mudarTeto = async (n, valor) => {
     const v = String(valor ?? '').trim() === '' ? null : Number(valor)
     if (v !== null && (!Number.isInteger(v) || v < 1 || v > 500)) { setErro('O teto vai de 1 a 500 abordagens novas por dia.'); return }
@@ -169,7 +178,16 @@ export default function NumerosDeVendas({ onConfigurar, periodo = 7 }) {
                   <small><b>{nf(f.novas_hoje)}</b> de <input className="pg-num-teto" type="number" min={1} max={500} key={n.id + ':' + f.teto + ':' + f.teto_automatico} defaultValue={f.teto_automatico ? '' : f.teto} placeholder={String(f.teto)} aria-label="Teto de abordagens novas por dia (vazio = automático)" disabled={!!ocupado}
                     onBlur={(e) => { const v = e.target.value.trim(); if ((v === '' && !f.teto_automatico) || (v !== '' && Number(v) !== f.teto)) mudarTeto(n, v) }} /> abordagens novas hoje{cheio ? ' · no teto' : ''}</small>
                   <small className="muted">{f.teto_automatico ? `Teto automático: número no dia ${f.dias} de uso (sobe aos poucos até 40). Digite um valor para fixar.` : 'Teto fixado por você. Apague o valor para voltar ao automático.'}</small>
-                  {f.recusando && <small className="pg-num-recusa" role="alert" data-teste="chip-recusando">O WhatsApp recusou mensagens deste número {f.ultima_recusa_em ? haQuanto(f.ultima_recusa_em) : 'há pouco'}: conta restrita nos aparelhos conectados. Abordagens novas por ele ficam pausadas por 1 hora desde a última recusa. Veja o prazo no WhatsApp do chip.</small>}
+                  {f.restrito_ate
+                    ? <small className="pg-num-recusa" role="alert" data-teste="chip-restrito"><b>Restrito pelo WhatsApp até {ateQuando(f.restrito_ate)}</b> (faltam {faltam(f.restrito_ate)}). Abordagens novas por este número ficam pausadas até lá; quem já está em conversa pode ser respondido. <button type="button" className="pa-link" onClick={() => marcarRestricao(n, null)} disabled={!!ocupado}>Já liberou: tirar a marca</button></small>
+                    : marcando?.id === n.id
+                      ? <form className="pg-num-marcar" onSubmit={(e) => { e.preventDefault(); const ate = prazoDaRestricao(marcando); if (!ate) { setErro('Diga quanto falta para a restrição acabar (até 30 dias).'); return } marcarRestricao(n, ate) }} data-teste="chip-marcar-form">
+                          <small>Quanto falta, como aparece no aviso do WhatsApp do chip:</small>
+                          <span><input type="number" min={0} max={30} placeholder="0" aria-label="Dias que faltam" value={marcando.dias} onChange={(e) => setMarcando((m) => ({ ...m, dias: e.target.value }))} /> d <input type="number" min={0} max={23} placeholder="0" aria-label="Horas que faltam" value={marcando.horas} onChange={(e) => setMarcando((m) => ({ ...m, horas: e.target.value }))} autoFocus /> h <input type="number" min={0} max={59} placeholder="0" aria-label="Minutos que faltam" value={marcando.min} onChange={(e) => setMarcando((m) => ({ ...m, min: e.target.value }))} /> min</span>
+                          <span><button type="submit" className="btn btn-primary btn-mini" disabled={!!ocupado}>Marcar</button> <button type="button" className="btn btn-ghost btn-mini" onClick={() => setMarcando(null)}>Cancelar</button></span>
+                        </form>
+                      : <button type="button" className="pa-link pg-num-marcar-abrir" onClick={() => setMarcando({ id: n.id, dias: '', horas: '', min: '' })} data-teste="chip-marcar">O WhatsApp restringiu este número? Marcar até quando</button>}
+                  {f.recusando && !f.restrito_ate && <small className="pg-num-recusa" role="alert" data-teste="chip-recusando">O WhatsApp recusou mensagens deste número {f.ultima_recusa_em ? haQuanto(f.ultima_recusa_em) : 'há pouco'}: conta restrita nos aparelhos conectados. Abordagens novas por ele ficam pausadas por 1 hora desde a última recusa. Veja o prazo no WhatsApp do chip.</small>}
                 </div>
               ) })()}
               <div className="pg-num-uso">

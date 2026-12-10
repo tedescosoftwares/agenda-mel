@@ -1433,3 +1433,9 @@ svg.pd-na-lista-tirar { display: none; }
 .pg-num-freio, .pg-num-freio small { text-align: left; white-space: normal; overflow-wrap: anywhere; }
 .pg-num-freio small { font-size: 0.78rem; }
 .pg-num-recusa { color: #8c1d18; background: #fdecea; border: 1px solid #f5c2bd; border-radius: 10px; padding: 0.45rem 0.6rem; line-height: 1.4; }
+
+/* 5.63.0: marcar até quando o WhatsApp restringiu o número */
+.pg-num-marcar-abrir { align-self: flex-start; font-size: 0.78rem; text-align: left; }
+.pg-num-marcar { display: flex; flex-direction: column; gap: 0.4rem; padding: 0.5rem 0.6rem; border: 1px solid var(--fio); border-radius: 10px; font-size: 0.8rem; }
+.pg-num-marcar input { width: 3.2rem; min-height: 28px; border: 1px solid var(--fio); border-radius: 7px; padding: 0 0.3rem; font: inherit; font-size: 0.8rem; text-align: center; }
+.pg-num-recusa .pa-link { font-size: inherit; }

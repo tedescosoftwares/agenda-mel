@@ -10,6 +10,7 @@ import { Search, X, Plus, ArrowLeft, BarChart3, LoaderCircle, MessagesSquare, Se
 import { supabase, isDemo } from '../../../lib/supabase'
 import { chamar } from '../../../lib/pagamento'
 import { disparo } from '../../../lib/disparo'
+import { faltam, ateQuando } from '../../../lib/restricao'
 import { haQuanto } from '../Pecas'
 import { tel, quando } from '../../../lib/guiaWa'
 import { pegarRecado, deixarRecado } from '../../../lib/guiaPontes'
@@ -27,7 +28,7 @@ const lerBalde = () => { try { const v = localStorage.getItem(CHAVE_BALDE); retu
 const hora = (iso) => (iso ? new Date(iso).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) : '')
 
 // na demonstração o aviso de recusa só aparece quando pedido (sessionStorage), para não poluir as outras telas
-const DEMO_RECUSANDO = () => { try { return sessionStorage.getItem('demo-chip-recusando') === '1' ? [{ instancia: 'mimo-disparo', rotulo: 'Chip 1', recusando: true }] : [] } catch { return [] } }
+const DEMO_RECUSANDO = () => { try { return sessionStorage.getItem('demo-chip-recusando') === '1' ? [{ instancia: 'mimo-disparo', rotulo: 'Chip 1', recusando: true, restrito_ate: new Date(Date.now() + 133 * 60000).toISOString() }] : [] } catch { return [] } }
 
 export default function ConversasComercial({ g, periodo }) {
   const avisos = useCopilotoAvisos()
@@ -73,7 +74,7 @@ export default function ConversasComercial({ g, periodo }) {
       if (document.hidden) return
       if (isDemo) { setRecusando(DEMO_RECUSANDO()); return }
       const { data, error } = await supabase.rpc('abordagem_chips_situacao')
-      if (vivo2 && !error && Array.isArray(data)) setRecusando(data.filter((x) => x.recusando))
+      if (vivo2 && !error && Array.isArray(data)) setRecusando(data.filter((x) => x.recusando || x.restrito_ate))
     }
     ler2(); const t = setInterval(ler2, 60000)
     return () => { vivo2 = false; clearInterval(t) }
@@ -160,7 +161,7 @@ export default function ConversasComercial({ g, periodo }) {
           </div>
         </div>
       </div>
-      {recusando.length > 0 && <p className="cx-recusando" role="alert" data-teste="cx-recusando"><b>O WhatsApp está recusando as mensagens do {recusando.map((x) => x.rotulo).join(' e do ')}.</b> A conta está restrita nos aparelhos conectados: abordagens novas por {recusando.length === 1 ? 'ele' : 'eles'} ficam pausadas por 1 hora desde a última recusa. Quem escreveu há pouco pode ser respondido; para os outros, use o WhatsApp do celular do chip. O prazo aparece no WhatsApp do chip.</p>}
+      {recusando.length > 0 && <p className="cx-recusando" role="alert" data-teste="cx-recusando">{recusando.map((x) => <b key={x.instancia}>{x.restrito_ate ? `O ${x.rotulo} está restrito pelo WhatsApp até ${ateQuando(x.restrito_ate)} (faltam ${faltam(x.restrito_ate)}). ` : `O WhatsApp está recusando as mensagens do ${x.rotulo} (conta restrita nos aparelhos conectados). `}</b>)}Enquanto isso, abordagens novas por {recusando.length === 1 ? 'esse número' : 'esses números'} ficam pausadas. Quem escreveu há pouco pode ser respondido; para os outros, use o WhatsApp do celular do chip.{recusando.some((x) => !x.restrito_ate) ? ' Para ver a contagem aqui, marque o prazo em Números.' : ''}</p>}
       {achado && <p className="cx-aviso cx-achado" role="status" data-teste="cx-achado">{achado} <button type="button" onClick={() => setAchado('')} aria-label="Fechar aviso"><X size={13} /></button></p>}
       {(erro || avisos.erro) && <div className="alert alert-error cx-erro">{erro || avisos.erro} <button type="button" className="plat-link" onClick={() => { ler(); avisos.lerLista() }}><RefreshCw size={13} /> Tentar de novo</button></div>}
 

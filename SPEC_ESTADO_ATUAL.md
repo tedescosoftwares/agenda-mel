@@ -1288,3 +1288,10 @@ Só front. `CopilotoAbordagem.jsx`: componente `Selo` (`pa-selo enviado|entregue
 - **Migração 376**: `abordagem_chips_do_lugar` acrescenta, por conversa, `implantacao_estado` (concluída quando o cadastro terminou), `implantacao_passo`, `implantacao_desde` (criação da ficha de implantação) e `implantacao_ultimo_contato`.
 - **Tela** (`ModalMensagem`): com alguma conversa do salão em `ativa` ou `iniciando`, mostra o aviso `pa-em-implantacao`, desliga "Enviar pela MIMO" e, em `ativa`, oferece "Interromper e chamar" (`disparo` › `implantacao_controle`, modo `pausar`); depois relê a situação e mostra "Implantação pausada: pode enviar". Em `iniciando` só orienta a aguardar (não há pausa nesse instante).
 - A regra do servidor não mudou: `abordagem_enviar` continua recusando envio manual com a implantação ativa.
+
+## Evolução 5.65.1
+
+- **`Abordagem.jsx`**: saiu a janela do Copiloto aberta por cima de Comercial › Salões (estado `copiloto`/`conversaCopiloto` e o `CopilotoAbordagem` solto). `irParaConversa(id)` deixa o recado `conversas` com a conversa e chama `g.irPara('conversas')`; é usado depois do envio (`envioDiretoConcluido`), em "Abrir a conversa" da ficha e no botão ao lado da busca, agora "Conversas".
+- **`ConversasComercial.jsx`**: quem chega com a conversa escolhida cai, uma vez, na lista em que ela está (para responder, aguardando retorno, em implantação), sem mudar a lista lembrada.
+- **`FichaDoSalaoComercial.jsx`**: "Responder no Copiloto" virou "Responder na conversa".
+- Sem migração e sem função: só o aplicativo.

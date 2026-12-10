@@ -78,7 +78,7 @@ export function ConversaDoSalao({ conversa, nova, onAbrir, onAbordar, podeAborda
             {c.digitando && <div className="pa-conversa-msg dela digitando"><span>digitando…</span></div>}
             {ultimas.length === 0 && <p className="pa-conversa-vazia">A conversa foi aberta, mas ainda não tem mensagens.</p>}
           </div>
-          <button type="button" className={'btn ' + (esperando ? 'btn-primary' : 'btn-ghost') + ' pa-conversa-abrir'} onClick={onAbrir}><MessageCircle size={15} /> {esperando ? 'Responder no Copiloto' : 'Abrir a conversa'}</button>
+          <button type="button" className={'btn ' + (esperando ? 'btn-primary' : 'btn-ghost') + ' pa-conversa-abrir'} onClick={onAbrir}><MessageCircle size={15} /> {esperando ? 'Responder na conversa' : 'Abrir a conversa'}</button>
         </>
       )}
     </section>

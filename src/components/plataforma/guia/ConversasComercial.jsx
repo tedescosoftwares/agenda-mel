@@ -107,6 +107,16 @@ export default function ConversasComercial({ g, periodo }) {
   // abrir marca a conversa como vista e, com "Preparar a resposta sozinho" ligado, faz a IA escrever
   const atual = (sel && linhas.find((l) => l.chave === sel)) || (sel?.startsWith('a:') ? { chave: sel, origem: 'abordagem', id: sel.slice(2), titulo: '' } : null) || null
   const abrir = (l) => { setSel(l.chave); setNova(false); setCelularAberto(true) }
+  // 5.65.1: quem chega de outra tela com a conversa já escolhida (depois de abordar, ou pela ficha do salão) cai na
+  // lista em que ela está, uma vez só; assim a conversa aberta aparece marcada na lista ao lado.
+  const acertouBalde = useRef(!recado?.conversa)
+  useEffect(() => {
+    if (acertouBalde.current) return
+    const l = linhas.find((x) => x.chave === 'a:' + recado.conversa)
+    if (!l) return
+    acertouBalde.current = true
+    setBaldeJa(l.balde)
+  }, [linhas, recado])
   const mudarBalde = (id) => { setBalde(id); setSel(null); setNova(false) }
 
   // a caixa vai até o fim da tela

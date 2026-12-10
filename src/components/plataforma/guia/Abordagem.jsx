@@ -4,7 +4,6 @@ import Portal from '../../Portal'
 import { Vazio, haQuanto } from '../Pecas'
 import { supabase, isDemo } from '../../../lib/supabase'
 import { disparo, ESTADO_NUMERO } from '../../../lib/disparo'
-import CopilotoAbordagem from './CopilotoAbordagem'
 import { SinaisDoSalao, DadosDoSalao, ConversaDoSalao, SolicitacoesDoSalao } from './FichaDoSalaoComercial'
 import { useCopilotoAvisos } from './useCopilotoAvisos'
 import { categoriaDoGuia, semAcento, linkWhatsDoTel, linkInstagram, soDigitosTel } from '../../../lib/guia'
@@ -308,8 +307,9 @@ export default function Abordagem({ g, periodo }) {
   const [folha, setFolha] = useState(false)      // celular: o salão aberto por cima da lista
   const [ocupado, setOcupadoJa] = useState(null) // a ação em andamento ('status', 'nota', 'desfazer'...)
   const avisosCopiloto=useCopilotoAvisos()
-  const [copiloto,setCopiloto]=useState(false)
-  const [conversaCopiloto,setConversaCopiloto]=useState(null)
+  // 5.65.1: a conversa abre na aba Conversas (a caixa nova, com a lista ao lado). Antes abria por cima desta tela a
+  // janela antiga do Copiloto, que ficou sem entrada própria e não era a mesma tela em que a equipe trabalha.
+  const irParaConversa=(id)=>{if(id)deixarRecado('conversas',{conversa:id});g.irPara('conversas')}
   const [mensagemId, setMensagemId] = useState(null) // o salão com a mensagem aberta
   const [historicos, setHistoricos] = useState({})
   const [verAtalhos, setVerAtalhos] = useState(false)
@@ -440,7 +440,7 @@ export default function Abordagem({ g, periodo }) {
   const carregarRef = useRef(carregar); carregarRef.current = carregar
   useEffect(() => { if (periodo && periodo !== memoria.dias) carregarRef.current(periodo) }, [periodo])
   const vivoRef = useRef(null); vivoRef.current = () => {
-    if (document.visibilityState !== 'visible' || emVoo.current || ocupadoRef.current || rascunho || mensagemId || copiloto) return
+    if (document.visibilityState !== 'visible' || emVoo.current || ocupadoRef.current || rascunho || mensagemId) return
     if ((dados?.carregados ?? 0) > POR_PAGINA) return
     // banco devagar: a leitura automática espera pelo menos 10 vezes o que a última levou (nunca empilha consulta)
     // 5.49: a fila se renova sozinha no máximo de 2 em 2 minutos (e nunca se a última leitura passou de 3 s)
@@ -586,10 +586,10 @@ export default function Abordagem({ g, periodo }) {
   }, [])
   const envioDiretoConcluido = (it, r) => {
     setMensagemId(null)
-    if(r.conversa){setConversaCopiloto(r.conversa);setCopiloto(true)}
     if (r.item) trocarItem(it.lugar_id, r.item)
     else lerDeNovo()
     g.avisar(r.registrado ? `${it.nome}: mensagem aceita e abordagem registrada.` : { texto: 'Mensagem aceita, mas histórico não confirmado. Não reenvie sem conferir.', tom: 'erro' })
+    if(r.conversa)irParaConversa(r.conversa)
   }
   const mensagemDa = useCallback((id) => { setSelId(id); setMensagemId(id) }, [])
   const mover = (passo) => {
@@ -665,8 +665,7 @@ export default function Abordagem({ g, periodo }) {
   }, [])
 
   // O Copiloto depende da lista de conversas, não do sucesso da fila de salões.
-  const botaoCopiloto=<button type="button" className="btn btn-primary btn-mini" onClick={()=>{setConversaCopiloto(null);setCopiloto(true)}}><MessageCircle size={16}/> Copiloto comercial{Object.keys(avisosCopiloto.novas).length>0&&<span className="pa-copiloto-contador">{Object.keys(avisosCopiloto.novas).length}</span>}</button>
-  const modalCopiloto=copiloto?<CopilotoAbordagem key="copiloto" avisos={avisosCopiloto} inicial={conversaCopiloto} dias={dias} onFechar={()=>{setCopiloto(false);if(dados&&!emVoo.current)lerDeNovo()}}/>:null
+  const botaoCopiloto=<button type="button" className="btn btn-primary btn-mini" onClick={()=>irParaConversa(null)} title="Abre a aba Conversas" data-teste="pa-ir-conversas"><MessageCircle size={16}/> Conversas{Object.keys(avisosCopiloto.novas).length>0&&<span className="pa-copiloto-contador">{Object.keys(avisosCopiloto.novas).length}</span>}</button>
   // ---- telas de espera e de erro ----
   if (erro && !dados) return (<>
     <div className="pg-vazio-grande">
@@ -675,9 +674,9 @@ export default function Abordagem({ g, periodo }) {
       <h3>Ainda não dá para abrir a fila</h3>
       <p>{erro}</p>
       <button type="button" className="btn btn-ghost" onClick={() => carregar(dias)}><RotateCcw size={15} /> Tentar de novo</button>
-    </div>{modalCopiloto}
+    </div>
   </>)
-  if (!dados) return <><div className="pg-carregando">{botaoCopiloto}<LoaderCircle className="pg-gira" size={18} /> Montando a fila…</div>{modalCopiloto}</>
+  if (!dados) return <><div className="pg-carregando">{botaoCopiloto}<LoaderCircle className="pg-gira" size={18} /> Montando a fila…</div></>
 
   const visoes = [['fila', 'Fila', ''], ['lembretes', 'Lembretes', contagem.lembretes ? 'ambar' : ''], ['pedidos', 'Com pedido', contagem.pedidos ? 'rosa' : ''],
     ['querem', 'Querem a MIMO', contagem.querem ? 'rosa' : ''], ['mel', 'Pela Mel', contagem.mel ? 'roxo' : ''], ['sem_resposta', 'Sem resposta', contagem.sem_resposta ? 'ambar' : '']]
@@ -689,7 +688,7 @@ export default function Abordagem({ g, periodo }) {
     <Detalhe
       solicitacoes={solicitacoesDoSalao}
       it={atual} dias={dados.dias} hoje={hoje} ocupado={ocupado} largo={largo}
-      conversa={conversaDoSalao} conversaNova={!!(conversaDoSalao && avisosCopiloto.novas?.[conversaDoSalao.id])} onAbrirConversa={() => { if (conversaDoSalao) { setConversaCopiloto(conversaDoSalao.id); setCopiloto(true) } }}
+      conversa={conversaDoSalao} conversaNova={!!(conversaDoSalao && avisosCopiloto.novas?.[conversaDoSalao.id])} onAbrirConversa={() => { if (conversaDoSalao) irParaConversa(conversaDoSalao.id) }}
       historico={historicos[atual.lugar_id]} notaTexto={notaTexto} setNotaTexto={setNotaTexto} notaRef={notaRef}
       posicao={indice >= 0 ? `${indice + 1} de ${lista.length}` : 'fora deste filtro'} podeVoltar={indice > 0} podeIr={indice >= 0 && indice < lista.length - 1}
       onMover={mover} onFechar={() => setFolha(false)} onMensagem={() => setMensagemId(atual.lugar_id)} onStatus={(s) => mudarStatus(atual, s)}
@@ -803,7 +802,7 @@ export default function Abordagem({ g, periodo }) {
 
       
       {mensagemId && porId.get(mensagemId) && <ModalMensagem it={porId.get(mensagemId)} dias={dados.dias} hoje={hoje} semFotos={paginaSemFoto(g.lugarPorId(mensagemId))} onFechar={() => setMensagemId(null)} onEnviou={(o) => enviou(porId.get(mensagemId), o)} onDireto={(r) => envioDiretoConcluido(porId.get(mensagemId), r)} />}
-    </div>{modalCopiloto}
+    </div>
   </>)
 }
 

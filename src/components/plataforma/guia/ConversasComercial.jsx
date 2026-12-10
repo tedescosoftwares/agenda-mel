@@ -14,7 +14,8 @@ import { faltam, ateQuando } from '../../../lib/restricao'
 import { haQuanto } from '../Pecas'
 import { tel, quando } from '../../../lib/guiaWa'
 import { pegarRecado, deixarRecado } from '../../../lib/guiaPontes'
-import { BALDES, ORIGENS, ORIGENS_ANTIGAS, juntarConversas, filtrarConversas, contarPorBalde, comEquipe, iniciais } from '../../../lib/caixaComercial'
+import { BALDES, ORIGENS, ORIGENS_ANTIGAS, juntarConversas, filtrarConversas, contarPorBalde, comEquipe, iniciais, doAtendente, atendentesDe } from '../../../lib/caixaComercial'
+import { useAuth } from '../../../context/AuthContext'
 import { useCopilotoAvisos } from './useCopilotoAvisos'
 import CopilotoAbordagem from './CopilotoAbordagem'
 import NovaConversaCopiloto from './NovaConversaCopiloto'
@@ -24,6 +25,7 @@ import OnboardingGuia from './OnboardingGuia'
 import '../../../guia-conversas.css'
 
 const CHAVE_BALDE = 'mimo-comercial-conversas-balde'
+const CHAVE_ATENDENTE = 'mimo-comercial-conversas-atendente'
 const lerBalde = () => { try { const v = localStorage.getItem(CHAVE_BALDE); return BALDES.some(([id]) => id === v) ? v : 'responder' } catch { return 'responder' } }
 const hora = (iso) => (iso ? new Date(iso).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) : '')
 
@@ -52,7 +54,15 @@ export default function ConversasComercial({ g, periodo }) {
   }, [dias])
   useEffect(() => { ler(); const t = setInterval(() => { if (document.visibilityState === 'visible') ler() }, 20000); return () => clearInterval(t) }, [ler])
 
-  const linhas = useMemo(() => juntarConversas({ abordagem: avisos.lista, comercial: com?.conversas, cadastro: cad?.leads, novas: avisos.novas }), [avisos.lista, avisos.novas, com, cad])
+  const linhasTodas = useMemo(() => juntarConversas({ abordagem: avisos.lista, comercial: com?.conversas, cadastro: cad?.leads, novas: avisos.novas }), [avisos.lista, avisos.novas, com, cad])
+  // 5.69.0 (381): as conversas separadas por atendente. Fica lembrado neste navegador; os contadores acompanham.
+  const { user } = useAuth()
+  const eu = user?.id ?? null
+  const [atendente, setAtendenteJa] = useState(() => { try { return localStorage.getItem(CHAVE_ATENDENTE) || 'todos' } catch { return 'todos' } })
+  const atendentes = useMemo(() => atendentesDe(linhasTodas), [linhasTodas])
+  // o atendente lembrado que não existe mais (ou é de outra conta neste navegador) volta para todos
+  const atendenteValido = atendente === 'todos' || atendente === 'ninguem' || atendente === eu || atendentes.some((a) => a.id === atendente) ? atendente : 'todos'
+  const linhas = useMemo(() => doAtendente(linhasTodas, atendenteValido), [linhasTodas, atendenteValido])
   const contagem = useMemo(() => contarPorBalde(linhas), [linhas])
   const [balde, setBaldeJa] = useState(() => (recado?.conversa || recado?.novo ? 'retorno' : lerBalde()))
   const setBalde = (v) => { setBaldeJa(v); try { localStorage.setItem(CHAVE_BALDE, v) } catch { /* sem armazenamento: só não lembra */ } }
@@ -105,18 +115,20 @@ export default function ConversasComercial({ g, periodo }) {
   const pronto = com !== null && cad !== null
   // a conversa aberta: só a que a pessoa escolheu (mesmo que tenha mudado de balde). 5.60.1: nenhuma abre sozinha, porque
   // abrir marca a conversa como vista e, com "Preparar a resposta sozinho" ligado, faz a IA escrever
-  const atual = (sel && linhas.find((l) => l.chave === sel)) || (sel?.startsWith('a:') ? { chave: sel, origem: 'abordagem', id: sel.slice(2), titulo: '' } : null) || null
+  const atual = (sel && linhasTodas.find((l) => l.chave === sel)) || (sel?.startsWith('a:') ? { chave: sel, origem: 'abordagem', id: sel.slice(2), titulo: '' } : null) || null
   const abrir = (l) => { setSel(l.chave); setNova(false); setCelularAberto(true) }
   // 5.65.1: quem chega de outra tela com a conversa já escolhida (depois de abordar, ou pela ficha do salão) cai na
   // lista em que ela está, uma vez só; assim a conversa aberta aparece marcada na lista ao lado.
   const acertouBalde = useRef(!recado?.conversa)
   useEffect(() => {
     if (acertouBalde.current) return
-    const l = linhas.find((x) => x.chave === 'a:' + recado.conversa)
+    const l = linhasTodas.find((x) => x.chave === 'a:' + recado.conversa)
     if (!l) return
     acertouBalde.current = true
     setBaldeJa(l.balde)
-  }, [linhas, recado])
+    // a conversa pedida é de outro atendente que o do filtro lembrado: mostra todos, senão ela não aparece na lista
+    setAtendenteJa((a) => (a === 'todos' || (a === 'ninguem' ? !l.atendenteId : l.atendenteId === a) ? a : 'todos'))
+  }, [linhasTodas, recado])
   const mudarBalde = (id) => { setBalde(id); setSel(null); setNova(false) }
 
   // a caixa vai até o fim da tela
@@ -188,7 +200,14 @@ export default function ConversasComercial({ g, periodo }) {
                 <option value="todas">Todas as origens</option>
                 {Object.entries(ORIGENS).map(([id, [rotulo]]) => <option key={id} value={id}>{rotulo}</option>)}
               </select>
-            ) : <span className="cx-sub-nota">a mais recente em cima</span>}
+            ) : (
+              <select value={atendenteValido} onChange={(e) => { setAtendenteJa(e.target.value); setSel(null); try { localStorage.setItem(CHAVE_ATENDENTE, e.target.value) } catch { /* sem armazenamento: só não lembra */ } }} aria-label="De qual atendente" title="O atendente de uma conversa é quem mandou a última mensagem da equipe" data-teste="cx-atendente">
+                <option value="todos">Todos os atendentes</option>
+                {eu && <option value={eu}>Minhas conversas</option>}
+                {atendentes.filter((a) => a.id !== eu).map((a) => <option key={a.id} value={a.id}>{a.nome}</option>)}
+                <option value="ninguem">Sem atendente</option>
+              </select>
+            )}
           </div>
           <ul className="cx-lista" data-teste="cx-lista">
             {!pronto && linhas.length === 0 && <li className="cx-vazio"><LoaderCircle className="pg-gira" size={18} /> Abrindo as conversas…</li>}

@@ -46,6 +46,8 @@ function daAbordagem(x, novas) {
     ultima: x.ultima || (x.direcao ? '' : 'Ainda sem mensagens'), ultimaDe: veio ? 'salao' : x.direcao === 'equipe' ? (implantando ? 'assistente' : 'equipe') : null, em: x.ultimo_em,
     // 5.68.0 (380): quem mandou a última mensagem nossa, quando saiu pela MIMO
     ultimaPor: x.direcao === 'equipe' && x.ultima_por ? String(x.ultima_por).split(' ')[0] : '',
+    // 5.69.0 (381): o atendente da conversa é quem fez o último envio da equipe por aquele número
+    atendenteId: x.enviou_id ?? null, atendente: x.enviou_por ? String(x.enviou_por) : '',
     etapa, balde: criada ? 'encerradas' : implantando ? 'assistente' : veio ? 'responder' : 'retorno', nova: novas?.[x.id] != null, chip: x.rotulo || x.instancia || '', avulsa: !!x.avulsa,
   }
 }
@@ -80,6 +82,19 @@ export function juntarConversas({ abordagem, comercial, cadastro, novas } = {}) 
 }
 
 const semAcento = (s) => String(s ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
+// 5.69.0: as conversas de um atendente. 'todos' não filtra; 'ninguem' = sem envio de ninguém pela MIMO; senão, a conta.
+export function doAtendente(linhas, atendente) {
+  if (!atendente || atendente === 'todos') return linhas
+  return linhas.filter((l) => (atendente === 'ninguem' ? !l.atendenteId : l.atendenteId === atendente))
+}
+// quem aparece no filtro: cada conta que já enviou, com o primeiro nome (o nome inteiro quando dois começam igual)
+export function atendentesDe(linhas) {
+  const m = new Map()
+  for (const l of linhas) if (l.atendenteId && !m.has(l.atendenteId)) m.set(l.atendenteId, l.atendente || 'Sem nome')
+  const primeiros = [...m.values()].map((n) => n.split(' ')[0])
+  return [...m.entries()].map(([id, nome]) => ({ id, nome: primeiros.filter((p) => p === nome.split(' ')[0]).length > 1 ? nome : nome.split(' ')[0] }))
+    .sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'))
+}
 export function filtrarConversas(linhas, { balde, origem = 'todas', busca = '' } = {}) {
   const q = semAcento(busca).trim(), qn = so(busca)
   return linhas.filter((l) => (!balde || l.balde === balde) && (origem === 'todas' || l.origem === origem)

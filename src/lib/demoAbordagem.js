@@ -324,7 +324,7 @@ const CONVERSAS_DEMO = [
 ]
 const lugarDemo = (nome) => GUIA_LUGARES.find((l) => l.nome === nome)
 const QUEM_DEMO = { 'demo-conversa-1': 'Bruno Tedesco', 'demo-conversa-2': 'Marina Lopes' }   // 5.68.0: quem enviou pela MIMO
-const enviouDemo = (c) => { const m = c.mensagens.filter((x) => x.direcao === 'equipe').at(-1); return QUEM_DEMO[c.id] && m ? { enviou_por: QUEM_DEMO[c.id], enviou_em: m.em } : {} }
+const enviouDemo = (c) => { const m = c.mensagens.filter((x) => x.direcao === 'equipe').at(-1); return QUEM_DEMO[c.id] && m ? { enviou_por: QUEM_DEMO[c.id], enviou_em: m.em, enviou_id: QUEM_DEMO[c.id] === 'Bruno Tedesco' ? 'pl1' : 'eq-2' } : {} }
 const caixaDemo = () => CONVERSAS_DEMO.map((c) => { const u = c.mensagens.at(-1); return { ...enviouDemo(c), ultima_por: u.direcao === 'equipe' ? QUEM_DEMO[c.id] ?? null : null, id: c.id, lugar_id: lugarDemo(c.lugar)?.id ?? null, instancia: c.instancia, telefone: c.telefone, para: c.telefone, nome: c.lugar, avulsa: false, rotulo: c.rotulo, ultima: u.texto, direcao: u.direcao, ultimo_em: u.em, ultimo_id: u.id, cidade: lugarDemo(c.lugar)?.cidade ?? null, bairro: lugarDemo(c.lugar)?.bairro ?? null, implantacao_estado: c.implantacao?.[0] ?? 'comercial', implantacao_passo: c.implantacao?.[1] ?? null, implantacao_cadastro: c.implantacao?.[2] ?? null } })
   .sort((a, b) => String(b.ultimo_em).localeCompare(String(a.ultimo_em)))
 // 5.62.0: com o pedido de demonstração (sessionStorage), a última mensagem nossa aparece recusada pelo WhatsApp

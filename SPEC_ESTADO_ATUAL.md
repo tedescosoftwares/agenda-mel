@@ -1321,3 +1321,9 @@ Só front. `CopilotoAbordagem.jsx`: componente `Selo` (`pa-selo enviado|entregue
 - **Migração 380**: nada novo é gravado. `abordagem_conversa` devolve `por_nome` em cada mensagem da equipe (casando `abordagem_mensagens.msg_id` com `guia_abordagem_envios.msg_id` do mesmo número e contato) e `abordagem_caixa` devolve `ultima_por`, `enviou_por` e `enviou_em` (último envio `enviado` daquele contato por aquele número). Dois índices em `guia_abordagem_envios`: por `msg_id` e por `(instancia, telefone, criado_em desc)`.
 - **Telas**: `CopilotoAbordagem.jsx` (rótulo da bolha), `caixaComercial.js` + `ConversasComercial.jsx` (`ultimaPor` na linha da conversa) e `Abordagem.jsx` (`falouCom`, a partir da caixa que a tela já lê; `pa-falou` na `Linha`). Sem consulta nova.
 - Segundo item do plano de produtividade do Comercial.
+
+## Evolução 5.69.0
+
+- **Migração 381**: `abordagem_caixa` devolve também `enviou_id` (a conta de quem fez o último envio da equipe).
+- **`caixaComercial.js`**: cada linha ganha `atendenteId` e `atendente`; `doAtendente(linhas, atendente)` filtra e `atendentesDe(linhas)` monta as opções (primeiro nome; o nome inteiro quando dois começam igual).
+- **`ConversasComercial.jsx`**: seletor `cx-atendente` no cabeçalho da lista, lembrado em `mimo-comercial-conversas-atendente`; contadores e lista usam as linhas já filtradas; a conversa aberta é procurada em todas as linhas, e quem chega com uma conversa de outro atendente volta para "Todos".

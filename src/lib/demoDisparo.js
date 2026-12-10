@@ -94,6 +94,9 @@ export function demoDisparo(c) {
     return { numeros: [{ instancia: 'mimo-guia', rotulo: 'Mel do guia', numero: p.guia.numero, hoje: p.guia.hoje, tipo: 'guia', estado: 'open' }, ...p.numeros.map((n) => ({ ...n, tipo: 'chip', estado: 'open' }))],
       disparos: p.disparos, segredos: { evolution: true, webhook: true, ia: true } }
   }
+  // 5.70.0: os números para a troca dentro da conversa, e a troca
+  if (acao === 'abordagem_estado') return { numeros: [{ instancia: 'mimo-disparo', rotulo: 'Chip 1', numero: '5513990000001', estado: 'open' }, { instancia: 'mimo-disparo-2', rotulo: 'Chip 2', numero: '5513990000002', estado: 'close' }, { instancia: 'mimo-disparo-3', rotulo: 'Chip 3', numero: '5513990000003', estado: 'open' }] }
+  if (acao === 'abordagem_trocar_numero') return import('./demoAbordagem.js').then((m) => m.demoTrocarNumero(c))
   if (acao === 'conectar') {
     const inst = c.instancia || `mimo-disparo-${S.numeros.length + 1}`
     if (!S.numeros.some((n) => n.instancia === inst)) S.numeros.push({ instancia: inst, rotulo: c.rotulo || 'Chip', numero: String(c.numero ?? '').replace(/\D/g, '') || null })

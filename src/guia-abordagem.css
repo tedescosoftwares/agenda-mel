@@ -757,3 +757,11 @@
 /* 5.68.0: na linha do salão, quem mandou a última mensagem, por qual número e quando */
 .pa-falou { display: inline-flex; align-items: center; gap: 0.3rem; margin-top: 0.15rem; font-size: 0.76rem; font-weight: 600; color: #5b3fa8; }
 .pa-falou svg { flex: none; }
+
+/* 5.70.0: continuar a conversa por outro número */
+.pa-troca { margin: .6rem .9rem 0; border-color: #f3dcb3; background: #fffaf0; flex: none; }
+.pa-troca select { width: 100%; min-height: 40px; border: 1px solid var(--fio, #e3e0e8); border-radius: 10px; padding: 0 .7rem; font: inherit; background: #fff; }
+.pa-troca-aviso { margin: 0; padding: .6rem .75rem; border-radius: 10px; background: #fff3d6; color: #6b4a12; font-size: .86rem; line-height: 1.45; }
+.pa-troca-aviso.nao { background: #fde8ec; color: #8a1230; }
+.pa-troca-marca { align-self: center; margin: .2rem 0; padding: .25rem .7rem; border-radius: 999px; background: #f1eefb; color: #4b3a8f; font-size: .74rem; font-weight: 600; text-align: center; }
+.pa-cab-trocar { white-space: nowrap; }

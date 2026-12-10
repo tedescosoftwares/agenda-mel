@@ -330,7 +330,21 @@ const caixaDemo = () => CONVERSAS_DEMO.map((c) => { const u = c.mensagens.at(-1)
 // 5.62.0: com o pedido de demonstração (sessionStorage), a última mensagem nossa aparece recusada pelo WhatsApp
 const recusaDemo = () => { try { return sessionStorage.getItem('demo-chip-recusando') === '1' } catch { return false } }
 const mensagensDemo = (c) => { if (!recusaDemo()) return c.mensagens; const i = c.mensagens.map((m) => m.direcao).lastIndexOf('equipe'); return c.mensagens.map((m, k) => (k === i ? { ...m, status: 'recusada' } : m)) }
-const conversaDemo = ({ id_ } = {}) => { const c = CONVERSAS_DEMO.find((x) => x.id === id_); return c ? { id: c.id, lugar_id: lugarDemo(c.lugar)?.id ?? null, instancia: c.instancia, telefone: c.telefone, para: c.telefone, implantacao_estado: c.implantacao?.[0] ?? 'comercial', implantacao_passo: c.implantacao?.[1] ?? null, implantacao_cadastro: c.implantacao?.[2] ?? null, pode_reiniciar: false, testes_anteriores: [], mensagens: mensagensDemo(c).map((m) => (m.direcao === 'equipe' && QUEM_DEMO[c.id] ? { ...m, por_nome: QUEM_DEMO[c.id] } : m)), digitando: c.id === 'demo-conversa-2' && !recusaDemo(), perfil_comercial: c.perfil ?? null, perfil_ultimo_id: c.perfil?.ultimo_id ?? null } : null }
+// 5.70.0: trocar o número da conversa na demonstração (o Chip 3 é o conectado livre; o Chip 2 está desconectado)
+const ROTULO_DEMO = { 'mimo-disparo': 'Chip 1', 'mimo-disparo-2': 'Chip 2', 'mimo-disparo-3': 'Chip 3' }
+export function demoTrocarNumero({ conversa, instancia, modo }) {
+  const c = CONVERSAS_DEMO.find((x) => x.id === conversa)
+  if (!c) return { ok: false, motivo: 'indisponivel', texto: 'Esta conversa não está mais disponível.' }
+  if (instancia === 'mimo-disparo-2') return { ok: false, motivo: 'desconectado', texto: 'O Chip 2 não está conectado. Conecte-o em Comercial › Números ou escolha outro.' }
+  if (c.implantacao) return { ok: false, motivo: 'implantacao', texto: 'Esta conversa está em implantação, e a assistente conduz pelo número em que começou. A troca de número não vale para ela.' }
+  const respondeu = c.mensagens.some((m) => m.direcao === 'cliente')
+  const r = { ok: true, de: c.rotulo, para: ROTULO_DEMO[instancia] ?? instancia, respondeu }
+  if (modo === 'conferir') return { ...r, conferido: true }
+  c.trocas = [...(c.trocas ?? []), { em: new Date().toISOString(), de: c.rotulo, para: r.para, por_nome: 'Bruno Tedesco' }]
+  c.instancia = instancia; c.rotulo = r.para
+  return r
+}
+const conversaDemo = ({ id_ } = {}) => { const c = CONVERSAS_DEMO.find((x) => x.id === id_); return c ? { rotulo: c.rotulo, trocas: c.trocas ?? [], id: c.id, lugar_id: lugarDemo(c.lugar)?.id ?? null, instancia: c.instancia, telefone: c.telefone, para: c.telefone, implantacao_estado: c.implantacao?.[0] ?? 'comercial', implantacao_passo: c.implantacao?.[1] ?? null, implantacao_cadastro: c.implantacao?.[2] ?? null, pode_reiniciar: false, testes_anteriores: [], mensagens: mensagensDemo(c).map((m) => (m.direcao === 'equipe' && QUEM_DEMO[c.id] ? { ...m, por_nome: QUEM_DEMO[c.id] } : m)), digitando: c.id === 'demo-conversa-2' && !recusaDemo(), perfil_comercial: c.perfil ?? null, perfil_ultimo_id: c.perfil?.ultimo_id ?? null } : null }
 
 export const ABORDAGEM_RPC = {
   abordagem_caixa: () => caixaDemo(),

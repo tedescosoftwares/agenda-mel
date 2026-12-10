@@ -388,6 +388,23 @@ Deno.serve(async (req) => {
       if(et)return json({erro:et.message},500)
       return json({versao_exportacao:1,exportado_em:new Date().toISOString(),salao:l?.nome??null,perfil_atual:c.perfil_comercial??null,treinamento_atual:t,mensagens:m.itens,analises:a.itens,limitado:m.limitado||a.limitado,nota:'Mensagens realmente registradas e sugestões separadas. Análises anteriores à migração 326 não estão disponíveis. Revise dados pessoais no texto antes de compartilhar.'})
     }
+    // 5.70.0 (382): a conversa continua por outro número de vendas. modo 'conferir' só diz se pode e com qual aviso.
+    if(acao==='abordagem_trocar_numero'){
+      const id=String(corpo.conversa??''),para=String(corpo.instancia??'')
+      if(!/^[0-9a-f-]{36}$/i.test(id)||!/^mimo-disparo(-[a-z0-9]{1,20})?$/.test(para))return json({erro:'Dados da troca inválidos.'},400)
+      const {data:usuario}=await quem.auth.getUser()
+      const autor=usuario?.user?.id
+      if(!autor)return json({erro:'Sessão inválida.'},401)
+      const {data:visivel,error:ev}=await quem.rpc('abordagem_conversa',{id_:id})
+      if(ev||!visivel)return json({erro:'Conversa indisponível.'},404)
+      const conferir=corpo.modo==='conferir'
+      const {data:chipPara}=await servico.from('disparo_numeros').select('rotulo').eq('instancia',para).maybeSingle()
+      if(!chipPara)return json({ok:false,motivo:'numero',texto:'Escolha um número de vendas cadastrado.'})
+      if(await estadoDe(para)!=='open')return json({ok:false,motivo:'desconectado',texto:`O ${chipPara.rotulo||'número escolhido'} não está conectado. Conecte-o em Comercial › Números ou escolha outro.`})
+      const r=await servico.rpc('abordagem_trocar_numero',{conversa_:id,para_:para,por_:autor,so_conferir:conferir})
+      if(r.error)return json({erro:r.error.message},400)
+      return json(r.data)
+    }
     if(acao==='implantacao_iniciar'||acao==='implantacao_controle'){
       const id=String(corpo.conversa??'')
       if(!/^[0-9a-f-]{36}$/i.test(id))return json({erro:'Conversa inválida.'},400)
@@ -546,7 +563,7 @@ Deno.serve(async (req) => {
       const {data:saida,error:es}=await servico.from('guia_whats_saidas').select('chave').eq('chave',chave).limit(1)
       if(es||saida?.length)return json({erro:'Contato bloqueado ou preferência de contato indisponível.'},400)
       // 5.64.0: a conversa pertence a um número; quando ele está fora, a mensagem diz qual é e o que fazer
-      if(await estadoDe(instancia)!=='open')return json({erro:`O ${chip.rotulo||'número'} não está conectado, e esta conversa sai por ele. Conecte-o em Comercial › Números. Para falar com o salão por outro número, abra a mensagem pela aba Salões e escolha o número lá (nasce uma conversa nova por ele).`},409)
+      if(await estadoDe(instancia)!=='open')return json({erro:`O ${chip.rotulo||'número'} não está conectado, e esta conversa sai por ele. Conecte-o em Comercial › Números, ou toque em Trocar número, no alto da conversa, para continuar por outro.`,chip_fora:true},409)
       let conversa:string|null=null
       // 5.61.2 (372): a resposta a uma solicitação do próprio salão vem com o salão (novo.lugar). A conversa nasce
       // ligada a ele (não mais "por número"): o salão vira "abordado" na fila, ganha o contato no histórico e a conversa

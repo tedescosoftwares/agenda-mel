@@ -747,3 +747,9 @@
 .pa-ja-fala.ok { background: #eefaf3; border-color: #b9e3cf; color: #17603f; }
 .pa-ja-fala small { display: block; margin-top: 5px; font-size: .78rem; opacity: .9; }
 .pa-ja-fala .btn { background: #fff; margin-left: 4px; vertical-align: middle; }
+
+/* 5.65.0: o salão em implantação com a assistente, na janela de mensagem */
+.pa-em-implantacao { padding: 10px 14px; border-radius: 12px; background: #f3efff; border: 1px solid #d9cdfb; color: #3f2a8c; font-size: .86rem; line-height: 1.5; }
+.pa-em-implantacao p { margin: 0; }
+.pa-em-implantacao p + p { margin-top: 6px; }
+.pa-em-implantacao .btn { background: #fff; margin-left: 4px; vertical-align: middle; }

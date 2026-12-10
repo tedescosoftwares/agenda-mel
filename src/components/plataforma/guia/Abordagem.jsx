@@ -1203,12 +1203,29 @@ function ModalMensagem({ it, dias, hoje, semFotos = false, onFechar, onEnviou, o
   const [gerando,setGerando]=useState(false)
   // 5.64.0 (375): por qual número de vendas este salão já está conversando (o mais recente primeiro)
   const [jaFala,setJaFala]=useState(null)
-  useEffect(()=>{
-    let vivo=true
+  const vivoJa=useRef(true)
+  useEffect(()=>{vivoJa.current=true;return()=>{vivoJa.current=false}},[])
+  const lerJaFala=useCallback(async()=>{
     if(isDemo){setJaFala(demoJaFala(it));return}
-    supabase.rpc('abordagem_chips_do_lugar',{lugar_:it.lugar_id}).then(({data,error})=>{if(vivo)setJaFala(error||!Array.isArray(data)?[]:data)})
-    return()=>{vivo=false}
-  },[it.lugar_id])
+    const {data,error}=await supabase.rpc('abordagem_chips_do_lugar',{lugar_:it.lugar_id})
+    if(vivoJa.current)setJaFala(error||!Array.isArray(data)?[]:data)
+  },[it])
+  useEffect(()=>{lerJaFala()},[lerJaFala])
+  // 5.65.0 (376): o salão está em implantação com a assistente: o envio manual fica travado, e a janela diz isso antes
+  // (com desde quando e a etapa) e oferece interromper e chamar. Antes só o erro na hora de enviar avisava.
+  const emImplantacao=(jaFala??[]).find(c=>['ativa','iniciando'].includes(c.implantacao_estado))??null
+  const [interrompendo,setInterrompendo]=useState(false)
+  const [interrompida,setInterrompida]=useState(false)
+  async function interromperImplantacao(){
+    if(!emImplantacao||interrompendo)return
+    setInterrompendo(true);setErroDireto('')
+    try{
+      if(isDemo)setJaFala(v=>(v??[]).map(c=>c.conversa===emImplantacao.conversa?{...c,implantacao_estado:'pausada'}:c))
+      else{await disparo('implantacao_controle',{conversa:emImplantacao.conversa,modo:'pausar'});await lerJaFala()}
+      if(vivoJa.current)setInterrompida(true)
+    }catch(e){if(vivoJa.current)setErroDireto(`Não deu para interromper a implantação: ${e.message}`)}
+    finally{if(vivoJa.current)setInterrompendo(false)}
+  }
   const pedidoDireto=useRef(null)
   const travaDireto=useRef(false)
   const futuro = it.proximo_contato && it.proximo_contato > hoje
@@ -1281,6 +1298,15 @@ function ModalMensagem({ it, dias, hoje, semFotos = false, onFechar, onEnviou, o
             {it.status_pagina === 'publicado' && n0(it.visitas) ? `Com os números ${dias === 1 ? 'de hoje' : `dos últimos ${dias} dias`}. ` : ''}{semFotos && it.status_pagina === 'publicado' ? 'A página ainda não tem foto: o texto pede. ' : ''}Dá para mudar o texto antes.
           </p>
           {zap && <RemetenteAbordagem onEscolher={setRemetente} bloqueado={enviandoDireto} jaFala={jaFala}/>}
+          {emImplantacao && (
+            <div className="pa-em-implantacao" role="alert" data-teste="pa-em-implantacao">
+              <p><b>Este salão está em implantação com a assistente{emImplantacao.implantacao_desde ? ` desde ${new Date(emImplantacao.implantacao_desde).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}` : ''}</b>{emImplantacao.implantacao_passo ? `, na etapa "${ETAPA_IMPL[emImplantacao.implantacao_passo] ?? emImplantacao.implantacao_passo}"` : ''}, pelo {emImplantacao.rotulo}{emImplantacao.implantacao_ultimo_contato ? `. Último contato ${haQuanto(emImplantacao.implantacao_ultimo_contato)}` : ''}. Para não atravessar a assistente, o envio manual fica travado.</p>
+              {emImplantacao.implantacao_estado === 'ativa'
+                ? <p>Deseja interromper a implantação e chamar? <button type="button" className="btn btn-ghost btn-mini" onClick={interromperImplantacao} disabled={interrompendo || enviandoDireto} data-teste="pa-interromper">{interrompendo ? 'Interrompendo…' : 'Interromper e chamar'}</button></p>
+                : <p>A assistente está começando neste instante. Feche e abra de novo em um minuto.</p>}
+            </div>
+          )}
+          {interrompida && !emImplantacao && <p className="pa-ja-fala ok" data-teste="pa-interrompida">Implantação pausada: pode enviar. Para a assistente voltar a conduzir, abra a conversa em Conversas e toque em Retomar.</p>}
           {erroDireto && <div className="alert alert-error">{erroDireto}</div>}
           {!it.fora_motivo&&!it.mel?.sair&&<GeradorAbordagem key={para} it={it} dias={dias} para={para} texto={texto} onTexto={setTexto} onGerando={setGerando} bloqueado={enviandoDireto}/>}
           <textarea disabled={enviandoDireto||gerando} maxLength={2000} ref={caixa} className="pa-msg-texto" rows={10} value={texto} onChange={(e) => setTexto(e.target.value)} aria-label="Texto da mensagem" />
@@ -1292,7 +1318,7 @@ function ModalMensagem({ it, dias, hoje, semFotos = false, onFechar, onEnviou, o
           <div className="pa-modal-rodape">
           <div className="pa-modal-botoes">
             <button type="button" className="btn btn-ghost" onClick={copiar}>{copiado ? <><Check size={15} /> Copiado</> : <><Copy size={15} /> Copiar</>}</button>
-            {zap && <button type="button" className="btn btn-primary" disabled={!remetente||enviandoDireto||gerando||!texto.trim()||isDemo||!!it.fora_motivo||!!it.mel?.sair} onClick={enviarDireto}>{enviandoDireto?<LoaderCircle className="pg-gira" size={15}/>:<Send size={15}/>} Enviar pela MIMO</button>}
+            {zap && <button type="button" className="btn btn-primary" disabled={!remetente||enviandoDireto||gerando||!texto.trim()||isDemo||!!it.fora_motivo||!!it.mel?.sair||!!emImplantacao} title={emImplantacao?'O salão está em implantação com a assistente: interrompa antes de enviar.':undefined} onClick={enviarDireto}>{enviandoDireto?<LoaderCircle className="pg-gira" size={15}/>:<Send size={15}/>} Enviar pela MIMO</button>}
             {zap && <a className="btn btn-ghost" href={zap} target="_blank" rel="noopener noreferrer" onClick={(e) => {if(enviandoDireto)e.preventDefault();else sair('whatsapp')}}><ExternalLink size={15} /> Abrir no WhatsApp</a>}
             {!zap && email && <a className="btn btn-primary" href={email} onClick={() => sair('email')}><Mail size={15} /> Abrir no e-mail</a>}
           </div>
@@ -1345,8 +1371,10 @@ function GeradorAbordagem({it,dias,para,texto,onTexto,onGerando,bloqueado}){
 
 // Usa somente os chips próprios da área Disparo, sem mexer nos números dos salões.
 let remetentePreferido=''
+// o nome da etapa da implantação, como a assistente guarda, em palavras de tela
+const ETAPA_IMPL={documento:'documento',dados:'dados cadastrais',servicos:'serviços',profissionais:'profissionais',equipe:'equipe',horarios:'horários',link:'link de cadastro',confirmando:'confirmação'}
 // na demonstração, o aviso só aparece quando pedido (sessionStorage)
-const demoJaFala=(it)=>{try{return sessionStorage.getItem('demo-ja-fala')==='1'?[{conversa:'demo',instancia:'mimo-disparo-2',rotulo:'Chip 2',ultima_em:new Date(Date.now()-26*3600e3).toISOString(),mensagens:3,no_ar:true}]:[]}catch{return []}}
+const demoJaFala=(it)=>{try{if(sessionStorage.getItem('demo-em-implantacao')==='1')return [{conversa:'demo',instancia:'mimo-disparo',rotulo:'Chip 1',ultima_em:new Date(Date.now()-50*60e3).toISOString(),mensagens:9,no_ar:true,implantacao_estado:'ativa',implantacao_passo:'servicos',implantacao_desde:new Date(Date.now()-26*3600e3).toISOString(),implantacao_ultimo_contato:new Date(Date.now()-50*60e3).toISOString()}];return sessionStorage.getItem('demo-ja-fala')==='1'?[{conversa:'demo',instancia:'mimo-disparo-2',rotulo:'Chip 2',ultima_em:new Date(Date.now()-26*3600e3).toISOString(),mensagens:3,no_ar:true}]:[]}catch{return []}}
 const DEMO_NUMEROS=[{instancia:'mimo-disparo',rotulo:'Chip 1',numero:'5513990000001',estado:'open'},{instancia:'mimo-disparo-2',rotulo:'Chip 2',numero:'5513990000002',estado:'close'}]
 function RemetenteAbordagem({onEscolher,bloqueado,jaFala=null}) {
   const [numeros,setNumeros]=useState(()=>(isDemo?DEMO_NUMEROS:[])),[selecionado,setSelecionado]=useState(isDemo?'mimo-disparo':remetentePreferido),[erro,setErro]=useState(''),[ocupado,setOcupado]=useState(false),[form,setForm]=useState(false),[rotulo,setRotulo]=useState(''),[numero,setNumero]=useState(''),[qr,setQr]=useState(null)

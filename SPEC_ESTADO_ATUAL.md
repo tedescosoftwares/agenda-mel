@@ -1282,3 +1282,9 @@ Só front. `CopilotoAbordagem.jsx`: componente `Selo` (`pa-selo enviado|entregue
 - **Tela** (`Abordagem.jsx`): `ModalMensagem` lê `abordagem_chips_do_lugar` ao abrir e passa `jaFala` a `RemetenteAbordagem`, que (1) seleciona o número da conversa mais recente enquanto a pessoa não escolher outro, sem mexer no número preferido da sessão; (2) mostra o aviso `pa-ja-fala` em três estados: mesmo número e conectado (verde), mesmo número e desconectado, outro número ("Quer chamar por esse mesmo?", com o botão). Não bloqueia.
 - **`disparo` › `abordagem_enviar`**: o erro de número desconectado nomeia o número e aponta os dois caminhos (conectar em Números; ou abrir a mensagem pela aba Salões e escolher outro número).
 - **Fica como está**: a conversa não muda de número; enviar por outro número abre uma segunda conversa do mesmo salão.
+
+## Evolução 5.65.0
+
+- **Migração 376**: `abordagem_chips_do_lugar` acrescenta, por conversa, `implantacao_estado` (concluída quando o cadastro terminou), `implantacao_passo`, `implantacao_desde` (criação da ficha de implantação) e `implantacao_ultimo_contato`.
+- **Tela** (`ModalMensagem`): com alguma conversa do salão em `ativa` ou `iniciando`, mostra o aviso `pa-em-implantacao`, desliga "Enviar pela MIMO" e, em `ativa`, oferece "Interromper e chamar" (`disparo` › `implantacao_controle`, modo `pausar`); depois relê a situação e mostra "Implantação pausada: pode enviar". Em `iniciando` só orienta a aguardar (não há pausa nesse instante).
+- A regra do servidor não mudou: `abordagem_enviar` continua recusando envio manual com a implantação ativa.

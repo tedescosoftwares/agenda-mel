@@ -1295,3 +1295,10 @@ Só front. `CopilotoAbordagem.jsx`: componente `Selo` (`pa-selo enviado|entregue
 - **`ConversasComercial.jsx`**: quem chega com a conversa escolhida cai, uma vez, na lista em que ela está (para responder, aguardando retorno, em implantação), sem mudar a lista lembrada.
 - **`FichaDoSalaoComercial.jsx`**: "Responder no Copiloto" virou "Responder na conversa".
 - Sem migração e sem função: só o aplicativo.
+
+## Evolução 5.66.0
+
+- **Migração 377**: `plataforma_dona_email_conferir(salao, email_)` (só a Plataforma; recusa e-mail incompleto, e-mail de outra conta, salão sem dona, dona que é conta da equipe e o endereço de entrada pelo WhatsApp; devolve `dona`, `atual`, `novo`, `igual`, `criar_senha`, `outros_saloes`) e `plataforma_dona_email_trocado(salao, antigo, link, criar_senha)` (o e-mail do negócio igual ao antigo acompanha, a fila de e-mails pendente muda de endereço, `cadastro_plataforma.email_conferido` volta a falso e o e-mail `troca_email` entra na fila com o link).
+- **Função `plataforma-cadastrar`**, ação `trocar_email`: confere, troca o login pela API de administração (sem marcar como confirmado), gera o link (`recovery` para `/senha` quando a conta foi criada pela Plataforma e nunca entrou; `magiclink` para `/email-confirmado` do Pro nos outros casos) e chama a arrumação. Com o mesmo e-mail, só reenvia.
+- **Tela** (`Saloes.jsx`, painel Dona): campo "E-mail de acesso (trocar por outro)", "Trocar e mandar a confirmação", "Mandar a confirmação de novo", resultado com "Copiar o link de confirmação"; "Trocar a dona" virou "Passar para outra conta", com o erro ao lado do campo.
+- O e-mail antigo não recebe aviso da troca.

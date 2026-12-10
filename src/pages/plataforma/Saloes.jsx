@@ -245,6 +245,11 @@ export function Salao() {
   const navigate = useNavigate()
   const [aba, setAba] = useState(q.get('aba') || 'cadastro')
   const [novaDona, setNovaDona] = useState('')
+  const [erroDona, setErroDona] = useState('')
+  // 5.66.0: corrigir o e-mail de acesso da dona (a mesma conta, outro endereço) e mandar a confirmação
+  const [emailNovo, setEmailNovo] = useState('')
+  const [trocaEmail, setTrocaEmail] = useState(null)   // { indo } | { erro } | a resposta da troca
+  const [copiouLink, setCopiouLink] = useState(false)
   const [apagar, setApagar] = useState(false)
   const [entrega, setEntrega] = useState(null)   // 4.61: a janela de entregar a agenda para a cliente
 
@@ -260,8 +265,26 @@ export function Salao() {
   async function trocarDona() {
     if (!novaDona.trim()) return
     if (!(await confirmar({ titulo: 'Trocar a dona?', texto: `${novaDona} passa a administrar esta unidade.`, ok: 'Trocar' }))) return
+    setErroDona('')
     const { error } = await supabase.rpc('plataforma_trocar_dona', { salao: id, email_: novaDona.trim() })
-    if (error) setErro(error.message); else { setNovaDona(''); carregar() }
+    if (!error) { setNovaDona(''); carregar(); return }
+    // 5.66.0: o erro aparece ao lado do campo (antes ia para o topo da página, fora da vista)
+    setErroDona(/não existe conta/i.test(error.message) ? 'Não existe conta na MIMO com esse e-mail. Para só trocar o e-mail desta dona, use "E-mail de acesso", logo acima.' : error.message)
+  }
+  async function trocarEmail(reenviar = false) {
+    const atual = d?.dona?.email ?? ''
+    const alvo = reenviar ? atual : emailNovo.trim().toLowerCase()
+    if (!alvo) return
+    if (!reenviar && !(await confirmar({ titulo: 'Trocar o e-mail de acesso?', texto: `${d?.dona?.nome || 'A dona'} passa a entrar com ${alvo}${atual ? ` no lugar de ${atual}` : ''}. Ela recebe nesse endereço o e-mail de confirmação.`, ok: 'Trocar e avisar' }))) return
+    setTrocaEmail({ indo: true }); setCopiouLink(false)
+    try {
+      const x = await chamar('plataforma-cadastrar', { acao: 'trocar_email', salao: id, email: alvo, base: window.location.origin })
+      if (!x?.ok) { setTrocaEmail({ erro: x?.motivo ?? 'Não deu para trocar o e-mail.' }); if (x?.trocado) carregar(); return }
+      setTrocaEmail(x); setEmailNovo(''); carregar()
+    } catch (e) { setTrocaEmail({ erro: e?.message ?? 'Não deu para trocar o e-mail.' }) }
+  }
+  async function copiarLink(link) {
+    try { await navigator.clipboard.writeText(link); setCopiouLink(true); setTimeout(() => setCopiouLink(false), 1800) } catch { setTrocaEmail((t) => ({ ...t, aviso: 'Não deu para copiar. Selecione o link e copie à mão.' })) }
   }
 
   const foco = q.get('profissional')
@@ -325,9 +348,28 @@ export function Salao() {
             <Painel Icon={UsersIcon} titulo="Dona">
               <div style={{ marginBottom: '0.6rem' }}><IndicadorInstalacao sistemas={apps?.dona} erro={instalacoes.erro} /></div>
               <div className="plat-pessoa grande"><Iniciais nome={d.dona?.nome || '?'} /><div><strong>{d.dona?.nome || 'sem dona ainda'}</strong><small className="muted">{d.dona?.email || ''}{d.dona?.telefone ? ` · ${d.dona.telefone}` : ''}</small></div></div>
+              {d.dona?.email && (
+                <div className="form plat-dona-email" style={{ marginTop: '0.8rem' }} data-teste="dona-email">
+                  <label>E-mail de acesso (trocar por outro)<input type="email" value={emailNovo} onChange={(e) => { setEmailNovo(e.target.value); if (trocaEmail?.erro) setTrocaEmail(null) }} placeholder={d.dona.email} data-teste="dona-email-novo" /></label>
+                  <small className="muted plat-apagar-dica">A conta continua a mesma, com tudo o que já tem. Ela recebe no e-mail novo o link para confirmar.</small>
+                  <div className="plat-dona-email-acoes">
+                    <button className="btn btn-primary" onClick={() => trocarEmail(false)} disabled={!emailNovo.trim() || trocaEmail?.indo} data-teste="dona-email-trocar"><Send size={14} aria-hidden="true" /> {trocaEmail?.indo ? 'Trocando…' : 'Trocar e mandar a confirmação'}</button>
+                    <button className="btn btn-ghost" onClick={() => trocarEmail(true)} disabled={trocaEmail?.indo} title={`Manda de novo o e-mail de confirmação para ${d.dona.email}`} data-teste="dona-email-reenviar">Mandar a confirmação de novo</button>
+                  </div>
+                  {trocaEmail?.erro && <div className="alert alert-error" data-teste="dona-email-erro">{trocaEmail.erro}</div>}
+                  {trocaEmail?.ok && (
+                    <div className="plat-dona-email-ok" data-teste="dona-email-ok">
+                      <p>{trocaEmail.trocado ? <>E-mail de acesso trocado para <b>{trocaEmail.email}</b>. </> : null}{trocaEmail.enviado ? <>Confirmação enviada para <b>{trocaEmail.email}</b>.</> : 'O e-mail de confirmação não entrou na fila: mande o link pelo WhatsApp.'}{trocaEmail.outros_saloes > 0 ? ` Vale também para ${trocaEmail.outros_saloes === 1 ? 'o outro salão' : `os outros ${trocaEmail.outros_saloes} salões`} dela.` : ''}</p>
+                      {trocaEmail.aviso && <p className="muted">{trocaEmail.aviso}</p>}
+                      {trocaEmail.link && <button className="btn btn-ghost" onClick={() => copiarLink(trocaEmail.link)}><Copy size={14} aria-hidden="true" /> {copiouLink ? 'Copiado' : 'Copiar o link de confirmação'}</button>}
+                    </div>
+                  )}
+                </div>
+              )}
               <div className="form" style={{ marginTop: '0.8rem' }}>
-                <label>Trocar a dona (e-mail da nova)<input type="email" value={novaDona} onChange={(e) => setNovaDona(e.target.value)} placeholder="nova@email.com" /></label>
+                <label>Passar para outra conta (e-mail de quem já tem conta na MIMO)<input type="email" value={novaDona} onChange={(e) => { setNovaDona(e.target.value); setErroDona('') }} placeholder="outra@email.com" /></label>
                 <button className="btn btn-ghost" onClick={trocarDona} disabled={!novaDona.trim()}>Trocar dona</button>
+                {erroDona && <div className="alert alert-error" data-teste="dona-erro">{erroDona}</div>}
               </div>
             </Painel>
             <Painel Icon={PredioIcon} titulo="Unidade">

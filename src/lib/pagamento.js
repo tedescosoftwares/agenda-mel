@@ -24,6 +24,10 @@ export async function chamar(nome, corpo, opcoes = {}) {
 // no demo as funções "dão certo" com dados fictícios
 function demoFuncao(nome, corpo) {
   // 4.61: o cadastro feito pela Plataforma e a entrega da agenda
+  // 5.66.0: trocar o e-mail de acesso da dona pela ficha do salão
+  if (nome === 'plataforma-cadastrar' && corpo?.acao === 'trocar_email') return Promise.resolve(/@exemplo\.com$/i.test(corpo.email ?? '')
+    ? { ok: false, motivo: 'Já existe outra conta na MIMO com esse e-mail. Se o salão é dela, use "Passar para outra conta".' }
+    : { ok: true, trocado: true, email: String(corpo.email ?? '').trim().toLowerCase(), antigo: 'ela@email.com', enviado: true, link: 'https://mimo.com.vc/senha#demo', aviso: null, criar_senha: true, outros_saloes: 0 })
   if (nome === 'plataforma-cadastrar') return Promise.resolve(corpo?.acao === 'entregar'
     ? { ok: true, link_senha: 'https://mimo.com.vc/senha#demo', email: { para: 'ela@email.com', enviado: true }, whats: { enviado: false, numero: '5513991234567', texto: 'Oi, Camila! Aqui é a MIMO 💗 Criamos a agenda do Studio Mel: plano MIMO Pro (até 3 profissionais), com 7 dias grátis para começar. Crie a sua senha e entre por este link: https://mimo.com.vc/senha#demo' }, servicos: 6, profissionais: 3 }
     : { ok: true, salao_id: 's1', nome: corpo?.nome_negocio ?? 'Salão novo', email_conferido: true })

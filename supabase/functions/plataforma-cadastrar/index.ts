@@ -10,6 +10,11 @@
 //        conclui o cadastro, arma o teste grátis, gera o link de criar a senha e manda o e-mail (e o WhatsApp,
 //        pelo número da MIMO, se estiver conectado). O link e o texto voltam na resposta para copiar.
 //
+//   POST { acao: 'trocar_email', salao, email, base }   (5.66.0, migração 377)
+//        troca o e-mail de acesso da dona (a mesma conta, outro endereço) e manda para o endereço novo o e-mail de
+//        confirmação, com o link que prova o e-mail quando ela abre. Com o mesmo e-mail de hoje, só manda de novo.
+//        O link volta na resposta para copiar, caso o e-mail não chegue.
+//
 // Senha nunca passa por aqui nem pelo WhatsApp: a cliente cria a dela no link seguro (mimo.com.vc/senha).
 // Só quem tem o perfil 'plataforma' chama.
 
@@ -96,6 +101,31 @@ Deno.serve(async (req) => {
       }
     }
     return json({ ok: true, link_senha: link, aviso, email: { para: msg?.email ?? ent.email, enviado: Boolean(msg?.email_enviado) }, whats, acesso: ent.acesso, servicos: ent.servicos, profissionais: ent.profissionais })
+  }
+
+  if (corpo.acao === 'trocar_email') {
+    const salaoId = String(corpo.salao ?? '')
+    const email = String(corpo.email ?? '').trim().toLowerCase()
+    if (!salaoId) return json({ erro: 'sem o salão' }, 400)
+    const { data: c, error: e0 } = await quem.rpc('plataforma_dona_email_conferir', { salao: salaoId, email_: email })
+    if (e0) return json({ erro: e0.message }, 400)
+    if (!c?.ok) return json({ ok: false, motivo: c?.motivo ?? 'Não deu para conferir o e-mail.' })
+    if (!c.igual) {
+      // sem email_confirm: a conta que já estava confirmada continua entrando; a que não estava se confirma pelo link
+      const { error: e1 } = await servico.auth.admin.updateUserById(c.dona, { email })
+      if (e1) return json({ ok: false, motivo: `O e-mail não foi trocado: ${e1.message}` })
+    }
+    // quem nunca entrou (cadastro feito pela Plataforma) cria a senha; quem já tem senha só confirma e entra
+    const pro = base === 'https://mimo.com.vc' ? 'https://pro.mimo.com.vc' : base
+    const pedido = c.criar_senha
+      ? { type: 'recovery' as const, email, options: { redirectTo: `${base}/senha` } }
+      : { type: 'magiclink' as const, email, options: { redirectTo: `${pro}/email-confirmado` } }
+    const { data: l, error: e2 } = await servico.auth.admin.generateLink(pedido)
+    const link = l?.properties?.action_link ?? null
+    const aviso = e2 || !link ? `O e-mail foi trocado, mas não deu para gerar o link de confirmação${e2 ? ` (${e2.message})` : ''}. Ela pode usar "Esqueci a senha" em ${base}/login.` : null
+    const { data: f, error: e3 } = await quem.rpc('plataforma_dona_email_trocado', { salao: salaoId, antigo: c.atual ?? '', link, criar_senha: Boolean(c.criar_senha) })
+    if (e3) return json({ ok: false, trocado: !c.igual, motivo: `O e-mail foi trocado, mas a confirmação não saiu: ${e3.message}`, link })
+    return json({ ok: true, trocado: !c.igual, email, antigo: c.atual ?? null, enviado: Boolean(f?.email_enviado), link, aviso, criar_senha: Boolean(c.criar_senha), outros_saloes: Number(c.outros_saloes ?? 0) })
   }
 
   return json({ erro: 'ação desconhecida' }, 400)

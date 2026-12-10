@@ -130,7 +130,7 @@ export function ConectarWhatsapp({ salaoId, onConectou, onComecou, dica = true }
     <div className="as-codigo">
       <p className="as-codigo-tit">No celular do salão ({con.numero}), abra o WhatsApp e digite:</p>
       <div className="as-codigo-linha">
-        {con.codigo ? <div className="as-codigo-num" aria-label="código de pareamento">{codigoBonito(con.codigo)}</div> : <p className="muted">O código não veio. Use o QR code abaixo.</p>}
+        {con.codigo ? <div className="as-codigo-num" aria-label="código de pareamento">{codigoBonito(con.codigo)}</div> : <p className="muted">Preparando o código… ele aparece aqui em instantes.</p>}
         {resta != null && <Relogio resta={resta} total={total} />}
       </div>
       <ol className="as-passos">

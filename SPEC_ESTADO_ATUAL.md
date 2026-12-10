@@ -1359,3 +1359,8 @@ Só front. `CopilotoAbordagem.jsx`: componente `Selo` (`pa-selo enviado|entregue
 
 - **`ConectarWhatsapp`**: componente `Relogio` (anel em SVG, `as-relogio`) ao lado do código. O primeiro código conta 45 s a partir do toque (`inicio` guardado antes da chamada); os códigos seguintes, vistos com até 4 s de atraso, contam 40 s. A linha `as-validade` virou a instrução do relógio.
 - Só o aplicativo.
+
+## Evolução 5.72.2
+
+- **Função `assistente`**, ação `conectar`: recomeça do zero (logout, delete, `esperarSumir`, create) também quando a instância existe em `close` com `disconnectionReasonCode` 401, 402, 403 ou 406, ou quando o `connectionState` vem sem estado (registro sem conexão na memória da Evolution). `create` é repetido até 2 vezes em "already in use". `/instance/connect` com `{ error: true }` vira erro para a tela.
+- Base: na Evolution 2.3.8 esses códigos não reconectam, a sessão é apagada (`logout.instance` › `cleaningUp`) e a instância fica em `close`; `deleteInstance` emite `remove.instance` sem aguardar; `connectToWhatsapp` em `close` espera só 2 s antes de devolver o `qrCode`.

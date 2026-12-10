@@ -72,6 +72,17 @@ export function codigoDa(j: unknown): { pairingCode: string | null; qr: string |
   return { pairingCode, qr: b ? (b.startsWith('data:') ? b : `data:image/png;base64,${b}`) : null }
 }
 const espera = (ms: number) => new Promise((r) => setTimeout(r, ms))
+// 5.72.2: o delete da Evolution devolve na hora e apaga em segundo plano; espera a instância sumir de verdade
+async function esperarSumir(inst: string, ms = 8000): Promise<boolean> {
+  const ate = Date.now() + ms
+  await espera(800)
+  while (Date.now() < ate) {
+    const r = await evolution(`/instance/fetchInstances?instanceName=${encodeURIComponent(inst)}`)
+    if (r.status === 404 || (r.ok && Array.isArray(r.json) && r.json.length === 0)) return true
+    await espera(700)
+  }
+  return false
+}
 
 // só dígitos, com o 55 na frente quando vier com DDD e sem país
 export function numeroLimpo(n: unknown): string | null {
@@ -223,20 +234,38 @@ Deno.serve(async (req) => {
       if (!numero) return json({ erro: 'confira o número: DDD e celular, só números (ex.: 13 99999-9999)' }, 400)
       let atual = await evolution(`/instance/connectionState/${encodeURIComponent(inst)}`)
       if (!atual.ok && atual.status !== 404) return json({ erro: atual.erro }, 502)
-      // 3.96.2: "Gerar outro código" (novo: true) recomeça do zero: apaga a conexão que não chegou a abrir e cria outra
-      if (corpo.novo === true && atual.status !== 404 && estadoDa(atual.json) !== 'open') {
-        await evolution(`/instance/logout/${encodeURIComponent(inst)}`, 'DELETE')
-        await evolution(`/instance/delete/${encodeURIComponent(inst)}`, 'DELETE')
-        await espera(1500)
-        atual = { ok: false, status: 404, json: null }
+      // 3.96.2: "Gerar outro código" (novo: true) recomeça do zero: apaga a conexão que não chegou a abrir e cria outra.
+      // 5.72.2: também recomeça sozinha quando sobrou uma conexão morta: a que o WhatsApp encerrou de vez (401, 402,
+      // 403, 406: a Evolution apaga a sessão e não reconecta) ou o registro que ficou sem conexão na memória. Nesses
+      // casos o "Gerar código" tentava reaproveitar o que sobrou e podia mostrar o código da sessão anterior, ou nenhum.
+      if (atual.status !== 404) {
+        const est = estadoDa(atual.json)
+        let recomecar = corpo.novo === true && est !== 'open'
+        if (!recomecar && est !== 'open' && est !== 'connecting') {
+          if (est !== 'close') recomecar = true
+          else {
+            const f = await evolution(`/instance/fetchInstances?instanceName=${encodeURIComponent(inst)}`)
+            const motivo = fichaDaInstancia((Array.isArray(f.json) ? f.json : f.json ? [f.json] : [])[0]).motivo_queda
+            recomecar = ['401', '402', '403', '406'].includes(String(motivo ?? ''))
+          }
+        }
+        if (recomecar) {
+          await evolution(`/instance/logout/${encodeURIComponent(inst)}`, 'DELETE')
+          await evolution(`/instance/delete/${encodeURIComponent(inst)}`, 'DELETE')
+          await esperarSumir(inst)   // a Evolution apaga em segundo plano: criar antes disso dava "nome já em uso"
+          atual = { ok: false, status: 404, json: null }
+        }
       }
       // 3.96.2: na primeira vez, a criação já devolve o código. Pedir outro logo em seguida (o connect) às vezes
       // invalidava o primeiro ou chegava antes de a conexão subir: o código da tela não funcionava no celular
       let codigo: { pairingCode: string | null; qr: string | null } = { pairingCode: null, qr: null }
       const criou = atual.status === 404
       if (criou) {
-        const c = await evolution('/instance/create', 'POST', { instanceName: inst, integration: 'WHATSAPP-BAILEYS', qrcode: true, number: numero })
-        if (!c.ok && !/already|exists|já existe/i.test(c.erro ?? '')) return json({ erro: `não deu para preparar o número: ${c.erro}` }, 502)
+        const criar = () => evolution('/instance/create', 'POST', { instanceName: inst, integration: 'WHATSAPP-BAILEYS', qrcode: true, number: numero })
+        let c = await criar()
+        // 5.72.2: "nome já em uso" logo depois de apagar é a Evolution ainda limpando: espera e tenta de novo
+        for (let i = 0; i < 2 && !c.ok && /already|in use|exists|já existe/i.test(c.erro ?? ''); i++) { await espera(2000); c = await criar() }
+        if (!c.ok && !/already|in use|exists|já existe/i.test(c.erro ?? '')) return json({ erro: `não deu para preparar o número: ${c.erro}` }, 502)
         if (c.ok) codigo = codigoDa(c.json)
       }
       const token = v('EVOLUTION_WEBHOOK_TOKEN')
@@ -252,6 +281,9 @@ Deno.serve(async (req) => {
         if (criou) await espera(1500)   // a conexão recém-criada ainda está subindo
         const c = await evolution(`/instance/connect/${encodeURIComponent(inst)}?number=${encodeURIComponent(numero)}`)
         if (!c.ok) return json({ erro: `não deu para gerar o código: ${c.erro}` }, 502)
+        // 5.72.2: a Evolution responde 200 com { error: true } quando a conexão não existe mais na memória dela
+        const falha = c.json && !Array.isArray(c.json) && (c.json as Record<string, unknown>).error === true
+        if (falha) return json({ erro: 'não deu para gerar o código agora. Toque em Gerar outro código; se repetir, avise o suporte.' }, 502)
         codigo = codigoDa(c.json)
       }
       return json({ estado: 'connecting', numero: numeroBonito(numero), pairingCode: codigo.pairingCode, qr: codigo.qr })

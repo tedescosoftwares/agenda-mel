@@ -24,6 +24,8 @@ export async function chamar(nome, corpo, opcoes = {}) {
 // no demo as funções "dão certo" com dados fictícios
 function demoFuncao(nome, corpo) {
   // 4.61: o cadastro feito pela Plataforma e a entrega da agenda
+  // 5.67.0: incluir alguém na equipe da Plataforma (o e-mail sem conta pede o nome e cria a conta)
+  if (nome === 'plataforma-cadastrar' && corpo?.acao === 'equipe_incluir') return import('./demo.js').then((m) => m.demoEquipeIncluir(corpo))
   // 5.66.0: trocar o e-mail de acesso da dona pela ficha do salão
   if (nome === 'plataforma-cadastrar' && corpo?.acao === 'trocar_email') return Promise.resolve(/@exemplo\.com$/i.test(corpo.email ?? '')
     ? { ok: false, motivo: 'Já existe outra conta na MIMO com esse e-mail. Se o salão é dela, use "Passar para outra conta".' }

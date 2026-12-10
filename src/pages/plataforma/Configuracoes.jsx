@@ -3,6 +3,7 @@ import Shell from '../../components/plataforma/Shell'
 import { Cabecalho, Painel, Pilula, Vazio } from '../../components/plataforma/Pecas'
 import { supabase } from '../../lib/supabase'
 import { useDialogo } from '../../context/DialogoContext'
+import EquipeDaPlataforma from '../../components/plataforma/EquipeDaPlataforma'
 import { VERSAO, ENTREGA } from '../../lib/versao'
 import { EngrenagemIcon, ClockIcon, UsersIcon } from '../../components/icons'
 import { MessageCircle } from 'lucide-react'
@@ -13,7 +14,6 @@ import { WHATSAPP_MIMO, bonito, numeroWhats, CHAMADAS, ONDE, lerChamadas } from 
 export default function Configuracoes() {
   const { avisar } = useDialogo()
   const [relogio, setRelogio] = useState(null)
-  const [email, setEmail] = useState('')
   const [erro, setErro] = useState('')
   const [zap, setZap] = useState('')
   const [zapSalvo, setZapSalvo] = useState('')
@@ -50,12 +50,6 @@ export default function Configuracoes() {
     if (error) setErro(error.message); else { setZapSalvo(digitos); setZap(digitos); await avisar({ titulo: 'Feito', texto: digitos ? `O site e o app passam a chamar ${bonito(numeroWhats({ whatsapp_suporte: digitos }))}.` : `Sem número salvo: vale a reserva do código, ${bonito(WHATSAPP_MIMO)}.` }) }
   }
 
-  async function promover() {
-    if (!email.trim()) return
-    const { data, error } = await supabase.rpc('promover_plataforma', { email_: email.trim() })
-    if (error) setErro(error.message); else { setEmail(''); await avisar({ titulo: 'Feito', texto: String(data) }) }
-  }
-
   return (
     <Shell>
       <Cabecalho titulo="Configurações" sub="O que mantém o MIMO rodando, e quem tem a chave." direita={<span />} />
@@ -67,13 +61,7 @@ export default function Configuracoes() {
           ))}
           <p className="muted plat-nota">Liga e desliga pelo SQL Editor: <code>select public.ligar_relogio(url, chave)</code> / <code>select public.desligar_relogio()</code>.</p>
         </Painel>
-        <Painel Icon={UsersIcon} titulo="Quem cuida da plataforma" sub="Promover uma conta a plataforma dá acesso a tudo isto.">
-          <div className="form">
-            <label>E-mail da conta<input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="pessoa@email.com" /></label>
-            <button className="btn btn-primary" onClick={promover} disabled={!email.trim()}>Promover a plataforma</button>
-          </div>
-          <p className="muted plat-nota">Use com quem cuida do MIMO, não com dona de salão. Tirar o papel é pelo SQL Editor.</p>
-        </Painel>
+        <EquipeDaPlataforma />
         <Painel Icon={MessageCircle} titulo="WhatsApp da MIMO" sub="O número que o site e o app chamam, com a conversa já começada.">
           <div className="form">
             <label>Número com DDD<input type="tel" value={zap} onChange={(e) => setZap(e.target.value)} placeholder={WHATSAPP_MIMO.slice(2)} /></label>

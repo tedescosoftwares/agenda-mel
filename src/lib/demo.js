@@ -275,6 +275,22 @@ const TABELAS = {
 }
 
 const HORAS = [0, 1, 2, 3, 4, 5, 6].map((weekday) => ({ weekday, open: weekday > 0, start_time: '09:00:00', end_time: weekday === 6 ? '14:00:00' : '18:00:00' }))
+// 5.67.0: a equipe da Plataforma no demo (nomes fictícios)
+const EQUIPE_DEMO = [
+  { id: 'eq-1', nome: 'Bruno Tedesco', email: 'bruno@exemplo.com', eu: true, entrou: true, ultimo_acesso: new Date(Date.now() - 4 * 60000).toISOString() },
+  { id: 'eq-2', nome: 'Marina Lopes', email: 'marina@exemplo.com', eu: false, entrou: true, ultimo_acesso: new Date(Date.now() - 3 * 3600000).toISOString() },
+]
+export function demoEquipeIncluir({ email, nome }) {
+  const em = String(email ?? '').trim().toLowerCase()
+  const ja = EQUIPE_DEMO.find((p) => p.email === em)
+  if (ja) return { ok: true, criada: false, ja: true, nome: ja.nome, email: em }
+  // no demo, quem termina em @exemplo.com "já tem conta"; os outros pedem o nome e a conta é criada
+  if (/@exemplo\.com$/.test(em)) { const n = em.split('@')[0].replace(/^./, (c) => c.toUpperCase()); EQUIPE_DEMO.push({ id: 'eq-' + (EQUIPE_DEMO.length + 1), nome: n, email: em, eu: false, entrou: true, ultimo_acesso: new Date(Date.now() - 86400000).toISOString() }); return { ok: true, criada: false, ja: false, nome: n, email: em } }
+  if (String(nome ?? '').trim().length < 3) return { ok: false, precisa_nome: true, motivo: 'Esse e-mail ainda não tem conta na MIMO. Diga o nome da pessoa para criar a conta dela.' }
+  EQUIPE_DEMO.push({ id: 'eq-' + (EQUIPE_DEMO.length + 1), nome: String(nome).trim(), email: em, eu: false, entrou: false, ultimo_acesso: null })
+  return { ok: true, criada: true, ja: false, nome: String(nome).trim(), email: em, enviado: true, link: 'https://mimo.com.vc/senha#demo', aviso: null }
+}
+
 const CONFIG_PUBLICA_DEMO = { instagram: 'mimo.com.vc', agendar_sem_cadastro: 'ligado', entrar_por_codigo: 'ligado' }   // 3.99.1: o @ e o convite do Instagram do guia (Plataforma › Guia › Instagram)
 let demoAvisaProfissional = true   // 3.98.3: "depois que a casa confirmar" (só enquanto a página vive)
 const RPC = {
@@ -732,6 +748,9 @@ const RPC = {
     : { id, nome: (clientes.find((c) => c.id === id) || {}).full_name || 'Pessoa de teste', email: 'teste@exemplo.com', papel: (clientes.find((c) => c.id === id) || {}).role || 'cliente', agendamentos: 2, agendamentos_futuros: 0, vinculos: 1, pagamentos_pagos: 0, impede: { admin: 'É dona de Studio Mel. Apague o salão com a conta da dona, em Salões.', plataforma: 'É a sua conta.' }[(clientes.find((c) => c.id === id) || {}).role] ?? null }),
   plataforma_apagar: ({ ids }) => ({ ok: true, apagados: (ids ?? []).length, contas: 0, pulados: [] }),
   promover_plataforma: ({ email_ }) => 'ok: ' + email_ + ' agora é plataforma',
+  // 5.67.0: a equipe da Plataforma
+  plataforma_equipe: () => EQUIPE_DEMO.map((p) => ({ ...p })),
+  plataforma_equipe_tirar: ({ pessoa }) => { const i = EQUIPE_DEMO.findIndex((p) => p.id === pessoa); if (i < 0 || EQUIPE_DEMO[i].eu) return { ok: false, motivo: 'Você não tira o seu próprio acesso. Peça para outra pessoa da equipe.' }; EQUIPE_DEMO.splice(i, 1); return { ok: true } },
   definir_config_publica: ({ chave_, valor_ }) => { CONFIG_PUBLICA_DEMO[chave_] = valor_; return null },   // 3.99.1
   guia_instagram_numeros: ({ dias_ }) => { const f = Number(dias_ ?? 30) / 30; const k = (v) => Math.round(v * f); return { dias: dias_, convites: k(412), seguir: k(164), seguir_pessoas: k(149), seguir_do_convite: k(96), direto: k(287), contatos: k(640), por_area: { insta_modal: k(96), whats_sim: k(27), insta_cartao: k(14), insta_lista: k(9), insta_pedido: k(8), whats_nao: k(6), insta_rodape: k(4) } } },   // 3.99.2 (4.2.1: whats_sim e whats_nao)
   config_publica: () => ({ ...CONFIG_PUBLICA_DEMO, vapid_public: 'BDEMO', app_url: 'https://mimo.com.vc', ia_agente: 'ligado', ia_modelo: 'openai/gpt-oss-120b', ia_provedor: 'claude', ia_modelo_claude: 'claude-haiku-5-5' }),

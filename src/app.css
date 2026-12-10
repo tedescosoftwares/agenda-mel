@@ -17511,3 +17511,11 @@ html[data-tema="escuro"] .nr-conversas label.on { background:rgba(255,45,122,.14
 .plat-dona-email-ok { margin-top: 0.7rem; padding: 0.7rem 0.8rem; border-radius: 12px; background: #eefaf4; border: 1px solid #c9ecdb; font-size: 0.86rem; line-height: 1.45; }
 .plat-dona-email-ok p { margin: 0 0 0.5rem; color: #0a5c3f; overflow-wrap: anywhere; }
 .plat-dona-email-ok p.muted { color: var(--muted, #6b6570); }
+
+/* 5.67.0: a equipe da Plataforma (Configurações) */
+.plat-equipe-lista { list-style: none; margin: 0 0 0.9rem; padding: 0; display: grid; gap: 0.2rem; }
+.plat-equipe-lista li { display: flex; align-items: center; gap: 0.7rem; padding: 0.6rem 0; border-bottom: 1px solid var(--linha, #ece8ee); }
+.plat-equipe-quem { flex: 1 1 auto; min-width: 0; display: grid; gap: 0.1rem; }
+.plat-equipe-quem strong { display: flex; align-items: center; gap: 0.4rem; flex-wrap: wrap; font-size: 0.95rem; }
+.plat-equipe-quem small { font-size: 0.78rem; overflow-wrap: anywhere; }
+.plat-equipe-form { margin-top: 0.2rem; }

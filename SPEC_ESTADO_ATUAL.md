@@ -1302,3 +1302,10 @@ Só front. `CopilotoAbordagem.jsx`: componente `Selo` (`pa-selo enviado|entregue
 - **Função `plataforma-cadastrar`**, ação `trocar_email`: confere, troca o login pela API de administração (sem marcar como confirmado), gera o link (`recovery` para `/senha` quando a conta foi criada pela Plataforma e nunca entrou; `magiclink` para `/email-confirmado` do Pro nos outros casos) e chama a arrumação. Com o mesmo e-mail, só reenvia.
 - **Tela** (`Saloes.jsx`, painel Dona): campo "E-mail de acesso (trocar por outro)", "Trocar e mandar a confirmação", "Mandar a confirmação de novo", resultado com "Copiar o link de confirmação"; "Trocar a dona" virou "Passar para outra conta", com o erro ao lado do campo.
 - O e-mail antigo não recebe aviso da troca.
+
+## Evolução 5.67.0
+
+- **Migração 378**: `plataforma_equipe()` (quem tem `role = 'plataforma'`, com último acesso), `plataforma_equipe_por(email_)` (dá o acesso a uma conta existente; devolve `existe: false` quando não há conta), `plataforma_equipe_tirar(pessoa)` (nunca a própria conta; o papel volta a `admin`, `profissional` ou `cliente` conforme os dados dela) e `plataforma_equipe_convite(pessoa, link)` (cancela o boas-vindas de cliente e põe na fila o e-mail `equipe_plataforma` com o link).
+- **Função `plataforma-cadastrar`**, ação `equipe_incluir`: conta existente só ganha o acesso; sem conta, pede o nome, cria a conta confirmada com senha aleatória, dá o acesso, gera o link `recovery` para `/senha` e manda o convite.
+- **Tela**: `EquipeDaPlataforma.jsx` substitui o campo "Promover a plataforma" em `Configuracoes.jsx`. `promover_plataforma` continua no banco, sem uso na tela.
+- Primeiro item do plano de produtividade do Comercial: os nomes já gravados em `guia_abordagens.atualizado_por_nome` e `guia_abordagem_acoes.por_nome` passam a distinguir as pessoas.

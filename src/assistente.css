@@ -392,3 +392,17 @@
 .as-validade { margin: 0; padding: 8px 12px; border-radius: 10px; background: #eef7f1; color: #0a5c3f; font-size: 0.84rem; line-height: 1.4; }
 .as-validade.quase { background: #fff3d6; color: #6b4a12; }
 .asx-antes { color: var(--texto-2); }
+
+/* 5.72.1: o relógio do código de pareamento */
+.as-codigo-linha { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.as-relogio { position: relative; width: 62px; height: 62px; flex: none; color: #0a7a52; }
+.as-relogio svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+.as-relogio circle { fill: none; stroke-width: 5; }
+.as-relogio-fundo { stroke: #e6efe9; }
+.as-relogio-anel { stroke: currentColor; stroke-linecap: round; transition: stroke-dashoffset 1s linear; }
+.as-relogio span { position: absolute; inset: 0; display: flex; align-items: baseline; justify-content: center; padding-top: 19px; font-variant-numeric: tabular-nums; color: var(--texto); }
+.as-relogio b { font-size: 1.15rem; font-weight: 800; line-height: 1; }
+.as-relogio small { font-size: 0.68rem; font-weight: 700; margin-left: 1px; color: var(--texto-3); }
+.as-relogio.quase { color: #d97706; }
+.as-relogio.quase .as-relogio-fundo { stroke: #fbe9c8; }
+.as-relogio.zerou { color: #c0392b; }

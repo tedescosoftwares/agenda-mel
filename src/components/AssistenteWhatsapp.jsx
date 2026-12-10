@@ -27,6 +27,20 @@ export function Bolhas({ mensagens, nome, digitando }) {
 // no computador o QR já abre: ler com a câmera leva segundos e não depende de digitar dentro do prazo
 const naTelaGrande = () => { try { return window.matchMedia('(min-width: 900px)').matches } catch { return false } }
 
+// 5.72.1: o relógio do código de pareamento: um anel que esvazia e os segundos no meio
+function Relogio({ resta, total }) {
+  const C = 2 * Math.PI * 22
+  return (
+    <div className={'as-relogio' + (resta <= 10 ? ' quase' : '') + (resta === 0 ? ' zerou' : '')} role="timer" aria-label={`O código vale por mais ${resta} segundos`} data-teste="as-relogio">
+      <svg viewBox="0 0 52 52" aria-hidden="true">
+        <circle className="as-relogio-fundo" cx="26" cy="26" r="22" />
+        <circle className="as-relogio-anel" cx="26" cy="26" r="22" strokeDasharray={C} strokeDashoffset={C * (1 - resta / total)} />
+      </svg>
+      <span><b>{resta}</b><small>s</small></span>
+    </div>
+  )
+}
+
 // onConectou(dados, { jaEstava }): o celular conectou (dados = assistente_do_salao); onComecou: limpar avisos da tela
 export function ConectarWhatsapp({ salaoId, onConectou, onComecou, dica = true }) {
   const [numero, setNumero] = useState('')
@@ -71,11 +85,15 @@ export function ConectarWhatsapp({ salaoId, onConectou, onComecou, dica = true }
     const t = setInterval(() => setAgora(Date.now()), 1000)
     return () => clearInterval(t)
   }, [con.fase])
-  const resta = con.fase === 'codigo' && con.desde ? Math.max(0, Math.round(((con.trocas ? 40 : 37) * 1000 - (agora - con.desde)) / 1000)) : null
+  // 5.72.1: o relógio. O primeiro código conta 45 s a partir do toque em "Gerar código" (o WhatsApp começa a contar
+  // quase junto); os seguintes são vistos com até 4 s de atraso, então contam 40 s.
+  const total = con.trocas ? 40 : 45
+  const resta = con.fase === 'codigo' && con.desde ? Math.max(0, Math.min(total, Math.round((total * 1000 - (agora - con.desde)) / 1000))) : null
 
   // novo (3.96.2): "Gerar outro código" recomeça a conexão do zero (o código anterior deixa de valer)
   async function gerarCodigo(novo = false) {
     onComecou?.(); setCon({ fase: 'gerando' }); setVerQr(false)
+    const inicio = Date.now()   // o relógio começa no toque, não na chegada da resposta
     try {
       const r = await chamar('assistente', { acao: 'conectar', salao: salaoId, numero, novo })
       if (r?.estado === 'open') {
@@ -84,7 +102,8 @@ export function ConectarWhatsapp({ salaoId, onConectou, onComecou, dica = true }
         await avisar.current?.(data, { jaEstava: true })
         return
       }
-      setCon({ fase: 'codigo', codigo: r?.pairingCode ?? null, qr: r?.qr ?? null, numero: r?.numero ?? numero, desde: Date.now(), trocas: 0 })
+      setCon({ fase: 'codigo', codigo: r?.pairingCode ?? null, qr: r?.qr ?? null, numero: r?.numero ?? numero, desde: inicio, trocas: 0 })
+      setAgora(Date.now())
       setVerQr(naTelaGrande())
     } catch (e) {
       setCon({ fase: 'erro', erro: e.message || 'Não deu para gerar o código agora.', jaGerou: novo })
@@ -110,13 +129,16 @@ export function ConectarWhatsapp({ salaoId, onConectou, onComecou, dica = true }
   return (
     <div className="as-codigo">
       <p className="as-codigo-tit">No celular do salão ({con.numero}), abra o WhatsApp e digite:</p>
-      {con.codigo ? <div className="as-codigo-num" aria-label="código de pareamento">{codigoBonito(con.codigo)}</div> : <p className="muted">O código não veio. Use o QR code abaixo.</p>}
+      <div className="as-codigo-linha">
+        {con.codigo ? <div className="as-codigo-num" aria-label="código de pareamento">{codigoBonito(con.codigo)}</div> : <p className="muted">O código não veio. Use o QR code abaixo.</p>}
+        {resta != null && <Relogio resta={resta} total={total} />}
+      </div>
       <ol className="as-passos">
         <li>WhatsApp › <b>⋮</b> (ou <b>Configurações</b>) › <b>Aparelhos conectados</b></li>
         <li>Toque em <b>Conectar um aparelho</b></li>
         <li>Escolha <b>Conectar com número de telefone</b> e digite o código</li>
       </ol>
-      {resta != null && <p className={'as-validade' + (resta <= 10 ? ' quase' : '')} role="status" data-teste="as-validade">{resta > 0 ? <>Este código vale por mais <b>{resta} s</b>. Quando ele mudar, o novo aparece aqui sozinho.</> : 'O código está sendo trocado: espere o novo aparecer aqui antes de digitar.'}</p>}
+      {resta != null && <p className={'as-validade' + (resta <= 10 ? ' quase' : '')} role="status" data-teste="as-validade">{resta > 0 ? 'Digite antes de o relógio zerar. Quando zerar, o código novo aparece aqui sozinho e o relógio recomeça.' : 'O código está sendo trocado: espere o novo aparecer aqui antes de digitar.'}</p>}
       <p className="as-esperando"><Loader2 size={16} className="as-gira" /> Esperando o celular conectar…</p>
       <p className="asx-nao-chegou">No computador é mais rápido pelo QR code: em <b>Conectar um aparelho</b>, aponte a câmera para ele. O QR também se renova sozinho. Se nada funcionar, gere outro código.</p>
       <div className="asx-botoes">

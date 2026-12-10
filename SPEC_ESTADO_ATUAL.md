@@ -1354,3 +1354,8 @@ Só front. `CopilotoAbordagem.jsx`: componente `Selo` (`pa-selo enviado|entregue
 - **Função `assistente`**, ação `estado`: com a instância em `connecting`, chama `/instance/connect/<inst>` (nesse estado a Evolution só devolve o `qrCode` atual, sem reiniciar) e devolve `pairingCode` e `qr`.
 - **`ConectarWhatsapp`** (`AssistenteWhatsapp.jsx`): a consulta de 4 s troca o código e o QR quando mudam, a linha `as-validade` conta o tempo, a espera vai a 10 minutos, o QR abre sozinho em tela de 900 px ou mais, e há a dica de preparar o WhatsApp antes de gerar.
 - As telas de conectar número da Plataforma (números de vendas e do guia) continuam mostrando o QR recebido uma vez.
+
+## Evolução 5.72.1
+
+- **`ConectarWhatsapp`**: componente `Relogio` (anel em SVG, `as-relogio`) ao lado do código. O primeiro código conta 45 s a partir do toque (`inicio` guardado antes da chamada); os códigos seguintes, vistos com até 4 s de atraso, contam 40 s. A linha `as-validade` virou a instrução do relógio.
+- Só o aplicativo.

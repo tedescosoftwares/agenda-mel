@@ -1275,3 +1275,10 @@ Só front. `CopilotoAbordagem.jsx`: componente `Selo` (`pa-selo enviado|entregue
 - **"Restrito até"** (migração 374): `disparo_numeros.restrito_ate`; `disparo_numero_restrito(instancia_, ate_)` (Plataforma; de agora até 30 dias; nulo tira a marca); `abordagem_chips_dados()` devolve `restrito_ate` só enquanto está no futuro; `abordagem_pode_abordar` freia a conversa nova com `motivo = restrito` antes de olhar recusa e teto. A função `disparo` não muda (já repassa o texto do freio).
 - **Tela**: `NumerosDeVendas` (marcar por dias/horas/minutos que faltam, alerta com contagem, tirar a marca); `ConversasComercial` (o aviso do topo mostra o prazo; sem prazo marcado, sugere marcar em Números); `src/lib/restricao.js` (`faltam`, `ateQuando`, `prazoDaRestricao`).
 - **Por que é manual**: a Evolution v2.3.8 embute o Baileys 7.0.0-rc.9, que não lê o prazo; a leitura entrou no Baileys na rc10 e a Evolution não expõe endpoint para isso. Quando houver, o campo passa a ser preenchido sozinho.
+
+## Evolução 5.64.0
+
+- **Migração 375**: `abordagem_chips_do_lugar(lugar_)` (Plataforma): as conversas abertas do salão que já têm mensagem, da mais recente para a mais antiga, com `instancia`, `rotulo`, `ultima_em`, `mensagens` e `no_ar` (o número ainda existe em `disparo_numeros`).
+- **Tela** (`Abordagem.jsx`): `ModalMensagem` lê `abordagem_chips_do_lugar` ao abrir e passa `jaFala` a `RemetenteAbordagem`, que (1) seleciona o número da conversa mais recente enquanto a pessoa não escolher outro, sem mexer no número preferido da sessão; (2) mostra o aviso `pa-ja-fala` em três estados: mesmo número e conectado (verde), mesmo número e desconectado, outro número ("Quer chamar por esse mesmo?", com o botão). Não bloqueia.
+- **`disparo` › `abordagem_enviar`**: o erro de número desconectado nomeia o número e aponta os dois caminhos (conectar em Números; ou abrir a mensagem pela aba Salões e escolher outro número).
+- **Fica como está**: a conversa não muda de número; enviar por outro número abre uma segunda conversa do mesmo salão.

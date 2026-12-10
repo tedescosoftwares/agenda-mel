@@ -741,3 +741,9 @@
 .pa-selo-reenviar:hover { background: rgba(255,255,255,.18); }
 .pa-situacao.recusada { background: #fdecea; color: #8c1d18; border-color: #f5c2bd; }
 .pa-situacao.pendente { background: #fff7e8; color: #7a4700; border-color: #f3dfb8; }
+
+/* 5.64.0: o salão já conversa por um número de vendas: aviso antes de enviar por outro */
+.pa-ja-fala { margin: 0; padding: 9px 12px; border-radius: 10px; background: #fff7e8; border: 1px solid #f3dfb8; color: #7a4700; font-size: .84rem; line-height: 1.5; }
+.pa-ja-fala.ok { background: #eefaf3; border-color: #b9e3cf; color: #17603f; }
+.pa-ja-fala small { display: block; margin-top: 5px; font-size: .78rem; opacity: .9; }
+.pa-ja-fala .btn { background: #fff; margin-left: 4px; vertical-align: middle; }

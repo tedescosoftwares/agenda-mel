@@ -1201,6 +1201,14 @@ function ModalMensagem({ it, dias, hoje, semFotos = false, onFechar, onEnviou, o
   const fecharRef = useRef(null) // o fechar de agora, para o Esc
   const [remetente,setRemetente]=useState(null)
   const [gerando,setGerando]=useState(false)
+  // 5.64.0 (375): por qual número de vendas este salão já está conversando (o mais recente primeiro)
+  const [jaFala,setJaFala]=useState(null)
+  useEffect(()=>{
+    let vivo=true
+    if(isDemo){setJaFala(demoJaFala(it));return}
+    supabase.rpc('abordagem_chips_do_lugar',{lugar_:it.lugar_id}).then(({data,error})=>{if(vivo)setJaFala(error||!Array.isArray(data)?[]:data)})
+    return()=>{vivo=false}
+  },[it.lugar_id])
   const pedidoDireto=useRef(null)
   const travaDireto=useRef(false)
   const futuro = it.proximo_contato && it.proximo_contato > hoje
@@ -1272,7 +1280,7 @@ function ModalMensagem({ it, dias, hoje, semFotos = false, onFechar, onEnviou, o
             {para === 'dono' ? `Para ${[contatoDono, emailDono !== contatoDono.trim() && emailDono].filter(Boolean).join(' ou ')}. ` : ''}
             {it.status_pagina === 'publicado' && n0(it.visitas) ? `Com os números ${dias === 1 ? 'de hoje' : `dos últimos ${dias} dias`}. ` : ''}{semFotos && it.status_pagina === 'publicado' ? 'A página ainda não tem foto: o texto pede. ' : ''}Dá para mudar o texto antes.
           </p>
-          {zap && <RemetenteAbordagem onEscolher={setRemetente} bloqueado={enviandoDireto}/>}
+          {zap && <RemetenteAbordagem onEscolher={setRemetente} bloqueado={enviandoDireto} jaFala={jaFala}/>}
           {erroDireto && <div className="alert alert-error">{erroDireto}</div>}
           {!it.fora_motivo&&!it.mel?.sair&&<GeradorAbordagem key={para} it={it} dias={dias} para={para} texto={texto} onTexto={setTexto} onGerando={setGerando} bloqueado={enviandoDireto}/>}
           <textarea disabled={enviandoDireto||gerando} maxLength={2000} ref={caixa} className="pa-msg-texto" rows={10} value={texto} onChange={(e) => setTexto(e.target.value)} aria-label="Texto da mensagem" />
@@ -1337,8 +1345,11 @@ function GeradorAbordagem({it,dias,para,texto,onTexto,onGerando,bloqueado}){
 
 // Usa somente os chips próprios da área Disparo, sem mexer nos números dos salões.
 let remetentePreferido=''
-function RemetenteAbordagem({onEscolher,bloqueado}) {
-  const [numeros,setNumeros]=useState([]),[selecionado,setSelecionado]=useState(remetentePreferido),[erro,setErro]=useState(''),[ocupado,setOcupado]=useState(false),[form,setForm]=useState(false),[rotulo,setRotulo]=useState(''),[numero,setNumero]=useState(''),[qr,setQr]=useState(null)
+// na demonstração, o aviso só aparece quando pedido (sessionStorage)
+const demoJaFala=(it)=>{try{return sessionStorage.getItem('demo-ja-fala')==='1'?[{conversa:'demo',instancia:'mimo-disparo-2',rotulo:'Chip 2',ultima_em:new Date(Date.now()-26*3600e3).toISOString(),mensagens:3,no_ar:true}]:[]}catch{return []}}
+const DEMO_NUMEROS=[{instancia:'mimo-disparo',rotulo:'Chip 1',numero:'5513990000001',estado:'open'},{instancia:'mimo-disparo-2',rotulo:'Chip 2',numero:'5513990000002',estado:'close'}]
+function RemetenteAbordagem({onEscolher,bloqueado,jaFala=null}) {
+  const [numeros,setNumeros]=useState(()=>(isDemo?DEMO_NUMEROS:[])),[selecionado,setSelecionado]=useState(isDemo?'mimo-disparo':remetentePreferido),[erro,setErro]=useState(''),[ocupado,setOcupado]=useState(false),[form,setForm]=useState(false),[rotulo,setRotulo]=useState(''),[numero,setNumero]=useState(''),[qr,setQr]=useState(null)
   async function carregar(){
     if(isDemo)return
     try{const r=await disparo('abordagem_estado');setNumeros(r.numeros??[]);setSelecionado(v=>v||r.numeros?.find(n=>n.estado==='open')?.instancia||'');setErro('')}
@@ -1347,6 +1358,11 @@ function RemetenteAbordagem({onEscolher,bloqueado}) {
   useEffect(()=>{carregar();const t=setInterval(carregar,10000);return()=>clearInterval(t)},[])
   useEffect(()=>{const n=numeros.find(x=>x.instancia===selecionado);onEscolher(n?.estado==='open'?n.instancia:null);if(qr&&n?.estado==='open'){setQr(null);setForm(false)}},[numeros,selecionado,qr,onEscolher])
   const escolhido=numeros.find(x=>x.instancia===selecionado)
+  // 5.64.0 (375): o salão já conversa por um número: a janela já abre nele e avisa antes de sair por outro
+  const daConversa=jaFala?.[0]??null
+  const chipDaConversa=daConversa?numeros.find(x=>x.instancia===daConversa.instancia):null
+  const mexeu=useRef(false)
+  useEffect(()=>{if(daConversa&&chipDaConversa&&!mexeu.current)setSelecionado(daConversa.instancia)},[daConversa,chipDaConversa])
   async function conectar(n){
     if(ocupado||bloqueado||isDemo)return
     setOcupado(true);setErro('');setQr(null)
@@ -1355,13 +1371,18 @@ function RemetenteAbordagem({onEscolher,bloqueado}) {
   }
   return <section className="pa-remetente">
     <header><strong><MessageCircle size={17}/> WhatsApp de envio</strong><button type="button" className="pa-link" onClick={carregar} disabled={ocupado||bloqueado}><RotateCcw size={13}/> Atualizar</button></header>
-    <select aria-label="Número de envio" value={selecionado} disabled={ocupado||bloqueado} onChange={e=>{setSelecionado(e.target.value);remetentePreferido=e.target.value;setQr(null);setForm(false)}}>
+    <select aria-label="Número de envio" value={selecionado} disabled={ocupado||bloqueado} onChange={e=>{mexeu.current=true;setSelecionado(e.target.value);remetentePreferido=e.target.value;setQr(null);setForm(false)}}>
       <option value="">Selecione um número</option>{numeros.map(n=><option key={n.instancia} value={n.instancia}>{n.rotulo} · {n.numero||n.instancia} · {ESTADO_NUMERO[n.estado]?.[0]||n.estado}</option>)}
     </select>
     <div className="pa-remetente-acoes">{escolhido&&<span className={'pa-remetente-estado '+(escolhido.estado==='open'?'online':'')}>{ESTADO_NUMERO[escolhido.estado]?.[0]||escolhido.estado}</span>}
       {escolhido&&escolhido.estado!=='open'&&<button type="button" className="btn btn-ghost btn-mini" onClick={()=>conectar(escolhido)} disabled={ocupado||bloqueado}>Conectar / QR Code</button>}
       <button type="button" className="pa-link" onClick={()=>{setForm(v=>!v);setQr(null)}} disabled={ocupado||bloqueado}>+ Conectar outro número</button>
     </div>
+    {daConversa&&(selecionado===daConversa.instancia
+      ? (escolhido?.estado==='open'
+        ? <p className="pa-ja-fala ok" data-teste="pa-ja-fala">As mensagens com este salão estão sendo trocadas pelo <b>{daConversa.rotulo}</b>. Esta sai por ele também, na mesma conversa.</p>
+        : <p className="pa-ja-fala" role="alert" data-teste="pa-ja-fala">As mensagens com este salão estão no <b>{daConversa.rotulo}</b>, que não está conectado agora. Conecte-o para continuar a mesma conversa. Se escolher outro número acima, o salão recebe de um número que ele não conhece e abre uma segunda conversa.</p>)
+      : <p className="pa-ja-fala" role="alert" data-teste="pa-ja-fala">As mensagens com este salão estão sendo trocadas pelo <b>{daConversa.rotulo}</b>{daConversa.ultima_em?` (última ${haQuanto(daConversa.ultima_em)})`:''}. Quer chamar por esse mesmo? <button type="button" className="btn btn-ghost btn-mini" onClick={()=>{mexeu.current=true;setSelecionado(daConversa.instancia)}} disabled={ocupado||bloqueado} data-teste="pa-ja-fala-usar">Chamar pelo {daConversa.rotulo}</button><small>Se enviar pelo {escolhido?.rotulo||'número escolhido'}, o salão recebe de outro número e abre uma segunda conversa.</small></p>)}
     {form&&<div className="pa-remetente-form"><input placeholder="Nome do número (ex.: Comercial)" maxLength={40} value={rotulo} onChange={e=>setRotulo(e.target.value)}/><input placeholder="WhatsApp com DDD" inputMode="tel" value={numero} onChange={e=>setNumero(e.target.value)}/><button type="button" className="btn btn-primary btn-mini" disabled={ocupado||bloqueado||!rotulo.trim()||numero.replace(/\D/g,'').length<10} onClick={()=>conectar(null)}>Gerar QR Code</button></div>}
     {qr&&<div className="pa-remetente-qr">{qr.qr&&<img src={qr.qr} alt="QR Code para conectar WhatsApp"/>}{qr.codigo&&<b>Código: {qr.codigo}</b>}<small>WhatsApp → Aparelhos conectados → Conectar aparelho. Aguarde o estado Conectado.</small></div>}
     {erro&&<small role="alert" className="pa-remetente-erro">{erro}</small>}

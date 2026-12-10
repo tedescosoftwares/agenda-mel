@@ -545,7 +545,8 @@ Deno.serve(async (req) => {
       if(ech)return json({erro:'Não foi possível verificar a preferência de contato.'},500)
       const {data:saida,error:es}=await servico.from('guia_whats_saidas').select('chave').eq('chave',chave).limit(1)
       if(es||saida?.length)return json({erro:'Contato bloqueado ou preferência de contato indisponível.'},400)
-      if(await estadoDe(instancia)!=='open')return json({erro:'O número selecionado não está conectado.'},409)
+      // 5.64.0: a conversa pertence a um número; quando ele está fora, a mensagem diz qual é e o que fazer
+      if(await estadoDe(instancia)!=='open')return json({erro:`O ${chip.rotulo||'número'} não está conectado, e esta conversa sai por ele. Conecte-o em Comercial › Números. Para falar com o salão por outro número, abra a mensagem pela aba Salões e escolha o número lá (nasce uma conversa nova por ele).`},409)
       let conversa:string|null=null
       // 5.61.2 (372): a resposta a uma solicitação do próprio salão vem com o salão (novo.lugar). A conversa nasce
       // ligada a ele (não mais "por número"): o salão vira "abordado" na fila, ganha o contato no histórico e a conversa

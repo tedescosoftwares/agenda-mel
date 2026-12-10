@@ -44,6 +44,8 @@ function daAbordagem(x, novas) {
   return {
     chave: 'a:' + x.id, origem: 'abordagem', id: x.id, titulo: x.nome || 'Contato', pessoa: '', telefone: x.telefone, cidade: x.cidade || '', lugar_id: x.lugar_id ?? null,
     ultima: x.ultima || (x.direcao ? '' : 'Ainda sem mensagens'), ultimaDe: veio ? 'salao' : x.direcao === 'equipe' ? (implantando ? 'assistente' : 'equipe') : null, em: x.ultimo_em,
+    // 5.68.0 (380): quem mandou a última mensagem nossa, quando saiu pela MIMO
+    ultimaPor: x.direcao === 'equipe' && x.ultima_por ? String(x.ultima_por).split(' ')[0] : '',
     etapa, balde: criada ? 'encerradas' : implantando ? 'assistente' : veio ? 'responder' : 'retorno', nova: novas?.[x.id] != null, chip: x.rotulo || x.instancia || '', avulsa: !!x.avulsa,
   }
 }

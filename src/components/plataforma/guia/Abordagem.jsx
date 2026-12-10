@@ -458,6 +458,18 @@ export default function Abordagem({ g, periodo }) {
   const hoje = dados?.hoje ?? new Date().toISOString().slice(0, 10)
   const itens = useMemo(() => dados?.itens ?? [], [dados])
   const porId = useMemo(() => new Map(itens.map((it) => [it.lugar_id, it])), [itens])
+  // 5.68.0 (380): por salão, o último envio da equipe (quem e por qual número). Vem da caixa do Copiloto, que esta
+  // tela já lê; fica o envio mais recente quando o salão tem conversa em mais de um número.
+  const falouCom = useMemo(() => {
+    const m = new Map()
+    for (const c of avisosCopiloto.lista ?? []) {
+      if (!c.lugar_id || !c.enviou_por) continue
+      const antes = m.get(c.lugar_id)
+      if (antes && String(antes.em) >= String(c.enviou_em)) continue
+      m.set(c.lugar_id, { em: c.enviou_em, texto: [String(c.enviou_por).split(' ')[0], c.rotulo].filter(Boolean).join(' · ') })
+    }
+    return m
+  }, [avisosCopiloto.lista])
   useEffect(() => {
     const id = mensagemPedida.current
     if (!id || !porId.has(id)) return
@@ -766,7 +778,8 @@ export default function Abordagem({ g, periodo }) {
             <ol className="pa-itens">
               {lista.map((it, n) => (
                 <Linha key={it.lugar_id} comCidade={!!regiao} it={it} n={n + 1} hoje={hoje} ativo={atual?.lugar_id === it.lugar_id}
-                  saiu={!passaNaVisao(it, visao, hoje)} onSelecionar={selecionar} onMensagem={mensagemDa} />
+                  saiu={!passaNaVisao(it, visao, hoje)} onSelecionar={selecionar} onMensagem={mensagemDa}
+                  falou={falouCom.get(it.lugar_id)?.texto ?? ''} falouEm={falouCom.get(it.lugar_id)?.em ?? null} />
               ))}
             </ol>
           )}
@@ -944,7 +957,7 @@ const bairrosNome = (slug) => String(slug).split('-').map((p) => p.charAt(0).toU
 
 // ---- uma linha da fila ----
 // memo: trocar o salão aberto não redesenha as outras linhas
-const Linha = memo(function Linha({ it, n, hoje, ativo, saiu, onSelecionar, onMensagem, comCidade = false }) {
+const Linha = memo(function Linha({ it, n, hoje, ativo, saiu, onSelecionar, onMensagem, comCidade = false, falou = '', falouEm = null }) {
   const c = calor(it)
   const motivos = (it.motivos ?? []).filter((m) => m.peso !== 0 || m.tipo === 'info').slice(0, 4)
   const atrasado = it.proximo_contato && it.proximo_contato <= hoje
@@ -964,6 +977,8 @@ const Linha = memo(function Linha({ it, n, hoje, ativo, saiu, onSelecionar, onMe
             {it.proximo_contato && <span className={'pa-quando' + (atrasado ? ' atrasado' : '')}><AlarmClock size={12} /> {quando(it.proximo_contato, hoje)}</span>}
             {saiu && <span className="pa-saiu-tag">saiu deste filtro</span>}
           </span>
+          {/* 5.68.0: quem mandou a última mensagem para este salão, por qual número e há quanto tempo */}
+          {falou && <span className="pa-falou" data-teste="pa-falou" title={falouEm ? new Date(falouEm).toLocaleString('pt-BR') : undefined}><MessageCircle size={12} /> {falou}{falouEm ? ' · ' + haQuanto(falouEm) : ''}</span>}
           <span className="pa-motivos">
             {motivos.map((m, i) => <span key={i} className={'pa-motivo ' + m.tipo}>{m.texto}</span>)}
           </span>

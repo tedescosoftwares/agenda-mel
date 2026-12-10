@@ -1315,3 +1315,9 @@ Só front. `CopilotoAbordagem.jsx`: componente `Selo` (`pa-selo enviado|entregue
 - **Migração 379**: `plataforma_equipe_por(email_, confirma)` substitui a de um argumento. Conta ligada a salão (papel `admin` ou `profissional`, dona, `salon_members` ou `professionals`) é recusada com `de_salao`; conta só de cliente devolve `confirmar` e só recebe o acesso com `confirma = true`.
 - **Função `plataforma-cadastrar`**, ação `equipe_incluir`: aceita `confirma` e repassa `confirmar`/`de_salao`; depois de criar a conta chama a função com `confirma = true`.
 - **Tela** (`EquipeDaPlataforma.jsx`): bloco "Novo usuário" com nome completo e e-mail sempre visíveis e botão "Criar usuário"; aviso com "Usar essa conta" quando o e-mail já é de cliente.
+
+## Evolução 5.68.0
+
+- **Migração 380**: nada novo é gravado. `abordagem_conversa` devolve `por_nome` em cada mensagem da equipe (casando `abordagem_mensagens.msg_id` com `guia_abordagem_envios.msg_id` do mesmo número e contato) e `abordagem_caixa` devolve `ultima_por`, `enviou_por` e `enviou_em` (último envio `enviado` daquele contato por aquele número). Dois índices em `guia_abordagem_envios`: por `msg_id` e por `(instancia, telefone, criado_em desc)`.
+- **Telas**: `CopilotoAbordagem.jsx` (rótulo da bolha), `caixaComercial.js` + `ConversasComercial.jsx` (`ultimaPor` na linha da conversa) e `Abordagem.jsx` (`falouCom`, a partir da caixa que a tela já lê; `pa-falou` na `Linha`). Sem consulta nova.
+- Segundo item do plano de produtividade do Comercial.

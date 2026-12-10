@@ -249,7 +249,7 @@ function Item({ l, ativo, onAbrir }) {
         <span className={'cx-av ' + l.origem} aria-hidden="true">{iniciais(l.titulo)}</span>
         <span className="cx-item-meio">
           <b>{l.titulo}</b>
-          <span className="cx-item-msg">{l.pessoa && l.ultimaDe === 'salao' ? l.pessoa.split(' ')[0] + ': ' : QUEM[l.ultimaDe] ?? ''}{l.ultima || 'sem mensagens'}</span>
+          <span className="cx-item-msg">{l.pessoa && l.ultimaDe === 'salao' ? l.pessoa.split(' ')[0] + ': ' : l.ultimaPor ? l.ultimaPor + ': ' : QUEM[l.ultimaDe] ?? ''}{l.ultima || 'sem mensagens'}</span>
           <span className="cx-tags">{ORIGENS_ANTIGAS && <span className={'cx-tag ' + corOrigem}>{rotOrigem}</span>}{l.etapa && <span className={'cx-tag ' + (l.etapa[1] || '')}>{l.etapa[0]}</span>}<small>{[l.cidade, ORIGENS_ANTIGAS ? null : l.chip].filter(Boolean).join(' · ')}</small></span>
         </span>
         <span className="cx-item-fim"><time title={l.em ? quando(l.em) : undefined}>{haQuanto(l.em)}</time>{l.nova && <i aria-label="mensagem nova" />}</span>

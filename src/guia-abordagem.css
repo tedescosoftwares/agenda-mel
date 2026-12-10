@@ -753,3 +753,7 @@
 .pa-em-implantacao p { margin: 0; }
 .pa-em-implantacao p + p { margin-top: 6px; }
 .pa-em-implantacao .btn { background: #fff; margin-left: 4px; vertical-align: middle; }
+
+/* 5.68.0: na linha do salão, quem mandou a última mensagem, por qual número e quando */
+.pa-falou { display: inline-flex; align-items: center; gap: 0.3rem; margin-top: 0.15rem; font-size: 0.76rem; font-weight: 600; color: #5b3fa8; }
+.pa-falou svg { flex: none; }

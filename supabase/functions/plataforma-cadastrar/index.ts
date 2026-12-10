@@ -15,9 +15,10 @@
 //        confirmação, com o link que prova o e-mail quando ela abre. Com o mesmo e-mail de hoje, só manda de novo.
 //        O link volta na resposta para copiar, caso o e-mail não chegue.
 //
-//   POST { acao: 'equipe_incluir', email, nome, base }   (5.67.0, migração 378)
-//        inclui uma pessoa na equipe da Plataforma. Se o e-mail já tem conta, ela só ganha o acesso. Se não tem, a
-//        conta é criada (com o nome informado) e ela recebe o link de criar a senha, que também volta para copiar.
+//   POST { acao: 'equipe_incluir', email, nome, confirma, base }   (5.67.0 e 5.67.1, migrações 378 e 379)
+//        cria um usuário da Plataforma: uma conta própria, sem ligação com salão, que recebe o link de criar a senha
+//        (o link também volta para copiar). E-mail de conta de salão é recusado; e-mail de conta só de cliente passa
+//        a ter o acesso apenas com confirma = true.
 //
 // Senha nunca passa por aqui nem pelo WhatsApp: a cliente cria a dela no link seguro (mimo.com.vc/senha).
 // Só quem tem o perfil 'plataforma' chama.
@@ -135,16 +136,16 @@ Deno.serve(async (req) => {
   if (corpo.acao === 'equipe_incluir') {
     const email = String(corpo.email ?? '').trim().toLowerCase()
     const nome = String(corpo.nome ?? '').trim().replace(/\s+/g, ' ')
-    const { data: a, error: e0 } = await quem.rpc('plataforma_equipe_por', { email_: email })
+    const { data: a, error: e0 } = await quem.rpc('plataforma_equipe_por', { email_: email, confirma: corpo.confirma === true })
     if (e0) return json({ erro: e0.message }, 400)
     if (a?.ok) return json({ ok: true, criada: false, ja: Boolean(a.ja), nome: a.nome ?? null, email })
-    if (a?.existe !== false) return json({ ok: false, motivo: a?.motivo ?? 'Não deu para incluir.' })
-    // o e-mail ainda não tem conta: cria (confirmada, com senha aleatória que ninguém conhece) e manda o link
-    if (nome.length < 3) return json({ ok: false, precisa_nome: true, motivo: 'Esse e-mail ainda não tem conta na MIMO. Diga o nome da pessoa para criar a conta dela.' })
+    if (a?.existe !== false) return json({ ok: false, motivo: a?.motivo ?? 'Não deu para criar o usuário.', confirmar: Boolean(a?.confirmar), de_salao: Boolean(a?.de_salao), nome: a?.nome ?? null })
+    // o caminho normal: o e-mail não tem conta. Cria (confirmada, com senha aleatória que ninguém conhece) e manda o link
+    if (nome.length < 3) return json({ ok: false, precisa_nome: true, motivo: 'Diga o nome completo da pessoa.' })
     const { data: c, error: e1 } = await servico.auth.admin.createUser({ email, email_confirm: true, password: senhaAleatoria(), user_metadata: { full_name: nome, equipe_plataforma: true } })
     if (e1 || !c?.user?.id) return json({ ok: false, motivo: `Não deu para criar a conta: ${e1?.message ?? 'sem resposta'}` })
-    const { data: b, error: e2 } = await quem.rpc('plataforma_equipe_por', { email_: email })
-    if (e2 || !b?.ok) return json({ ok: false, motivo: `A conta foi criada, mas o acesso não foi dado: ${e2?.message ?? b?.motivo ?? 'sem resposta'}. Tente incluir de novo.` })
+    const { data: b, error: e2 } = await quem.rpc('plataforma_equipe_por', { email_: email, confirma: true })
+    if (e2 || !b?.ok) return json({ ok: false, motivo: `A conta foi criada, mas o acesso não foi dado: ${e2?.message ?? b?.motivo ?? 'sem resposta'}. Tente criar de novo com o mesmo e-mail.`, confirmar: true })
     const { data: l, error: e3 } = await servico.auth.admin.generateLink({ type: 'recovery', email, options: { redirectTo: `${base}/senha` } })
     const link = l?.properties?.action_link ?? null
     const aviso = e3 || !link ? `Não deu para gerar o link de criar a senha${e3 ? ` (${e3.message})` : ''}. Ela pode usar "Esqueci a senha" em ${base}/login.` : null

@@ -280,15 +280,20 @@ const EQUIPE_DEMO = [
   { id: 'eq-1', nome: 'Bruno Tedesco', email: 'bruno@exemplo.com', eu: true, entrou: true, ultimo_acesso: new Date(Date.now() - 4 * 60000).toISOString() },
   { id: 'eq-2', nome: 'Marina Lopes', email: 'marina@exemplo.com', eu: false, entrou: true, ultimo_acesso: new Date(Date.now() - 3 * 3600000).toISOString() },
 ]
-export function demoEquipeIncluir({ email, nome }) {
-  const em = String(email ?? '').trim().toLowerCase()
+export function demoEquipeIncluir({ email, nome, confirma }) {
+  const em = String(email ?? '').trim().toLowerCase(), quem = String(nome ?? '').trim()
   const ja = EQUIPE_DEMO.find((p) => p.email === em)
   if (ja) return { ok: true, criada: false, ja: true, nome: ja.nome, email: em }
-  // no demo, quem termina em @exemplo.com "já tem conta"; os outros pedem o nome e a conta é criada
-  if (/@exemplo\.com$/.test(em)) { const n = em.split('@')[0].replace(/^./, (c) => c.toUpperCase()); EQUIPE_DEMO.push({ id: 'eq-' + (EQUIPE_DEMO.length + 1), nome: n, email: em, eu: false, entrou: true, ultimo_acesso: new Date(Date.now() - 86400000).toISOString() }); return { ok: true, criada: false, ja: false, nome: n, email: em } }
-  if (String(nome ?? '').trim().length < 3) return { ok: false, precisa_nome: true, motivo: 'Esse e-mail ainda não tem conta na MIMO. Diga o nome da pessoa para criar a conta dela.' }
-  EQUIPE_DEMO.push({ id: 'eq-' + (EQUIPE_DEMO.length + 1), nome: String(nome).trim(), email: em, eu: false, entrou: false, ultimo_acesso: null })
-  return { ok: true, criada: true, ja: false, nome: String(nome).trim(), email: em, enviado: true, link: 'https://mimo.com.vc/senha#demo', aviso: null }
+  // no demo: "dona@..." é conta de salão (recusa) e "cliente@..." é conta só de cliente (pede confirmação)
+  if (/^dona@/.test(em)) return { ok: false, de_salao: true, motivo: 'Esse e-mail já é de uma conta de salão (dona, equipe ou profissional). O usuário da Plataforma precisa de um e-mail só dele.' }
+  if (/^cliente@/.test(em)) {
+    if (!confirma) return { ok: false, confirmar: true, nome: 'Paula Reis', motivo: 'Esse e-mail já tem uma conta de cliente na MIMO, em nome de Paula Reis. Dá para usar essa mesma conta na Plataforma: ela entra com a senha que já tem.' }
+    EQUIPE_DEMO.push({ id: 'eq-' + (EQUIPE_DEMO.length + 1), nome: 'Paula Reis', email: em, eu: false, entrou: true, ultimo_acesso: new Date(Date.now() - 86400000).toISOString() })
+    return { ok: true, criada: false, ja: false, nome: 'Paula Reis', email: em }
+  }
+  if (quem.length < 3) return { ok: false, precisa_nome: true, motivo: 'Diga o nome completo da pessoa.' }
+  EQUIPE_DEMO.push({ id: 'eq-' + (EQUIPE_DEMO.length + 1), nome: quem, email: em, eu: false, entrou: false, ultimo_acesso: null })
+  return { ok: true, criada: true, ja: false, nome: quem, email: em, enviado: true, link: 'https://mimo.com.vc/senha#demo', aviso: null }
 }
 
 const CONFIG_PUBLICA_DEMO = { instagram: 'mimo.com.vc', agendar_sem_cadastro: 'ligado', entrar_por_codigo: 'ligado' }   // 3.99.1: o @ e o convite do Instagram do guia (Plataforma › Guia › Instagram)

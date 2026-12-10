@@ -1309,3 +1309,9 @@ Só front. `CopilotoAbordagem.jsx`: componente `Selo` (`pa-selo enviado|entregue
 - **Função `plataforma-cadastrar`**, ação `equipe_incluir`: conta existente só ganha o acesso; sem conta, pede o nome, cria a conta confirmada com senha aleatória, dá o acesso, gera o link `recovery` para `/senha` e manda o convite.
 - **Tela**: `EquipeDaPlataforma.jsx` substitui o campo "Promover a plataforma" em `Configuracoes.jsx`. `promover_plataforma` continua no banco, sem uso na tela.
 - Primeiro item do plano de produtividade do Comercial: os nomes já gravados em `guia_abordagens.atualizado_por_nome` e `guia_abordagem_acoes.por_nome` passam a distinguir as pessoas.
+
+## Evolução 5.67.1
+
+- **Migração 379**: `plataforma_equipe_por(email_, confirma)` substitui a de um argumento. Conta ligada a salão (papel `admin` ou `profissional`, dona, `salon_members` ou `professionals`) é recusada com `de_salao`; conta só de cliente devolve `confirmar` e só recebe o acesso com `confirma = true`.
+- **Função `plataforma-cadastrar`**, ação `equipe_incluir`: aceita `confirma` e repassa `confirmar`/`de_salao`; depois de criar a conta chama a função com `confirma = true`.
+- **Tela** (`EquipeDaPlataforma.jsx`): bloco "Novo usuário" com nome completo e e-mail sempre visíveis e botão "Criar usuário"; aviso com "Usar essa conta" quando o e-mail já é de cliente.

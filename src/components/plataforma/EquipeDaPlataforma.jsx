@@ -6,15 +6,16 @@ import { supabase } from '../../lib/supabase'
 import { chamar } from '../../lib/pagamento'
 import { useDialogo } from '../../context/DialogoContext'
 
-// 5.67.0 (migração 378): quem cuida da Plataforma, com um login para cada pessoa.
-// Mostra quem tem acesso, inclui pelo e-mail (cria a conta se ela ainda não existe e manda o link de criar a senha)
-// e tira o acesso pela tela. Antes só dava para promover uma conta já criada, e tirar era pelo SQL Editor.
+// 5.67.0 e 5.67.1 (migrações 378 e 379): quem cuida da Plataforma, com um usuário para cada pessoa.
+// O usuário da Plataforma é uma conta própria, sem ligação com salão: a tela cria (nome e e-mail), manda o link de
+// criar a senha e tira o acesso. E-mail de conta de salão é recusado; e-mail de conta só de cliente pede confirmação.
+// Antes só dava para promover uma conta já criada, e tirar era pelo SQL Editor.
 export default function EquipeDaPlataforma() {
   const { confirmar } = useDialogo()
   const [lista, setLista] = useState(null)
   const [email, setEmail] = useState('')
   const [nome, setNome] = useState('')
-  const [pedeNome, setPedeNome] = useState(false)
+  const [jaTem, setJaTem] = useState(null)   // o e-mail já é de uma conta de cliente: { motivo, nome }
   const [indo, setIndo] = useState(false)
   const [erro, setErro] = useState('')
   const [feito, setFeito] = useState(null)
@@ -23,18 +24,18 @@ export default function EquipeDaPlataforma() {
   const ler = useCallback(() => supabase.rpc('plataforma_equipe').then(({ data, error }) => { if (error) setErro(error.message); setLista(Array.isArray(data) ? data : []) }), [])
   useEffect(() => { ler() }, [ler])
 
-  async function incluir() {
-    const alvo = email.trim().toLowerCase()
+  async function criar(confirma = false) {
+    const alvo = email.trim().toLowerCase(), quem = nome.trim()
     if (!alvo || indo) return
     setErro(''); setFeito(null); setCopiado(false)
-    if (!pedeNome && !(await confirmar({ titulo: 'Incluir na equipe?', texto: `${alvo} passa a ver e mexer em tudo na Plataforma: salões, conversas, números e configurações.`, ok: 'Incluir' }))) return
+    if (!confirma && !(await confirmar({ titulo: 'Criar o usuário?', texto: `${quem || alvo} passa a ver e mexer em tudo na Plataforma: salões, conversas, números e configurações. O link de criar a senha vai para ${alvo}.`, ok: 'Criar usuário' }))) return
     setIndo(true)
     try {
-      const x = await chamar('plataforma-cadastrar', { acao: 'equipe_incluir', email: alvo, nome: nome.trim(), base: window.location.origin })
-      if (x?.precisa_nome) { setPedeNome(true); setErro(pedeNome ? x.motivo : ''); return }
-      if (!x?.ok) { setErro(x?.motivo ?? 'Não deu para incluir.'); return }
-      setFeito(x); setEmail(''); setNome(''); setPedeNome(false); ler()
-    } catch (e) { setErro(e?.message ?? 'Não deu para incluir.') } finally { setIndo(false) }
+      const x = await chamar('plataforma-cadastrar', { acao: 'equipe_incluir', email: alvo, nome: quem, confirma, base: window.location.origin })
+      if (x?.confirmar && !x?.ok) { setJaTem({ motivo: x.motivo, nome: x.nome }); return }
+      if (!x?.ok) { setJaTem(null); setErro(x?.motivo ?? 'Não deu para criar o usuário.'); return }
+      setFeito(x); setEmail(''); setNome(''); setJaTem(null); ler()
+    } catch (e) { setErro(e?.message ?? 'Não deu para criar o usuário.') } finally { setIndo(false) }
   }
   async function tirar(p) {
     if (!(await confirmar({ titulo: 'Tirar o acesso?', texto: `${p.nome || p.email} deixa de entrar na Plataforma na hora. A conta dela continua existindo e o que ela já fez fica registrado.`, ok: 'Tirar o acesso', perigo: true }))) return
@@ -48,7 +49,7 @@ export default function EquipeDaPlataforma() {
   }
 
   return (
-    <Painel Icon={UsersIcon} titulo="Quem cuida da plataforma" sub="Um login para cada pessoa: assim cada ação fica com o nome de quem fez." className="plat-equipe">
+    <Painel Icon={UsersIcon} titulo="Quem cuida da plataforma" sub="Um usuário para cada pessoa: assim cada ação fica com o nome de quem fez." className="plat-equipe">
       {lista === null ? <Vazio>Lendo a equipe…</Vazio> : lista.length === 0 ? <Vazio>Sem resposta. A migração 378 já rodou?</Vazio> : (
         <ul className="plat-equipe-lista" data-teste="equipe-lista">
           {lista.map((p) => (
@@ -65,27 +66,30 @@ export default function EquipeDaPlataforma() {
         </ul>
       )}
       <div className="form plat-equipe-form">
-        <label>Incluir alguém (e-mail)<input type="email" value={email} onChange={(e) => { setEmail(e.target.value); setPedeNome(false); setErro('') }} placeholder="pessoa@email.com" data-teste="equipe-email" /></label>
-        {pedeNome && (
-          <>
-            <small className="muted plat-apagar-dica">Esse e-mail ainda não tem conta na MIMO. Diga o nome dela: a conta é criada e ela recebe o link para criar a senha.</small>
-            <label>Nome completo<input value={nome} onChange={(e) => setNome(e.target.value)} placeholder="Nome e sobrenome" autoFocus data-teste="equipe-nome" /></label>
-          </>
-        )}
-        <button className="btn btn-primary" onClick={incluir} disabled={!email.trim() || indo || (pedeNome && nome.trim().length < 3)} data-teste="equipe-incluir"><UserPlus size={15} aria-hidden="true" /> {indo ? 'Incluindo…' : pedeNome ? 'Criar a conta e incluir' : 'Incluir na equipe'}</button>
+        <strong className="plat-equipe-novo">Novo usuário</strong>
+        <label>Nome completo<input value={nome} onChange={(e) => setNome(e.target.value)} placeholder="Nome e sobrenome" data-teste="equipe-nome" /></label>
+        <label>E-mail<input type="email" value={email} onChange={(e) => { setEmail(e.target.value); setJaTem(null); setErro('') }} placeholder="pessoa@email.com" data-teste="equipe-email" /></label>
+        <small className="muted plat-apagar-dica">É uma conta só da Plataforma, sem salão. A pessoa recebe no e-mail o link para criar a senha.</small>
+        <button className="btn btn-primary" onClick={() => criar(false)} disabled={!email.trim() || nome.trim().length < 3 || indo} data-teste="equipe-incluir"><UserPlus size={15} aria-hidden="true" /> {indo ? 'Criando…' : 'Criar usuário'}</button>
       </div>
+      {jaTem && (
+        <div className="plat-equipe-jatem" data-teste="equipe-jatem">
+          <p>{jaTem.motivo}</p>
+          <button className="btn btn-ghost" onClick={() => criar(true)} disabled={indo}>Usar essa conta</button>
+        </div>
+      )}
       {erro && <div className="alert alert-error" data-teste="equipe-erro">{erro}</div>}
       {feito && (
         <div className="plat-dona-email-ok" data-teste="equipe-ok">
           <p>{feito.criada
-            ? <>Conta criada para <b>{feito.nome}</b>. {feito.enviado ? <>O link de criar a senha foi para <b>{feito.email}</b>.</> : 'O e-mail não entrou na fila: mande o link pelo WhatsApp.'}</>
-            : feito.ja ? <><b>{feito.nome || feito.email}</b> já estava na equipe.</>
-              : <><b>{feito.nome || feito.email}</b> entrou na equipe. Ela entra com o e-mail e a senha que já usa na MIMO.</>}</p>
+            ? <>Usuário criado para <b>{feito.nome}</b>. {feito.enviado ? <>O link de criar a senha foi para <b>{feito.email}</b>.</> : 'O e-mail não entrou na fila: mande o link pelo WhatsApp.'}</>
+            : feito.ja ? <><b>{feito.nome || feito.email}</b> já tinha o acesso.</>
+              : <><b>{feito.nome || feito.email}</b> agora tem o acesso. Ela entra com o e-mail e a senha que já usa na MIMO.</>}</p>
           {feito.aviso && <p className="muted">{feito.aviso}</p>}
           {feito.link && <button className="btn btn-ghost" onClick={() => copiar(feito.link)}><Copy size={14} aria-hidden="true" /> {copiado ? 'Copiado' : 'Copiar o link de criar a senha'}</button>}
         </div>
       )}
-      <p className="muted plat-nota">Quem está aqui vê e mexe em tudo na Plataforma. Não use com dona de salão.</p>
+      <p className="muted plat-nota">Quem está aqui vê e mexe em tudo na Plataforma. Conta de salão não entra: o usuário da Plataforma tem um e-mail só dele.</p>
     </Painel>
   )
 }

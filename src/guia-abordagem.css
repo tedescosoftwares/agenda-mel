@@ -731,3 +731,13 @@
 /* 5.61.2: lista vazia com filtro ligado: diz qual filtro e deixa limpar ali mesmo */
 .pa-vazio-filtros { margin: 14px 16px 0; padding: 10px 14px; border-radius: 12px; background: #fff7e8; border: 1px solid #f3dfb8; color: #7a4700; font-size: .86rem; line-height: 1.45; }
 .pa-vazio-filtros .pa-link { margin-left: 4px; }
+
+/* 5.62.0: a mensagem que o WhatsApp recusou ou não confirmou, e o atalho para reenviar */
+.pa-selo-linha { display: inline-flex; align-items: center; gap: 6px; align-self: flex-end; flex-wrap: wrap; justify-content: flex-end; }
+.pa-selo-linha .pa-selo { align-self: auto; }
+.pa-selo.recusada, .pa-copiloto.pa-copiloto-embutido .pa-copiloto-bolha.equipe .pa-selo.recusada { background: #fff; color: #b3261e; }
+.pa-selo.pendente, .pa-copiloto.pa-copiloto-embutido .pa-copiloto-bolha.equipe .pa-selo.pendente { background: #fff4e0; color: #8a5200; }
+.pa-selo-reenviar { display: inline-flex; align-items: center; gap: 4px; margin-top: 5px; padding: 2px 9px; border-radius: 999px; border: 1px solid rgba(255,255,255,.7); background: transparent; color: inherit; font: inherit; font-size: 0.74rem; font-weight: 700; cursor: pointer; }
+.pa-selo-reenviar:hover { background: rgba(255,255,255,.18); }
+.pa-situacao.recusada { background: #fdecea; color: #8c1d18; border-color: #f5c2bd; }
+.pa-situacao.pendente { background: #fff7e8; color: #7a4700; border-color: #f3dfb8; }

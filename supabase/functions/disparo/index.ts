@@ -580,6 +580,13 @@ Deno.serve(async (req) => {
         conversa=ab.data
       }
       if(!novo&&corpo.conversa && corpo.conversa!==conversa)return json({erro:'O contato mudou. Abra a conversa novamente.'},409)
+      // 5.62.0 (373): o freio dos números de vendas. Só a abordagem nova (conversa ainda sem mensagem) é freada: pelo teto
+      // do dia daquele número e quando o WhatsApp acabou de recusar mensagens dele. Num banco sem a 373, segue como antes.
+      {
+        const {data:pode,error:ep}=await servico.rpc('abordagem_pode_abordar',{instancia_:instancia,conversa_:conversa})
+        const p=pode as {ok?:boolean;motivo?:string;texto?:string}|null
+        if(!ep&&p&&p.ok===false)return json({erro:p.texto||'Este número não pode iniciar conversa nova agora.',freio:p.motivo||true},409)
+      }
       const {data:modo,error:emodo}=await servico.from('abordagem_conversas').select('implantacao_estado,implantacao_lease').eq('id',conversa).single()
       if(emodo||modo?.implantacao_lease||['ativa','iniciando'].includes(modo?.implantacao_estado))return json({erro:'Pause a implantação e aguarde a execução terminar antes de enviar.'},409)
       if(corpo.conversa&&!novo){

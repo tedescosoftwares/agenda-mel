@@ -607,7 +607,12 @@ Deno.serve(async (req) => {
     })
     if (!ed && (dd as { extra?: boolean } | null)?.extra) {
       // 5.23 (349): entregue e lido também na conversa do Copiloto (sem a 349, o erro é ignorado)
-      for (const s of status) { if (['enviado','entregue','lido'].includes(s.status)) { try { await db.rpc('abordagem_status', { instancia_: corpo.instance, msg_: s.id, status_: s.status }) } catch { /* melhor-esforço */ } } }
+      // 5.62.0 (373): o WhatsApp recusou a mensagem (a Evolution avisa com ERROR; é o que acontece com a conta restrita nos
+      // aparelhos conectados). Antes esse aviso era jogado fora e o painel seguia mostrando a mensagem como enviada.
+      for (const s of status) {
+        const st = s.status === 'falhou' ? 'recusada' : s.status
+        if (['enviado','entregue','lido','recusada'].includes(st)) { try { await db.rpc('abordagem_status', { instancia_: corpo.instance, msg_: s.id, status_: st }) } catch { /* melhor-esforço */ } }
+      }
       // 5.60.7 (369): o contato só pelo identificador interno. Primeiro o que é nosso (eco e entregue/lida): o id da
       // mensagem acha a conversa. Depois a resposta que ainda não tem par: a Evolution diz o que nós mandamos àquele
       // identificador. Par novo: as respostas que a Evolution guardou e o app tinha perdido voltam para a conversa.

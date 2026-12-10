@@ -203,3 +203,6 @@
 .pa-sem-rascunho { display: flex; gap: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap; margin: 2px 0 6px; padding: 10px 14px; border-radius: 12px; background: #fff7e8; border: 1px solid #f3dfb8; color: #7a4700; font-size: 13px; line-height: 1.4; }
 .pa-sem-rascunho span { flex: 1 1 260px; min-width: 0; }
 .pa-sem-rascunho .btn { flex: none; background: #fff; }
+
+/* 5.62.0: o WhatsApp recusando as mensagens de um número de vendas */
+.cx-recusando { margin: 0; padding: 10px 14px; border-radius: 12px; background: #fdecea; border: 1px solid #f5c2bd; color: #8c1d18; font-size: 13px; line-height: 1.45; }

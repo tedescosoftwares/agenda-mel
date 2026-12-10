@@ -7,7 +7,7 @@
 // Os números do período (funis) continuam em "ver números".
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Search, X, Plus, ArrowLeft, BarChart3, LoaderCircle, MessagesSquare, Send, Play, Pause, Undo2, Smartphone, ExternalLink, Handshake, Bot, RefreshCw, GraduationCap, SlidersHorizontal, History } from 'lucide-react'
-import { supabase } from '../../../lib/supabase'
+import { supabase, isDemo } from '../../../lib/supabase'
 import { chamar } from '../../../lib/pagamento'
 import { disparo } from '../../../lib/disparo'
 import { haQuanto } from '../Pecas'
@@ -25,6 +25,9 @@ import '../../../guia-conversas.css'
 const CHAVE_BALDE = 'mimo-comercial-conversas-balde'
 const lerBalde = () => { try { const v = localStorage.getItem(CHAVE_BALDE); return BALDES.some(([id]) => id === v) ? v : 'responder' } catch { return 'responder' } }
 const hora = (iso) => (iso ? new Date(iso).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) : '')
+
+// na demonstração o aviso de recusa só aparece quando pedido (sessionStorage), para não poluir as outras telas
+const DEMO_RECUSANDO = () => { try { return sessionStorage.getItem('demo-chip-recusando') === '1' ? [{ instancia: 'mimo-disparo', rotulo: 'Chip 1', recusando: true }] : [] } catch { return [] } }
 
 export default function ConversasComercial({ g, periodo }) {
   const avisos = useCopilotoAvisos()
@@ -62,6 +65,19 @@ export default function ConversasComercial({ g, periodo }) {
   const [treino, setTreino] = useState(false)       // o Treinamento do Copiloto (com o simulador e a base de conhecimento)
   const [prefs, setPrefs] = useState(false)         // o quadro de preferências aberto
   // 5.60.8: confere o histórico do número de vendas e devolve às conversas as respostas que não chegaram ao painel
+  // 5.62.0 (373): o WhatsApp está recusando as mensagens de algum número de vendas? (conta restrita nos aparelhos conectados)
+  const [recusando, setRecusando] = useState([])
+  useEffect(() => {
+    let vivo2 = true
+    const ler2 = async () => {
+      if (document.hidden) return
+      if (isDemo) { setRecusando(DEMO_RECUSANDO()); return }
+      const { data, error } = await supabase.rpc('abordagem_chips_situacao')
+      if (vivo2 && !error && Array.isArray(data)) setRecusando(data.filter((x) => x.recusando))
+    }
+    ler2(); const t = setInterval(ler2, 60000)
+    return () => { vivo2 = false; clearInterval(t) }
+  }, [])
   const [buscando, setBuscando] = useState(false)
   const [achado, setAchado] = useState('')          // o resultado da busca, logo abaixo dos botões (aparece também no celular)
   const buscarPerdidas = async () => {
@@ -144,6 +160,7 @@ export default function ConversasComercial({ g, periodo }) {
           </div>
         </div>
       </div>
+      {recusando.length > 0 && <p className="cx-recusando" role="alert" data-teste="cx-recusando"><b>O WhatsApp está recusando as mensagens do {recusando.map((x) => x.rotulo).join(' e do ')}.</b> A conta está restrita nos aparelhos conectados: abordagens novas por {recusando.length === 1 ? 'ele' : 'eles'} ficam pausadas por 1 hora desde a última recusa. Quem escreveu há pouco pode ser respondido; para os outros, use o WhatsApp do celular do chip. O prazo aparece no WhatsApp do chip.</p>}
       {achado && <p className="cx-aviso cx-achado" role="status" data-teste="cx-achado">{achado} <button type="button" onClick={() => setAchado('')} aria-label="Fechar aviso"><X size={13} /></button></p>}
       {(erro || avisos.erro) && <div className="alert alert-error cx-erro">{erro || avisos.erro} <button type="button" className="plat-link" onClick={() => { ler(); avisos.lerLista() }}><RefreshCw size={13} /> Tentar de novo</button></div>}
 

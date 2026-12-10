@@ -17,6 +17,8 @@ const DEMO = [
 ]
 
 const DEMO_USO = { 'mimo-disparo': { enviadas: 84, recebidas: 31, hoje_enviadas: 12, hoje_recebidas: 5, conversas: 46, novas: 22, disparos: 0, ultima: new Date(Date.now() - 6 * 60000).toISOString() }, 'mimo-disparo-2': { enviadas: 9, recebidas: 2, hoje_enviadas: 0, hoje_recebidas: 0, conversas: 7, novas: 4, disparos: 0, ultima: new Date(Date.now() - 26 * 3600000).toISOString() }, comercial: { enviadas: 37, recebidas: 29, hoje_enviadas: 6, hoje_recebidas: 5, conversas: 11, novas: 4, disparos: 0, ultima: new Date(Date.now() - 40 * 60000).toISOString() } }
+// 5.62.0 (373): o freio de cada número (abordagens novas hoje, teto do dia e se o WhatsApp está recusando)
+const DEMO_FREIO = { 'mimo-disparo': { novas_hoje: 12, teto: 30, teto_automatico: true, dias: 9, recusando: false }, 'mimo-disparo-2': { novas_hoje: 10, teto: 10, teto_automatico: true, dias: 2, recusando: true, ultima_recusa_em: new Date(Date.now() - 14 * 60000).toISOString() } }
 const n0 = (v) => Number(v ?? 0)
 const nf = (v) => n0(v).toLocaleString('pt-BR')
 
@@ -38,6 +40,21 @@ export default function NumerosDeVendas({ onConfigurar, periodo = 7 }) {
     setSemUso(false); setUso(chips)
   }, [periodo])
   useEffect(() => { lerUso(); const t = setInterval(() => { if (document.visibilityState === 'visible') lerUso() }, 30000); return () => clearInterval(t) }, [lerUso])
+  const [freio, setFreio] = useState(null)
+  const lerFreio = useCallback(async () => {
+    if (isDemo) { setFreio(DEMO_FREIO); return }
+    const { data, error } = await supabase.rpc('abordagem_chips_situacao')
+    if (!vivo.current || error || !Array.isArray(data)) return   // banco sem a 373: o cartão fica como era
+    setFreio(Object.fromEntries(data.map((x) => [x.instancia, x])))
+  }, [])
+  useEffect(() => { lerFreio(); const t = setInterval(() => { if (document.visibilityState === 'visible') lerFreio() }, 30000); return () => clearInterval(t) }, [lerFreio])
+  const mudarTeto = async (n, valor) => {
+    const v = String(valor ?? '').trim() === '' ? null : Number(valor)
+    if (v !== null && (!Number.isInteger(v) || v < 1 || v > 500)) { setErro('O teto vai de 1 a 500 abordagens novas por dia.'); return }
+    if (isDemo) return
+    const { error } = await supabase.rpc('disparo_numero_teto', { instancia_: n.id, teto_: v })
+    if (error) setErro(`Não deu para mudar o teto: ${error.message}`); else { setErro(''); lerFreio() }
+  }
   // 5.44: cadastrar um chip de abordagem novo daqui (antes só dava para conectar os que já existiam)
   const [abrir, setAbrir] = useState(false)
   const [novo, setNovo] = useState({ rotulo: '', numero: '' })
@@ -146,6 +163,15 @@ export default function NumerosDeVendas({ onConfigurar, periodo = 7 }) {
                 <span className={'pg-wa-luz ' + cor} aria-hidden="true" />
                 <div className="pg-num-quem"><b>{n.nome}</b><small>{n.numero ? tel(n.numero) : 'sem número salvo'} · {rotulo}</small>{perfis[n.id]?.nome && <small className="pg-num-perfil">no WhatsApp: {perfis[n.id].nome}</small>}</div>
               </div>
+              {n.tipo === 'abordagem' && freio?.[n.id] && (() => { const f = freio[n.id]; const cheio = n0(f.novas_hoje) >= n0(f.teto); return (
+                <div className="pg-num-freio" data-teste="chip-freio">
+                  <div className="pg-num-barra" role="img" aria-label={`${f.novas_hoje} de ${f.teto} abordagens novas hoje`}><i style={{ width: Math.min(100, Math.round((n0(f.novas_hoje) / Math.max(1, n0(f.teto))) * 100)) + '%' }} className={cheio ? 'cheio' : ''} /></div>
+                  <small><b>{nf(f.novas_hoje)}</b> de <input className="pg-num-teto" type="number" min={1} max={500} key={n.id + ':' + f.teto + ':' + f.teto_automatico} defaultValue={f.teto_automatico ? '' : f.teto} placeholder={String(f.teto)} aria-label="Teto de abordagens novas por dia (vazio = automático)" disabled={!!ocupado}
+                    onBlur={(e) => { const v = e.target.value.trim(); if ((v === '' && !f.teto_automatico) || (v !== '' && Number(v) !== f.teto)) mudarTeto(n, v) }} /> abordagens novas hoje{cheio ? ' · no teto' : ''}</small>
+                  <small className="muted">{f.teto_automatico ? `Teto automático: número no dia ${f.dias} de uso (sobe aos poucos até 40). Digite um valor para fixar.` : 'Teto fixado por você. Apague o valor para voltar ao automático.'}</small>
+                  {f.recusando && <small className="pg-num-recusa" role="alert" data-teste="chip-recusando">O WhatsApp recusou mensagens deste número {f.ultima_recusa_em ? haQuanto(f.ultima_recusa_em) : 'há pouco'}: conta restrita nos aparelhos conectados. Abordagens novas por ele ficam pausadas por 1 hora desde a última recusa. Veja o prazo no WhatsApp do chip.</small>}
+                </div>
+              ) })()}
               <div className="pg-num-uso">
                 <small className="muted">{n.papel}</small>
                 {(() => { const u = uso?.[n.id]; if (semUso) return null; return (

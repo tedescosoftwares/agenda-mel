@@ -1427,3 +1427,9 @@ svg.pd-na-lista-tirar { display: none; }
 /* 5.61.2: o salão que a equipe já abordou, na lista de pedidos do guia */
 .pd-passo.pd-ja-abordado { border-color: #b9e3cf; background: #eefaf3; color: #17603f; }
 .pd-ja-texto { display: inline-flex; align-items: center; gap: 0.35rem; color: #17603f; font-weight: 600; font-size: 0.84rem; }
+
+/* 5.62.0: o freio de cada número de vendas (abordagens novas hoje, teto e recusa do WhatsApp) */
+.pg-num-freio { display: flex; flex-direction: column; gap: 0.3rem; font-size: 0.8rem; }
+.pg-num-freio, .pg-num-freio small { text-align: left; white-space: normal; overflow-wrap: anywhere; }
+.pg-num-freio small { font-size: 0.78rem; }
+.pg-num-recusa { color: #8c1d18; background: #fdecea; border: 1px solid #f5c2bd; border-radius: 10px; padding: 0.45rem 0.6rem; line-height: 1.4; }

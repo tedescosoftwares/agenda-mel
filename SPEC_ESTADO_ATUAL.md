@@ -1377,3 +1377,8 @@ Só front. `CopilotoAbordagem.jsx`: componente `Selo` (`pa-selo enviado|entregue
 
 - **`assistente` › `conectar`**: quando `connectionState` vem sem estado, só recomeça se o registro da instância (`fetchInstances`) não estiver `open` nem `connecting`; se estiver, devolve 503 "o servidor do WhatsApp está reiniciando".
 - Nenhuma das entregas 5.72.0 a 5.73.1 mexe em conexão já aberta: B cria tabela e funções, 9 publica funções (nenhuma chama a Evolution ao ser publicada) e A publica o aplicativo. A conexão de um salão só é apagada por "Desconectar" ou por "Gerar código" sobre uma conexão que já não está aberta.
+
+## Evolução 5.74.0
+
+- **Migração 385**: `encaixar_cliente` (o resto igual à 303) procura um `encaixe_convite` do mesmo salão e telefone ainda `na_fila`, sem tentativa e com menos de 15 minutos. Se achar, reescreve o `corpo` com a lista dos horários da ficha criados desde que aquele aviso nasceu (ordenados por data e hora) e empurra `liberado_em` para daqui a 60 s; se não, insere o aviso já com 60 s de espera. Não chama mais `chutar_agora` (o aviso não está liberado na hora): quem envia é a batida de minuto da fila.
+- **`EncaixeModal.jsx`**: o recado de "encaixe feito" avisa que a mensagem sai em cerca de 1 minuto e que os horários seguintes vão juntos.

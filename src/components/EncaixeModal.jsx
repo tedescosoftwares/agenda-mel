@@ -143,8 +143,9 @@ export default function EncaixeModal({ professionalId, data, horaInicial = '', o
     if (er) { setError(er.message); return }
     const primeiro = String(cliente.nome).split(' ')[0]
     const recado = {
-      salao: `Horário marcado. ${primeiro} vai receber no WhatsApp, pelo número do salão, o horário e o convite para entrar na MIMO.`,
-      mimo: `Horário marcado. ${primeiro} vai receber no WhatsApp, pelo número da MIMO, o horário e o convite para entrar na MIMO.`,
+      // 5.74.0 (385): o aviso espera 1 minuto; os horários marcados em seguida para a mesma cliente vão juntos
+      salao: `Horário marcado. ${primeiro} vai receber no WhatsApp, pelo número do salão, o horário e o convite para entrar na MIMO. A mensagem sai em cerca de 1 minuto: se você marcar outro horário para ela agora, vai tudo numa mensagem só.`,
+      mimo: `Horário marcado. ${primeiro} vai receber no WhatsApp, pelo número da MIMO, o horário e o convite para entrar na MIMO. A mensagem sai em cerca de 1 minuto: se você marcar outro horário para ela agora, vai tudo numa mensagem só.`,
       tem_conta: `Horário marcado. ${primeiro} já usa a MIMO: recebe o aviso deste horário e vê no app dela.`,
       sem_numero: `Horário marcado. ${primeiro} está sem WhatsApp no cadastro: ela não recebe nenhum aviso deste horário.`,
       sem_canal: `Horário marcado, mas a mensagem para ${primeiro} não saiu: o WhatsApp do salão está desligado. Avise você mesma.`,

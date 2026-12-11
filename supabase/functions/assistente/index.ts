@@ -246,12 +246,14 @@ Deno.serve(async (req) => {
         const est = estadoDa(atual.json)
         let recomecar = corpo.novo === true && est !== 'open'
         if (!recomecar && est !== 'open' && est !== 'connecting') {
-          if (est !== 'close') recomecar = true
-          else {
-            const f = await evolution(`/instance/fetchInstances?instanceName=${encodeURIComponent(inst)}`)
-            const motivo = fichaDaInstancia((Array.isArray(f.json) ? f.json : f.json ? [f.json] : [])[0]).motivo_queda
-            recomecar = ['401', '402', '403', '406'].includes(String(motivo ?? ''))
-          }
+          const f = await evolution(`/instance/fetchInstances?instanceName=${encodeURIComponent(inst)}`)
+          const ficha = fichaDaInstancia((Array.isArray(f.json) ? f.json : f.json ? [f.json] : [])[0])
+          if (est !== 'close') {
+            // 5.73.1: sem estado na memória, mas o registro diz conectada ou conectando: é a Evolution acabando de
+            // reiniciar e ainda carregando as conexões. Apagar agora derrubaria uma conexão boa: melhor esperar.
+            if (['open', 'connecting'].includes(String(ficha.estado ?? ''))) return json({ erro: 'O servidor do WhatsApp está reiniciando. Espere um minuto e tente de novo.' }, 503)
+            recomecar = true
+          } else recomecar = ['401', '402', '403', '406'].includes(String(ficha.motivo_queda ?? ''))
         }
         if (recomecar) {
           await evolution(`/instance/logout/${encodeURIComponent(inst)}`, 'DELETE')

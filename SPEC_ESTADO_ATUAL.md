@@ -1372,3 +1372,8 @@ Só front. `CopilotoAbordagem.jsx`: componente `Selo` (`pa-selo enviado|entregue
 - **`assistente`**: o webhook do salão passa a assinar `QRCODE_UPDATED` e `CONNECTION_UPDATE` (`EVENTOS_DO_SALAO`, em `conectar` e `reapontar`). `estado` não chama mais `/instance/connect`: devolve o código e o QR anotados há menos de 70 s, `motivo` e `caiu_ao_conectar` (fechou por 401/403 menos de 2 min depois de abrir, nos últimos 15 min), e só grava `assistente_numero_conectado` quando `anotar` não é `false`. `conectar` (ao criar) e `desconectar` limpam a linha da instância.
 - **`ConectarWhatsapp`**: consulta com `anotar: false` até a conexão ficar 12 s em `open`; se cair, fase `erro` com `caiu` e os passos `as-caiu`. `AdminAssistente`: a mensagem de "Desconectado" manda conferir o aparelho "Mac OS".
 - Não corrige o defeito da Evolution (issue 2498, aberta): só evita que a MIMO o esconda.
+
+## Evolução 5.73.1
+
+- **`assistente` › `conectar`**: quando `connectionState` vem sem estado, só recomeça se o registro da instância (`fetchInstances`) não estiver `open` nem `connecting`; se estiver, devolve 503 "o servidor do WhatsApp está reiniciando".
+- Nenhuma das entregas 5.72.0 a 5.73.1 mexe em conexão já aberta: B cria tabela e funções, 9 publica funções (nenhuma chama a Evolution ao ser publicada) e A publica o aplicativo. A conexão de um salão só é apagada por "Desconectar" ou por "Gerar código" sobre uma conexão que já não está aberta.

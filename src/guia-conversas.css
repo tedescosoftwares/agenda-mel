@@ -206,3 +206,55 @@
 
 /* 5.62.0: o WhatsApp recusando as mensagens de um número de vendas */
 .cx-recusando { margin: 0; padding: 10px 14px; border-radius: 12px; background: #fdecea; border: 1px solid #f5c2bd; color: #8c1d18; font-size: 13px; line-height: 1.45; }
+
+/* 5.75.0 (387): organizar as conversas: encerrar, adiar, excluir, uma ou várias */
+.cx-balde.azul i { background: #2f7de1; }
+.cx-tag.azul { background: #e5f0fe; color: #1d5fb8; }
+.cx-cima { grid-column: 1 / -1; grid-row: 1; min-width: 0; }
+.cx-org { display: flex; align-items: center; justify-content: space-between; gap: 10px 14px; flex-wrap: wrap; padding: 7px 18px; border-bottom: 1px solid #ececf1; background: #fff; font-size: 12.5px; }
+.cx-org p { margin: 0; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; color: #4b4f5a; min-width: 0; flex: 1 1 260px; }
+.cx-org p svg { flex: none; }
+.cx-org p.muted { color: #8a8d98; }
+.cx-org p.aviso, .cx-org p.voltou { color: #7a4700; }
+.cx-org.marcada { background: #f6f6f9; }
+.cx-org.marcada.adiada { background: #eef5fe; }
+.cx-org-botoes { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; position: relative; }
+.cx-org-menu { display: inline-flex; }
+.cx-org-b { display: inline-flex; align-items: center; gap: 5px; height: 30px; padding: 0 10px; border-radius: 999px; border: 1px solid #dcdce4; background: #fff; font: inherit; font-size: 12.5px; font-weight: 600; color: #1f2026; cursor: pointer; white-space: nowrap; }
+.cx-org-b:hover:not(:disabled) { border-color: #1f2026; }
+.cx-org-b:disabled { opacity: 0.5; cursor: default; }
+.cx-org-b.perigo { color: #b42318; }
+.cx-org-b.perigo:hover:not(:disabled) { border-color: #b42318; }
+.cx-org-caixa { position: absolute; top: calc(100% + 6px); right: 0; z-index: 61; width: 250px; display: flex; flex-direction: column; gap: 2px; padding: 10px; border-radius: 14px; border: 1px solid #e6e6ec; background: #fff; box-shadow: 0 12px 32px rgba(20, 20, 40, 0.16); }
+.cx-sel .cx-org-caixa { right: auto; left: 0; }
+.cx-org-b[aria-expanded="true"] { border-color: #1f2026; background: #f4f4f8; }
+.cx-achado { flex-wrap: wrap; }
+.cx-org-caixa small { font-size: 11px; letter-spacing: 0.05em; text-transform: uppercase; color: #8a8d98; font-weight: 700; padding: 2px 6px 6px; }
+.cx-org-caixa em { font-style: normal; font-size: 12px; color: #6b6e7b; padding: 6px; line-height: 1.4; }
+.cx-org-caixa > button { display: flex; align-items: center; justify-content: space-between; gap: 8px; border: none; background: none; font: inherit; font-size: 13.5px; font-weight: 600; color: #1f2026; text-align: left; padding: 8px 8px; border-radius: 9px; cursor: pointer; }
+.cx-org-caixa > button:hover { background: #f4f4f8; }
+.cx-org-caixa > button i { font-style: normal; font-weight: 500; color: #8a8d98; font-size: 12.5px; }
+.cx-org-caixa > button.perigo { background: #b42318; color: #fff; justify-content: center; margin-top: 4px; }
+.cx-org-caixa > button.perigo:hover { background: #912018; }
+.cx-org-caixa > button.perigo + button { justify-content: center; color: #6b6e7b; }
+.cx-org-data { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 12.5px; font-weight: 600; color: #4b4f5a; padding: 8px 6px 2px; border-top: 1px solid #f1f1f5; margin-top: 4px; }
+.cx-org-data input { flex: 1; min-width: 120px; height: 30px; border: 1px solid #dcdce4; border-radius: 8px; padding: 0 6px; font: inherit; font-size: 12.5px; }
+.cx-org-data button { height: 30px; padding: 0 10px; border-radius: 8px; border: none; background: #1f2026; color: #fff; font: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer; }
+.cx-org-data button:disabled { opacity: 0.4; cursor: default; }
+.cx-selecionar { display: inline-flex; align-items: center; gap: 4px; border: none; background: none; font: inherit; font-weight: 600; color: #6b6e7b; cursor: pointer; padding: 2px 0; white-space: nowrap; }
+.cx-selecionar:hover { color: #1f2026; }
+.cx-sel { padding: 8px 12px 9px; border-bottom: 1px solid #ececf1; background: #fff8fb; display: flex; flex-direction: column; gap: 7px; }
+.cx-sel-topo { display: flex; align-items: center; gap: 12px; font-size: 12.5px; }
+.cx-sel-topo b { margin-right: auto; color: #1f2026; }
+.cx-sel-topo button { border: none; background: none; font: inherit; font-weight: 600; color: #c81e63; cursor: pointer; padding: 0; }
+.cx-av.cx-caixinha { background: none; color: #b6bac4; }
+.cx-av.cx-caixinha.sim { color: #ff2d7a; }
+.cx-item.marcada { background: #fff4f8; }
+.cx-item.fora { opacity: 0.45; }
+.cx-desfazer { margin-left: 0 !important; display: inline-flex !important; align-items: center; gap: 4px; font: inherit; font-weight: 700; text-decoration: underline; white-space: nowrap; }
+.cx-achado > span { flex: 1 1 220px; min-width: 0; }
+.cx-achado.erro { background: #fff0ee; border-color: #f3c6c0; color: #912018; }
+@media (max-width: 900px) {
+  .cx-org { padding: 7px 12px; }
+  .cx-org-caixa { width: min(250px, calc(100vw - 40px)); }
+}

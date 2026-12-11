@@ -1228,6 +1228,9 @@ function ModalMensagem({ it, dias, hoje, semFotos = false, onFechar, onEnviou, o
   // 5.65.0 (376): o salão está em implantação com a assistente: o envio manual fica travado, e a janela diz isso antes
   // (com desde quando e a etapa) e oferece interromper e chamar. Antes só o erro na hora de enviar avisava.
   const emImplantacao=(jaFala??[]).find(c=>['ativa','iniciando'].includes(c.implantacao_estado))??null
+  // 5.75.0 (387): "sem interesse" e "não abordar" são marcas da equipe: avisam, não impedem. Remoção pedida e cliente continuam fora.
+  const foraSoAviso=['sem_interesse','nao_abordar'].includes(it.fora_motivo)
+  const foraBarra=!!it.fora_motivo&&!foraSoAviso
   const [interrompendo,setInterrompendo]=useState(false)
   const [interrompida,setInterrompida]=useState(false)
   async function interromperImplantacao(){
@@ -1322,7 +1325,8 @@ function ModalMensagem({ it, dias, hoje, semFotos = false, onFechar, onEnviou, o
           )}
           {interrompida && !emImplantacao && <p className="pa-ja-fala ok" data-teste="pa-interrompida">Implantação pausada: pode enviar. Para a assistente voltar a conduzir, abra a conversa em Conversas e toque em Retomar.</p>}
           {erroDireto && <div className="alert alert-error">{erroDireto}</div>}
-          {!it.fora_motivo&&!it.mel?.sair&&<GeradorAbordagem key={para} it={it} dias={dias} para={para} texto={texto} onTexto={setTexto} onGerando={setGerando} bloqueado={enviandoDireto}/>}
+          {foraSoAviso&&<p className="pa-ja-fala" data-teste="pa-fora-aviso"><Info size={14} /> {FORA[it.fora_motivo]} É só um aviso: dá para enviar mesmo assim.</p>}
+          {!foraBarra&&!it.mel?.sair&&<GeradorAbordagem key={para} it={it} dias={dias} para={para} texto={texto} onTexto={setTexto} onGerando={setGerando} bloqueado={enviandoDireto}/>}
           <textarea disabled={enviandoDireto||gerando} maxLength={2000} ref={caixa} className="pa-msg-texto" rows={10} value={texto} onChange={(e) => setTexto(e.target.value)} aria-label="Texto da mensagem" />
           <label className="pa-check">
             <input type="checkbox" checked={comLembrete && !futuro} disabled={futuro||enviandoDireto} onChange={(e) => setComLembrete(e.target.checked)} />
@@ -1332,7 +1336,7 @@ function ModalMensagem({ it, dias, hoje, semFotos = false, onFechar, onEnviou, o
           <div className="pa-modal-rodape">
           <div className="pa-modal-botoes">
             <button type="button" className="btn btn-ghost" onClick={copiar}>{copiado ? <><Check size={15} /> Copiado</> : <><Copy size={15} /> Copiar</>}</button>
-            {zap && <button type="button" className="btn btn-primary" disabled={!remetente||enviandoDireto||gerando||!texto.trim()||isDemo||!!it.fora_motivo||!!it.mel?.sair||!!emImplantacao} title={emImplantacao?'O salão está em implantação com a assistente: interrompa antes de enviar.':undefined} onClick={enviarDireto}>{enviandoDireto?<LoaderCircle className="pg-gira" size={15}/>:<Send size={15}/>} Enviar pela MIMO</button>}
+            {zap && <button type="button" className="btn btn-primary" disabled={!remetente||enviandoDireto||gerando||!texto.trim()||isDemo||foraBarra||!!it.mel?.sair||!!emImplantacao} title={emImplantacao?'O salão está em implantação com a assistente: interrompa antes de enviar.':undefined} onClick={enviarDireto}>{enviandoDireto?<LoaderCircle className="pg-gira" size={15}/>:<Send size={15}/>} Enviar pela MIMO</button>}
             {zap && <a className="btn btn-ghost" href={zap} target="_blank" rel="noopener noreferrer" onClick={(e) => {if(enviandoDireto)e.preventDefault();else sair('whatsapp')}}><ExternalLink size={15} /> Abrir no WhatsApp</a>}
             {!zap && email && <a className="btn btn-primary" href={email} onClick={() => sair('email')}><Mail size={15} /> Abrir no e-mail</a>}
           </div>

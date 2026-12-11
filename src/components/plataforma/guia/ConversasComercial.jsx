@@ -6,7 +6,7 @@
 // conversas que a equipe abriu; a conversa do número comercial para quem chamou; o cadastro, só para leitura.
 // Os números do período (funis) continuam em "ver números".
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Search, X, Plus, ArrowLeft, BarChart3, LoaderCircle, MessagesSquare, Send, Play, Pause, Undo2, Smartphone, ExternalLink, Handshake, Bot, RefreshCw, GraduationCap, SlidersHorizontal, History } from 'lucide-react'
+import { Search, X, Plus, ArrowLeft, BarChart3, LoaderCircle, MessagesSquare, Send, Play, Pause, Undo2, Smartphone, ExternalLink, Handshake, Bot, RefreshCw, GraduationCap, SlidersHorizontal, History, CheckSquare, Square, Archive, Clock, Trash2, RotateCcw, ChevronDown, Info } from 'lucide-react'
 import { supabase, isDemo } from '../../../lib/supabase'
 import { chamar } from '../../../lib/pagamento'
 import { disparo } from '../../../lib/disparo'
@@ -14,7 +14,7 @@ import { faltam, ateQuando } from '../../../lib/restricao'
 import { haQuanto } from '../Pecas'
 import { tel, quando } from '../../../lib/guiaWa'
 import { pegarRecado, deixarRecado } from '../../../lib/guiaPontes'
-import { BALDES, ORIGENS, ORIGENS_ANTIGAS, juntarConversas, filtrarConversas, contarPorBalde, comEquipe, iniciais, doAtendente, atendentesDe } from '../../../lib/caixaComercial'
+import { BALDES, ORIGENS, ORIGENS_ANTIGAS, juntarConversas, filtrarConversas, contarPorBalde, comEquipe, iniciais, doAtendente, atendentesDe, MOTIVOS, PRAZOS, hojeSP, somarDias, diaCurto } from '../../../lib/caixaComercial'
 import { useAuth } from '../../../context/AuthContext'
 import { useCopilotoAvisos } from './useCopilotoAvisos'
 import CopilotoAbordagem from './CopilotoAbordagem'
@@ -108,6 +108,40 @@ export default function ConversasComercial({ g, periodo }) {
     } catch (e) { setAchado(`Não deu para sincronizar agora: ${e?.message || 'tente de novo'}`) }
     finally { if (vivo.current) setBuscando(false) }
   }
+  // 5.75.0 (387): organizar a lista: encerrar com motivo, adiar, excluir (arquiva no WhatsApp) e reabrir, uma ou várias
+  const [selecionando, setSelecionando] = useState(false)
+  const [marcadas, setMarcadas] = useState(() => new Set())
+  const [org, setOrg] = useState('')            // a ação em andamento
+  const [feito, setFeito] = useState(null)      // { texto, ids?, erro? }: o resultado, com Desfazer
+  const sairDaSelecao = () => { setSelecionando(false); setMarcadas(new Set()) }
+  const marcar = async (ids, acao, motivo = null, ate = null) => {
+    if (org || !ids?.length) return
+    setOrg(acao); setFeito(null)
+    try {
+      const { data, error } = await supabase.rpc('abordagem_conversas_marcar', { ids_: ids, acao_: acao, motivo_: motivo, ate_: ate })
+      if (error) throw new Error(error.message)
+      const n = Number(data?.feitas ?? 0), pul = Number(data?.puladas ?? 0), um = n === 1
+      let texto = n === 0 ? 'Nada mudou.'
+        : acao === 'encerrar' ? `${n} ${um ? 'conversa encerrada' : 'conversas encerradas'} como “${MOTIVOS.find(([m]) => m === motivo)?.[1].toLowerCase()}”.${['sem_interesse', 'nao_abordar'].includes(motivo) ? ' O salão ficou com esse status na aba Salões.' : ''}`
+        : acao === 'adiar' ? `${n} ${um ? 'conversa adiada' : 'conversas adiadas'} até ${diaCurto(ate)}. ${um ? 'Volta' : 'Voltam'} para “Para responder” no dia, ou antes se o salão escrever.`
+        : acao === 'excluir' ? `${n} ${um ? 'conversa excluída' : 'conversas excluídas'}.`
+        : `${n} ${um ? 'conversa voltou' : 'conversas voltaram'} para as listas.`
+      if (acao === 'excluir' && data?.ids?.length) {
+        try {
+          const r = await disparo('abordagem_arquivar', { ids: data.ids })
+          const a = Number(r?.arquivadas ?? 0), f = Number(r?.falhas ?? 0)
+          texto += f === 0 ? ` ${um ? 'Foi arquivada' : 'Foram arquivadas'} também no WhatsApp do número de vendas.` : ` No WhatsApp: ${a} ${a === 1 ? 'arquivada' : 'arquivadas'}; ${f} não ${f === 1 ? 'foi' : 'foram'} (número desconectado, ou a conversa não está mais no aparelho).`
+        } catch { texto += ' No WhatsApp não deu para arquivar agora; na MIMO já saiu.' }
+        texto += ' Dá para recuperar em Encerradas por 30 dias.'
+      }
+      if (pul > 0) texto += ` ${pul} em implantação ${pul === 1 ? 'ficou' : 'ficaram'} como ${pul === 1 ? 'estava' : 'estavam'}: a assistente está conduzindo.`
+      await avisos.lerLista()
+      if (!vivo.current) return
+      setFeito({ texto, ids: acao !== 'reabrir' && n > 0 ? data.ids : null })
+      sairDaSelecao()
+    } catch (e) { if (vivo.current) setFeito({ texto: `Não deu para concluir: ${e?.message || 'tente de novo'}`, erro: true }) }
+    finally { if (vivo.current) setOrg('') }
+  }
   const [digitacao, setDigitacaoJa] = useState(() => { try { return localStorage.getItem('mimo-copiloto-digitacao') === '1' } catch { return false } })
   const setDigitacao = (v) => { setDigitacaoJa(v); try { localStorage.setItem('mimo-copiloto-digitacao', v ? '1' : '0') } catch { /* sem armazenamento */ } }
   // da conversa para a ficha do salão, na aba Salões (na cidade dele)
@@ -133,7 +167,12 @@ export default function ConversasComercial({ g, periodo }) {
     // a conversa pedida é de outro atendente que o do filtro lembrado: mostra todos, senão ela não aparece na lista
     setAtendenteJa((a) => (a === 'todos' || (a === 'ninguem' ? !l.atendenteId : l.atendenteId === a) ? a : 'todos'))
   }, [linhasTodas, recado])
-  const mudarBalde = (id) => { setBalde(id); setSel(null); setNova(false) }
+  const mudarBalde = (id) => { setBalde(id); setSel(null); setNova(false); sairDaSelecao(); setCelularAberto(false) }
+  // só as conversas do chip de vendas que não estão em implantação entram na seleção
+  const marcaveis = useMemo(() => visiveis.filter((l) => l.origem === 'abordagem' && !l.implantando), [visiveis])
+  const idsMarcados = useMemo(() => marcaveis.filter((l) => marcadas.has(l.id)).map((l) => l.id), [marcaveis, marcadas])
+  const alternar = (l) => setMarcadas((m) => { const n = new Set(m); if (n.has(l.id)) n.delete(l.id); else n.add(l.id); return n })
+  const atualNaLista = atual?.origem === 'abordagem' ? linhasTodas.find((l) => l.chave === atual.chave) : null
 
   // a caixa vai até o fim da tela
   const caixaRef = useRef(null)
@@ -188,6 +227,7 @@ export default function ConversasComercial({ g, periodo }) {
         </div>
       </div>
       {recusando.length > 0 && <p className="cx-recusando" role="alert" data-teste="cx-recusando">{recusando.map((x) => <b key={x.instancia}>{x.restrito_ate ? `O ${x.rotulo} está restrito pelo WhatsApp até ${ateQuando(x.restrito_ate)} (faltam ${faltam(x.restrito_ate)}). ` : `O WhatsApp está recusando as mensagens do ${x.rotulo} (conta restrita nos aparelhos conectados). `}</b>)}Enquanto isso, abordagens novas por {recusando.length === 1 ? 'esse número' : 'esses números'} ficam pausadas. Quem escreveu há pouco pode ser respondido; para os outros, use o WhatsApp do celular do chip.{recusando.some((x) => !x.restrito_ate) ? ' Para ver a contagem aqui, marque o prazo em Números.' : ''}</p>}
+      {feito && <p className={'cx-aviso cx-achado' + (feito.erro ? ' erro' : '')} role="status" data-teste="cx-feito"><span>{feito.texto}</span>{feito.ids && <button type="button" className="cx-desfazer" onClick={() => marcar(feito.ids, 'reabrir')} disabled={!!org} data-teste="cx-desfazer"><Undo2 size={13} /> Desfazer</button>}<button type="button" onClick={() => setFeito(null)} aria-label="Fechar aviso"><X size={13} /></button></p>}
       {achado && <p className="cx-aviso cx-achado" role="status" data-teste="cx-achado">{achado} <button type="button" onClick={() => setAchado('')} aria-label="Fechar aviso"><X size={13} /></button></p>}
       {(erro || avisos.erro) && <div className="alert alert-error cx-erro">{erro || avisos.erro} <button type="button" className="plat-link" onClick={() => { ler(); avisos.lerLista() }}><RefreshCw size={13} /> Tentar de novo</button></div>}
 
@@ -197,6 +237,16 @@ export default function ConversasComercial({ g, periodo }) {
             <label><Search size={15} aria-hidden="true" /><input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Salão, pessoa ou telefone" aria-label="Buscar conversa" data-teste="cx-busca" />{busca && <button type="button" onClick={() => setBusca('')} aria-label="Limpar"><X size={13} /></button>}</label>
             <button type="button" className="cx-nova" onClick={() => { setAviso(''); setNovaInicial(null); setNova(true); setCelularAberto(true) }} data-teste="cx-nova" title="Abrir uma conversa por número, pelo chip de vendas"><Plus size={15} /> Nova</button>
           </div>
+          {selecionando ? (
+            <div className="cx-sel" data-teste="cx-sel">
+              <div className="cx-sel-topo">
+                <b>{idsMarcados.length} {idsMarcados.length === 1 ? 'selecionada' : 'selecionadas'}</b>
+                <button type="button" onClick={() => setMarcadas(idsMarcados.length === marcaveis.length ? new Set() : new Set(marcaveis.map((l) => l.id)))} data-teste="cx-sel-todas">{idsMarcados.length === marcaveis.length && marcaveis.length ? 'Nenhuma' : `Todas (${marcaveis.length})`}</button>
+                <button type="button" onClick={sairDaSelecao} data-teste="cx-sel-cancelar">Cancelar</button>
+              </div>
+              <Organizar n={idsMarcados.length} ocupado={org} desligado={!idsMarcados.length} reabrir={marcaveis.some((l) => marcadas.has(l.id) && l.marca)} onMarcar={(acao, motivo, ate) => marcar(idsMarcados, acao, motivo, ate)} />
+            </div>
+          ) : (
           <div className="cx-sub">
             <span>{busca.trim() ? `${visiveis.length} ${visiveis.length === 1 ? 'achada' : 'achadas'} em todas` : `${visiveis.length} ${visiveis.length === 1 ? 'conversa' : 'conversas'}`}</span>
             {ORIGENS_ANTIGAS ? (
@@ -212,17 +262,22 @@ export default function ConversasComercial({ g, periodo }) {
                 <option value="ninguem">Sem atendente</option>
               </select>
             )}
+            {!ORIGENS_ANTIGAS && marcaveis.length > 0 && <button type="button" className="cx-selecionar" onClick={() => setSelecionando(true)} title="Marcar várias conversas para encerrar, adiar ou excluir de uma vez" data-teste="cx-selecionar"><CheckSquare size={13} /> Selecionar</button>}
           </div>
+          )}
           <ul className="cx-lista" data-teste="cx-lista">
             {!pronto && linhas.length === 0 && <li className="cx-vazio"><LoaderCircle className="pg-gira" size={18} /> Abrindo as conversas…</li>}
             {pronto && visiveis.length === 0 && <li className="cx-vazio">{busca.trim() ? 'Nenhuma conversa com essa busca.' : VAZIO[balde]}</li>}
-            {visiveis.map((l) => <Item key={l.chave} l={l} ativo={atual?.chave === l.chave && !nova} onAbrir={() => abrir(l)} />)}
+            {visiveis.map((l) => <Item key={l.chave} l={l} ativo={atual?.chave === l.chave && !nova} onAbrir={() => abrir(l)} selecionando={selecionando} marcavel={l.origem === 'abordagem' && !l.implantando} marcada={marcadas.has(l.id)} onMarcar={() => alternar(l)} />)}
           </ul>
         </aside>
 
         <section className="cx-conversa" data-teste="cx-conversa">
           <button type="button" className="cx-voltar" onClick={() => setCelularAberto(false)}><ArrowLeft size={15} /> Conversas</button>
-          {aviso && <p className="cx-aviso">{aviso} <button type="button" onClick={() => setAviso('')} aria-label="Fechar aviso"><X size={13} /></button></p>}
+          <div className="cx-cima">
+            {aviso && <p className="cx-aviso">{aviso} <button type="button" onClick={() => setAviso('')} aria-label="Fechar aviso"><X size={13} /></button></p>}
+            {!nova && atualNaLista && !atualNaLista.implantando && <BarraDaConversa l={atualNaLista} ocupado={org} onMarcar={(acao, motivo, ate) => marcar([atualNaLista.id], acao, motivo, ate)} />}
+          </div>
           {nova ? (
             <div className="cx-meio cx-nova-caixa" data-teste="cx-nova-caixa">
               <header className="cx-cab"><span className="cx-av">+</span><div><b>Nova conversa</b><small>Pelo chip de vendas, para um número que ainda não está na lista</small></div></header>
@@ -250,6 +305,8 @@ const VAZIO = {
   retorno: 'Nenhuma conversa aguardando o salão voltar.',
   assistente: ORIGENS_ANTIGAS ? 'A assistente não está conversando com ninguém agora.' : 'Ninguém em implantação agora. A implantação começa numa conversa, em Mais opções › Ativar assistente de implantação.',
   encerradas: ORIGENS_ANTIGAS ? 'Nenhuma conversa encerrada no período.' : 'Nenhuma conta criada pela implantação ainda.',
+  adiadas: 'Nenhuma conversa adiada. Para adiar, abra a conversa e toque em Adiar.',
+  fechadas: 'Nenhuma conversa encerrada. Para encerrar, abra a conversa e toque em Encerrar.',
 }
 const QUEM = { salao: '', equipe: 'Equipe: ', assistente: 'Assistente: ' }
 
@@ -264,12 +321,16 @@ function Chave({ ligado, onMudar, titulo, texto }) {
   )
 }
 
-function Item({ l, ativo, onAbrir }) {
+function Item({ l, ativo, onAbrir, selecionando = false, marcavel = false, marcada = false, onMarcar }) {
   const [rotOrigem, corOrigem] = ORIGENS[l.origem]
+  const escolhendo = selecionando && marcavel
   return (
     <li>
-      <button type="button" className={'cx-item' + (ativo ? ' ativo' : '') + (l.nova ? ' nova' : '')} onClick={onAbrir} data-teste="cx-item" data-origem={l.origem}>
-        <span className={'cx-av ' + l.origem} aria-hidden="true">{iniciais(l.titulo)}</span>
+      <button type="button" className={'cx-item' + (ativo ? ' ativo' : '') + (l.nova ? ' nova' : '') + (escolhendo && marcada ? ' marcada' : '') + (selecionando && !marcavel ? ' fora' : '')} onClick={escolhendo ? onMarcar : onAbrir} data-teste="cx-item" data-origem={l.origem}
+        role={escolhendo ? 'checkbox' : undefined} aria-checked={escolhendo ? marcada : undefined}>
+        {escolhendo
+          ? <span className={'cx-av cx-caixinha' + (marcada ? ' sim' : '')} aria-hidden="true">{marcada ? <CheckSquare size={20} /> : <Square size={20} />}</span>
+          : <span className={'cx-av ' + l.origem} aria-hidden="true">{iniciais(l.titulo)}</span>}
         <span className="cx-item-meio">
           <b>{l.titulo}</b>
           <span className="cx-item-msg">{l.pessoa && l.ultimaDe === 'salao' ? l.pessoa.split(' ')[0] + ': ' : l.ultimaPor ? l.ultimaPor + ': ' : QUEM[l.ultimaDe] ?? ''}{l.ultima || 'sem mensagens'}</span>
@@ -278,6 +339,80 @@ function Item({ l, ativo, onAbrir }) {
         <span className="cx-item-fim"><time title={l.em ? quando(l.em) : undefined}>{haQuanto(l.em)}</time>{l.nova && <i aria-label="mensagem nova" />}</span>
       </button>
     </li>
+  )
+}
+
+// 5.75.0 (387): os três jeitos de tirar uma conversa da frente. Serve para uma conversa (na barra dela) e para várias (na seleção).
+function Organizar({ n = 1, ocupado, desligado = false, reabrir = false, onMarcar }) {
+  const [aberto, setAberto] = useState('')
+  const [data, setData] = useState('')
+  const hoje = hojeSP()
+  const fazer = (...a) => { setAberto(''); onMarcar(...a) }
+  const abre = (qual) => () => setAberto((v) => (v === qual ? '' : qual))
+  const parado = desligado || !!ocupado
+  return (
+    <div className="cx-org-botoes" data-teste="cx-organizar">
+      {aberto && <button type="button" className="cx-prefs-fundo" aria-label="Fechar" onClick={() => setAberto('')} />}
+      <span className="cx-org-menu">
+        <button type="button" className="cx-org-b" onClick={abre('encerrar')} disabled={parado} aria-expanded={aberto === 'encerrar'} data-teste="cx-encerrar"><Archive size={14} /> Encerrar <ChevronDown size={13} /></button>
+        {aberto === 'encerrar' && (
+          <div className="cx-org-caixa" role="menu" data-teste="cx-encerrar-menu">
+            <small>Qual o motivo?</small>
+            {MOTIVOS.map(([m, r]) => <button key={m} type="button" role="menuitem" onClick={() => fazer('encerrar', m)} data-teste={'cx-motivo-' + m}>{r}</button>)}
+            <em>Sai das listas e fica em Encerradas. Volta sozinha se o salão escrever.</em>
+          </div>
+        )}
+      </span>
+      <span className="cx-org-menu">
+        <button type="button" className="cx-org-b" onClick={abre('adiar')} disabled={parado} aria-expanded={aberto === 'adiar'} data-teste="cx-adiar"><Clock size={14} /> Adiar <ChevronDown size={13} /></button>
+        {aberto === 'adiar' && (
+          <div className="cx-org-caixa" role="menu" data-teste="cx-adiar-menu">
+            <small>Voltar a falar quando?</small>
+            {PRAZOS.map(([d, r]) => <button key={d} type="button" role="menuitem" onClick={() => fazer('adiar', null, somarDias(hoje, d))} data-teste={'cx-prazo-' + d}>{r} <i>{diaCurto(somarDias(hoje, d))}</i></button>)}
+            <label className="cx-org-data">Outra data <input type="date" min={somarDias(hoje, 1)} max={somarDias(hoje, 365)} value={data} onChange={(e) => setData(e.target.value)} /><button type="button" disabled={!data || data <= hoje} onClick={() => fazer('adiar', null, data)}>Adiar</button></label>
+            <em>Some da frente e volta para “Para responder” no dia. O salão ganha o lembrete na aba Salões.</em>
+          </div>
+        )}
+      </span>
+      <span className="cx-org-menu">
+        <button type="button" className="cx-org-b perigo" onClick={abre('excluir')} disabled={parado} aria-expanded={aberto === 'excluir'} data-teste="cx-excluir"><Trash2 size={14} /> Excluir</button>
+        {aberto === 'excluir' && (
+          <div className="cx-org-caixa" role="alertdialog" data-teste="cx-excluir-menu">
+            <small>Excluir {n === 1 ? 'esta conversa' : `${n} conversas`}?</small>
+            <em>Sai da MIMO e é arquivada no WhatsApp do número de vendas (o WhatsApp não deixa apagar por aqui). Dá para recuperar em Encerradas por 30 dias.</em>
+            <button type="button" className="perigo" onClick={() => fazer('excluir')} data-teste="cx-excluir-sim">Excluir {n === 1 ? 'a conversa' : `as ${n}`}</button>
+            <button type="button" onClick={() => setAberto('')}>Cancelar</button>
+          </div>
+        )}
+      </span>
+      {reabrir && <button type="button" className="cx-org-b" onClick={() => onMarcar('reabrir')} disabled={parado} data-teste="cx-reabrir"><RotateCcw size={14} /> Reabrir</button>}
+    </div>
+  )
+}
+
+const STATUS_AVISO = { sem_interesse: 'sem interesse', nao_abordar: 'não abordar' }
+// a barra da conversa aberta: os botões de organizar, ou o que foi feito com ela e por quem
+function BarraDaConversa({ l, ocupado, onMarcar }) {
+  const m = l.marca
+  const quem = m ? [m.por && `por ${m.por}`, m.em && `em ${diaCurto(String(m.em).slice(0, 10))}`].filter(Boolean).join(' ') : ''
+  if (m && !(m.tipo === 'adiada' && m.voltou)) return (
+    <div className={'cx-org marcada ' + m.tipo} data-teste="cx-org">
+      <p>
+        {m.tipo === 'excluida' ? <><Trash2 size={14} /> <b>Excluída</b>{quem ? ` ${quem}` : ''}. Some de vez daqui em 30 dias.</>
+          : m.tipo === 'encerrada' ? <><Archive size={14} /> <b>Encerrada: {m.rotulo.toLowerCase()}</b>{quem ? ` ${quem}` : ''}. Volta para as listas se o salão escrever ou se você enviar uma mensagem.</>
+          : <><Clock size={14} /> <b>Adiada até {diaCurto(m.ate)}</b>{quem ? ` ${quem}` : ''}. Volta para “Para responder” no dia, ou antes se o salão escrever.</>}
+      </p>
+      <button type="button" className="cx-org-b" onClick={() => onMarcar('reabrir')} disabled={!!ocupado} data-teste="cx-reabrir"><RotateCcw size={14} /> {m.tipo === 'excluida' ? 'Recuperar' : 'Reabrir'}</button>
+    </div>
+  )
+  return (
+    <div className="cx-org" data-teste="cx-org">
+      {m?.voltou
+        ? <p className="voltou"><Clock size={14} /> <b>Chegou o dia</b>: estava adiada até {diaCurto(m.ate)}{m.por ? ` por ${m.por}` : ''}.</p>
+        : STATUS_AVISO[l.salaoStatus] ? <p className="aviso" data-teste="cx-org-aviso"><Info size={14} /> Este salão está marcado como <b>{STATUS_AVISO[l.salaoStatus]}</b> na aba Salões. É só um aviso: dá para conversar normalmente.</p>
+        : <p className="muted">Não vai para a frente? Tire da lista:</p>}
+      <Organizar ocupado={ocupado} onMarcar={onMarcar} reabrir={!!m?.voltou} />
+    </div>
   )
 }
 

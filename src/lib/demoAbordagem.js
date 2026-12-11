@@ -325,7 +325,7 @@ const CONVERSAS_DEMO = [
 const lugarDemo = (nome) => GUIA_LUGARES.find((l) => l.nome === nome)
 const QUEM_DEMO = { 'demo-conversa-1': 'Bruno Tedesco', 'demo-conversa-2': 'Marina Lopes' }   // 5.68.0: quem enviou pela MIMO
 const enviouDemo = (c) => { const m = c.mensagens.filter((x) => x.direcao === 'equipe').at(-1); return QUEM_DEMO[c.id] && m ? { enviou_por: QUEM_DEMO[c.id], enviou_em: m.em, enviou_id: QUEM_DEMO[c.id] === 'Bruno Tedesco' ? 'pl1' : 'eq-2' } : {} }
-const caixaDemo = () => CONVERSAS_DEMO.map((c) => { const u = c.mensagens.at(-1); return { ...enviouDemo(c), ultima_por: u.direcao === 'equipe' && !u.fora ? QUEM_DEMO[c.id] ?? null : null, id: c.id, lugar_id: lugarDemo(c.lugar)?.id ?? null, instancia: c.instancia, telefone: c.telefone, para: c.telefone, nome: c.lugar, avulsa: false, rotulo: c.rotulo, ultima: u.texto, direcao: u.direcao, ultimo_em: u.em, ultimo_id: u.id, cidade: lugarDemo(c.lugar)?.cidade ?? null, bairro: lugarDemo(c.lugar)?.bairro ?? null, implantacao_estado: c.implantacao?.[0] ?? 'comercial', implantacao_passo: c.implantacao?.[1] ?? null, implantacao_cadastro: c.implantacao?.[2] ?? null } })
+const caixaDemo = () => CONVERSAS_DEMO.map((c) => { const u = c.mensagens.at(-1); return { ...enviouDemo(c), ultima_por: u.direcao === 'equipe' && !u.fora ? QUEM_DEMO[c.id] ?? null : null, id: c.id, lugar_id: lugarDemo(c.lugar)?.id ?? null, instancia: c.instancia, telefone: c.telefone, para: c.telefone, nome: c.lugar, avulsa: false, rotulo: c.rotulo, ultima: u.texto, direcao: u.direcao, ultimo_em: u.em, ultimo_id: u.id, cidade: lugarDemo(c.lugar)?.cidade ?? null, bairro: lugarDemo(c.lugar)?.bairro ?? null, implantacao_estado: c.implantacao?.[0] ?? 'comercial', implantacao_passo: c.implantacao?.[1] ?? null, implantacao_cadastro: c.implantacao?.[2] ?? null, ...(c.marca ?? {}), salao_status: c.salao_status ?? null } })
   .sort((a, b) => String(b.ultimo_em).localeCompare(String(a.ultimo_em)))
 // 5.62.0: com o pedido de demonstração (sessionStorage), a última mensagem nossa aparece recusada pelo WhatsApp
 const recusaDemo = () => { try { return sessionStorage.getItem('demo-chip-recusando') === '1' } catch { return false } }
@@ -346,8 +346,22 @@ export function demoTrocarNumero({ conversa, instancia, modo }) {
 }
 const conversaDemo = ({ id_ } = {}) => { const c = CONVERSAS_DEMO.find((x) => x.id === id_); return c ? { rotulo: c.rotulo, trocas: c.trocas ?? [], id: c.id, lugar_id: lugarDemo(c.lugar)?.id ?? null, instancia: c.instancia, telefone: c.telefone, para: c.telefone, implantacao_estado: c.implantacao?.[0] ?? 'comercial', implantacao_passo: c.implantacao?.[1] ?? null, implantacao_cadastro: c.implantacao?.[2] ?? null, pode_reiniciar: false, testes_anteriores: [], mensagens: mensagensDemo(c).map((m) => (m.direcao === 'equipe' && QUEM_DEMO[c.id] && !m.fora ? { ...m, por_nome: QUEM_DEMO[c.id] } : m)), digitando: c.id === 'demo-conversa-2' && !recusaDemo(), perfil_comercial: c.perfil ?? null, perfil_ultimo_id: c.perfil?.ultimo_id ?? null } : null }
 
+// 5.75.0 (387): encerrar, adiar, excluir e reabrir na demonstração
+function marcarDemo({ ids_, acao_, motivo_, ate_ } = {}) {
+  const agora = new Date().toISOString(), feitas = [], por = { marcada_por: 'Bruno Tedesco' }
+  let puladas = 0
+  for (const c of CONVERSAS_DEMO.filter((x) => (ids_ ?? []).includes(x.id))) {
+    if (acao_ !== 'reabrir' && c.implantacao && ['ativa', 'iniciando'].includes(c.implantacao[0])) { puladas++; continue }
+    c.marca = acao_ === 'encerrar' ? { encerrada_em: agora, encerrada_motivo: motivo_, ...por } : acao_ === 'adiar' ? { adiada_ate: ate_, adiada_em: agora, ...por } : acao_ === 'excluir' ? { excluida_em: agora, ...por } : null
+    if (acao_ === 'encerrar' && ['sem_interesse', 'nao_abordar'].includes(motivo_)) c.salao_status = motivo_
+    feitas.push(c.id)
+  }
+  return { ok: true, feitas: feitas.length, puladas, ids: feitas }
+}
+
 export const ABORDAGEM_RPC = {
   abordagem_caixa: () => caixaDemo(),
+  abordagem_conversas_marcar: (a) => marcarDemo(a ?? {}),
   abordagem_conversa: (a) => conversaDemo(a ?? {}),
   guia_lista_para_abordar: () => listaParaAbordar(),
   guia_fila_abordagem: (a) => fila(a ?? {}),

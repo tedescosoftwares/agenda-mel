@@ -1386,3 +1386,12 @@ Só front. `CopilotoAbordagem.jsx`: componente `Selo` (`pa-selo enviado|entregue
 ## Evolução 5.74.1
 
 - **Migração 386**: em `encaixar_cliente`, o link do aviso é `https://<subdominio>.mimo.com.vc` quando `salons.subdominio` está preenchido; senão `https://mimo.com.vc/v/<codigo>`. Sem login, as duas URLs mostram a mesma `VitrineDoSalao` com o convite do salão guardado.
+
+## Evolução 5.75.0
+
+- **Migração 387**: `abordagem_conversas` ganha `encerrada_em/motivo/por`, `adiada_ate/em/por`, `excluida_em/por`. `abordagem_conversas_marcar(ids_, acao_, motivo_, ate_)` (Plataforma; até 200 por vez; pula conversas em implantação) faz encerrar, adiar, excluir e reabrir. O gatilho `abordagem_reabrir` em `abordagem_mensagens` limpa as marcas quando entra mensagem mais nova que a marca (a mensagem antiga trazida pela sincronização não reabre). `abordagem_marcar_salao` grava o status (`sem_interesse`, `nao_abordar`) ou o lembrete em `guia_abordagens` com registro em `guia_abordagem_acoes` (`dados.origem = 'conversa'`); reabrir à mão devolve o status anterior e tira o lembrete da data. `abordagem_caixa` devolve as marcas, `marcada_por` e `salao_status`; a excluída sai da caixa depois de 30 dias; limite de 400 conversas.
+- **`disparo`**: ação `abordagem_arquivar` (`POST /chat/archiveChat/{instancia}` pelo telefone e, se falhar, pelo identificador interno; só para conversas com `excluida_em`). `foraQueBarra`: `sem_interesse` e `nao_abordar` deixam de bloquear `abordagem_escrever`, `abordagem_enviar` e o rascunho do Copiloto; `remover`, `cliente`, `na_mimo` e SAIR continuam bloqueando.
+- **`caixaComercial.js`**: baldes `adiadas` e `fechadas` (rótulo "Encerradas"; o id `encerradas` continua sendo "Contas criadas"); `marca` em cada linha; a adiada cujo dia chegou cai em `responder` com a etiqueta "Adiada: voltou".
+- **`ConversasComercial.jsx`**: `Organizar` (menus Encerrar, Adiar, Excluir), `BarraDaConversa` (os botões ou o que foi feito e por quem, com Reabrir), modo Selecionar com ação em massa, aviso de resultado com Desfazer; trocar de lista no celular volta para a lista.
+- **`Abordagem.jsx`**: no envio para salão marcado como sem interesse ou não abordar, aviso em vez de botão desligado.
+

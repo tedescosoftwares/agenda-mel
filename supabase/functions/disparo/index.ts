@@ -48,6 +48,8 @@ function json(corpo: unknown, status = 200) {
   })
 }
 
+// 5.75.0 (387): "sem interesse" e "não abordar" são marcas da equipe: avisam, não impedem. Quem pediu remoção ou já é cliente continua fora.
+const foraQueBarra = (it?: Record<string, unknown> | null) => Boolean(it?.fora_motivo) && !['sem_interesse', 'nao_abordar'].includes(String(it?.fora_motivo))
 type Resposta = { ok: boolean; status: number; json: Record<string, unknown> | unknown[] | null; texto: string; erro?: string }
 async function evolution(caminho: string, metodo = 'GET', corpo?: unknown): Promise<Resposta> {
   const base = v('EVOLUTION_URL'), chave = v('EVOLUTION_API_KEY')
@@ -282,7 +284,7 @@ Deno.serve(async (req) => {
         const {data:av}=await servico.from('abordagem_conversas').select('nome_avulso').eq('lugar_id',lugar).eq('avulsa',true).is('arquivada_em',null).limit(1).maybeSingle()
         avulso=av??null
       }
-      if(!avulso&&(!it||it.lugar_id!==lugar||it.fora_motivo||it.na_mimo||it.status==='cliente'||(it.mel as Record<string,unknown>|null)?.sair))return json({erro:'Este salão está fora da fila de abordagem ou pediu para não receber contatos.'},400)
+      if(!avulso&&(!it||it.lugar_id!==lugar||foraQueBarra(it)||it.na_mimo||it.status==='cliente'||(it.mel as Record<string,unknown>|null)?.sair))return json({erro:'Este salão está fora da fila de abordagem ou pediu para não receber contatos.'},400)
       const e=(it?.eventos??{}) as Record<string,unknown>
       const dono=(it?.dono??{}) as Record<string,unknown>
       const contexto=avulso?{salao:avulso.nome_avulso||null,contato_direto:true,pagina_publicada:false,para:'dono'}:{salao:it!.nome,cidade:it!.cidade,periodo_dias:dias,visitas:it!.visitas??0,toques_whatsapp:e.whatsapp??0,pagina_publicada:it!.status_pagina==='publicado',pagina:it!.status_pagina==='publicado'?it!.pagina:null,para,nome_dono:para==='dono'?(String(dono.nome||'').trim().split(/\s+/)[0]||null):null,historico:historicoDoSalao(it)}
@@ -420,6 +422,27 @@ Deno.serve(async (req) => {
       return json({versao_exportacao:1,exportado_em:new Date().toISOString(),salao:l?.nome??null,perfil_atual:c.perfil_comercial??null,treinamento_atual:t,mensagens:m.itens,analises:a.itens,limitado:m.limitado||a.limitado,nota:'Mensagens realmente registradas e sugestões separadas. Análises anteriores à migração 326 não estão disponíveis. Revise dados pessoais no texto antes de compartilhar.'})
     }
     // 5.70.0 (382): a conversa continua por outro número de vendas. modo 'conferir' só diz se pode e com qual aviso.
+    // 5.75.0 (387): a conversa excluída na MIMO é arquivada no WhatsApp do número de vendas (o WhatsApp não deixa apagar por aqui)
+    if(acao==='abordagem_arquivar'){
+      const ids=(Array.isArray(corpo.ids)?corpo.ids:[]).map(String).filter((x:string)=>/^[0-9a-f-]{36}$/i.test(x)).slice(0,200)
+      if(!ids.length)return json({ok:true,arquivadas:0,falhas:0})
+      const {data:lista,error:el}=await servico.rpc('abordagem_excluidas_para_arquivar',{ids_:ids})
+      if(el)return json({erro:el.message},400)
+      const itens=(lista??[]) as {id:string;instancia:string;telefone:string;lid:string|null}[]
+      const abertos=new Map<string,boolean>()
+      let arquivadas=0,falhas=0
+      for(const c of itens){
+        if(!abertos.has(c.instancia))abertos.set(c.instancia,await estadoDe(c.instancia)==='open')
+        if(!abertos.get(c.instancia)){falhas++;continue}
+        let ok=false
+        for(const chat of [`${c.telefone}@s.whatsapp.net`,c.lid?`${String(c.lid).replace(/@.*$/,'')}@lid`:''].filter(Boolean)){
+          const r=await evolution(`/chat/archiveChat/${c.instancia}`,'POST',{chat,archive:true})
+          if(r.ok){ok=true;break}
+        }
+        if(ok)arquivadas++;else falhas++
+      }
+      return json({ok:true,arquivadas,falhas})
+    }
     if(acao==='abordagem_trocar_numero'){
       const id=String(corpo.conversa??''),para=String(corpo.instancia??'')
       if(!/^[0-9a-f-]{36}$/i.test(id)||!/^mimo-disparo(-[a-z0-9]{1,20})?$/.test(para))return json({erro:'Dados da troca inválidos.'},400)
@@ -495,7 +518,7 @@ Deno.serve(async (req) => {
       if(!mensagens.length)return json({erro:'Sem mensagens para analisar.'},400)
       const contexto=it?{salao:it.nome,cidade:it.cidade,pagina_publicada:it.status_pagina==='publicado',pagina:it.status_pagina==='publicado'?it.pagina:null}: {salao:l?.nome??c.nome_avulso??null}
       const ultima=mensagens.at(-1)
-      const bloqueado=Boolean(it?.fora_motivo || (it?.mel as Record<string,unknown>|undefined)?.sair)
+      const bloqueado=Boolean(foraQueBarra(it) || (it?.mel as Record<string,unknown>|undefined)?.sair)
       // 5.60.10: "Escrever mesmo assim": a pessoa quer o rascunho mesmo quando a regra é esperar
       const forcar=corpo.forcar===true
       const instrucao=(String(corpo.instrucao??'').slice(0,600)+(forcar?' [Pedido do operador: escreva o rascunho agora, mesmo que a regra seja aguardar. Se a última mensagem do contato for automática, escreva para a pessoa responsável, sem responder ao menu do robô. Se a última mensagem for nossa, escreva uma retomada curta, sem cobrança.]':'')).trim()
@@ -580,7 +603,7 @@ Deno.serve(async (req) => {
         const {data:fila,error:ef}=await quem.rpc('guia_fila_abordagem',{dias,lugar_:lugar})
         if(ef)return json({erro:ef.message},400)
         const it=(fila as {itens?:Record<string,unknown>[]})?.itens?.[0]
-        if(!it||it.lugar_id!==lugar||it.fora_motivo||it.na_mimo||it.status==='cliente'||(it.mel as Record<string,unknown>|null)?.sair)return json({erro:'Este salão está fora da fila de abordagem ou solicitou não receber contatos.'},400)
+        if(!it||it.lugar_id!==lugar||foraQueBarra(it)||it.na_mimo||it.status==='cliente'||(it.mel as Record<string,unknown>|null)?.sair)return json({erro:'Este salão está fora da fila de abordagem ou solicitou não receber contatos.'},400)
         const dono=it.dono as Record<string,unknown>|null
         bruto=para==='dono'?String(dono?.contato??''):String(it.whatsapp||it.telefone||'')
       }

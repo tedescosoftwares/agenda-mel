@@ -109,6 +109,7 @@ export function demoDisparo(c) {
       titulo: 'Siga a MIMO no Instagram 💗', descricao: 'Ajude o guia de salões a crescer e veja primeiro os salões mais bem avaliados da sua cidade.' }
   }
   if (acao === 'nomes') return { ok: true, pessoas: 6, gravados: 3, paginas: 2 }
+  if (acao === 'abordagem_arquivar') return new Promise((r) => setTimeout(() => r({ ok: true, arquivadas: (c?.ids ?? []).length, falhas: 0 }), 500))
   if (acao === 'copiloto_sincronizar') return new Promise((r) => setTimeout(() => r({ ok: true, lidas: 214, contatos: 3, criadas: 2, mensagens: 9, sem_numero: 1, identificadores: 0, parcial: false, por_numero: [{ rotulo: 'Chip 1', lidas: 150, mensagens: 6, criadas: 1, sem_numero: 1 }, { rotulo: 'Chip 2', lidas: 64, mensagens: 3, criadas: 1, sem_numero: 0 }] }), 900))
   if (acao === 'copiloto_recuperar') return new Promise((r) => setTimeout(() => r({ ok: true, lidas: 214, conversas: 2, recuperadas: 3, identificadores: 2 }), 900))
   if (acao === 'teste') return { ok: true, enviado: { id: 0 } }

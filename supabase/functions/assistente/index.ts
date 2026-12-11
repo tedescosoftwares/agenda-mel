@@ -72,6 +72,8 @@ export function codigoDa(j: unknown): { pairingCode: string | null; qr: string |
   return { pairingCode, qr: b ? (b.startsWith('data:') ? b : `data:image/png;base64,${b}`) : null }
 }
 const espera = (ms: number) => new Promise((r) => setTimeout(r, ms))
+// 5.73.0 (384): além das mensagens, a Evolution avisa o código de pareamento novo e a mudança de estado da conexão
+const EVENTOS_DO_SALAO = ['MESSAGES_UPSERT', 'MESSAGES_UPDATE', 'QRCODE_UPDATED', 'CONNECTION_UPDATE']
 // 5.72.2: o delete da Evolution devolve na hora e apaga em segundo plano; espera a instância sumir de verdade
 async function esperarSumir(inst: string, ms = 8000): Promise<boolean> {
   const ate = Date.now() + ms
@@ -144,7 +146,7 @@ async function daPlataforma(acao: string, corpo: Obj): Promise<Response> {
   if (acao === 'reapontar') {
     const token = v('EVOLUTION_WEBHOOK_TOKEN')
     if (!token || !URL_SUPABASE) return json({ erro: 'falta o EVOLUTION_WEBHOOK_TOKEN nos segredos' }, 500)
-    const w = await evolution(`/webhook/set/${encodeURIComponent(inst)}`, 'POST', { webhook: { enabled: true, url: `${URL_SUPABASE}/functions/v1/whatsapp-webhook?token=${token}`, byEvents: false, base64: false, events: ['MESSAGES_UPSERT', 'MESSAGES_UPDATE'] } })
+    const w = await evolution(`/webhook/set/${encodeURIComponent(inst)}`, 'POST', { webhook: { enabled: true, url: `${URL_SUPABASE}/functions/v1/whatsapp-webhook?token=${token}`, byEvents: false, base64: false, events: EVENTOS_DO_SALAO } })
     if (!w.ok) return json({ erro: w.status === 404 ? 'este salão não tem instância na Evolution' : `não deu para apontar o webhook: ${w.erro}` }, 502)
     return json({ ok: true })
   }
@@ -210,23 +212,25 @@ Deno.serve(async (req) => {
     if (acao === 'estado') {
       const r = await evolution(`/instance/connectionState/${encodeURIComponent(inst)}`)
       const estado = r.status === 404 ? 'nao_existe' : r.ok ? (estadoDa(r.json) || 'desconhecido') : 'erro'
+      // 5.73.0 (384): o que a Evolution avisou ao webhook: o código que está valendo e por que a conexão fechou
+      const { data: par } = await servico.from('whats_pareamento').select('codigo, qr, codigo_em, estado, motivo, estado_em, abriu_em').eq('instancia', inst).maybeSingle()
+      const p = (par ?? {}) as { codigo?: string | null; qr?: string | null; codigo_em?: string | null; estado?: string | null; motivo?: string | null; estado_em?: string | null; abriu_em?: string | null }
       let numero: string | null = null
-      if (estado === 'open') {
+      // anotar: false = a tela de conectar ainda está confirmando que a conexão ficou de pé (ver ConectarWhatsapp)
+      if (estado === 'open' && corpo.anotar !== false) {
         numero = await numeroDaInstancia(inst)
         const { error } = await servico.rpc('assistente_numero_conectado', { salao, instancia_: inst, numero_: numero })
         if (error) return json({ erro: `conectou, mas o banco não anotou: ${error.message} (a migração 235 rodou?)` }, 500)
       }
-      // 5.72.0: enquanto o celular não conecta, a Evolution troca o QR e o código de pareamento a cada 45 segundos
-      // (ela pede um código novo a cada QR novo). A tela mostrava o primeiro por 3 minutos: depois de 45 s, o código
-      // exibido já não valia. Com a conexão em andamento, o /instance/connect só devolve o que está valendo agora
-      // (não reinicia nada), então a tela pode acompanhar.
-      let pairingCode: string | null = null, qr: string | null = null
-      if (estado === 'connecting') {
-        const n = numeroLimpo(corpo.numero)
-        const c = await evolution(`/instance/connect/${encodeURIComponent(inst)}${n ? `?number=${encodeURIComponent(n)}` : ''}`)
-        if (c.ok) ({ pairingCode, qr } = codigoDa(c.json))
-      }
-      return json({ estado, numero, pairingCode, qr, erro: r.ok || r.status === 404 ? null : r.erro, segredos })
+      // 5.72.0: o código e o QR mudam a cada 45 segundos. 5.73.0: vêm do que o webhook anotou (com menos de 70 s);
+      // a tela não pede mais o código à Evolution, porque esse pedido, no instante errado, abria uma segunda conexão.
+      const fresco = !!p.codigo_em && Date.now() - new Date(p.codigo_em).getTime() < 70_000
+      const pairingCode = estado === 'connecting' && fresco ? p.codigo ?? null : null
+      const qr = estado === 'connecting' && fresco ? p.qr ?? null : null
+      // a conexão abriu e o WhatsApp a encerrou em seguida (o aparelho fica na lista do celular, mas a sessão morreu)
+      const caiuAoConectar = estado !== 'open' && estado !== 'connecting' && !!p.abriu_em && !!p.estado_em && ['401', '403'].includes(String(p.motivo ?? ''))
+        && new Date(p.estado_em).getTime() - new Date(p.abriu_em).getTime() < 120_000 && Date.now() - new Date(p.estado_em).getTime() < 15 * 60_000
+      return json({ estado, numero, pairingCode, qr, codigo_em: fresco ? p.codigo_em : null, motivo: estado === 'open' ? null : p.motivo ?? null, caiu_ao_conectar: caiuAoConectar, erro: r.ok || r.status === 404 ? null : r.erro, segredos })
     }
 
     if (acao === 'conectar') {
@@ -260,6 +264,8 @@ Deno.serve(async (req) => {
       // invalidava o primeiro ou chegava antes de a conexão subir: o código da tela não funcionava no celular
       let codigo: { pairingCode: string | null; qr: string | null } = { pairingCode: null, qr: null }
       const criou = atual.status === 404
+      // conexão nova: o que estava anotado da anterior (código, queda) não vale mais
+      if (criou) await servico.from('whats_pareamento').delete().eq('instancia', inst).then(() => {}, () => {})
       if (criou) {
         const criar = () => evolution('/instance/create', 'POST', { instanceName: inst, integration: 'WHATSAPP-BAILEYS', qrcode: true, number: numero })
         let c = await criar()
@@ -270,7 +276,7 @@ Deno.serve(async (req) => {
       }
       const token = v('EVOLUTION_WEBHOOK_TOKEN')
       if (!token || !URL_SUPABASE) return json({ erro: 'falta o EVOLUTION_WEBHOOK_TOKEN nos segredos da MIMO: avise o suporte' }, 500)
-      const w = await evolution(`/webhook/set/${encodeURIComponent(inst)}`, 'POST', { webhook: { enabled: true, url: `${URL_SUPABASE}/functions/v1/whatsapp-webhook?token=${token}`, byEvents: false, base64: false, events: ['MESSAGES_UPSERT', 'MESSAGES_UPDATE'] } })
+      const w = await evolution(`/webhook/set/${encodeURIComponent(inst)}`, 'POST', { webhook: { enabled: true, url: `${URL_SUPABASE}/functions/v1/whatsapp-webhook?token=${token}`, byEvents: false, base64: false, events: EVENTOS_DO_SALAO } })
       if (!w.ok) return json({ erro: `não deu para ligar as mensagens deste número: ${w.erro}` }, 502)
       if (estadoDa(atual.json) === 'open') {
         const n = await numeroDaInstancia(inst)
@@ -293,6 +299,7 @@ Deno.serve(async (req) => {
       const r = await evolution(`/instance/logout/${encodeURIComponent(inst)}`, 'DELETE')
       if (!r.ok && r.status !== 404 && r.status !== 400) return json({ erro: r.erro }, 502)
       await evolution(`/instance/delete/${encodeURIComponent(inst)}`, 'DELETE')
+      await servico.from('whats_pareamento').delete().eq('instancia', inst).then(() => {}, () => {})
       const { error } = await servico.rpc('assistente_numero_desligado', { salao })
       if (error) return json({ erro: error.message }, 500)
       return json({ ok: true })

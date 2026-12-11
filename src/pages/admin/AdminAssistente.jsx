@@ -173,7 +173,7 @@ export default function AdminAssistente({ para = 'admin', embutido = false, onAb
     try {
       await chamar('assistente', { acao: 'desconectar', salao: salaoId })
       const { data } = await supabase.rpc('assistente_do_salao', { salao: salaoId })
-      setDados(data); setConferido(null); setOk('Desconectado. A assistente parou de atender.')
+      setDados(data); setConferido(null); setOk('Desconectado. A assistente parou de atender. No celular, confira em Aparelhos conectados se o aparelho "Mac OS" saiu da lista; se ainda estiver lá, desconecte por lá também.')
     } catch (e) { setErro(e.message) }
   }
 

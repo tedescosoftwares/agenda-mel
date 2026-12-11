@@ -58,12 +58,20 @@ export function ConectarWhatsapp({ salaoId, onConectou, onComecou, dica = true }
     if (con.fase !== 'codigo') return
     let vivo = true
     const desde = Date.now()
+    // 5.73.0: conectar não basta. Há um defeito conhecido no servidor do WhatsApp em que a conexão abre e é encerrada
+    // segundos depois (código 401), e o aparelho fica órfão na lista do celular. Por isso a tela só dá a conexão como
+    // feita depois de vê-la de pé por 12 segundos; até lá o banco não anota nada (anotar: false).
+    let abriuEm = 0
+    const caiu = () => { clearInterval(t); if (vivo) setCon({ fase: 'erro', jaGerou: true, caiu: true, erro: 'O WhatsApp conectou e encerrou a conexão em seguida.' }) }
     const t = setInterval(async () => {
       if (Date.now() - desde > 600_000) { clearInterval(t); if (vivo) setCon({ fase: 'erro', erro: 'Passou muito tempo sem o celular conectar. Gere outro código quando estiver com o WhatsApp do salão aberto.', jaGerou: true }); return }
       try {
-        const e = await chamar('assistente', { acao: 'estado', salao: salaoId, numero: numeroRef.current })
+        const firme = abriuEm > 0 && Date.now() - abriuEm >= 12_000
+        const e = await chamar('assistente', { acao: 'estado', salao: salaoId, numero: numeroRef.current, anotar: firme })
         if (!vivo) return
         if (e?.estado === 'open') {
+          if (!abriuEm) { abriuEm = Date.now(); setCon((c) => (c.fase === 'codigo' ? { ...c, confirmando: true } : c)) }
+          if (!firme) return
           clearInterval(t)
           const { data } = await supabase.rpc('assistente_do_salao', { salao: salaoId })
           if (!vivo) return
@@ -71,6 +79,8 @@ export function ConectarWhatsapp({ salaoId, onConectou, onComecou, dica = true }
           await avisar.current?.(data, { jaEstava: false })
           return
         }
+        // já tinha aberto e fechou, ou o servidor avisou que o WhatsApp encerrou logo depois de conectar
+        if ((abriuEm && e?.estado !== 'connecting') || e?.caiu_ao_conectar) { caiu(); return }
         // o código ou o QR mudou: mostra o novo e recomeça a contagem
         if (e?.pairingCode || e?.qr) setCon((c) => (c.fase !== 'codigo' || ((e.pairingCode ?? c.codigo) === c.codigo && (e.qr ?? c.qr) === c.qr) ? c
           : { ...c, codigo: e.pairingCode ?? c.codigo, qr: e.qr ?? c.qr, desde: Date.now(), trocas: (c.trocas ?? 0) + 1 }))
@@ -121,7 +131,14 @@ export function ConectarWhatsapp({ salaoId, onConectou, onComecou, dica = true }
           {con.fase === 'gerando' ? <><Loader2 size={16} className="as-gira" /> Gerando…</> : con.jaGerou ? <><RotateCcw size={16} /> Gerar outro código</> : 'Gerar código'}
         </button>
         {con.fase === 'erro' && <p className="as-erro-linha">{con.erro}</p>}
-        <small className="asx-dica asx-antes">Antes de gerar, deixe o WhatsApp do salão aberto em <b>Aparelhos conectados › Conectar um aparelho</b>: o código vale menos de um minuto.</small>
+        {con.fase === 'erro' && con.caiu && (
+          <ol className="as-passos as-caiu" data-teste="as-caiu">
+            <li>No celular do salão, abra o WhatsApp › <b>Aparelhos conectados</b></li>
+            <li>Toque no aparelho <b>Mac OS</b> que ficou na lista e escolha <b>Desconectar</b> (se houver mais de um, remova todos)</li>
+            <li>Volte aqui e toque em <b>Gerar outro código</b></li>
+          </ol>
+        )}
+        <small className="asx-dica asx-antes">Antes de gerar, abra o WhatsApp do salão em <b>Aparelhos conectados</b>. Se já houver um aparelho <b>Mac OS</b> de uma tentativa anterior, desconecte-o. Depois toque em <b>Conectar um aparelho</b> e deixe aberto: o código vale menos de um minuto.</small>
         {dica && <small className="asx-dica">Use o número que as clientes já conhecem (de preferência WhatsApp Business). Enquanto não conectar, nenhuma mensagem sai pelo WhatsApp: os avisos continuam no app.</small>}
       </div>
     )
@@ -139,7 +156,7 @@ export function ConectarWhatsapp({ salaoId, onConectou, onComecou, dica = true }
         <li>Escolha <b>Conectar com número de telefone</b> e digite o código</li>
       </ol>
       {resta != null && <p className={'as-validade' + (resta <= 10 ? ' quase' : '')} role="status" data-teste="as-validade">{resta > 0 ? 'Digite antes de o relógio zerar. Quando zerar, o código novo aparece aqui sozinho e o relógio recomeça.' : 'O código está sendo trocado: espere o novo aparecer aqui antes de digitar.'}</p>}
-      <p className="as-esperando"><Loader2 size={16} className="as-gira" /> Esperando o celular conectar…</p>
+      <p className="as-esperando" data-teste="as-esperando"><Loader2 size={16} className="as-gira" /> {con.confirmando ? 'Conectou! Conferindo se a conexão ficou de pé (uns 15 segundos)…' : 'Esperando o celular conectar…'}</p>
       <p className="asx-nao-chegou">No computador é mais rápido pelo QR code: em <b>Conectar um aparelho</b>, aponte a câmera para ele. O QR também se renova sozinho. Se nada funcionar, gere outro código.</p>
       <div className="asx-botoes">
         <button type="button" className="btn btn-ghost" onClick={() => gerarCodigo(true)}><RotateCcw size={16} /> Gerar outro código</button>

@@ -406,3 +406,5 @@
 .as-relogio.quase { color: #d97706; }
 .as-relogio.quase .as-relogio-fundo { stroke: #fbe9c8; }
 .as-relogio.zerou { color: #c0392b; }
+.as-caiu { padding: 10px 12px 10px 2rem; border-radius: 10px; background: #fff3d6; color: #6b4a12; }
+@media (min-width: 560px) { .asx-conectar > .as-caiu { grid-column: 1 / -1; } }

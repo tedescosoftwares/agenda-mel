@@ -525,6 +525,27 @@ Deno.serve(async (req) => {
     }
   }
 
+  // 5.73.0 (384): o código de pareamento novo e a mudança de estado da conexão do WhatsApp de um salão. A Evolution
+  // avisa, o banco anota e a tela de conectar lê de lá (antes ela pedia o código à Evolution a cada 4 segundos).
+  if (daEvolution && (corpo?.event === 'qrcode.updated' || corpo?.event === 'connection.update')) {
+    const inst = String(corpo?.instance ?? '')
+    if (/^salao-[0-9a-f]{32}$/i.test(inst)) {
+      try {
+        const d = corpo?.data ?? {}
+        if (corpo.event === 'qrcode.updated') {
+          const q = (d?.qrcode && typeof d.qrcode === 'object' ? d.qrcode : d) as Record<string, unknown>
+          const codigo = typeof q.pairingCode === 'string' ? q.pairingCode : ''
+          const b = typeof q.base64 === 'string' ? q.base64 : ''
+          if (codigo || b) await db.rpc('whats_pareamento_codigo', { instancia_: inst, codigo_: codigo || null, qr_: b ? (b.startsWith('data:') ? b : `data:image/png;base64,${b}`) : null })
+        } else {
+          const estado = String(d?.state ?? '')
+          if (estado) await db.rpc('whats_pareamento_estado', { instancia_: inst, estado_: estado, motivo_: d?.statusReason == null ? null : String(d.statusReason) })
+        }
+      } catch { /* melhor-esforço: banco sem a 384 */ }
+    }
+    return json({ ok: true, conexao: true })
+  }
+
   // 5.23 (349): "digitando" no Copiloto. Só os chips de disparo assinam este evento; o banco ignora os demais.
   if (daEvolution && corpo?.event === 'presence.update') {
     try {

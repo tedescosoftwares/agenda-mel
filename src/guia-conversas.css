@@ -227,6 +227,7 @@
 .cx-org-b.perigo:hover:not(:disabled) { border-color: #b42318; }
 .cx-org-caixa { position: absolute; top: calc(100% + 6px); right: 0; z-index: 61; width: 250px; display: flex; flex-direction: column; gap: 2px; padding: 10px; border-radius: 14px; border: 1px solid #e6e6ec; background: #fff; box-shadow: 0 12px 32px rgba(20, 20, 40, 0.16); }
 .cx-sel .cx-org-caixa { right: auto; left: 0; }
+.cx-org-b > span { display: contents; }
 .cx-org-b[aria-expanded="true"] { border-color: #1f2026; background: #f4f4f8; }
 .cx-achado { flex-wrap: wrap; }
 .cx-org-caixa small { font-size: 11px; letter-spacing: 0.05em; text-transform: uppercase; color: #8a8d98; font-weight: 700; padding: 2px 6px 6px; }
@@ -257,4 +258,68 @@
 @media (max-width: 900px) {
   .cx-org { padding: 7px 12px; }
   .cx-org-caixa { width: min(250px, calc(100vw - 40px)); }
+}
+
+/* 5.75.1: a hierarquia da conversa em telas menores. O que importa (a conversa e o texto) ganha o espaço; o resto encolhe. */
+/* topo: as listas e as ações cabem numa linha só em telas médias */
+.cx-balde { height: 36px; padding: 0 13px; font-size: 13.5px; gap: 7px; }
+.cx-acao { height: 36px; }
+.cx-topo { gap: 8px; } .cx-baldes { gap: 6px; } .cx-acoes { gap: 6px; }
+/* a linha de baixo da busca não quebra */
+.cx-sub > span, .cx-selecionar { flex: none; white-space: nowrap; }
+.cx-sub select { flex: 0 1 auto; min-width: 0; max-width: none; text-overflow: ellipsis; }
+/* cabeçalho da conversa: nome à esquerda (sempre visível), organizar e "mais" à direita, numa linha */
+.pa-copiloto.pa-copiloto-embutido .pa-copiloto-v3 .pa-copiloto-cab { grid-template-columns: minmax(0, 1fr) auto auto; gap: 1px 8px; padding: 9px 14px 9px 18px; position: relative; }
+.pa-copiloto.pa-copiloto-embutido .pa-copiloto-cab > .cx-org-botoes { grid-column: 2; grid-row: 1 / span 2; align-self: center; flex-wrap: nowrap; position: static; }
+.pa-copiloto.pa-copiloto-embutido .pa-copiloto-cab > .pa-cab-mais { grid-column: 3; grid-row: 1 / span 2; align-self: center; display: inline-flex; }
+.pa-cab-mais-b { width: 32px; padding: 0; justify-content: center; }
+.pa-copiloto-cab .cx-org-caixa { right: 14px; top: calc(100% - 4px); }
+.pa-cab-menu { position: absolute; right: 14px; top: calc(100% - 4px); z-index: 61; width: 250px; display: flex; flex-direction: column; gap: 2px; padding: 8px; border-radius: 14px; border: 1px solid #e6e6ec; background: #fff; box-shadow: 0 12px 32px rgba(20, 20, 40, 0.16); }
+.pa-cab-menu > :is(button, select) { width: 100%; justify-content: flex-start; text-align: left; border: none !important; background: none; box-shadow: none; font: inherit; font-size: 13.5px; font-weight: 600; color: #1f2026; padding: 9px 8px; border-radius: 9px; height: auto; min-height: 0; cursor: pointer; display: flex; align-items: center; gap: 7px; }
+.pa-cab-menu > :is(button, select):hover:not(:disabled) { background: #f4f4f8; }
+.pa-cab-menu > :disabled { opacity: 0.45; cursor: default; }
+.cx-org-botoes.compacto .cx-org-b.perigo { width: 32px; padding: 0; justify-content: center; }
+/* o editor enxuto: primeiro o texto, embaixo uma linha só com as ajudas à esquerda e o envio à direita */
+.pa-copiloto.pa-copiloto-embutido .pa-copiloto-editor.pa-ed-enxuto { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 18px 12px; }
+.pa-copiloto.pa-copiloto-embutido .pa-ed-enxuto > * { flex: 0 0 100%; min-width: 0; }
+.pa-copiloto.pa-copiloto-embutido .pa-ed-enxuto > .pa-msg-texto { order: 5; }
+.pa-copiloto.pa-copiloto-embutido .pa-ed-enxuto > .pa-ed-ferramentas { order: 6; flex: 1 1 260px; }
+.pa-copiloto.pa-copiloto-embutido .pa-ed-enxuto > .btn-primary { order: 7; flex: 0 0 auto; margin-left: auto; }
+.pa-copiloto.pa-copiloto-embutido .pa-ed-enxuto .pa-ed-mais { margin-left: 0; }
+.pa-copiloto.pa-copiloto-embutido .pa-situacao { padding: 6px 18px; font-size: 12.5px; }
+.cx-org { padding: 6px 14px 6px 18px; }
+.cx-so-estreito { display: none; }
+.cx-acao .cx-so-largo { white-space: pre; }
+/* janelas médias: rótulos curtos no topo, para as listas e as ações caberem na mesma linha */
+@media (max-width: 1800px) { .cx-acao .cx-so-largo { display: none; } }
+/* notebooks: colunas laterais mais estreitas e o envio com rótulo curto, para a linha do editor não quebrar */
+@media (max-width: 1500px) and (min-width: 901px) {
+  .cx-caixa { grid-template-columns: 310px minmax(0, 1fr); }
+  .pa-copiloto.pa-copiloto-embutido .pa-copiloto-v3 { grid-template-columns: minmax(0, 1fr) 250px; }
+  .cx-conversa { grid-template-columns: minmax(0, 1fr) 250px; }
+  .pa-copiloto-editor .cx-so-largo { display: none; } .pa-copiloto-editor .cx-so-estreito { display: inline; }
+}
+/* janelas estreitas: os botões de organizar ficam só com o ícone */
+@media (max-width: 1500px) {
+  .cx-org-botoes.compacto .cx-org-b > span { display: none; }
+  .cx-org-botoes.compacto .cx-org-b { padding: 0 8px; gap: 3px; }
+}
+/* telas baixas (notebook): menos moldura, mais conversa */
+@media (max-height: 960px) and (min-width: 901px) {
+  .cx { gap: 8px; }
+  .cx-busca { padding: 8px 12px; }
+  .cx-item { padding: 9px 14px; }
+  .pa-copiloto.pa-copiloto-embutido .pa-copiloto-v3 .pa-copiloto-cab { padding-top: 6px; padding-bottom: 6px; }
+  .pa-copiloto.pa-copiloto-embutido .pa-copiloto-v3 .pa-copiloto-chat { padding: 12px 18px; }
+  .pa-copiloto.pa-copiloto-embutido .pa-copiloto-editor.pa-ed-enxuto { padding: 8px 18px 10px; }
+  .pa-copiloto.pa-copiloto-embutido .pa-ed-enxuto > .pa-msg-texto { min-height: 52px; height: 62px; }
+}
+@media (max-width: 900px) {
+  .pa-copiloto-editor .cx-so-largo { display: none; } .pa-copiloto-editor .cx-so-estreito { display: inline; }
+  .pa-copiloto.pa-copiloto-embutido .pa-copiloto-v3 .pa-copiloto-cab { padding: 8px 10px 8px 12px; }
+  .cx-org-botoes.compacto .cx-org-b > span { display: none; }
+  .cx-org-botoes.compacto .cx-org-b { padding: 0 8px; gap: 3px; }
+  .pa-copiloto-cab .cx-org-caixa, .pa-cab-menu { right: 10px; }
+  .cx-org-botoes.compacto .cx-org-b > svg:last-child:not(:first-child) { display: none; }
+  .cx-org-botoes.compacto { gap: 4px; }
 }

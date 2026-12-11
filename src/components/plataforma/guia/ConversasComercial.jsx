@@ -173,6 +173,10 @@ export default function ConversasComercial({ g, periodo }) {
   const idsMarcados = useMemo(() => marcaveis.filter((l) => marcadas.has(l.id)).map((l) => l.id), [marcaveis, marcadas])
   const alternar = (l) => setMarcadas((m) => { const n = new Set(m); if (n.has(l.id)) n.delete(l.id); else n.add(l.id); return n })
   const atualNaLista = atual?.origem === 'abordagem' ? linhasTodas.find((l) => l.chave === atual.chave) : null
+  // 5.75.1: os botões de organizar ficam no cabeçalho da conversa; a faixa só aparece quando há o que dizer (marca ou aviso)
+  const organizavel = !nova && !!atualNaLista && !atualNaLista.implantando
+  const marcaFixa = organizavel && !!atualNaLista.marca && !(atualNaLista.marca.tipo === 'adiada' && atualNaLista.marca.voltou)
+  const marcarAtual = (acao, motivo, ate) => marcar([atualNaLista.id], acao, motivo, ate)
 
   // a caixa vai até o fim da tela
   const caixaRef = useRef(null)
@@ -211,8 +215,8 @@ export default function ConversasComercial({ g, periodo }) {
               <em>ver números</em>
             </button>
           )}
-          <button type="button" className="cx-acao" onClick={() => setTreino(true)} title="O que a IA sabe e como ela conduz: a Academia, a base de conhecimento e o simulador de conversas" data-teste="cx-treino"><GraduationCap size={15} aria-hidden="true" /> Treinamento e simulador</button>
-          <button type="button" className="cx-acao" onClick={buscarPerdidas} disabled={buscando} title="Confere o histórico dos números de vendas (30 dias) e traz as conversas e respostas que não estão aqui, inclusive o que foi escrito pelo WhatsApp Web ou pelo celular. Não envia nada." data-teste="cx-perdidas">{buscando ? <LoaderCircle size={15} className="pg-gira" aria-hidden="true" /> : <History size={15} aria-hidden="true" />} {buscando ? 'Sincronizando…' : 'Sincronizar conversas'}</button>
+          <button type="button" className="cx-acao" onClick={() => setTreino(true)} title="O que a IA sabe e como ela conduz: a Academia, a base de conhecimento e o simulador de conversas" data-teste="cx-treino"><GraduationCap size={15} aria-hidden="true" /> Treinamento<span className="cx-so-largo"> e simulador</span></button>
+          <button type="button" className="cx-acao" onClick={buscarPerdidas} disabled={buscando} title="Confere o histórico dos números de vendas (30 dias) e traz as conversas e respostas que não estão aqui, inclusive o que foi escrito pelo WhatsApp Web ou pelo celular. Não envia nada." data-teste="cx-perdidas">{buscando ? <LoaderCircle size={15} className="pg-gira" aria-hidden="true" /> : <History size={15} aria-hidden="true" />} {buscando ? 'Sincronizando…' : <>Sincronizar<span className="cx-so-largo"> conversas</span></>}</button>
           <div className="cx-prefs">
             <button type="button" className={'cx-acao' + (prefs ? ' ativo' : '')} onClick={() => setPrefs((v) => !v)} aria-expanded={prefs} data-teste="cx-prefs"><SlidersHorizontal size={15} aria-hidden="true" /> Preferências</button>
             {prefs && (<>
@@ -276,7 +280,7 @@ export default function ConversasComercial({ g, periodo }) {
           <button type="button" className="cx-voltar" onClick={() => setCelularAberto(false)}><ArrowLeft size={15} /> Conversas</button>
           <div className="cx-cima">
             {aviso && <p className="cx-aviso">{aviso} <button type="button" onClick={() => setAviso('')} aria-label="Fechar aviso"><X size={13} /></button></p>}
-            {!nova && atualNaLista && !atualNaLista.implantando && <BarraDaConversa l={atualNaLista} ocupado={org} onMarcar={(acao, motivo, ate) => marcar([atualNaLista.id], acao, motivo, ate)} />}
+            {organizavel && <BarraDaConversa l={atualNaLista} ocupado={org} onMarcar={marcarAtual} />}
           </div>
           {nova ? (
             <div className="cx-meio cx-nova-caixa" data-teste="cx-nova-caixa">
@@ -289,7 +293,8 @@ export default function ConversasComercial({ g, periodo }) {
           ) : !atual ? (
             <div className="cx-nada"><MessagesSquare size={30} aria-hidden="true" /><b>{visiveis.length ? 'Escolha uma conversa' : 'Nenhuma conversa aqui'}</b><span>{!pronto ? 'Abrindo as conversas…' : visiveis.length ? 'Toque numa conversa da lista para abrir.' : VAZIO[balde]}</span></div>
           ) : atual.origem === 'abordagem' ? (
-            <CopilotoAbordagem key={atual.id} embutido avisos={avisos} inicial={atual.id} dias={dias} onFechar={() => {}} digitacaoFora={digitacao} aoAbrirSalao={abrirSalao} />
+            <CopilotoAbordagem key={atual.id} embutido avisos={avisos} inicial={atual.id} dias={dias} onFechar={() => {}} digitacaoFora={digitacao} aoAbrirSalao={abrirSalao}
+              acoesCab={organizavel && !marcaFixa ? <Organizar compacto ocupado={org} onMarcar={marcarAtual} /> : null} />
           ) : atual.origem === 'comercial' ? (
             <ConversaComercial key={atual.id} linha={atual} cfg={com?.config} g={g} onMudou={ler} onAviso={setAviso} />
           ) : (
@@ -343,7 +348,7 @@ function Item({ l, ativo, onAbrir, selecionando = false, marcavel = false, marca
 }
 
 // 5.75.0 (387): os três jeitos de tirar uma conversa da frente. Serve para uma conversa (na barra dela) e para várias (na seleção).
-function Organizar({ n = 1, ocupado, desligado = false, reabrir = false, onMarcar }) {
+function Organizar({ n = 1, ocupado, desligado = false, reabrir = false, compacto = false, onMarcar }) {
   const [aberto, setAberto] = useState('')
   const [data, setData] = useState('')
   const hoje = hojeSP()
@@ -351,10 +356,10 @@ function Organizar({ n = 1, ocupado, desligado = false, reabrir = false, onMarca
   const abre = (qual) => () => setAberto((v) => (v === qual ? '' : qual))
   const parado = desligado || !!ocupado
   return (
-    <div className="cx-org-botoes" data-teste="cx-organizar">
+    <div className={'cx-org-botoes' + (compacto ? ' compacto' : '')} data-teste="cx-organizar">
       {aberto && <button type="button" className="cx-prefs-fundo" aria-label="Fechar" onClick={() => setAberto('')} />}
       <span className="cx-org-menu">
-        <button type="button" className="cx-org-b" onClick={abre('encerrar')} disabled={parado} aria-expanded={aberto === 'encerrar'} data-teste="cx-encerrar"><Archive size={14} /> Encerrar <ChevronDown size={13} /></button>
+        <button type="button" className="cx-org-b" onClick={abre('encerrar')} disabled={parado} aria-expanded={aberto === 'encerrar'} title="Encerrar a conversa com um motivo: sai das listas" data-teste="cx-encerrar"><Archive size={14} /> <span>Encerrar</span> <ChevronDown size={13} /></button>
         {aberto === 'encerrar' && (
           <div className="cx-org-caixa" role="menu" data-teste="cx-encerrar-menu">
             <small>Qual o motivo?</small>
@@ -364,7 +369,7 @@ function Organizar({ n = 1, ocupado, desligado = false, reabrir = false, onMarca
         )}
       </span>
       <span className="cx-org-menu">
-        <button type="button" className="cx-org-b" onClick={abre('adiar')} disabled={parado} aria-expanded={aberto === 'adiar'} data-teste="cx-adiar"><Clock size={14} /> Adiar <ChevronDown size={13} /></button>
+        <button type="button" className="cx-org-b" onClick={abre('adiar')} disabled={parado} aria-expanded={aberto === 'adiar'} title="Adiar: a conversa some e volta no dia" data-teste="cx-adiar"><Clock size={14} /> <span>Adiar</span> <ChevronDown size={13} /></button>
         {aberto === 'adiar' && (
           <div className="cx-org-caixa" role="menu" data-teste="cx-adiar-menu">
             <small>Voltar a falar quando?</small>
@@ -375,7 +380,7 @@ function Organizar({ n = 1, ocupado, desligado = false, reabrir = false, onMarca
         )}
       </span>
       <span className="cx-org-menu">
-        <button type="button" className="cx-org-b perigo" onClick={abre('excluir')} disabled={parado} aria-expanded={aberto === 'excluir'} data-teste="cx-excluir"><Trash2 size={14} /> Excluir</button>
+        <button type="button" className="cx-org-b perigo" onClick={abre('excluir')} disabled={parado} aria-expanded={aberto === 'excluir'} title="Excluir a conversa (arquiva no WhatsApp)" aria-label="Excluir" data-teste="cx-excluir"><Trash2 size={14} />{!compacto && ' Excluir'}</button>
         {aberto === 'excluir' && (
           <div className="cx-org-caixa" role="alertdialog" data-teste="cx-excluir-menu">
             <small>Excluir {n === 1 ? 'esta conversa' : `${n} conversas`}?</small>
@@ -405,15 +410,19 @@ function BarraDaConversa({ l, ocupado, onMarcar }) {
       <button type="button" className="cx-org-b" onClick={() => onMarcar('reabrir')} disabled={!!ocupado} data-teste="cx-reabrir"><RotateCcw size={14} /> {m.tipo === 'excluida' ? 'Recuperar' : 'Reabrir'}</button>
     </div>
   )
-  return (
+  // sem marca: os botões estão no cabeçalho da conversa; aqui só o que a pessoa precisa saber antes de escrever
+  if (m?.voltou) return (
     <div className="cx-org" data-teste="cx-org">
-      {m?.voltou
-        ? <p className="voltou"><Clock size={14} /> <b>Chegou o dia</b>: estava adiada até {diaCurto(m.ate)}{m.por ? ` por ${m.por}` : ''}.</p>
-        : STATUS_AVISO[l.salaoStatus] ? <p className="aviso" data-teste="cx-org-aviso"><Info size={14} /> Este salão está marcado como <b>{STATUS_AVISO[l.salaoStatus]}</b> na aba Salões. É só um aviso: dá para conversar normalmente.</p>
-        : <p className="muted">Não vai para a frente? Tire da lista:</p>}
-      <Organizar ocupado={ocupado} onMarcar={onMarcar} reabrir={!!m?.voltou} />
+      <p className="voltou"><Clock size={14} /> <b>Chegou o dia</b>: estava adiada até {diaCurto(m.ate)}{m.por ? ` por ${m.por}` : ''}. Responda, adie de novo ou encerre.</p>
+      <button type="button" className="cx-org-b" onClick={() => onMarcar('reabrir')} disabled={!!ocupado} data-teste="cx-reabrir"><X size={14} /> Tirar o aviso</button>
     </div>
   )
+  if (STATUS_AVISO[l.salaoStatus]) return (
+    <div className="cx-org" data-teste="cx-org">
+      <p className="aviso" data-teste="cx-org-aviso"><Info size={14} /> Este salão está marcado como <b>{STATUS_AVISO[l.salaoStatus]}</b> na aba Salões. É só um aviso: dá para conversar normalmente.</p>
+    </div>
+  )
+  return null
 }
 
 // as bolhas, iguais para todas as origens: branco = salão, lilás = assistente (robô), rosa = equipe

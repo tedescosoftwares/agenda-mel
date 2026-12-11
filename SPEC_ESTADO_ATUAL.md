@@ -1395,3 +1395,9 @@ Só front. `CopilotoAbordagem.jsx`: componente `Selo` (`pa-selo enviado|entregue
 - **`ConversasComercial.jsx`**: `Organizar` (menus Encerrar, Adiar, Excluir), `BarraDaConversa` (os botões ou o que foi feito e por quem, com Reabrir), modo Selecionar com ação em massa, aviso de resultado com Desfazer; trocar de lista no celular volta para a lista.
 - **`Abordagem.jsx`**: no envio para salão marcado como sem interesse ou não abordar, aviso em vez de botão desligado.
 
+## Evolução 5.75.1
+
+- **`CopilotoAbordagem.jsx`** (modo `embutido`): prop `acoesCab` (os botões de organizar vindos de `ConversasComercial`); Trocar número, Exportar conversa, Reiniciar conversa de teste e Exportar teste anterior ficam no menu `pa-cab-menu` (botão `copiloto-cab-mais`). A linha de ajudas ganhou a classe `pa-ed-ferramentas`; o rótulo do envio tem versão curta ("Enviar") até 1500 px.
+- **`ConversasComercial.jsx`**: `Organizar compacto` no cabeçalho; `BarraDaConversa` só aparece com marca, "chegou o dia" ou aviso de status do salão.
+- **`guia-conversas.css`**: editor enxuto em flex (texto, depois ajudas e envio na mesma linha); listas e ações do topo com 36 px e rótulos curtos até 1800 px; colunas laterais de 310/250 px até 1500 px; ajustes para altura até 960 px.
+

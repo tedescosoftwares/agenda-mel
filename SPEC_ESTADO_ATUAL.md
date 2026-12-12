@@ -1418,3 +1418,9 @@ Só front. `CopilotoAbordagem.jsx`: componente `Selo` (`pa-selo enviado|entregue
 - **`agendaComum.js`**: `bloqueiosDoDia` devolve também `id` e `kind`. **`AdminAgenda.jsx`**: lê o `id` dos bloqueios, guarda `fechando` e `blocoAberto`, e relê os bloqueios depois de fechar ou reabrir.
 - Faixas com menos de 22 px de altura não têm rótulo: essas continuam sendo reabertas pelo cadastro da profissional.
 
+## Evolução 5.77.1
+
+- **`evolution/Conectar_MIMO_VPS.bat`**: `HOST` é a VPS nova; `CHAVE` é `%USERPROFILE%\.ssh\mimo-hostinger`; saiu a busca pelas chaves `.pem` da AWS.
+- **`evolution/mudar-de-servidor.sh`**: subcomando `teste-ip ligar|desligar` (escreve `sites/teste-ip.caddy` com um `reverse_proxy https://127.0.0.1` que troca o `Host` para `DOMINIO_SITE`, e recarrega o Caddy). No bat da mudança, o usuário `ubuntu` usa `BatchMode=yes` (não pede senha) e há a opção T.
+- A máquina antiga segue com `docker-compose.override.yml` (Evolution travada), o Caddy e os outros projetos. Os containers do Postgres e do Redis da MIMO ainda estão ligados lá; os pacotes em `~/mudanca` saem com a opção 8 do bat da mudança.
+

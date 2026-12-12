@@ -4,35 +4,32 @@ chcp 65001 >nul 2>&1
 title MIMO :: VPS (Evolution + site)
 
 REM ============================================================================
-REM  Conectar_MIMO_VPS.bat - acesso rapido a EC2 do MIMO a partir do Windows
+REM  Conectar_MIMO_VPS.bat - acesso rapido a VPS do MIMO a partir do Windows
 REM
 REM  MORA NO REPOSITORIO DE PROPOSITO: sobrevive a formatacao e quem entrar no
 REM  time ja acha pronto.
 REM
 REM  COMO USAR
-REM    1. deixe a chave .pem em  %USERPROFILE%\.ssh\mimo.pem
+REM    1. deixe a chave em  %USERPROFILE%\.ssh\mimo-hostinger
 REM       (ou troque a linha CHAVE abaixo pelo caminho onde ela esta)
 REM    2. de dois cliques neste arquivo
 REM
 REM  A sessao NAO cai por inatividade: o ssh manda um sinal de vida a cada
 REM  60 s, o dia inteiro (ServerAlive*). Fecha quando VOCE fechar.
 REM
-REM  Se o IP mudar (parar/iniciar a EC2 sem IP elastico), troque HOST.
+REM  Se o IP da VPS mudar, troque HOST.
 REM ============================================================================
 
-set "HOST=18.231.186.85"
+set "HOST=189.11.177.123"
 set "USUARIO=ubuntu"
-set "CHAVE=%USERPROFILE%\.ssh\mimo.pem"
+set "CHAVE=%USERPROFILE%\.ssh\mimo-hostinger"
 set "PROJETO=/home/ubuntu/agenda-mel"
 set "BRANCH=claude/aesthetic-services-booking-app-b327z0"
 set "SITE=https://mimo.com.vc"
 
-REM  a chave pode estar em outro lugar: procura nos suspeitos de sempre
-if not exist "%CHAVE%" (
-  for %%f in ("%USERPROFILE%\.ssh\agnd-work.pem" "%USERPROFILE%\Downloads\agnd-work.pem" "%USERPROFILE%\Desktop\agnd-work.pem" "%USERPROFILE%\Downloads\mimo.pem" "%USERPROFILE%\Desktop\mimo.pem") do (
-    if exist "%%~f" set "CHAVE=%%~f"
-  )
-)
+REM  5.77.1: a MIMO mudou de servidor (da EC2 para a VPS nova). A chave e a criada com
+REM  ssh-keygen -t ed25519 -f "%USERPROFILE%\.ssh\mimo-hostinger". As chaves .pem da AWS nao abrem esta maquina;
+REM  a EC2 antiga continua no ar so para os outros projetos (AuthNow), com a Evolution da MIMO travada.
 
 REM  manter viva: sinal a cada 60 s, ate 1440 sem resposta = 24 h.
 REM  TCPKeepAlive tambem, para o roteador/NAT nao derrubar o socket.
@@ -80,7 +77,7 @@ if errorlevel 1 (
 if not exist "%CHAVE%" (
   echo  %R%[X] chave nao encontrada:%X% %CHAVE%
   echo.
-  echo      Copie o .pem para  %L%%USERPROFILE%\.ssh\mimo.pem%X%
+  echo      A chave fica em  %L%%USERPROFILE%\.ssh\mimo-hostinger%X%
   echo      ou edite a linha CHAVE= neste arquivo.
   echo.
   pause

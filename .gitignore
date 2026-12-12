@@ -58,3 +58,7 @@ undefined/
 
 # cópia do banco da Evolution feita pelo atualizar-evolution.sh (tem conversas: nunca vai para o repositório)
 evolution/copia-evolution-*.sql.gz
+
+# 5.76.0 (mudar-de-servidor.sh): a trava da Evolution na máquina que saiu e o .env guardado antes da mudança (só na VPS)
+evolution/docker-compose.override.yml
+evolution/.env.antes-da-mudanca

@@ -1401,3 +1401,11 @@ Só front. `CopilotoAbordagem.jsx`: componente `Selo` (`pa-selo enviado|entregue
 - **`ConversasComercial.jsx`**: `Organizar compacto` no cabeçalho; `BarraDaConversa` só aparece com marca, "chegou o dia" ou aviso de status do salão.
 - **`guia-conversas.css`**: editor enxuto em flex (texto, depois ajudas e envio na mesma linha); listas e ações do topo com 36 px e rótulos curtos até 1800 px; colunas laterais de 310/250 px até 1500 px; ajustes para altura até 960 px.
 
+## Evolução 5.76.0
+
+- **`evolution/mudar-de-servidor.sh`**: subcomandos `retrato`, `instalar`, `empacotar config|ensaio|virada`, `receber config|ensaio|virada`, `conferir`, `dns`, `crons ligar|desligar`, `desligar`, `religar`, `limpar`. O pacote fica em `~/mudanca/pacote.tar` (modo 600, com `somas.sha256` e o `tipo`). `config`: `.env` da Evolution e da raiz, arquivos de estado e os certificados do Caddy só dos endereços de `DOMINIO`, `DOMINIO_SITE` (e subdomínios) e `DOMINIO_SITE_ANTIGO`. `ensaio`/`virada`: `pg_dump` do banco `evolution`, `dump.rdb` do Redis (depois de `SAVE`), contagens de `Instance`, `Session` e `Message` antes e depois da cópia e o estado em memória de cada instância (`/instance/connectionState`). O ensaio restaura em `evolution_ensaio` e apaga; a virada recria `evolution`, confere as contagens e só então liga.
+- **Trava**: `travar` escreve `docker-compose.override.yml` trocando o `entrypoint` da Evolution por um `sleep` com `restart: 'no'`; `destravar` apaga o arquivo (só se tiver a marca do script). O Caddy da máquina que saiu continua no ar para os outros projetos e responde 502 no endereço da Evolution, que é como `conferir` sabe se o DNS já trocou.
+- **`evolution/Mudar_MIMO_de_servidor.bat`**: menu de 9 opções; o pacote vai da antiga para o PC (`%TEMP%\mimo-mudanca`) e do PC para a nova por `scp`, e é apagado do PC em seguida. Na nova cria o usuário `ubuntu` (mesmos caminhos da máquina antiga) e clona o repositório; se o clone direto falhar, traz o `.git` da antiga.
+- **`.gitignore`**: `evolution/docker-compose.override.yml` e `evolution/.env.antes-da-mudanca`.
+- Depois da virada, falta apontar o `Conectar_MIMO_VPS.bat` para a máquina nova (HOST e chave).
+

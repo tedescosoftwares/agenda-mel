@@ -932,3 +932,30 @@ Depois da 4.4, o bat **2** confere o Caddyfile novo antes de trocar: se aparecer
 o site segue no ar com o antigo; mande o trecho que ele mostra. O `/c/<token>` (o link de cada pessoa) só
 mostra a prévia da campanha com o Caddy novo.
 
+## Mudar de servidor (5.76.0)
+
+Para levar a MIMO (os WhatsApps e o site) para outra máquina. Quem comanda é o `Mudar_MIMO_de_servidor.bat`, no PC;
+ele chama o `mudar-de-servidor.sh` nas duas máquinas e carrega o pacote de uma para a outra.
+
+Ordem, no menu do bat:
+
+1. **Conferir** as duas máquinas (só lê).
+2. **Preparar a nova**: usuário `ubuntu`, Docker, repositório, `.env` e certificados. Sobe tudo lá com o banco da
+   Evolution vazio. Nada é desligado na antiga.
+3. **Publicar o site na nova**. O site no ar continua sendo o da antiga até o DNS mudar.
+4. **Ensaio**: copia o banco e o Redis com tudo ligado, restaura num banco de rascunho na nova, compara as contagens e
+   apaga o rascunho.
+5. **Virada**: desliga e trava a Evolution antiga, faz a cópia final, restaura e liga a nova. É o único passo que tira
+   os WhatsApps do ar (alguns minutos). Em seguida, troque o DNS (o bat mostra quais registros).
+6. **Conferir depois**: compara cada número com o estado de antes da virada e diz se o DNS já chega na máquina nova.
+
+O que vai: `evolution/.env`, o `.env` da raiz, o banco da Evolution, o Redis e os certificados dos endereços da MIMO.
+O que **não** vai: outros projetos que usam o Caddy desta máquina (AuthNow, sites de parceiros em `sites/*.caddy` e
+`~/sites`). Eles continuam na máquina antiga, que segue com o Caddy ligado.
+
+A regra que não pode quebrar: duas Evolutions nunca ficam ligadas com as mesmas sessões. Por isso a máquina que sai
+fica com um `docker-compose.override.yml` que troca a Evolution por um container parado; `./mudar-de-servidor.sh
+religar` desfaz (é o "voltar atrás" do bat, que antes desliga a nova).
+
+Depois de alguns dias estável: opção 8 do bat (apaga os pacotes) e aponte o `Conectar_MIMO_VPS.bat` para a máquina nova.
+

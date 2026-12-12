@@ -12,6 +12,7 @@ import PedidosEsperando from '../../components/agenda/PedidosEsperando'
 import FolhaDoHorario from '../../components/agenda/FolhaDoHorario'
 import RemarcarHorario from '../../components/agenda/RemarcarHorario'
 import ComoUsarAgenda from '../../components/agenda/ComoUsarAgenda'
+import FecharHorario, { HorarioFechado } from '../../components/agenda/FecharHorario'
 import { ResumoAgenda, LegendaAgenda } from '../../components/agenda/PecasAgenda'
 import { isoHoje, somarDias, segundaDe, semanaDe, rotuloLongo, jornadaDoDia, bloqueiosDoDia, min, corDa, primeiroNome, iniciais } from '../../components/agenda/agendaComum'
 import { remarcarHorario, pedeAviso } from '../../lib/acoesDoHorario'
@@ -89,6 +90,15 @@ export default function AdminAgenda() {
   const [recarga, setRecarga] = useState(0)
   const [escolhendo, setEscolhendo] = useState(null) // { dia?, hora? }: encaixe com quem?
   const [encaixe, setEncaixe] = useState(null)    // { prof, hora, dia? }
+  // 5.77.0: fechar um horário (almoço, folga, compromisso) direto na agenda, e reabrir clicando na faixa
+  const [fechando, setFechando] = useState(null)  // { prof?, dia, hora? }
+  const [blocoAberto, setBlocoAberto] = useState(null) // { bloco, prof, dia }
+  const lerBlocos = async () => {
+    const ids = (profs ?? []).map((x) => x.id)
+    if (!ids.length) return
+    const { data } = await supabase.from('professional_blocks').select('id, professional_id, kind, weekday, date, all_day, start_time, end_time, reason').in('professional_id', ids)
+    setBlocos(data ?? [])
+  }
   // 5.0: quando o encaixe ainda vai perguntar com quem, a cliente vem primeiro: { depois: o que abrir em seguida } e a cliente escolhida
   const [paraQuem, setParaQuem] = useState(null)
   const [clienteDoEncaixe, setClienteDoEncaixe] = useState(undefined)   // undefined: ainda não perguntou; null: banco sem a 302
@@ -131,7 +141,7 @@ export default function AdminAgenda() {
         const ids = lista.map((x) => x.id)
         const [hp, bl] = await Promise.all([
           supabase.from('professional_hours').select('professional_id, weekday, open, start_time, end_time').in('professional_id', ids),
-          supabase.from('professional_blocks').select('professional_id, kind, weekday, date, all_day, start_time, end_time, reason').in('professional_id', ids),
+          supabase.from('professional_blocks').select('id, professional_id, kind, weekday, date, all_day, start_time, end_time, reason').in('professional_id', ids),
         ])
         if (vivo) { setHorasProf(hp.data ?? []); setBlocos(bl.data ?? []) }
       }
@@ -314,6 +324,7 @@ export default function AdminAgenda() {
                   : vista === 'prof' && profDela
                     ? <AgendaSemana dias={diasDaSemana} itens={itensSemana.filter((a) => a.professional_id === profDela.id)} profs={lista} faixa={faixaCasa}
                         uma={profDela} sombras={sombrasDela} onAbrir={setAbertoSemana} onEncaixar={encaixar} onMover={moverNaSemana}
+                        onAbrirBloqueio={(bloco, d) => setBlocoAberto({ bloco, prof: profDela, dia: d })}
                         onAbrirDia={(d) => { irPara(d); trocarVista('dia') }} />
                     : <AgendaSemana dias={diasDaSemana} itens={itensSemana} profs={lista} faixa={faixaCasa} sombras={sombrasCasa}
                         onAbrir={setAbertoSemana} onEncaixar={encaixar} onMover={moverNaSemana} onAbrirDia={(d) => { irPara(d); trocarVista('dia') }} />
@@ -321,13 +332,16 @@ export default function AdminAgenda() {
                 <>
                   <div className="ags-quadro">
                     <QuadroDoDia modo="agenda" dia={dia} agenda={agendaDoDia} semana={contagem} onTrocarDia={irPara}
-                      profs={lista} todasProfs={lista} horas={horasCasa} jornada={jornada} bloqueios={bloqueios} servicos={servicos} cats={cats} clientes={clientes} salaoId={salao?.id} onMudou={recarregar} />
+                      profs={lista} todasProfs={lista} horas={horasCasa} jornada={jornada} bloqueios={bloqueios} servicos={servicos} cats={cats} clientes={clientes} salaoId={salao?.id} onMudou={recarregar}
+                      onAbrirBloqueio={(bloco, prof) => setBlocoAberto({ bloco, prof, dia })}
+                      onFecharHorario={({ prof, hora }) => setFechando({ prof, dia, hora })} />
                   </div>
                   <LegendaAgenda profs={lista} dicas="dia" />
                 </>
               )
             ) : (
               <AgendaLista dia={dia} agenda={agendaDoDia} profs={lista} filtro={filtro} onFiltro={setFiltro} jornada={jornada} bloqueios={bloqueios} semana={contagem}
+                onAbrirBloqueio={(bloco, prof) => setBlocoAberto({ bloco, prof, dia })}
                 onTrocarDia={irPara} onEncaixar={({ prof, hora, livres }) => { if (prof) { setEncaixe({ prof, hora }); return } setClienteDoEncaixe(undefined); setParaQuem({ depois: { hora, so: livres } }) }} onMudou={recarregar} />
             )}
           </>
@@ -362,6 +376,7 @@ export default function AdminAgenda() {
       {paraQuem && (
         <EncaixeModal soCliente salaoId={salao?.id} data={paraQuem.depois.dia ?? dia} horaInicial={paraQuem.depois.hora ?? ''}
           onFechar={() => setParaQuem(null)}
+          onFecharHorario={() => { setFechando({ dia: paraQuem.depois.dia ?? dia, hora: paraQuem.depois.hora ?? '' }); setParaQuem(null) }}
           onCliente={(c) => { setClienteDoEncaixe(c ?? null); setEscolhendo(paraQuem.depois); setParaQuem(null) }} />
       )}
       {encaixe && (
@@ -372,11 +387,16 @@ export default function AdminAgenda() {
           horaInicial={encaixe.hora}
           clienteInicial={clienteDoEncaixe ?? null}
           onFechar={() => { setEncaixe(null); setClienteDoEncaixe(undefined) }}
+          onFecharHorario={() => { setFechando({ prof: encaixe.prof, dia: encaixe.dia ?? dia, hora: encaixe.hora ?? '' }); setEncaixe(null); setClienteDoEncaixe(undefined) }}
           onPronto={() => { setEncaixe(null); setClienteDoEncaixe(undefined); recarregar() }}
         />
       )}
       {abertoSemana && <FolhaDoHorario a={abertoSemana} dia={abertoSemana.date} profs={lista} completo salaoId={salao?.id} onFechar={() => setAbertoSemana(null)} onRemarcar={setRemarcandoSemana} onMudou={recarregar} />}
       {remarcandoSemana && <RemarcarHorario appt={remarcandoSemana} dia={remarcandoSemana.date} profs={lista} onFechar={() => setRemarcandoSemana(null)} onPronto={() => { setRemarcandoSemana(null); recarregar() }} />}
+      {fechando && <FecharHorario profs={lista} inicial={fechando} onFechar={() => setFechando(null)} onMudou={lerBlocos}
+        itens={[...agendaDoDia.map((a) => ({ professional_id: a.professional_id, dia, ini: min(a.start_time), fim: min(a.end_time), status: a.status })),
+          ...itensSemana.filter((a) => a.date !== dia).map((a) => ({ professional_id: a.professional_id, dia: a.date, ini: min(a.start_time), fim: min(a.end_time), status: a.status }))]} />}
+      {blocoAberto && <HorarioFechado bloco={blocoAberto.bloco} prof={blocoAberto.prof} dia={blocoAberto.dia} onFechar={() => setBlocoAberto(null)} onMudou={lerBlocos} />}
       {tour && <ComoUsarAgenda passos={largo ? PASSOS_PC : PASSOS_CEL} onFechar={fecharTour} />}
     </AdminShell>
   )

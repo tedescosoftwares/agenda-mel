@@ -6,7 +6,7 @@ import { useCategorias, agruparPorCategoria } from '../lib/categorias'
 import Portal from './Portal'
 import { useDialogo } from '../context/DialogoContext'
 import { formatarFone, foneValido } from '../lib/fone'
-import { UserCheck, UserPlus, Search, ArrowLeft, MessageCircle, BellOff, Check } from 'lucide-react'
+import { UserCheck, UserPlus, Search, ArrowLeft, MessageCircle, BellOff, Check, Lock } from 'lucide-react'
 
 // Encaixe manual: a cliente ligou, apareceu na porta, ou simplesmente
 // não usa o app. O horário entra na agenda do mesmo jeito.
@@ -17,7 +17,7 @@ import { UserCheck, UserPlus, Search, ArrowLeft, MessageCircle, BellOff, Check }
 // mensagem com o horário e o convite para entrar na MIMO. Num banco sem a 302, vale o formulário antigo (nome solto).
 // 5.0: `soCliente` (com `salaoId`): só a etapa "para quem é", antes de a agenda do salão perguntar com qual profissional;
 // devolve a cliente em onCliente. `clienteInicial`: a cliente já escolhida nessa etapa (o modal abre direto no horário).
-export default function EncaixeModal({ professionalId, data, horaInicial = '', onFechar, onPronto, salaoId: salaoDado = null, soCliente = false, soCadastro = false, onCliente, clienteInicial = null, onTrocarCliente }) {
+export default function EncaixeModal({ professionalId, data, horaInicial = '', onFechar, onPronto, salaoId: salaoDado = null, soCliente = false, soCadastro = false, onCliente, clienteInicial = null, onTrocarCliente, onFecharHorario = null }) {
   const [services, setServices] = useState(null) // null: carregando
   const { confirmar } = useDialogo()
   const cats = useCategorias()
@@ -175,6 +175,14 @@ export default function EncaixeModal({ professionalId, data, horaInicial = '', o
                 <span className="enc-opcao-icone"><UserPlus size={22} /></span>
                 <span><strong>Nova cliente</strong><small>Nome, sobrenome e WhatsApp. Ela entra na lista de clientes do salão.</small></span>
               </button>
+              {/* 5.77.0: o mesmo clique no horário vazio também serve para fechar o horário */}
+              {onFecharHorario && !soCadastro && (<>
+                <span className="enc-ou">ou</span>
+                <button type="button" className="enc-opcao enc-opcao-fechar" onClick={onFecharHorario} data-teste="enc-fechar-horario">
+                  <span className="enc-opcao-icone"><Lock size={22} /></span>
+                  <span><strong>Fechar este horário</strong><small>Ninguém agenda aqui. Dá para reabrir depois.</small></span>
+                </button>
+              </>)}
             </div>
           )}
 

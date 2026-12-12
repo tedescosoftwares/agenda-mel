@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Plus, ChevronDown } from 'lucide-react'
+import { Plus, ChevronDown, Lock } from 'lucide-react'
 import { useDialogo } from '../../context/DialogoContext'
 import { formatPreco } from '../../lib/format'
 import { textoDoValor, faltaValor, decidirPedido, atendendoAgora, fimDe } from '../../lib/acoesDoHorario'
@@ -15,7 +15,7 @@ const ROTULO = { pendente: [SITUACAO_EQUIPE.pendente, 'pend'], confirmado: [SITU
 // 4.43: preço zero aparece como "a combinar" (ou "sem valor", depois de concluído), nunca como R$ 0
 const valor = (a) => (a.price_cents != null ? textoDoValor(a, (c) => formatPreco(c / 100).replace(',00', '')) : '')
 
-export default function AgendaLista({ dia, agenda, profs, filtro, onFiltro, jornada, bloqueios = null, semana = [], onTrocarDia, onEncaixar, onMudou }) {
+export default function AgendaLista({ dia, agenda, profs, filtro, onFiltro, jornada, bloqueios = null, semana = [], onTrocarDia, onEncaixar, onMudou, onAbrirBloqueio = null }) {
   const { confirmar } = useDialogo()
   const [agora, setAgora] = useState(() => new Date())
   useEffect(() => { const t = setInterval(() => setAgora(new Date()), 60000); return () => clearInterval(t) }, [])
@@ -99,7 +99,9 @@ export default function AgendaLista({ dia, agenda, profs, filtro, onFiltro, jorn
             if (x.tipo === 'b') return (
               <div key={'b' + x.b.ini} className="ags-li pausa">
                 <span className="ags-li-hora">{hhmm(x.b.ini)}<small>{hhmm(x.b.fim)}</small></span>
-                <span className="ags-li-livre">{x.b.motivo || 'Bloqueado'}</span>
+                <span className="ags-li-livre">{x.b.motivo || 'Fechado'}</span>
+                {/* 5.77.0: o horário fechado abre o que ele é e o botão de reabrir */}
+                {onAbrirBloqueio && x.b.id && <button type="button" className="btn-mini btn-mini-neutro ags-li-fechado" onClick={() => onAbrirBloqueio(x.b, daEquipe[0])} data-teste="ags-li-fechado"><Lock size={13} /> Reabrir</button>}
               </div>
             )
             if (x.tipo === 'l') {

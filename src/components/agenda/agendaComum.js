@@ -41,8 +41,8 @@ export function bloqueiosDoDia(blocos, iso) {
     const vale = b.kind === 'semanal' ? b.weekday === wd : b.kind === 'data' && String(b.date).slice(0, 10) === iso
     if (!vale) continue
     const item = b.all_day
-      ? { ini: 0, fim: 24 * 60, motivo: b.reason || '', diaTodo: true }
-      : { ini: min(b.start_time), fim: min(b.end_time), motivo: b.reason || '', diaTodo: false }
+      ? { id: b.id, kind: b.kind, ini: 0, fim: 24 * 60, motivo: b.reason || '', diaTodo: true }
+      : { id: b.id, kind: b.kind, ini: min(b.start_time), fim: min(b.end_time), motivo: b.reason || '', diaTodo: false }
     ;(out[b.professional_id] ??= []).push(item)
   }
   for (const k of Object.keys(out)) out[k].sort((a, b) => a.ini - b.ini)

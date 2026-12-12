@@ -1409,3 +1409,12 @@ Só front. `CopilotoAbordagem.jsx`: componente `Selo` (`pa-selo enviado|entregue
 - **`.gitignore`**: `evolution/docker-compose.override.yml` e `evolution/.env.antes-da-mudanca`.
 - Depois da virada, falta apontar o `Conectar_MIMO_VPS.bat` para a máquina nova (HOST e chave).
 
+## Evolução 5.77.0
+
+- **`src/components/agenda/FecharHorario.jsx`** (novo): `FecharHorario` (insere em `professional_blocks`: `kind` `data` ou `semanal`, `all_day`, `start_time`, `end_time`, `reason`; avisa quantos horários marcados caem no período) e `HorarioFechado` (mostra o bloqueio e apaga pelo `id`).
+- **`EncaixeModal.jsx`**: prop `onFecharHorario`; no passo "Para quem é o encaixe?" aparece a opção "Fechar este horário".
+- **`QuadroDoDia.jsx`**: props `onFecharHorario` (botão no rodapé de "Novo horário com…") e `onAbrirBloqueio` (o rótulo da faixa fechada vira clicável; o resto da faixa segue aceitando encaixe).
+- **`AgendaSemana.jsx`** e **`AgendaLista.jsx`**: prop `onAbrirBloqueio` (rótulo clicável na aba Profissional; botão "Reabrir" na linha de pausa da lista do celular).
+- **`agendaComum.js`**: `bloqueiosDoDia` devolve também `id` e `kind`. **`AdminAgenda.jsx`**: lê o `id` dos bloqueios, guarda `fechando` e `blocoAberto`, e relê os bloqueios depois de fechar ou reabrir.
+- Faixas com menos de 22 px de altura não têm rótulo: essas continuam sendo reabertas pelo cadastro da profissional.
+

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Check, Hourglass, UserX } from 'lucide-react'
+import { Check, Hourglass, UserX, Lock } from 'lucide-react'
 import { isoHoje, DIAS_CURTOS, min, hhmm, corDa, primeiroNome } from './agendaComum'
 import { LegendaAgenda } from './PecasAgenda'
 
@@ -31,7 +31,12 @@ function emFaixas(lista) {
   return out
 }
 
-export default function AgendaSemana({ dias, itens, profs, faixa = [8 * 60, 20 * 60], onAbrirDia, uma = null, sombras = null, onAbrir, onEncaixar, onMover }) {
+export default function AgendaSemana({ dias, itens, profs, faixa = [8 * 60, 20 * 60], onAbrirDia, uma = null, sombras = null, onAbrir, onEncaixar, onMover, onAbrirBloqueio = null }) {
+  // 5.77.0: na aba Profissional, o rótulo do horário fechado abre o que ele é e o botão de reabrir
+  const rotuloFechado = (b, d) => (uma && onAbrirBloqueio && b.id
+    ? <em role="button" tabIndex={0} className="quadro-fechado-rot" title="Horário fechado: toque para ver ou reabrir" data-teste="quadro-fechado"
+        onClick={(e) => { e.stopPropagation(); onAbrirBloqueio(b, d) }} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onAbrirBloqueio(b, d) } }}><Lock size={11} aria-hidden="true" /> {b.motivo || 'Fechado'}</em>
+    : <em>{b.motivo || 'Bloqueado'}</em>)
   const hoje = isoHoje()
   const PX_HORA = uma ? 64 : 60
   const [agora, setAgora] = useState(() => new Date())
@@ -93,8 +98,8 @@ export default function AgendaSemana({ dias, itens, profs, faixa = [8 * 60, 20 *
                 ? <>{min(j.start) > ini && <span className="quadro-fora" style={{ top: 0, height: px(min(j.start)) }} />}{min(j.end) < fim && <span className="quadro-fora" style={{ top: px(min(j.end)), bottom: 0 }} />}</>
                 : <span className="quadro-fora quadro-folga" style={{ top: 0, bottom: 0 }}><em>{fechadoTxt}</em></span>)}
               {s && j?.open !== false && (s.blocos ?? []).map((b, i) => b.diaTodo
-                ? <span key={'b' + i} className="quadro-fora quadro-folga" style={{ top: 0, bottom: 0 }}><em>{b.motivo || 'Bloqueado'}</em></span>
-                : b.fim > ini && b.ini < fim && <span key={'b' + i} className="quadro-fora quadro-bloqueio" style={{ top: px(Math.max(b.ini, ini)), height: px(Math.min(b.fim, fim)) - px(Math.max(b.ini, ini)) }}>{px(b.fim) - px(b.ini) >= 22 && <em>{b.motivo || 'Bloqueado'}</em>}</span>)}
+                ? <span key={'b' + i} className="quadro-fora quadro-folga" style={{ top: 0, bottom: 0 }}>{rotuloFechado(b, d)}</span>
+                : b.fim > ini && b.ini < fim && <span key={'b' + i} className="quadro-fora quadro-bloqueio" style={{ top: px(Math.max(b.ini, ini)), height: px(Math.min(b.fim, fim)) - px(Math.max(b.ini, ini)) }}>{px(b.fim) - px(b.ini) >= 22 && rotuloFechado(b, d)}</span>)}
               {d === hoje && agoraMin >= ini && agoraMin <= fim && <span className="quadro-agora" style={{ top: px(agoraMin) }} />}
               {fantasma?.dia === d && !arrastando && (() => { const fora = foraDoHorario(d, fantasma.ini); return <span className={'quadro-fantasma' + (fora ? ' fora' : '')} style={{ top: px(fantasma.ini), height: PX_HORA / 2 }}>+ Encaixar às {hhmm(fantasma.ini)}{fora && <small>{uma ? 'fora do horário dela' : 'salão fechado'}</small>}</span> })()}
               {sombra?.dia === d && arrastando && <span className="quadro-sombra" style={{ top: px(sombra.ini), height: Math.max(20, px(sombra.ini + min(arrastando.end_time) - min(arrastando.start_time)) - px(sombra.ini)) }}>{hhmm(sombra.ini)} · solte aqui</span>}

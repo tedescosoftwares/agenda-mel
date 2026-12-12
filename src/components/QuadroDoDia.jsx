@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { X, Receipt, Ban, Clock, UserRound, Sparkles, GripVertical, ChevronLeft, ChevronRight, Star, History, Plus, Heart, AlertTriangle, ZoomIn, ZoomOut, Hourglass, Check, UserX, CalendarClock, MessageCircle, RotateCcw, CircleDollarSign } from 'lucide-react'
+import { X, Receipt, Ban, Clock, UserRound, Sparkles, GripVertical, ChevronLeft, ChevronRight, Star, History, Plus, Heart, AlertTriangle, ZoomIn, ZoomOut, Hourglass, Check, UserX, CalendarClock, MessageCircle, RotateCcw, CircleDollarSign, Lock } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { useDialogo } from '../context/DialogoContext'
 import { formatCents } from '../lib/pagamento'
@@ -39,7 +39,7 @@ const somar = (iso, n) => { const d = new Date(iso + 'T12:00:00'); d.setDate(d.g
 const semanaDe = (iso) => { const d = new Date(iso + 'T12:00:00'); const seg = somar(iso, -((d.getDay() + 6) % 7)); return Array.from({ length: 7 }, (_, i) => somar(seg, i)) }
 const rotuloDia = (iso) => { const d = new Date(iso + 'T12:00:00'); const t = `${DIAS_CURTOS[d.getDay()]}, ${d.getDate()} de ${MESES[d.getMonth()]}`; return t.charAt(0).toUpperCase() + t.slice(1) }
 
-export default function QuadroDoDia({ dia, agenda, semana = [], onTrocarDia, profs, horas, servicos, cats, clientes, salaoId, onAbrirComanda, onMudou, modo = 'pdv', jornada = null, bloqueios = null, todasProfs = null }) {
+export default function QuadroDoDia({ dia, agenda, semana = [], onTrocarDia, profs, horas, servicos, cats, clientes, salaoId, onAbrirComanda, onMudou, modo = 'pdv', jornada = null, bloqueios = null, onAbrirBloqueio = null, onFecharHorario = null, todasProfs = null }) {
   const ehAgenda = modo === 'agenda'
   const { confirmar, pedirValor } = useDialogo()
   const [agora, setAgora] = useState(() => new Date())
@@ -158,6 +158,11 @@ export default function QuadroDoDia({ dia, agenda, semana = [], onTrocarDia, pro
   const moeda = (c) => formatCents(c).replace(',00', '')
 
   const colunas = profs
+  // 5.77.0: o rótulo do horário fechado abre o que ele é e o botão de reabrir (a faixa em volta segue aceitando encaixe)
+  const rotuloFechado = (b, p) => (onAbrirBloqueio && b.id
+    ? <em role="button" tabIndex={0} className="quadro-fechado-rot" title="Horário fechado: toque para ver ou reabrir" data-teste="quadro-fechado"
+        onClick={(e) => { e.stopPropagation(); onAbrirBloqueio(b, p) }} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onAbrirBloqueio(b, p) } }}><Lock size={11} aria-hidden="true" /> {b.motivo || 'Fechado'}</em>
+    : <em>{b.motivo || 'Bloqueado'}</em>)
   return (
     <div className={'quadro' + (ehAgenda ? ' quadro-agenda' : '')}>
       {erro && <div className="alert alert-error quadro-erro">{erro}<button type="button" onClick={() => setErro('')} aria-label="Fechar">×</button></div>}
@@ -222,8 +227,8 @@ export default function QuadroDoDia({ dia, agenda, semana = [], onTrocarDia, pro
                 ? <>{min(jornada[p.id].start) > ini && <span className="quadro-fora" style={{ top: 0, height: (min(jornada[p.id].start) - ini) * escala }} />}{min(jornada[p.id].end) < fim && <span className="quadro-fora" style={{ top: (min(jornada[p.id].end) - ini) * escala, bottom: 0 }} />}</>
                 : <span className="quadro-fora quadro-folga" style={{ top: 0, bottom: 0 }}><em>Folga</em></span>)}
               {ehAgenda && jornada?.[p.id]?.open !== false && (bloqueios?.[p.id] ?? []).map((b, i) => b.diaTodo
-                ? <span key={'b' + i} className="quadro-fora quadro-folga" style={{ top: 0, bottom: 0 }}><em>{b.motivo || 'Bloqueado'}</em></span>
-                : b.fim > ini && b.ini < fim && <span key={'b' + i} className="quadro-fora quadro-bloqueio" style={{ top: (Math.max(b.ini, ini) - ini) * escala, height: (Math.min(b.fim, fim) - Math.max(b.ini, ini)) * escala }}>{(b.fim - b.ini) * escala >= 22 && <em>{b.motivo || 'Bloqueado'}</em>}</span>)}
+                ? <span key={'b' + i} className="quadro-fora quadro-folga" style={{ top: 0, bottom: 0 }}>{rotuloFechado(b, p)}</span>
+                : b.fim > ini && b.ini < fim && <span key={'b' + i} className="quadro-fora quadro-bloqueio" style={{ top: (Math.max(b.ini, ini) - ini) * escala, height: (Math.min(b.fim, fim) - Math.max(b.ini, ini)) * escala }}>{(b.fim - b.ini) * escala >= 22 && rotuloFechado(b, p)}</span>)}
               {ehAgenda && fantasma?.prof === p.id && !arrastando && (() => {
                 // fora da jornada dela ou num bloqueio (almoço): o encaixe ainda pode, mas avisa
                 const j = jornada?.[p.id]; const t = fantasma.inicio
@@ -278,7 +283,7 @@ export default function QuadroDoDia({ dia, agenda, semana = [], onTrocarDia, pro
 
       {profAv && <AvaliacoesDaProfissional prof={profAv} salaoId={salaoId} onFechar={() => setProfAv(null)} />}
       {remarcando && <RemarcarHorario appt={remarcando} dia={dia} profs={todasProfs ?? profs} onFechar={() => setRemarcando(null)} onPronto={() => { setRemarcando(null); onMudou?.() }} />}
-      {novo && <NovoHorario prof={profs.find((p) => p.id === novo.prof)} inicio={novo.inicio} dia={dia} servicos={servicos} cats={cats} clientes={clientes} salaoId={salaoId} agenda={agenda} onFechar={() => setNovo(null)} onPronto={() => { setNovo(null); onMudou?.() }} />}
+      {novo && <NovoHorario prof={profs.find((p) => p.id === novo.prof)} inicio={novo.inicio} dia={dia} servicos={servicos} cats={cats} clientes={clientes} salaoId={salaoId} agenda={agenda} onFecharHorario={onFecharHorario ? (h) => { const quem = novo.prof; setNovo(null); onFecharHorario({ prof: quem, hora: h }) } : null} onFechar={() => setNovo(null)} onPronto={() => { setNovo(null); onMudou?.() }} />}
       {adicionarEm && <NovoHorario prof={profs.find((p) => p.id === adicionarEm.professional_id)} inicio={min(adicionarEm.end_time)} dia={dia} servicos={servicos} cats={cats} clientes={clientes} salaoId={salaoId} agenda={agenda} juntarEm={adicionarEm} onFechar={() => setAdicionarEm(null)} onPronto={() => { setAdicionarEm(null); onMudou?.() }} />}
 
       {aberto && (
@@ -355,7 +360,7 @@ export default function QuadroDoDia({ dia, agenda, semana = [], onTrocarDia, pro
 }
 
 // o modal de serviços: por categoria, escolhe um, a duração já vem; nome da cliente com a lista da carteira
-function NovoHorario({ prof, inicio, dia, servicos, cats, clientes, agenda = [], juntarEm = null, onFechar, onPronto }) {
+function NovoHorario({ prof, inicio, dia, servicos, cats, clientes, agenda = [], juntarEm = null, onFechar, onPronto, onFecharHorario = null }) {
   const [busca, setBusca] = useState('')
   const [servico, setServico] = useState(null)
   const [nome, setNome] = useState(juntarEm?.cliente ?? '')
@@ -436,6 +441,8 @@ function NovoHorario({ prof, inicio, dia, servicos, cats, clientes, agenda = [],
         </div>
         {erro && <div className="alert alert-error">{erro}</div>}
         <div className="form-actions">
+          {/* 5.77.0: o mesmo clique no horário vazio também fecha o horário */}
+          {onFecharHorario && !juntarEm && <button type="button" className="btn btn-ghost quadro-fechar-este" onClick={() => onFecharHorario(hora)} title="Ninguém agenda aqui. Dá para reabrir depois." data-teste="quadro-fechar-este"><Lock size={15} /> Fechar este horário</button>}
           <button type="button" className="btn btn-ghost" onClick={onFechar}>Cancelar</button>
           {jaTem
             ? <button type="button" className="btn btn-primary" disabled={salvando || !servico} onClick={juntar}><Plus size={15} /> {salvando ? 'Adicionando…' : `Adicionar ao atendimento${servico ? ` · ${servico.name}` : ''}`}</button>

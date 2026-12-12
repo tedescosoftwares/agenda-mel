@@ -39,12 +39,14 @@ REM  chave da maquina nova (criada com ssh-keygen -t ed25519)
 set "CHAVE_N=%USERPROFILE%\.ssh\mimo-hostinger"
 
 set "OPC=-o ConnectTimeout=15 -o ServerAliveInterval=60 -o ServerAliveCountMax=1440 -o StrictHostKeyChecking=accept-new"
-set "SA=ssh -i "%CHAVE_A%" %OPC% ubuntu@%ANTIGA%"
-set "SN=ssh -i "%CHAVE_N%" %OPC% ubuntu@%NOVA%"
-set "SNT=ssh -t -i "%CHAVE_N%" %OPC% ubuntu@%NOVA%"
+REM  o usuario ubuntu entra so por chave: BatchMode nao deixa o ssh pedir senha (ele falha na hora, com mensagem clara).
+REM  So o root da maquina nova pode pedir senha, e so no passo 2.
+set "SA=ssh -i "%CHAVE_A%" %OPC% -o BatchMode=yes ubuntu@%ANTIGA%"
+set "SN=ssh -i "%CHAVE_N%" %OPC% -o BatchMode=yes ubuntu@%NOVA%"
+set "SNT=ssh -t -i "%CHAVE_N%" %OPC% -o BatchMode=yes ubuntu@%NOVA%"
 set "SNR=ssh -i "%CHAVE_N%" %OPC% root@%NOVA%"
-set "CPA=scp -i "%CHAVE_A%" -o ConnectTimeout=15 -o StrictHostKeyChecking=accept-new"
-set "CPN=scp -i "%CHAVE_N%" -o ConnectTimeout=15 -o StrictHostKeyChecking=accept-new"
+set "CPA=scp -i "%CHAVE_A%" -o ConnectTimeout=15 -o StrictHostKeyChecking=accept-new -o BatchMode=yes"
+set "CPN=scp -i "%CHAVE_N%" -o ConnectTimeout=15 -o StrictHostKeyChecking=accept-new -o BatchMode=yes"
 set "MUDAR=cd %PROJETO%/evolution && ./mudar-de-servidor.sh"
 
 for /f %%a in ('echo prompt $E ^| cmd') do set "E=%%a"
@@ -103,15 +105,16 @@ echo %L%== maquina ANTIGA ==%X%
 if errorlevel 1 echo %A%  nao consegui ler a antiga. Veja a mensagem acima.%X%
 echo.
 echo %L%== maquina NOVA ==%X%
-%SN% "test -x %PROJETO%/evolution/mudar-de-servidor.sh && cd %PROJETO%/evolution && ./mudar-de-servidor.sh retrato"
-if errorlevel 1 echo %A%  a nova ainda nao esta preparada: e o passo 2.%X%
+%SN% "test -x %PROJETO%/evolution/mudar-de-servidor.sh && cd %PROJETO%/evolution && ./mudar-de-servidor.sh retrato" 2>nul
+if errorlevel 1 echo %A%  a nova ainda nao esta preparada (isso e esperado antes do passo 2). Proximo: opcao 2.%X%
 goto fim
 
 REM ---- 2 ---------------------------------------------------------------------
 :preparar
 echo.
 echo   Prepara a maquina nova. Nada e desligado na antiga.
-echo   Se pedir senha, e a senha root da maquina nova.
+echo   Se pedir senha de root@%NOVA%, e a senha root que voce criou na Hostinger.
+echo   Ao digitar a senha nada aparece na tela: digite e aperte Enter.
 echo.
 set "OK="
 set /p "OK=  digite SIM para continuar: "

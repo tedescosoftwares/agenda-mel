@@ -19,6 +19,7 @@
 #   ./mudar-de-servidor.sh conferir             o estado de cada número agora, comparado com o de antes da virada
 #   ./mudar-de-servidor.sh crons ligar|desligar as três tarefas agendadas
 #   ./mudar-de-servidor.sh dns                  o que trocar no painel do DNS depois da virada
+#   ./mudar-de-servidor.sh teste-ip ligar|desligar  um endereço de teste pelo IP, para abrir o site no navegador antes do DNS
 #   ./mudar-de-servidor.sh desligar             volta atrás: a Evolution daqui para e não liga sozinha
 #
 # Nas duas:
@@ -443,6 +444,62 @@ dns)
   [ -n "${DOMINIO_SITE_ANTIGO:-}" ] && echo "    ${DOMINIO_SITE_ANTIGO}     (o endereço antigo, no painel de quem cuida dele)"
   echo '  Mantenha o modo de proxy (nuvem laranja ou cinza) como está em cada um.'
   amarelo '  NÃO troque: img. (as fotos, que ficam na AWS) nem os domínios de outros projetos (AuthNow e parceiros).'
+  ;;
+
+# =====================================================================================================================
+# Um endereço que não depende do domínio: <IP-com-hifens>.sslip.io é um nome público que aponta para o IP desta máquina.
+# O Caddy pede um certificado para ele e repassa tudo para o site de verdade, daqui de dentro. Serve para abrir o site no
+# navegador antes de trocar o DNS. É um arquivo em sites/ (que só existe na máquina); "desligar" apaga.
+teste-ip)
+  tem_docker || morrer 'Esta sessão não enxerga o Docker.'
+  carregar_env
+  [ -n "${DOMINIO_SITE:-}" ] || morrer 'Sem DOMINIO_SITE no .env: o site ainda não foi publicado nesta máquina.'
+  IP=$(curl -s -m 5 https://checkip.amazonaws.com 2>/dev/null | tr -d ' \n' || true)
+  echo "$IP" | grep -Eqx '[0-9]{1,3}(\.[0-9]{1,3}){3}' || morrer 'Não consegui descobrir o IP público desta máquina.'
+  NOME="$(echo "$IP" | tr . -).sslip.io"
+  ARQ="$AQUI/sites/teste-ip.caddy"
+  recarregar_caddy() { dc exec -T caddy caddy reload --config /etc/caddy/Caddyfile >/dev/null 2>&1; }
+  case "${2:-}" in
+    ligar)
+      mkdir -p "$AQUI/sites"
+      {
+        echo '# mudar-de-servidor.sh teste-ip: endereço de teste pelo IP. Apague com: ./mudar-de-servidor.sh teste-ip desligar'
+        echo "${NOME} {"
+        printf '\ttls %s\n' "${EMAIL}"
+        printf '\treverse_proxy https://127.0.0.1 {\n'
+        printf '\t\theader_up Host %s\n' "${DOMINIO_SITE}"
+        printf '\t\ttransport http {\n'
+        printf '\t\t\ttls_server_name %s\n' "${DOMINIO_SITE}"
+        printf '\t\t\ttls_insecure_skip_verify\n'
+        printf '\t\t}\n\t}\n}\n'
+      } > "$ARQ"
+      recarregar_caddy || { rm -f "$ARQ"; recarregar_caddy || true; morrer 'O Caddy não aceitou a regra de teste. Tirei a regra; nada mudou.'; }
+      printf '  esperando o certificado do endereço de teste'
+      OK=0
+      for _ in $(seq 1 20); do
+        sleep 4; printf '.'
+        C=$(curl -s --noproxy '*' -o /dev/null -w '%{http_code}' -m 8 "https://${NOME}/" 2>/dev/null || true)
+        [ "$C" = 200 ] && { OK=1; break; }
+      done
+      echo
+      if [ "$OK" = 1 ]; then
+        verde 'Endereço de teste no ar. Abra no navegador:'
+        echo "    https://${NOME}/                  o site, como a cliente vê"
+        echo "    https://${NOME}/saloes            o guia"
+        echo "    https://${NOME}/?ambiente=pro     o ambiente do salão"
+        amarelo '  É a máquina NOVA com o banco de sempre: o que você mudar aí dentro muda de verdade.'
+        amarelo '  Os WhatsApps continuam na máquina antiga. Quando terminar, desligue o endereço de teste.'
+      else
+        amarelo "  Ainda não respondeu 200 (veio ${C:-nada}). Tente abrir https://${NOME}/ daqui a um minuto."
+        echo '  Se não abrir: docker compose logs caddy --tail 30'
+      fi
+      ;;
+    desligar)
+      rm -f "$ARQ"
+      recarregar_caddy && verde "Endereço de teste desligado (https://${NOME}/ não responde mais)." || amarelo 'Apaguei a regra, mas o Caddy não recarregou: docker compose restart caddy'
+      ;;
+    *) morrer 'Diga: teste-ip ligar ou teste-ip desligar.' ;;
+  esac
   ;;
 
 # =====================================================================================================================

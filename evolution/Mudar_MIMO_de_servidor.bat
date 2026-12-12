@@ -82,6 +82,7 @@ echo    %B%%L%6%X%  conferir depois da virada     %D%os numeros e o DNS%X%
 echo    %B%%L%7%X%  VOLTAR ATRAS                  %D%desliga a nova e religa a antiga%X%
 echo    %B%%L%8%X%  limpar os pacotes             %D%apaga as copias das duas maquinas e deste PC%X%
 echo    %B%%L%9%X%  terminal na maquina nova
+echo    %B%%L%T%X%  endereco de teste pelo IP     %D%abre o site da maquina nova no navegador, sem mexer no dominio%X%
 echo    %B%%L%0%X%  sair
 echo.
 set "OP="
@@ -95,6 +96,7 @@ if "%OP%"=="6" goto depois
 if "%OP%"=="7" goto voltar
 if "%OP%"=="8" goto limpar
 if "%OP%"=="9" goto terminal
+if /i "%OP%"=="T" goto testeip
 goto fim
 
 REM ---- 1 ---------------------------------------------------------------------
@@ -284,6 +286,20 @@ REM ---- 9 ---------------------------------------------------------------------
 echo.
 echo %D%conectando na maquina nova... digite exit para voltar.%X%
 %SNT% "cd %PROJETO%/evolution 2>/dev/null || cd ~; exec bash -l"
+goto fim
+
+REM ---- T ---------------------------------------------------------------------
+:testeip
+echo.
+echo   Cria um endereco que aponta direto para o IP da maquina nova, para voce
+echo   abrir o site de la no navegador antes de trocar o DNS. Nao mexe no dominio.
+echo.
+echo    %B%%L%1%X%  ligar o endereco de teste
+echo    %B%%L%2%X%  desligar o endereco de teste
+set "TI="
+set /p "TI=%L% > %X%"
+if "%TI%"=="1" %SN% "git -C %PROJETO% pull -q --ff-only origin %BRANCH%; %MUDAR% teste-ip ligar"
+if "%TI%"=="2" %SN% "%MUDAR% teste-ip desligar"
 goto fim
 
 REM ---- levar o pacote: antiga -> este PC -> nova, e apaga daqui ---------------

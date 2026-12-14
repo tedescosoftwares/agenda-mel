@@ -151,7 +151,7 @@ ${modulos}
 ${blocos}
 ${sec('Funcionalidades', funcoes)}
 ${p.sinonimos ? `<section><h2>${esc(p.sinonimos.titulo)}</h2><p>${esc(p.sinonimos.texto)}</p></section>` : ''}
-${p.planos ? '<section><h2>Planos</h2><p>Autônoma: grátis, para sempre. MIMO Pro: R$ 49,90 por mês com até 3 profissionais, e R$ 9,90 por profissional da 4ª à 10ª. MIMO Pro+: R$ 149,90 por mês para 11 ou mais. Sem fidelidade. <a href="/planos">Ver os planos</a>.</p></section>' : ''}
+${p.planos ? '<section><h2>Planos</h2><p>MIMO Pro: R$ 49,90 por mês com até 3 profissionais, e R$ 9,90 por profissional da 4ª à 10ª. MIMO Pro+: R$ 149,90 por mês para 11 ou mais. 7 dias grátis, sem cartão. Sem fidelidade. <a href="/planos">Ver os planos</a>.</p></section>' : ''}
 ${p.faixa ? `<section><h2>${esc(p.faixa.titulo)}</h2><p>${esc(p.faixa.texto)}</p></section>` : ''}
 ${faqHtml(p.faq, p.faqTitulo || 'Perguntas frequentes')}
 ${relacionadas.length ? `<nav aria-label="Veja também"><h2>Veja também</h2>${lista(relacionadas, (r) => `<a href="${esc(r.rota)}">${esc(r.rodape || r.kicker)}</a>`)}</nav>` : ''}
@@ -166,7 +166,6 @@ export function corpoDePlanos(c = {}) {
   const plano = (nome, preco, textoPlano, itens) => `<section><h2>${esc(nome)}: ${esc(preco)} por mês</h2><p>${esc(textoPlano)}</p>${lista(linhasDe(itens))}</section>`
   return `<main>
 ${cabecaHtml(c, 'Planos', '/planos')}
-${plano('Autônoma, grátis', 'R$ 0', 'Para quem trabalha por conta própria.', c.autonomaItens)}
 ${plano('MIMO Pro', 'R$ 49,90', 'Até 3 profissionais inclusas. Da 4ª à 10ª, mais R$ 9,90 por profissional ativa na agenda.', c.proItens)}
 ${plano('MIMO Pro+', 'R$ 149,90', 'Até 11 profissionais inclusas. Da 12ª em diante, mais R$ 7,90 por profissional, sem limite.', c.promaisItens)}
 ${c.nota ? mdParaHtml(c.nota) : ''}
@@ -206,7 +205,7 @@ ${mdParaHtml(doc.conteudo)}
 }
 
 // ---- a home ---------------------------------------------------------------------------------
-export function corpoDaHome(c = {}, faq = [], { hub = '/sistema-para-salao-de-beleza', hubAutonoma = '/app-para-profissional-de-beleza' } = {}) {
+export function corpoDaHome(c = {}, faq = [], { hub = '/sistema-para-salao-de-beleza', hubProfissional = '/app-para-profissional-de-beleza' } = {}) {
   return `<main>
 ${c.kicker ? `<p>${esc(c.kicker)}</p>` : ''}
 <h1>${esc(linhasDe(c.h1).join(' '))}</h1>
@@ -214,8 +213,8 @@ ${c.lead ? `<p>${esc(c.lead)}</p>` : ''}
 ${c.lead2 ? `<p>${esc(c.lead2)}</p>` : ''}
 ${lista(linhasDe(c.provas))}
 <section><h2>Para salões</h2><p>Agenda por profissional, cliente marcando sozinha pelo link, confirmação no WhatsApp, sinal por Pix, lista de espera e comanda. <a href="${esc(hub)}">Sistema para salão de beleza</a>.</p></section>
-<section><h2>Para autônomas</h2><p>Uma agenda profissional, QR e link próprios, clientes e histórico, retorno de clientes. Grátis para sempre. <a href="${esc(hubAutonoma)}">App para profissional de beleza</a>.</p></section>
-<section><h2>Planos</h2><p>Autônoma grátis. MIMO Pro por R$ 49,90 por mês até 3 profissionais. MIMO Pro+ por R$ 149,90 por mês para 11 ou mais. <a href="/planos">Ver os planos</a>.</p></section>
+<section><h2>Por especialidade</h2><p>Manicure, cabeleireira, lash designer, designer de sobrancelhas e esteticista: a agenda segue o tempo de cada serviço e o ciclo de retorno de cada cliente. <a href="${esc(hubProfissional)}">App para profissional de beleza</a>.</p></section>
+<section><h2>Planos</h2><p>MIMO Pro por R$ 49,90 por mês até 3 profissionais. MIMO Pro+ por R$ 149,90 por mês para 11 ou mais. 7 dias grátis, sem cartão. <a href="/planos">Ver os planos</a>.</p></section>
 ${faqHtml(faq)}
 <p><a href="/blog">Blog da MIMO</a> · <a href="/saloes">Guia de salões de beleza</a></p>
 </main>`

@@ -66,8 +66,8 @@ export default function PaginaSeo() {
   const relacionados = pagina.artigos.map((s) => artigos.find((a) => a.slug === s)).filter(Boolean)
   const relacionadas = (pagina.relacionadas || []).map(porRota).filter(Boolean)
   const cta = comecarEm(pagina.cta.tipo)
-  const autonoma = pagina.tipo === 'profissao' || pagina.cta.tipo === 'autonoma'
-  const faixa = autonoma ? 'autonoma' : pagina.tipo === 'comparativo' ? 'migrar' : 'duvida'
+  const profissao = pagina.tipo === 'profissao'
+  const faixa = pagina.tipo === 'comparativo' ? 'migrar' : 'duvida'
 
   return (
     <div className="ld sp" ref={raiz}>
@@ -205,9 +205,9 @@ export default function PaginaSeo() {
           <div className="ld-wrap">
             <div className="ld-cta ld-rv sp-cta">
               <div>
-                <h2>{autonoma ? 'Sua agenda pronta hoje.' : 'Comece hoje mesmo.'}</h2>
-                <p>{autonoma ? 'Crie sua conta grátis, cadastre seus serviços e compartilhe seu link. Sua cliente marca sozinha.' : `Cadastre o salão, monte a equipe e coloque o link no ar. Os primeiros ${REGRAS.testeDias} dias são grátis, sem cartão.`}</p>
-                <div className="ld-cta-lado"><a className="ld-btn ld-branco ld-grande" href={cta}>{pagina.cta.rotulo} <ArrowRight size={18} /></a><BotaoCriarContaWhats /><BotaoWhats chamada={autonoma ? 'autonoma' : 'demonstracao'} classe="ld-btn ld-fantasma ld-grande" /></div>
+                <h2>{profissao ? 'Sua agenda pronta hoje.' : 'Comece hoje mesmo.'}</h2>
+                <p>{profissao ? `Cadastre seus serviços e horários e compartilhe o seu link: a cliente marca sozinha. Os primeiros ${REGRAS.testeDias} dias são grátis, sem cartão.` : `Cadastre o salão, monte a equipe e coloque o link no ar. Os primeiros ${REGRAS.testeDias} dias são grátis, sem cartão.`}</p>
+                <div className="ld-cta-lado"><a className="ld-btn ld-branco ld-grande" href={cta}>{pagina.cta.rotulo} <ArrowRight size={18} /></a><BotaoCriarContaWhats /><BotaoWhats chamada="demonstracao" classe="ld-btn ld-fantasma ld-grande" /></div>
               </div>
             </div>
           </div>
@@ -268,15 +268,14 @@ function Modulos({ itens, titulo, texto }) {
   )
 }
 
-// os planos, em três linhas: o que o salão quer saber antes de clicar
+// os planos, em duas linhas: o que o salão quer saber antes de clicar
 function Planos() {
-  const { autonoma, pro, promais } = PLANOS
+  const { pro, promais } = PLANOS
   return (
     <section className="ld-alt" id="precos">
       <div className="ld-wrap">
         <Cabeca kicker="Planos" titulo={['Preço que o salão entende.', 'Sem pedir orçamento.']} centro>Você paga pelas agendas profissionais que usa. Recepção e administração não contam.</Cabeca>
-        <div className="sp-planos">
-          <article className="sp-plano ld-rv"><span className="ld-pilula">{autonoma.nome}</span><strong>R$ 0</strong><small>por mês, para sempre</small><p>Uma agenda, serviços, clientes, QR e link próprios. Sem cartão.</p></article>
+        <div className="sp-planos sp-planos-2">
           <article className="sp-plano sp-plano-destaque ld-rv"><span className="ld-pilula">{pro.nome}</span><strong>{reais(pro.base)}</strong><small>por mês · salão até {pro.ate} agendas</small><p>{pro.inclusas} profissionais inclusas e {reais(pro.extra)} por cada uma a mais. {REGRAS.testeDias} dias grátis, sem cartão.</p></article>
           <article className="sp-plano ld-rv"><span className="ld-pilula">{promais.nome}</span><strong>{reais(promais.base)}</strong><small>por mês · 11 agendas ou mais</small><p>{promais.inclusas} profissionais inclusas e {reais(promais.extra)} por cada adicional, sem limite.</p></article>
         </div>

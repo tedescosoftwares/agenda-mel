@@ -248,7 +248,7 @@ export default function Interesses({ g }) {
             {ranking.map((r, n) => {
               const l = achar(r.lugar_id)
               const zap = l && (l.whatsapp || (ehCelular(l.telefone) && l.telefone))
-              const texto = `Oi! Aqui é da MIMO. ${r.total} ${r.total === 1 ? 'pessoa pediu' : 'pessoas pediram'} para marcar horário no ${l?.nome ?? 'salão'} pelo nosso app. Posso te mostrar como ativar a agenda grátis?`
+              const texto = `Oi! Aqui é da MIMO. ${r.total} ${r.total === 1 ? 'pessoa pediu' : 'pessoas pediram'} para marcar horário no ${l?.nome ?? 'salão'} pelo nosso app. Posso te mostrar como ativar a agenda? São 7 dias grátis para testar.`
               return (
                 <li key={r.lugar_id}>
                   <span className={'pg-rank' + (n === 0 ? ' primeiro' : '')}>{n + 1}</span>

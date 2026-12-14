@@ -112,7 +112,7 @@ export function Cabeca({ kicker, titulo, children, centro = false, claro = false
 
 // os links da barra apontam para as seções da landing; fora dela viram
 // endereço completo (/#saloes), e "Conteúdos" vai para o blog
-const LINKS = [['/#saloes', 'Para salões'], ['/#autonomas', 'Para autônomas'], ['/#funcionalidades', 'Funcionalidades'], ['/#como-funciona', 'Como funciona'], ['/#planos', 'Planos'], ['/blog', 'Conteúdos'], ['/saloes', 'Guia de salões']]
+const LINKS = [['/#saloes', 'Para salões'], ['/#funcionalidades', 'Funcionalidades'], ['/#como-funciona', 'Como funciona'], ['/#planos', 'Planos'], ['/blog', 'Conteúdos'], ['/saloes', 'Guia de salões']]
 
 export function NavSite() {
   const [menu, setMenu] = useState(false)
@@ -234,7 +234,7 @@ export function PeSite() {
               {solucoes.map((p) => <Link key={p.rota} to={p.rota}>{rotuloRodape(p)}</Link>)}
             </div>
             <div>
-              <strong>Para profissionais</strong>
+              <strong>Por especialidade</strong>
               {profissionais.map((p) => <Link key={p.rota} to={p.rota}>{rotuloRodape(p)}</Link>)}
             </div>
             <div>

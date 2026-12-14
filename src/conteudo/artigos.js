@@ -196,7 +196,7 @@ A MIMO foi construída exatamente em torno dessa lógica: a agenda é o ponto de
     produto_rotulo: "Veja como a lista de espera funciona na MIMO",
     relacionados: ["como-fazer-clientes-voltarem-salao", "sinal-no-agendamento-salao"],
     caixa: {"titulo": "Na prática", "texto": "Confirme na véspera, registre serviço e período na lista de espera e olhe primeiro quem já deveria ter voltado. Desconto é o último recurso."},
-    faq: [["A lista de espera realmente ajuda a reduzir horários vagos?", "Ajuda quando registra mais do que o nome: serviço, profissional, dias e período. Assim, quando abre uma vaga, o salão procura quem combina com ela em vez de mandar mensagem para todo mundo."], ["Posso oferecer só alguns serviços para encaixe?", "Pode. O encaixe faz sentido quando o serviço cabe no espaço que sobrou. Uma manicure de 45 minutos entra num intervalo de 50; uma coloração de duas horas, não."], ["Como a MIMO avisa quando um horário fica disponível?", "Quando um atendimento é cancelado, o quadro do salão mostra a vaga e quem da lista de espera combina com ela. A partir daí o salão decide quem chamar."], ["Preciso pagar mais por isso?", "Não. Lista de espera faz parte da agenda, tanto no plano de salão quanto na conta gratuita de autônoma."]],
+    faq: [["A lista de espera realmente ajuda a reduzir horários vagos?", "Ajuda quando registra mais do que o nome: serviço, profissional, dias e período. Assim, quando abre uma vaga, o salão procura quem combina com ela em vez de mandar mensagem para todo mundo."], ["Posso oferecer só alguns serviços para encaixe?", "Pode. O encaixe faz sentido quando o serviço cabe no espaço que sobrou. Uma manicure de 45 minutos entra num intervalo de 50; uma coloração de duas horas, não."], ["Como a MIMO avisa quando um horário fica disponível?", "Quando um atendimento é cancelado, o quadro do salão mostra a vaga e quem da lista de espera combina com ela. A partir daí o salão decide quem chamar."], ["Preciso pagar mais por isso?", "Não. Lista de espera faz parte da agenda, no MIMO Pro e no MIMO Pro+."]],
     conteudo: `Uma cadeira vazia custa mais do que parece.
 
 O salão continua pagando aluguel, energia e estrutura. A profissional reservou aquele período. E uma cliente que poderia estar ali talvez nem saiba que o horário ficou disponível.
@@ -853,7 +853,7 @@ A MIMO segue essa filosofia: agenda, equipe, clientes e relacionamento conectado
       ["Posso continuar usando a planilha para o caixa?", "Pode, se preferir. Muitos salões mantêm a planilha de despesas e usam o sistema para agenda, clientes e fechamento. O que não funciona por muito tempo é a agenda em dois lugares."],
       ["Perco meu histórico ao trocar?", "A planilha continua com você. O histórico novo começa no sistema a partir do primeiro atendimento; muitos salões anotam na ficha da cliente, no primeiro dia, o essencial do que estava na planilha."],
       ["Preciso de computador para usar um sistema?", "Na MIMO não. A profissional usa a agenda dela no celular; a recepção costuma preferir a agenda geral no computador ou no tablet. É a mesma agenda, com a tela certa para cada uso."],
-      ["Sistema serve para quem atende sozinha?", "Serve, e nesse caso costuma ser grátis. A conta de autônoma da MIMO tem agenda, link próprio, clientes e retorno sem mensalidade."],
+      ["Sistema serve para quem atende sozinha?", "Serve. Com uma agenda só você já tem link próprio, clientes com histórico e retorno. Na MIMO isso é o MIMO Pro, R$ 49,90 por mês com até três agendas."],
     ],
     conteudo: `Quase todo salão começa no caderno ou na planilha. E funciona: enquanto é uma pessoa atendendo, com dez ou quinze horários por dia, a planilha dá conta. O problema não é a planilha ser ruim. É que o salão cresce e ela continua do mesmo tamanho.
 
@@ -932,7 +932,7 @@ Vale dizer antes que alguém se decepcione: o sistema não organiza o salão por
 
 ## E o custo?
 
-A planilha é grátis no boleto e cara no relógio: uma hora por dia de recepção respondendo "tem horário?" são vinte horas no mês. Um sistema para salão pequeno custa, no mercado brasileiro, de zero a algumas centenas de reais por mês, dependendo de como cobra; o artigo [quanto custa um sistema para salão de beleza](/blog/quanto-custa-sistema-para-salao-de-beleza) abre essa conta. Na MIMO, a conta de autônoma é gratuita e o plano de salão, o MIMO Pro, custa R$ 49,90 por mês com três agendas.
+A planilha é grátis no boleto e cara no relógio: uma hora por dia de recepção respondendo "tem horário?" são vinte horas no mês. Um sistema para salão pequeno custa, no mercado brasileiro, de zero a algumas centenas de reais por mês, dependendo de como cobra; o artigo [quanto custa um sistema para salão de beleza](/blog/quanto-custa-sistema-para-salao-de-beleza) abre essa conta. Na MIMO, o MIMO Pro custa R$ 49,90 por mês com três agendas, e os primeiros 7 dias são grátis.
 
 ## Como trocar sem parar o salão
 
@@ -951,7 +951,7 @@ A planilha foi a ferramenta certa para o salão que você tinha. O sistema é a 
     titulo: "Quanto custa um sistema para salão de beleza (e o que não aparece no preço)",
     seo_title: "Quanto custa um sistema para salão de beleza? | MIMO",
     meta_description: "Quanto custa um sistema para salão de beleza: como o mercado cobra, o que fica escondido no preço, o custo de ficar sem e quanto a MIMO cobra, com a conta feita.",
-    resumo: "Os quatro jeitos de cobrar, as taxas que não aparecem na proposta, o custo de ficar sem sistema e quanto a MIMO cobra para autônoma e para salão, com exemplos.",
+    resumo: "Os quatro jeitos de cobrar, as taxas que não aparecem na proposta, o custo de ficar sem sistema e quanto a MIMO cobra, com exemplos.",
     categoria: "financeiro",
     foto: "painel",
     alt: "painel do salão com a agenda do dia e o fechamento no computador",
@@ -962,7 +962,7 @@ A planilha foi a ferramenta certa para o salão que você tinha. O sistema é a 
     relacionados: ["planilha-ou-sistema-para-salao-de-beleza", "como-escolher-sistema-para-salao-de-beleza"],
     caixa: { titulo: "Na prática", texto: "Antes de comparar preço, pergunte quatro coisas: cobra por profissional? cobra por mensagem? tem contrato mínimo? o preço está no site? Quem responde não às quatro costuma ser o mais barato no fim do ano." },
     faq: [
-      ["Existe sistema para salão de beleza grátis?", "Existe, com limites. Na MIMO a conta de autônoma é gratuita de verdade para quem atende sozinha; o plano pago começa quando há equipe. Em outros sistemas, o grátis costuma ser um período de teste ou um plano com poucos cadastros."],
+      ["Existe sistema para salão de beleza grátis?", "Existe, com limites: o grátis costuma ser um período de teste ou um plano com poucos cadastros. Na MIMO são 7 dias de teste sem cartão; depois, o MIMO Pro custa R$ 49,90 por mês."],
       ["O preço por profissional vale a pena?", "Vale enquanto o salão é pequeno e não vai crescer. Com cinco ou mais profissionais, um plano com teto costuma sair mais barato e, principalmente, previsível."],
       ["Preciso pagar pela confirmação no WhatsApp?", "Depende do sistema. Alguns cobram por mensagem ou vendem pacotes. Na MIMO a confirmação e o lembrete saem pelo WhatsApp do próprio salão, inclusos no plano, sem cobrança por envio."],
       ["Quanto custa a MIMO para um salão com oito profissionais?", "MIMO Pro: R$ 49,90 com 3 agendas, mais 5 agendas a R$ 9,90, total de R$ 99,40 por mês. A partir de onze profissionais, o MIMO Pro+ a R$ 149,90 passa a compensar."],
@@ -1025,7 +1025,6 @@ Qualquer sistema que resolva dois desses itens já se paga. Isso não é argumen
 
 Os preços estão na [página de planos](/planos) e não mudam por conversa:
 
-- **Autônoma: R$ 0.** Para quem atende sozinha. Agenda, serviços, clientes, retorno, lista de espera, link próprio com QR.
 - **MIMO Pro: R$ 49,90 por mês**, com 3 agendas profissionais incluídas. Da 4ª à 10ª agenda, R$ 9,90 cada. Um salão com cinco profissionais paga R$ 69,70.
 - **MIMO Pro+: R$ 149,90 por mês**, com 11 agendas incluídas e R$ 7,90 por agenda a partir da 12ª, sem limite.
 
@@ -1141,7 +1140,7 @@ A falta registrada na ficha da cliente, junto com cancelamentos tardios e remarc
 
 ## Para quem atende sozinha
 
-Tudo acima vale para a manicure, a lash designer ou a cabeleireira autônoma, com um agravante: a falta é 100% do seu dia. Sinal no alongamento, remarcação pelo app e lista de espera pelo seu link estão na conta gratuita de autônoma da MIMO; a [agenda para manicure](/agenda-para-manicure) mostra como isso fica no dia a dia de quem trabalha com manutenção a cada 15 ou 20 dias.
+Tudo acima vale para a manicure, a lash designer ou a cabeleireira que atende sozinha, com um agravante: a falta é 100% do seu dia. Sinal no alongamento, remarcação pelo app e lista de espera pelo seu link já vêm no MIMO Pro; a [agenda para manicure](/agenda-para-manicure) mostra como isso fica no dia a dia de quem trabalha com manutenção a cada 15 ou 20 dias.
 
 ## Por onde começar
 

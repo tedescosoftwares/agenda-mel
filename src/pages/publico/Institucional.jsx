@@ -54,8 +54,7 @@ export function Planos() {
   return (
     <Pagina caminho="/planos" migalha="Planos" titulo={c.seo_title} descricao={c.meta_description}>
       <Cabeca como="h1" kicker={c.kicker} titulo={linhas(c.h1)}>{c.intro}</Cabeca>
-      <div className="ld-planos ld-planos-3">
-        <PLANO pilula="Autônoma" nome="Grátis" preco="R$ 0" texto="Para quem trabalha por conta própria." itens={c.autonomaItens} botao={<a className="ld-btn ld-fantasma" href={comecarEm('autonoma')}>Criar agenda grátis</a>} />
+      <div className="ld-planos">
         <PLANO quente etiqueta="feito para crescer" pilula="Salão até 10 agendas" nome="MIMO Pro" preco="R$ 49,90" texto="Até 3 profissionais inclusas. Da 4ª à 10ª, + R$ 9,90 por profissional ativa na agenda." itens={c.proItens} botao={<a className="ld-btn ld-primario" href={comecarEm('salao')}>Criar meu salão</a>} />
         <PLANO pilula="Salão com 11 ou mais" nome="MIMO Pro+" preco="R$ 149,90" texto="Até 11 profissionais inclusas. Da 12ª em diante, + R$ 7,90 por profissional, sem limite." itens={c.promaisItens} botao={<a className="ld-btn ld-fantasma" href={comecarEm('salao')}>Criar meu salão</a>} />
       </div>

@@ -15,7 +15,7 @@ import { seoDaRota } from '../../lib/conteudoPublico'
 import { linhas, pares } from '../../lib/paginas'
 
 // A porta da rua: mimo.com.vc para quem ainda não é de casa. Fala com a
-// dona do salão e com a profissional autônoma; a cliente entra pelo
+// dona do salão e com quem atende nele; a cliente entra pelo
 // código de quem a chamou (o "Entrar" leva lá). Os botões de começar
 // apontam para o ambiente pro, onde o cadastro vive.
 //
@@ -25,7 +25,6 @@ import { linhas, pares } from '../../lib/paginas'
 
 // title, description, FAQ e dados estruturados da home: src/conteudo/home.js
 
-const PROFISSOES = ['manicure', 'cabeleireira', 'lash designer', 'designer de sobrancelhas', 'maquiadora', 'esteticista', 'nail designer', 'trancista', 'depiladora', 'colorista', 'massoterapeuta']
 const CATEGORIAS = [[Hand, 'unhas'], [Scissors, 'cabelo'], [Palette, 'make'], [Eye, 'sobrancelha'], [Flower2, 'estética']]
 
 // os cartazes: quatro coisas que a dona do salão passa a fazer com a MIMO,
@@ -284,33 +283,6 @@ export default function Landing() {
           </div>
         </section>
 
-        {/* ---------- PARA AUTÔNOMAS ---------- */}
-        <section id="autonomas" className="ld-alt">
-          <div className="ld-wrap ld-duas">
-            <div>
-              <Cabeca kicker="Para autônomas" titulo={['Trabalha sozinha?', 'Você não precisa de um sistema gigante.']}>
-                A profissional autônoma encontra na MIMO o essencial para organizar serviços, horários e clientes. Sem menus de equipe que ela não usa. Sem pagar por estrutura que não precisa.
-               <Link className="ld-link" to="/app-para-profissional-de-beleza">O app para autônoma →</Link></Cabeca>
-              <div className="ld-profissoes ld-rv" aria-label="Para quem é">
-                <span className="ld-profissoes-titulo">Feita para</span>
-                {PROFISSOES.map((p) => <span className="ld-chip" key={p}>{p}</span>)}
-              </div>
-            </div>
-            <div className="ld-auto-foto ld-rv"><Foto nome="agenda-celular" alt="Dois celulares com a agenda do dia e a lista de serviços da MIMO" /></div>
-          </div>
-          <div className="ld-wrap">
-            <article className="ld-plano ld-plano-leve ld-plano-faixa ld-rv">
-              <div>
-                <span className="ld-pilula">Plano Autônoma</span>
-                <div className="ld-preco">R$ 0 <small>/mês</small></div>
-                <p>O essencial, de graça, sem cartão.</p>
-              </div>
-              <ul className="ld-checks ld-checks-2col"><li>Agenda</li><li>Serviços</li><li>Horários</li><li>Clientes</li><li>Histórico</li><li>QR</li><li>Link próprio</li><li>Retorno</li></ul>
-              <a className="ld-btn ld-primario" href={comecar('autonoma')}>Criar agenda grátis</a>
-            </article>
-          </div>
-        </section>
-
         {/* ---------- SIMULADOR ---------- */}
         <section id="simulador">
           <div className="ld-wrap">
@@ -323,15 +295,7 @@ export default function Landing() {
         <section id="planos" className="ld-alt">
           <div className="ld-wrap">
             <Cabeca kicker="Planos" titulo={['Preço que o salão entende', 'sem pedir orçamento.']} centro>Você paga pelas agendas profissionais que realmente utiliza. Recepção e administração não contam.</Cabeca>
-            <div className="ld-planos ld-planos-3">
-              <article className="ld-plano ld-rv">
-                <span className="ld-pilula">Autônoma</span>
-                <h3>Grátis</h3>
-                <div className="ld-preco">R$ 0 <small>/mês</small></div>
-                <p>Para quem trabalha por conta própria.</p>
-                <ul className="ld-checks"><li>1 agenda profissional</li><li>Serviços e horários</li><li>Clientes e histórico</li><li>QR e link próprios</li><li>Retorno de clientes</li></ul>
-                <a className="ld-btn ld-fantasma" href={comecar('autonoma')}>Criar agenda grátis</a>
-              </article>
+            <div className="ld-planos">
               <article className="ld-plano ld-quente ld-rv">
                 <span className="ld-etiqueta">feito para crescer</span>
                 <span className="ld-pilula">Salão até 10 agendas</span>

@@ -92,7 +92,7 @@ export function ProdutoReal() {
 // ---------- feita para cada tamanho ----------
 export function Tamanhos() {
   const t = [
-    { nome: 'Autônoma', fala: 'Só preciso organizar minha agenda.', itens: ['Agenda', 'Clientes', 'Serviços', 'Horários', 'Retorno', 'QR e link'], tag: 'Plano grátis', tipo: 'autonoma' },
+    { nome: 'Estúdio', fala: 'Somos poucas e precisamos da agenda em ordem.', itens: ['Até 3 agendas', 'Clientes', 'Serviços', 'Horários', 'Retorno', 'QR e link'], tag: 'MIMO Pro', tipo: 'salao' },
     { nome: 'Salão pequeno', fala: 'Preciso organizar equipe e clientes.', itens: ['Múltiplas agendas', 'Equipe', 'Serviços', 'Clientes', 'WhatsApp', 'Pagamentos'], tag: 'MIMO Pro', tipo: 'salao', quente: true },
     { nome: 'Salão crescendo', fala: 'Preciso de mais controle sem criar mais complicação.', itens: ['Mais de 10 profissionais', 'Permissões', 'Comissões', 'Relatórios', 'Operação mais estruturada'], tag: 'MIMO Pro+', tipo: 'salao' },
   ]

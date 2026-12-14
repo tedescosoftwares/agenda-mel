@@ -9,7 +9,7 @@ export const VERSAO_BASE = '2026-09-24'
 // o que cada documento é, para quem vale e onde mora
 export const TIPOS_LEGAIS = [
   { tipo: 'cliente', rotulo: 'Termos de uso para clientes', curto: 'Termos de uso', rota: '/termos/cliente', para: 'Quem marca horário pela MIMO', papeis: ['cliente'] },
-  { tipo: 'profissional', rotulo: 'Termos de uso para profissionais', curto: 'Termos de uso', rota: '/termos/profissional', para: 'Autônomas e profissionais de salão', papeis: ['profissional'] },
+  { tipo: 'profissional', rotulo: 'Termos de uso para profissionais', curto: 'Termos de uso', rota: '/termos/profissional', para: 'Profissionais de beleza', papeis: ['profissional'] },
   { tipo: 'salao', rotulo: 'Termos de uso para salões e estabelecimentos', curto: 'Termos de uso', rota: '/termos/salao', para: 'Quem administra um salão na MIMO', papeis: ['admin'] },
   { tipo: 'privacidade', rotulo: 'Política de privacidade', curto: 'Política de privacidade', rota: '/privacidade', para: 'Todo mundo', papeis: ['cliente', 'profissional', 'admin', 'plataforma'] },
 ]

@@ -1017,6 +1017,7 @@
 .sp-sinonimos h2 { color: #fff; font-size: clamp(1.5rem, 2.4vw, 2.1rem); }
 .sp-sinonimos p { color: #f1e7f5; }
 .sp-planos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+.sp-planos-2 { grid-template-columns: 1fr 1fr; max-width: 760px; margin-left: auto; margin-right: auto; }
 .sp-plano { background: #fff; border: 1px solid var(--ld-fio); border-radius: 22px; padding: 24px; display: grid; gap: 6px; align-content: start; justify-items: start; }
 .sp-plano strong { font-size: 2rem; color: var(--ld-ameixa); line-height: 1.1; }
 .sp-plano small { color: var(--ld-cinza); }

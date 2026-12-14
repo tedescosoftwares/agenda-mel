@@ -10,6 +10,7 @@ import { Markdown, titulosDe } from '../../lib/markdown'
 import { NavSite, PeSite, useRevelar, comecarEm } from '../../components/site/Pecas'
 import { CartaoArtigo } from './PaginaSeo'
 import { BotaoWhats } from '../../components/site/Whats'
+import { REGRAS } from '../../lib/acesso'
 import { CartaoInstagram } from '../../components/guia/SigaInstagram'
 import NaoEncontrada from './NaoEncontrada'
 import '../../landing.css'
@@ -91,7 +92,7 @@ export default function Artigo() {
             <div className="sp-texto"><Markdown texto={a.content} /></div>
             {a.caixa && <aside className="sp-caixa"><strong>{a.caixa.titulo}</strong><p>{a.caixa.texto}</p></aside>}
             <aside className="sp-chamada">
-              <div><strong>{a.produto_rotulo || 'Conheça a MIMO'}</strong><span>Agenda, equipe, clientes, WhatsApp e pagamentos num só lugar. Autônoma grátis.</span></div>
+              <div><strong>{a.produto_rotulo || 'Conheça a MIMO'}</strong><span>Agenda, equipe, clientes, WhatsApp e pagamentos num só lugar. {REGRAS.testeDias} dias grátis, sem cartão.</span></div>
               <div className="sp-chamada-botoes">{a.produto_url && <Link className="ld-btn ld-fantasma" to={a.produto_url}>Ver a solução</Link>}<a className="ld-btn ld-primario" href={comecarEm()}>Começar agora <ArrowRight size={16} /></a><BotaoWhats chamada="artigo" extra={a.title} /></div>
             </aside>
             {guia && (
@@ -118,7 +119,7 @@ export default function Artigo() {
         )}
         <section>
           <div className="ld-wrap">
-            <div className="ld-cta ld-rv sp-cta"><div><h2>A agenda é só o começo. A relação é o produto.</h2><p>Organize o dia do salão e cuide da relação com a cliente. Autônoma grátis, salão sem orçamento.</p><div className="ld-cta-lado"><a className="ld-btn ld-branco ld-grande" href={comecarEm()}>Começar agora <ArrowRight size={18} /></a></div></div></div>
+            <div className="ld-cta ld-rv sp-cta"><div><h2>A agenda é só o começo. A relação é o produto.</h2><p>Organize o dia do salão e cuide da relação com a cliente. Preço na página, sem pedir orçamento.</p><div className="ld-cta-lado"><a className="ld-btn ld-branco ld-grande" href={comecarEm()}>Começar agora <ArrowRight size={18} /></a></div></div></div>
           </div>
         </section>
       </main>

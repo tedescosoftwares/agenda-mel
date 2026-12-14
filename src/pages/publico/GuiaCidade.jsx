@@ -103,7 +103,7 @@ export function ChamadaSalao({ cidade }) {
             <span className="ld-kicker">Para quem atende</span>
             <h2 className="gd-h2">{cidade ? `Tem um salão em ${cidade}?` : 'Tem um salão?'}</h2>
             <p>Coloque sua agenda online: a cliente escolhe o serviço e o horário pelo link ou pelo app, e você recebe tudo organizado, com confirmação pelo WhatsApp.</p>
-            <p className="gd-dono-letra">Para autônoma é grátis para sempre. Salão com equipe testa {REGRAS.testeDias} dias, sem cartão.</p>
+            <p className="gd-dono-letra">Você testa {REGRAS.testeDias} dias, sem cartão.</p>
           </div>
           <div className="gd-dono-botoes">
             <a className="ld-btn ld-branco ld-grande" href={comecarEm()} data-evento="criar_agenda">Colocar minha agenda online <ArrowRight size={18} /></a>

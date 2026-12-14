@@ -42,7 +42,7 @@ export const ESQUEMA_PAGINA = [
   { chave: 'faq', rotulo: 'Perguntas frequentes', tipo: 'pares', rotulos: ['Pergunta', 'Resposta'], areas: [false, true] },
   { chave: 'relacionadas', rotulo: 'Veja também (outras páginas)', tipo: 'rotas' },
   { chave: 'artigos', rotulo: 'Guias ligados (artigos do blog)', tipo: 'artigos' },
-  { chave: 'cta', rotulo: 'Chamada final', tipo: 'grupo', campos: [t('rotulo', 'Texto do botão'), { chave: 'tipo', rotulo: 'Leva para', tipo: 'escolha', opcoes: [['', 'Começar (geral)'], ['salao', 'Criar salão'], ['autonoma', 'Criar agenda de autônoma']] }] },
+  { chave: 'cta', rotulo: 'Chamada final', tipo: 'grupo', campos: [t('rotulo', 'Texto do botão'), { chave: 'tipo', rotulo: 'Leva para', tipo: 'escolha', opcoes: [['', 'Começar (geral)'], ['salao', 'Criar salão']] }] },
   { chave: 'atualizado_em', rotulo: 'Atualizado em', tipo: 'data', dica: 'Vai no sitemap e nos dados estruturados.' },
 ]
 
@@ -55,7 +55,7 @@ export const ESQUEMA_HOME = [
 
 export const ESQUEMA_PLANOS = [
   t('kicker', 'Chapéu'), l('h1', 'Título (H1)'), a('intro', 'Texto de abertura'),
-  l('autonomaItens', 'Itens do plano Autônoma'), l('proItens', 'Itens do MIMO Pro'), l('promaisItens', 'Itens do MIMO Pro+'),
+  l('proItens', 'Itens do MIMO Pro'), l('promaisItens', 'Itens do MIMO Pro+'),
   a('nota', 'Nota abaixo dos planos', 'Aceita links assim: [texto](/rota).'),
 ]
 export const ESQUEMA_SOBRE = [t('kicker', 'Chapéu'), l('h1', 'Título (H1)'), a('intro', 'Texto de abertura'), { chave: 'texto', rotulo: 'O texto da página', tipo: 'area', linhas: 14, dica: 'Markdown simples: ## título, **negrito**, [link](/rota), listas.' }]

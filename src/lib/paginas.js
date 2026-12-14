@@ -12,7 +12,7 @@ export const HUB_AUTONOMA = '/app-para-profissional-de-beleza'
 
 export const FOTOS = [['lifestyle', 'Bancada com o app (lifestyle)'], ['cliente', 'Cliente marcando no celular'], ['profissional', 'Profissional no salão'], ['equipe', 'Dona e equipe no tablet'], ['agenda-celular', 'Agenda no celular'], ['salao', 'Recepção do salão'], ['painel', 'Painel do salão no computador']]
 export const MOCKS = [['desktop', 'Agenda do salão (computador)'], ['celular', 'App no celular'], ['profissional', 'App da profissional'], ['retorno', 'Retorno de clientes'], ['espera', 'Lista de espera'], ['whats', 'Confirmação no WhatsApp'], ['pagamento', 'Sinal por Pix'], ['qr', 'QR Code do salão']]
-export const TIPOS = [['principal', 'Principal (hub)'], ['profissao', 'Por profissão (autônoma)'], ['problema', 'Por problema (uma dor, uma solução)'], ['comparativo', 'Comparativo']]
+export const TIPOS = [['principal', 'Principal (hub)'], ['profissao', 'Por profissão'], ['problema', 'Por problema (uma dor, uma solução)'], ['comparativo', 'Comparativo']]
 export const ICONES = ['CalendarDays', 'Users', 'Heart', 'MessageCircle', 'Clock', 'Wallet', 'UserRound', 'PauseCircle', 'CalendarPlus', 'Scissors', 'QrCode', 'RotateCcw', 'Bell', 'Hand', 'Eye', 'Flower2', 'Receipt', 'LayoutGrid', 'Star']
 
 const texto = (v) => (v == null ? '' : String(v))
@@ -47,7 +47,7 @@ export function normalizarPagina(p) {
   n.faq = pares(p.faq)
   n.relacionadas = linhas(p.relacionadas).filter((r) => r !== n.rota)
   n.artigos = linhas(p.artigos)
-  n.cta = { rotulo: texto(p.cta?.rotulo).trim() || (n.tipo === 'profissao' ? 'Criar agenda grátis' : 'Começar agora'), tipo: p.cta?.tipo === 'salao' || p.cta?.tipo === 'autonoma' ? p.cta.tipo : null }
+  n.cta = { rotulo: texto(p.cta?.rotulo).trim() || 'Começar agora', tipo: p.cta?.tipo === 'salao' ? 'salao' : null }
   n.pai = 'pai' in p && p.pai !== undefined ? (p.pai || null) : n.rota === HUB || n.rota === HUB_AUTONOMA ? null : n.tipo === 'profissao' ? HUB_AUTONOMA : HUB
   if (n.pai === n.rota) n.pai = null
   n.rodape = texto(p.rodape).trim()

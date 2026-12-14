@@ -48,7 +48,6 @@ export function BotaoWhats({ chamada: nome = 'duvida', extra, classe = 'ld-btn l
 const FAIXAS = {
   duvida: ['Ficou alguma dúvida?', 'Chama no WhatsApp e fala com gente, não com robô.'],
   planos: ['Não sabe qual plano é o seu?', 'Manda quantas profissionais atendem no salão e a gente responde qual plano cabe.'],
-  autonoma: ['Trabalha sozinha e ficou com dúvida?', 'Manda um oi: a gente te conta como a conta de autônoma funciona no seu caso.'],
   migrar: ['Vindo de outro sistema?', 'Conta o que você usa hoje. A gente mostra como fica na MIMO e o que muda.'],
   demonstracao: ['Quer ver antes de testar?', 'Chama no WhatsApp e a gente mostra a MIMO funcionando.'],
   conversar: ['Quer falar com quem faz a MIMO?', 'Sugestão, crítica, parceria ou só um oi. É no WhatsApp mesmo.'],

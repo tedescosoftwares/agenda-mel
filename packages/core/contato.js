@@ -36,7 +36,6 @@ export const CHAMADAS = {
   planos: { rotulo: 'Qual plano é o meu?', texto: 'Oi! Quero entender qual plano da MIMO faz sentido pro meu salão. Somos ... profissionais atendendo.' },
   demonstracao: { rotulo: 'Quero ver funcionando', texto: 'Oi! Quero ver a MIMO funcionando antes de testar.' },
   comecar: { rotulo: 'Me ajuda a começar', texto: 'Oi! Quero começar na MIMO e preciso de uma mão pra configurar.' },
-  autonoma: { rotulo: 'Sou autônoma, me conta mais', texto: 'Oi! Sou autônoma e quero saber como a MIMO funciona pra mim.' },
   migrar: { rotulo: 'Vou trocar de sistema', texto: 'Oi! Uso outro sistema hoje e quero ver como passar pra MIMO.' },
   artigo: { rotulo: 'Falar sobre isso com a MIMO', texto: 'Oi! Li "{extra}" no blog da MIMO e quero ver como fica no meu salão.' },
   contato: { rotulo: 'Chamar no WhatsApp', texto: 'Oi, MIMO!' },
@@ -51,7 +50,7 @@ export const CHAMADAS = {
 // onde cada chamada aparece (para a Plataforma explicar o que está editando)
 export const ONDE = {
   duvida: 'Depois das perguntas frequentes (home e páginas)', planos: 'Junto dos planos (home, página de planos e páginas com preço)',
-  demonstracao: 'Chamada final das páginas de salão', comecar: 'Reserva: pedido de ajuda para começar', autonoma: 'Páginas de autônoma (FAQ e chamada final)',
+  demonstracao: 'Chamada final das páginas de salão', comecar: 'Reserva: pedido de ajuda para começar',
   migrar: 'Página de comparação (depois do FAQ)', artigo: 'Fim de cada artigo do blog ({extra} = título do artigo)', contato: 'Página de contato e rodapé',
   conversar: 'Página Sobre', perdido: 'Página não encontrada ({extra} = endereço)', flutuante: 'Botão flutuante do site',
   suporte: 'Dentro do app: ajustes, perfil e painel ({quem} = nome e salão)', email: 'Dentro do app: trocar e-mail de login', whatsEmUso: 'Cadastro da cliente: WhatsApp já em uso',

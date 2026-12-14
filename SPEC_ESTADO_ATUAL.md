@@ -1437,3 +1437,11 @@ Só front. `CopilotoAbordagem.jsx`: componente `Selo` (`pa-selo enviado|entregue
 - **`evolution/fotos-s3.sh`**: carrega `evolution/.supabase` além do `.env`. No `limpar --apagar`, sem chave de serviço válida (`eyJ…` ou `sb_secret_…`), pergunta com `read -rs`, deduz o `PROJECT_REF` de `VITE_SUPABASE_URL` ou `SUPABASE_DB_URL` (pergunta se não der) e grava `.supabase` com permissão 600. Sem terminal, sai com erro em vez de travar.
 - `evolution/mudar-de-servidor.sh` não leva o `.supabase` de uma máquina para a outra; na VPS nova ele nasce na primeira vez que um script pergunta a chave.
 
+## Evolução 5.79.0
+
+- **Site sem plano grátis de autônoma.** `Landing.jsx` perde a seção `#autonomas` e o cartão "Autônoma" dos planos (a grade volta para duas colunas); `Secoes.jsx` troca o cartão "Autônoma / Plano grátis" por "Estúdio / MIMO Pro"; `Pecas.jsx` tira "Para autônomas" do menu e o rodapé passa a dizer "Por especialidade"; `Institucional.jsx` (`/planos`) e `PaginaSeo.jsx` (bloco de planos, chamada final) ficam só com Pro e Pro+; `Artigo.jsx`, `GuiaCidade.jsx` e `PaginaDoLugar.jsx` trocam "Autônoma grátis" pelo teste de 7 dias.
+- **Conteúdo** (`src/conteudo/paginasSeo.js`, `home.js`, `artigos.js`, `index.html`, `scripts/site-estatico.mjs`): toda página por profissão tem `cta: { rotulo: 'Testar 7 dias grátis', tipo: 'salao' }`; `autonomaItens` e a oferta `MIMO Autônoma` do JSON-LD saíram; a chamada de WhatsApp `autonoma` saiu de `packages/core/contato.js` e de `Whats.jsx`.
+- **`supabase/388_site_sem_plano_de_autonoma.sql`**: troca `seo_title`, `meta_description`, `og_title` e `og_description` em `seo_pages` (26 textos de 12 rotas) e oito trechos em `blog_posts` (`content`, `excerpt`, `faq`), cada um só se o valor no banco ainda for o antigo. Idempotente.
+- **Não mudou**: `tipo = 'autonoma'` no app (contas que já existem), `AUTONOMA_NO_CADASTRO = false`, o vínculo "Autônoma vinculada" (`src/lib/equipe.js`) e `src/conteudo/legal.js` (Termos de uso para profissionais, seção 2).
+- Em produção nenhuma página tinha `conteudo` salvo pela Plataforma em 14/12/2026; se alguém salvar depois, o texto salvo vale sobre o do código.
+

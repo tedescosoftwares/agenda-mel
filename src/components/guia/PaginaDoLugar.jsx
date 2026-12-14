@@ -460,7 +460,7 @@ export default function PaginaDoLugar({ lugar, conteudo, vizinhos = [], mesmaCat
                     <li><BellRing size={18} aria-hidden="true" /><span><b>Lembrete, reagendamento e retorno</b> ligados à agenda, com a equipe e a comanda no mesmo lugar.</span></li>
                     <li><Store size={18} aria-hidden="true" /><span><b>Esta página ganha o botão "Agendar pela MIMO"</b>, com as suas fotos, serviços e horários.</span></li>
                   </ul>
-                  <p className="gd-dono-letra">Salão com equipe testa {REGRAS.testeDias} dias grátis, sem cartão, já com o endereço. Autônoma: agenda grátis para sempre, com o link mimo.com.vc/p/seu-nome.</p>
+                  <p className="gd-dono-letra">Você testa {REGRAS.testeDias} dias grátis, sem cartão, já com o endereço.</p>
                 </div>
                 <div className="gd-dono-botoes">
                   {previa ? <span className="ld-btn ld-branco ld-grande"><Sparkles size={18} /> Quero meu endereço</span>

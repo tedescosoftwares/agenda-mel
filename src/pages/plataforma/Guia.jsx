@@ -861,7 +861,9 @@ export default function Guia({ modo = 'guia' }) {
     for (let de = 0; de < itens.length;) {
       const fatia = itens.slice(de, de + tamanho)
       aoAndar?.(de, itens.length)
-      const { data, error } = await supabase.rpc('guia_importar', { itens: fatia, aplicar })
+      // 5.78.0: a linha inteira da planilha (bruto) não vai mais para o banco. Ela só servia de cópia em guia_lugares.origem,
+      // que ninguém lia e chegou a 109 MB; o que a importação aproveita já vai nos campos próprios de cada item.
+      const { data, error } = await supabase.rpc('guia_importar', { itens: fatia.map(({ bruto: _bruto, ...resto }) => resto), aplicar })
       if (error && lento(error) && tamanho > LOTE_MINIMO) {
         if (!ehTempoEsgotado(error)) await esperar(ESPERA_LENTO)
         tamanho = Math.max(LOTE_MINIMO, Math.floor(tamanho / 2))

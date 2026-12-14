@@ -921,6 +921,23 @@ registros ficam em `~/fotos-s3.log` e, se faltar alguma foto, em `~/fotos-s3-fal
 `~/fotos-s3-faltam.txt`.
 
 
+### Esvaziar o bucket antigo e enxugar o banco (5.78.0)
+
+Depois do `trocar` e da opção 2 do bat, as cópias do Supabase não servem mais para nada:
+
+    ./fotos-s3.sh limpar            conta o que pode sair (não apaga)
+    ./fotos-s3.sh limpar --apagar   apaga do Supabase o que já está no S3 e nenhum link do banco aponta (pede SIM)
+
+Precisa da `SERVICE_ROLE_KEY` no `evolution/.env`. O que ainda é apontado no Supabase, ou não tem cópia no S3, fica.
+
+O banco também guardava a linha bruta de cada planilha importada (`guia_lugares.origem`), que ninguém lê:
+
+    cd ../supabase
+    ./enxugar-banco.sh medir        o tamanho do banco e das maiores tabelas
+    ./enxugar-banco.sh guia         guarda num arquivo em ~/, esvazia e compacta a tabela (pede SIM)
+
+O guia fica sem responder por alguns segundos enquanto a tabela é compactada: rode num horário parado.
+
 ## O disparo (4.4): chips só para disparar
 
 Em Plataforma › Guia › WhatsApp › Disparo, os chips de disparo se conectam ali mesmo (Conectar outro número:

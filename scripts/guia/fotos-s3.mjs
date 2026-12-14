@@ -1,4 +1,4 @@
-// node scripts/guia/fotos-s3.mjs <teste | copiar | conferir | trocar>
+// node scripts/guia/fotos-s3.mjs <teste | copiar | conferir | trocar | limpar [--apagar]>
 //
 // As fotos do guia do Supabase para o S3 da AWS (4.3). Roda na VPS, pelo evolution/fotos-s3.sh (que lê o
 // evolution/.env): precisa de AWS_FOTOS_CHAVE_ID e AWS_FOTOS_CHAVE_SECRETA (o usuário IAM do bucket) e, menos no teste,
@@ -11,7 +11,12 @@
 //   trocar    confere e, sem faltar nenhuma, troca o começo dos links no banco (guia_fotos_trocar_links, da 253).
 //             Depois, a opção 2 do bat republica as páginas com os links novos
 //
-// Nada é apagado do Supabase aqui: as fotos antigas continuam lá até o bucket ser esvaziado, num passo à parte.
+//   limpar    (5.78.0) o passo à parte: apaga do bucket 'guia' do Supabase as cópias que sobraram. Sem --apagar só conta
+//             e mostra; com --apagar pede SIM e apaga. Um arquivo só sai se (1) nenhuma coluna do banco aponta mais para
+//             ele no Supabase e (2) o mesmo nome existe no S3 (o nome sai do conteúdo da foto: mesmo nome, mesma foto).
+//             O que ainda é apontado, ou não tem cópia no S3, fica. Precisa da SERVICE_ROLE_KEY no evolution/.env.
+//
+// Os quatro primeiros não apagam nada do Supabase: as fotos antigas continuam lá até o "limpar".
 
 import process from 'node:process'
 import { execFileSync } from 'node:child_process'
@@ -30,12 +35,13 @@ const sair = (msg) => { console.error(vermelho(msg)); process.exit(1) }
 
 const comando = process.argv[2] ?? ''
 const SIM = process.argv.includes('--sim')
+const APAGAR = process.argv.includes('--apagar')
 const PARALELO = 12
 const TIPOS = { jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp', gif: 'image/gif', avif: 'image/avif', svg: 'image/svg+xml' }
 
 const s3 = configDoS3((k) => process.env[k])
-if (!['teste', 'copiar', 'conferir', 'trocar'].includes(comando)) {
-  console.log('use: node scripts/guia/fotos-s3.mjs teste | copiar | conferir | trocar')
+if (!['teste', 'copiar', 'conferir', 'trocar', 'limpar'].includes(comando)) {
+  console.log('use: node scripts/guia/fotos-s3.mjs teste | copiar | conferir | trocar | limpar [--apagar]')
   process.exit(comando ? 1 : 0)
 }
 if (!s3) sair('Faltam AWS_FOTOS_CHAVE_ID e AWS_FOTOS_CHAVE_SECRETA no evolution/.env (nano evolution/.env; nunca no chat).')
@@ -220,7 +226,82 @@ async function trocar() {
   console.log('As fotos antigas continuam no Supabase até o bucket ser esvaziado (passo à parte, depois de conferir o site).')
 }
 
+// ---- limpar ---------------------------------------------------------------------------------------------------------
+// o caminho como o Storage guarda (sem %XX): o link do banco vem codificado
+const semCodigo = (c) => c.split('/').map((p) => { try { return decodeURIComponent(p) } catch { return p } }).join('/')
+async function apagarDoSupabase(nomes) {
+  const chave = String(process.env.SERVICE_ROLE_KEY ?? '').trim()
+  const r = await fetch(`${baseDoSupabase()}/storage/v1/object/guia`, {
+    method: 'DELETE', headers: { apikey: chave, Authorization: `Bearer ${chave}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ prefixes: nomes }),
+  })
+  if (!r.ok) throw new Error(`o Supabase respondeu ${r.status}: ${(await r.text().catch(() => '')).slice(0, 200)}`)
+  const j = await r.json().catch(() => [])
+  return Array.isArray(j) ? j.length : 0
+}
+async function limpar() {
+  console.log(azul("== As cópias que sobraram no bucket 'guia' do Supabase =="))
+  if (APAGAR && !String(process.env.SERVICE_ROLE_KEY ?? '').trim()) sair('Falta SERVICE_ROLE_KEY no evolution/.env (é a chave de serviço do Supabase; nano evolution/.env, nunca no chat).')
+  const objetos = sql(`select name, coalesce(metadata->>'size', '0') from storage.objects
+                        where bucket_id = 'guia' and name !~ '(^|/)\\.emptyFolderPlaceholder$' order by name`)
+    .map(([nome, tamanho]) => ({ nome, tamanho: Number(tamanho) || 0 }))
+  const mbDe = (l) => Math.round(l.reduce((t, o) => t + o.tamanho, 0) / 1024 / 1024)
+  console.log(`  ${objetos.length.toLocaleString('pt-BR')} arquivos no Supabase, uns ${mbDe(objetos).toLocaleString('pt-BR')} MB`)
+  if (!objetos.length) { console.log(verde('Nada para limpar.')); return }
+  // 1. o que o banco ainda aponta no Supabase fica
+  const emUso = new Set(sql(`select caminho from public.guia_fotos_links_antigos('${PREFIXO_ANTIGO().replace(/'/g, "''")}')`).flatMap(([c]) => [c, semCodigo(c)]))
+  const apontados = objetos.filter((o) => emUso.has(o.nome))
+  const soltos = objetos.filter((o) => !emUso.has(o.nome))
+  // 2. dos outros, só sai o que tem cópia no S3
+  const saem = []
+  const semCopia = []
+  let feitas = 0
+  let ultimo = Date.now()
+  await emParalelo(soltos, 16, async (o) => {
+    try { if (await comTentativas(() => existeNoS3(s3, o.nome))) saem.push(o); else semCopia.push(o) }
+    catch (e) { semCopia.push({ ...o, erro: explicar(e) }) }
+    feitas++
+    if (Date.now() - ultimo > 5000) { ultimo = Date.now(); console.log(`  conferidas no S3 ${feitas.toLocaleString('pt-BR')}/${soltos.length.toLocaleString('pt-BR')}`) }
+  })
+  const erro = semCopia.find((o) => o.erro)
+  console.log(`  ficam: ${apontados.length.toLocaleString('pt-BR')} que o banco ainda aponta no Supabase (${mbDe(apontados)} MB)`)
+  console.log(`  ficam: ${semCopia.length.toLocaleString('pt-BR')} sem cópia no S3 (${mbDe(semCopia)} MB)${erro ? ` · houve erro ao conferir: ${erro.erro}` : ''}`)
+  console.log(`  ${APAGAR ? 'saem' : 'podem sair'}: ${saem.length.toLocaleString('pt-BR')} com cópia no S3 e sem nenhum link no banco (${mbDe(saem)} MB)`)
+  if (semCopia.length) {
+    const arq = join(homedir(), 'fotos-supabase-sem-copia.txt')
+    writeFileSync(arq, semCopia.map((o) => o.nome).join('\n') + '\n')
+    console.log(amarelo(`  a lista dos que não têm cópia no S3 ficou em ${arq} (./fotos-s3.sh copiar leva os que faltam)`))
+  }
+  if (!saem.length) { console.log(verde('Nada para apagar.')); return }
+  if (!APAGAR) { console.log(amarelo('Nada foi apagado. Para apagar de verdade: ./fotos-s3.sh limpar --apagar')); return }
+  if (!SIM) {
+    if (!process.stdin.isTTY) sair('Para apagar sem perguntar, use --sim.')
+    const rl = createInterface({ input: process.stdin, output: process.stdout })
+    const resposta = (await rl.question(`  Apagar ${saem.length.toLocaleString('pt-BR')} arquivos do Supabase agora? Não tem volta. Digite SIM: `)).trim()
+    rl.close()
+    if (resposta !== 'SIM') sair('Nada apagado.')
+  }
+  const registro = join(homedir(), `fotos-supabase-apagadas-${new Date().toISOString().replace(/[^0-9]/g, '').slice(0, 12)}.txt`)
+  let apagadas = 0
+  const falhas = []
+  for (let i = 0; i < saem.length; i += 100) {
+    const lote = saem.slice(i, i + 100).map((o) => o.nome)
+    try {
+      apagadas += await comTentativas(() => apagarDoSupabase(lote))
+      writeFileSync(registro, lote.join('\n') + '\n', { flag: 'a' })
+    } catch (e) {
+      falhas.push(String(e?.message ?? e).slice(0, 200))
+      // a chave errada falha igual em todos os lotes: não adianta seguir
+      if (falhas.length >= 3 && apagadas === 0) sair(`  ✗ o Supabase não deixou apagar: ${falhas[0]} (confira a SERVICE_ROLE_KEY no evolution/.env)`)
+    }
+    if ((i / 100) % 20 === 19) console.log(`  apagadas ${apagadas.toLocaleString('pt-BR')}/${saem.length.toLocaleString('pt-BR')}`)
+  }
+  console.log(verde(`Pronto: ${apagadas.toLocaleString('pt-BR')} arquivos apagados do Supabase (a lista ficou em ${registro}).`))
+  if (falhas.length) console.log(amarelo(`  ${falhas.length} lote(s) falharam (${falhas[0]}). Rode ./fotos-s3.sh limpar --apagar de novo: o que já saiu não volta para a lista.`))
+  console.log('O painel de uso do Supabase leva algumas horas para mostrar o número novo.')
+}
+
 if (comando === 'teste') await teste()
 else if (comando === 'copiar') await copiar()
 else if (comando === 'conferir') { const r = await conferir(); if (r.faltam) process.exit(1) }
 else if (comando === 'trocar') await trocar()
+else if (comando === 'limpar') await limpar()

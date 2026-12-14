@@ -1424,3 +1424,11 @@ Só front. `CopilotoAbordagem.jsx`: componente `Selo` (`pa-selo enviado|entregue
 - **`evolution/mudar-de-servidor.sh`**: subcomando `teste-ip ligar|desligar` (escreve `sites/teste-ip.caddy` com um `reverse_proxy https://127.0.0.1` que troca o `Host` para `DOMINIO_SITE`, e recarrega o Caddy). No bat da mudança, o usuário `ubuntu` usa `BatchMode=yes` (não pede senha) e há a opção T.
 - A máquina antiga segue com `docker-compose.override.yml` (Evolution travada), o Caddy e os outros projetos. Os containers do Postgres e do Redis da MIMO ainda estão ligados lá; os pacotes em `~/mudanca` saem com a opção 8 do bat da mudança.
 
+## Evolução 5.78.0
+
+- **`supabase/enxugar-banco.sh`** (novo): `medir`, `guia [--sim]`, `restaurar ARQUIVO`. O `guia` copia `id, origem` para `~/copia-origem-guia-<data>.tsv.gz` (confere o número de linhas), troca por `{}` o valor das chaves `google`, `receita` e `manual` com mais de 120 bytes (a marca do cadastro à mão e `fotos_dono` ficam), em lotes de 4000 com `guia.sem_carimbo = '1'` e `VACUUM` entre os lotes, e termina com `VACUUM (FULL, ANALYZE) public.guia_lugares` sob `lock_timeout` de 30 s. Rodar de novo pula o que já foi feito.
+- **`src/pages/plataforma/Guia.jsx`**: a chamada de `guia_importar` tira `bruto` de cada item (o banco grava só a marca `{"google": {}}`).
+- **`scripts/guia/fotos-s3.mjs`**: comando `limpar [--apagar] [--sim]`. Fica o que `guia_fotos_links_antigos` ainda acha em alguma coluna e o que não existe no S3; o resto sai pela API do Storage (`DELETE /storage/v1/object/guia`, lotes de 100, `SERVICE_ROLE_KEY`). Registra o que apagou em `~/fotos-supabase-apagadas-<data>.txt` e o que não tem cópia em `~/fotos-supabase-sem-copia.txt`.
+- Medição de 14/12/2026: banco 475 MB; `guia_lugares` 279 MB (origem 109 MB, conteudo 61 MB); `geo_ip_br` 43 MB; `storage.objects` 39 MB; registros de visita (`site_buscas`, `site_eventos`, `site_presencas`, `site_eventos_dia`) 44 MB, ainda sem prazo de retenção.
+- O plano gratuito do Supabase tem disco fixo de 2 GB e entra em modo só leitura a 95% do disco; os 500 MB são cota de uso, não o disco.
+

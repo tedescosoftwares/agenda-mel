@@ -7,9 +7,11 @@
 #   ./fotos-s3.sh andamento   mostra como vai a cópia (Ctrl+C só para de mostrar; a cópia continua)
 #   ./fotos-s3.sh conferir    confere se cada foto que o banco aponta já está no S3
 #   ./fotos-s3.sh trocar      confere e troca os links no banco; depois, a opção 2 do bat republica as páginas
+#   ./fotos-s3.sh limpar      conta as cópias que sobraram no Supabase e já estão no S3 (não apaga nada)
+#   ./fotos-s3.sh limpar --apagar   apaga essas cópias do Supabase (pede SIM; precisa da SERVICE_ROLE_KEY no .env)
 #
 # Precisa no evolution/.env: AWS_FOTOS_CHAVE_ID e AWS_FOTOS_CHAVE_SECRETA (o usuário IAM do bucket) e a
-# SUPABASE_DB_URL do bat B. Nada é apagado do Supabase aqui.
+# SUPABASE_DB_URL do bat B. Só o "limpar --apagar" apaga alguma coisa do Supabase.
 set -euo pipefail
 cd "$(dirname "$0")"
 ENV=.env
@@ -37,10 +39,10 @@ case "${1:-}" in
     pgrep -f "$SCRIPT copiar" >/dev/null && echo '(copiando agora)' || echo '(a cópia não está rodando; este é o registro da última)'
     tail -n 15 -f "$LOG"
     ;;
-  teste|conferir|trocar)
+  teste|conferir|trocar|limpar)
     node "$SCRIPT" "$1" "${@:2}"
     ;;
   *)
-    sed -n '3,10p' "$0" | sed 's/^# \{0,1\}//'
+    sed -n '3,12p' "$0" | sed 's/^# \{0,1\}//'
     ;;
 esac

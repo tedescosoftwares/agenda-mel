@@ -1432,3 +1432,8 @@ Só front. `CopilotoAbordagem.jsx`: componente `Selo` (`pa-selo enviado|entregue
 - Medição de 14/12/2026: banco 475 MB; `guia_lugares` 279 MB (origem 109 MB, conteudo 61 MB); `geo_ip_br` 43 MB; `storage.objects` 39 MB; registros de visita (`site_buscas`, `site_eventos`, `site_presencas`, `site_eventos_dia`) 44 MB, ainda sem prazo de retenção.
 - O plano gratuito do Supabase tem disco fixo de 2 GB e entra em modo só leitura a 95% do disco; os 500 MB são cota de uso, não o disco.
 
+## Evolução 5.78.1
+
+- **`evolution/fotos-s3.sh`**: carrega `evolution/.supabase` além do `.env`. No `limpar --apagar`, sem chave de serviço válida (`eyJ…` ou `sb_secret_…`), pergunta com `read -rs`, deduz o `PROJECT_REF` de `VITE_SUPABASE_URL` ou `SUPABASE_DB_URL` (pergunta se não der) e grava `.supabase` com permissão 600. Sem terminal, sai com erro em vez de travar.
+- `evolution/mudar-de-servidor.sh` não leva o `.supabase` de uma máquina para a outra; na VPS nova ele nasce na primeira vez que um script pergunta a chave.
+

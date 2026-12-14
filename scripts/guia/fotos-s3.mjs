@@ -14,7 +14,7 @@
 //   limpar    (5.78.0) o passo à parte: apaga do bucket 'guia' do Supabase as cópias que sobraram. Sem --apagar só conta
 //             e mostra; com --apagar pede SIM e apaga. Um arquivo só sai se (1) nenhuma coluna do banco aponta mais para
 //             ele no Supabase e (2) o mesmo nome existe no S3 (o nome sai do conteúdo da foto: mesmo nome, mesma foto).
-//             O que ainda é apontado, ou não tem cópia no S3, fica. Precisa da SERVICE_ROLE_KEY no evolution/.env.
+//             O que ainda é apontado, ou não tem cópia no S3, fica. Precisa da chave de serviço (evolution/.supabase; o fotos-s3.sh pergunta).
 //
 // Os quatro primeiros não apagam nada do Supabase: as fotos antigas continuam lá até o "limpar".
 
@@ -240,7 +240,7 @@ async function apagarDoSupabase(nomes) {
 }
 async function limpar() {
   console.log(azul("== As cópias que sobraram no bucket 'guia' do Supabase =="))
-  if (APAGAR && !String(process.env.SERVICE_ROLE_KEY ?? '').trim()) sair('Falta SERVICE_ROLE_KEY no evolution/.env (é a chave de serviço do Supabase; nano evolution/.env, nunca no chat).')
+  if (APAGAR && !String(process.env.SERVICE_ROLE_KEY ?? '').trim()) sair('Falta a chave de serviço do Supabase: rode pelo ./fotos-s3.sh limpar --apagar, que pergunta e guarda (nunca no chat).')
   const objetos = sql(`select name, coalesce(metadata->>'size', '0') from storage.objects
                         where bucket_id = 'guia' and name !~ '(^|/)\\.emptyFolderPlaceholder$' order by name`)
     .map(([nome, tamanho]) => ({ nome, tamanho: Number(tamanho) || 0 }))
@@ -291,7 +291,7 @@ async function limpar() {
     } catch (e) {
       falhas.push(String(e?.message ?? e).slice(0, 200))
       // a chave errada falha igual em todos os lotes: não adianta seguir
-      if (falhas.length >= 3 && apagadas === 0) sair(`  ✗ o Supabase não deixou apagar: ${falhas[0]} (confira a SERVICE_ROLE_KEY no evolution/.env)`)
+      if (falhas.length >= 3 && apagadas === 0) sair(`  ✗ o Supabase não deixou apagar: ${falhas[0]} (confira a chave de serviço em evolution/.supabase)`)
     }
     if ((i / 100) % 20 === 19) console.log(`  apagadas ${apagadas.toLocaleString('pt-BR')}/${saem.length.toLocaleString('pt-BR')}`)
   }

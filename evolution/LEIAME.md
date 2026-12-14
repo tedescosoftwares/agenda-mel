@@ -928,7 +928,7 @@ Depois do `trocar` e da opção 2 do bat, as cópias do Supabase não servem mai
     ./fotos-s3.sh limpar            conta o que pode sair (não apaga)
     ./fotos-s3.sh limpar --apagar   apaga do Supabase o que já está no S3 e nenhum link do banco aponta (pede SIM)
 
-Precisa da `SERVICE_ROLE_KEY` no `evolution/.env`. O que ainda é apontado no Supabase, ou não tem cópia no S3, fica.
+A chave de serviço do Supabase é a mesma do `./disparar.sh` (`evolution/.supabase`); se a máquina ainda não tem, o script pergunta (o que se cola não aparece na tela) e guarda. O que ainda é apontado no Supabase, ou não tem cópia no S3, fica.
 
 O banco também guardava a linha bruta de cada planilha importada (`guia_lugares.origem`), que ninguém lê:
 

@@ -1557,3 +1557,7 @@ Só front. `CopilotoAbordagem.jsx`: componente `Selo` (`pa-selo enviado|entregue
 ## Evolução 5.88.2
 
 - **`components/ClienteShell.jsx`**: saiu o `NavLink` "Guia de salões" (`/saloes`) do menu lateral.
+
+## Evolução 5.88.3
+
+- **`pages/cliente/Entrar.jsx`**: saiu o botão `entrar-guia` (`/saloes`); "Ler o QR do salão" virou `btn-primary`; subtítulo do modo `menu` sem menção ao guia.

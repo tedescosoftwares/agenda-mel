@@ -6,7 +6,7 @@ import { useDialogo } from '../../context/DialogoContext'
 import LeitorQr from '../../components/LeitorQr'
 import { LogoMimo } from '../../components/icons'
 import { codigoDoQueLeu } from '../../lib/convite'
-import { ScanLine, Search } from 'lucide-react'
+import { ScanLine } from 'lucide-react'
 
 // A única tela de quem ainda não entrou em agenda nenhuma. Não tem
 // abas, não tem home: sem vínculo não há app. Três jeitos, um só
@@ -58,16 +58,15 @@ export default function Entrar() {
 
         <h2 className="login-titulo">{jaTem ? 'Entrar numa agenda' : `Oi${profile?.full_name ? ', ' + profile.full_name.split(' ')[0] : ''}!`}</h2>
         <p className="muted login-sub">
-          {modo === 'camera' ? 'Aponte para o QR da profissional ou do salão.' : modo === 'codigo' ? 'Cole aqui o link que o salão te mandou.' : jaTem ? 'Encontre outro salão no guia, ou leia o QR que fica no salão.' : 'Você ainda não está na agenda de nenhum salão. Encontre o seu no guia, ou leia o QR que fica no salão.'}
+          {modo === 'camera' ? 'Aponte para o QR da profissional ou do salão.' : modo === 'codigo' ? 'Cole aqui o link que o salão te mandou.' : jaTem ? 'Leia o QR que fica no salão, ou cole o link que ele te mandou.' : 'Você ainda não está na agenda de nenhum salão. Leia o QR que fica no salão, ou cole o link que ele te mandou.'}
         </p>
 
         {erro && <div className="alert alert-error">{erro}</div>}
 
         {modo === 'menu' && (
           <div className="entrar-opcoes">
-            {/* 5.86: quem criou a conta sem salão acha o salão no guia; o QR e o link continuam valendo */}
-            <button className="btn btn-primary btn-block" onClick={() => navigate('/saloes')} data-teste="entrar-guia"><Search size={18} /> Encontrar meu salão</button>
-            <button className="btn btn-ghost btn-block" onClick={() => { setErro(''); setModo('camera') }}><ScanLine size={18} /> Ler o QR do salão</button>
+            {/* 5.88.3: sem caminho para o guia por aqui; a cliente entra pelo QR ou pelo link do salão dela */}
+            <button className="btn btn-primary btn-block" onClick={() => { setErro(''); setModo('camera') }}><ScanLine size={18} /> Ler o QR do salão</button>
             <button className="btn btn-ghost btn-block" onClick={() => { setErro(''); setModo('codigo') }}>Colar o link do salão</button>
           </div>
         )}

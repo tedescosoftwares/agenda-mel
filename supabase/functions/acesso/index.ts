@@ -51,9 +51,9 @@ async function numeroDeTeste(numero: string): Promise<boolean> {
 }
 const emailDeEntrada = (numero: string, teste: boolean) => (teste ? emailDoWhatsapp(numero).replace('@', `.t${tokenNovo(6).toLowerCase()}@`) : emailDoWhatsapp(numero))
 const LINK_RUIM: Record<string, string> = {
-  usado: 'Esse link já foi usado. Para entrar de novo, peça outro em Entrar › Receber link no WhatsApp.',
-  expirado: 'Esse link expirou. Peça outro em Entrar › Receber link no WhatsApp.',
-  nao_existe: 'Esse link não vale. Peça outro em Entrar › Receber link no WhatsApp.',
+  usado: 'Esse link já foi usado. Para entrar de novo, peça outro em Entrar › Esqueci a senha.',
+  expirado: 'Esse link expirou. Peça outro em Entrar › Esqueci a senha.',
+  nao_existe: 'Esse link não vale. Peça outro em Entrar › Esqueci a senha.',
 }
 
 // entra com o e-mail de entrada da conta (o do WhatsApp ou o que ela cadastrou) e devolve a sessão para o app
@@ -412,7 +412,7 @@ Deno.serve(async (req) => {
       if (pode === false) return json({ erro: 'Muitas tentativas. Espere 15 minutos ou receba um link no WhatsApp.' }, 429)
       const { data: conta } = await servico.rpc('conta_para_entrar', { tel: numero })
       const sessao = conta ? await sessaoDe(String(conta), senha) : null
-      if (!sessao) return json({ erro: 'WhatsApp ou senha não conferem. No primeiro acesso, toque em Receber link no WhatsApp.' }, 401)
+      if (!sessao) return json({ erro: 'WhatsApp ou senha não conferem. No primeiro acesso, toque em Esqueci a senha ou entre com o código no WhatsApp.' }, 401)
       return json({ ok: true, sessao })
     }
 

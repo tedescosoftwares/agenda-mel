@@ -1,12 +1,10 @@
 import { useCallback, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import LeitorQr from '../../components/LeitorQr'
-import { LogoMimo } from '../../components/icons'
-import RodapeSocial from '../../components/RodapeSocial'
+import CascaDeEntrada, { TituloDeEntrada } from '../../components/CascaDeEntrada'
 import { urlDoAmbiente } from '../../lib/ambiente'
 import { codigoDoQueLeu } from '../../lib/convite'
 import { ScanLine } from 'lucide-react'
-import BotaoGoogle, { OuLinha } from '../../components/BotaoGoogle'
 import { erroDoRetornoOAuth } from '../../lib/oauth'
 
 // /entrar — a PORTA do MIMO para quem não está logada. Ninguém chega
@@ -33,48 +31,33 @@ export default function ComCodigo() {
   const erroCamera = useCallback((m) => { setErro(m); setModo('codigo') }, [])
 
   return (
-    <div className="page-center login-bg">
-      <div className="card login-card entrar-card">
-        <div className="brand">
-          <LogoMimo altura={60} className="brand-logo" />
+    <CascaDeEntrada teste="entrar" pe={<>É do salão? <a href={urlDoAmbiente('pro', '/comecar')}>Conhecer o MIMO Pro</a></>}>
+      <TituloDeEntrada selo="Primeira vez" titulo="Criar sua conta" sub="Seu salão te passou um QR ou um código de seis letras? Comece por ele e você já entra na agenda certa." />
+
+      {erro && <div className="alert alert-error">{erro}</div>}
+
+      {modo === 'menu' && (
+        <div className="ent-outros">
+          <button className="btn btn-primary btn-block" onClick={() => { setErro(''); setModo('camera') }}><ScanLine size={18} aria-hidden="true" /> Escanear o QR</button>
+          <button className="btn btn-ghost btn-block" onClick={() => { setErro(''); setModo('codigo') }}>Digitar o código</button>
         </div>
-        <h2 className="login-titulo">Bem-vinda ao MIMO</h2>
-        <p className="muted login-sub">Sua profissional te mostrou um QR ou te passou um código de seis letras. É por ele que você entra na agenda dela.</p>
+      )}
+      {modo === 'camera' && (
+        <>
+          <LeitorQr onLido={seguir} onErro={erroCamera} />
+          <button className="btn btn-ghost btn-block" onClick={() => setModo('menu')}>Cancelar</button>
+        </>
+      )}
+      {modo === 'codigo' && (
+        <form className="ent-form" onSubmit={(e) => { e.preventDefault(); seguir(texto) }}>
+          <label>Código ou link<input value={texto} onChange={(e) => setTexto(e.target.value)} placeholder="ANA7K2" autoCapitalize="characters" autoCorrect="off" spellCheck={false} autoFocus /></label>
+          <button type="submit" className="btn btn-primary btn-block" disabled={!texto.trim()}>Continuar</button>
+          <button type="button" className="btn btn-ghost btn-block" onClick={() => { setErro(''); setModo('menu') }}>Voltar</button>
+        </form>
+      )}
 
-        {erro && <div className="alert alert-error">{erro}</div>}
-
-        {modo === 'menu' && (
-          <div className="entrar-opcoes">
-            <button className="btn btn-primary btn-block" onClick={() => { setErro(''); setModo('camera') }}><ScanLine size={18} /> Escanear o QR</button>
-            <button className="btn btn-ghost btn-block" onClick={() => { setErro(''); setModo('codigo') }}>Digitar o código</button>
-          </div>
-        )}
-        {modo === 'camera' && (
-          <>
-            <LeitorQr onLido={seguir} onErro={erroCamera} />
-            <button className="btn btn-ghost btn-block" onClick={() => setModo('menu')}>Cancelar</button>
-          </>
-        )}
-        {modo === 'codigo' && (
-          <form className="form" onSubmit={(e) => { e.preventDefault(); seguir(texto) }}>
-            <label>Código ou link<input value={texto} onChange={(e) => setTexto(e.target.value)} placeholder="ANA7K2" autoCapitalize="characters" autoCorrect="off" spellCheck={false} /></label>
-            <button type="submit" className="btn btn-primary btn-block" disabled={!texto.trim()}>Continuar</button>
-            <button type="button" className="btn btn-ghost btn-block" onClick={() => { setErro(''); setModo('menu') }}>Voltar</button>
-          </form>
-        )}
-
-        {modo === 'menu' && (
-          <div className="entrar-conta">
-            <OuLinha />
-            <BotaoGoogle voltar="/" onErro={setErro} />
-            <Link to="/cadastro" className="btn btn-ghost btn-block">Criar conta sem código</Link>
-            <Link to="/login" className="btn btn-ghost btn-block">Já tenho conta</Link>
-          </div>
-        )}
-        <p className="login-troca muted" style={{ marginTop: '1rem' }}>Atende clientes? <a href={urlDoAmbiente('pro', '/comecar')} className="link-ver">MIMO Pro</a></p>
-        <p className="brand-slogan" style={{ marginTop: '0.8rem', marginBottom: 0, textAlign: 'center' }}>Beleza na palma da mão</p>
-        <RodapeSocial />
-      </div>
-    </div>
+      {modo === 'menu' && <p className="ent-rodape">Não tem código? <Link to="/cadastro" className="ent-link">Criar conta sem ele</Link></p>}
+      <p className="ent-rodape" style={{ marginTop: 0 }}>Já tem conta? <Link to="/login" className="ent-link">Entrar</Link></p>
+    </CascaDeEntrada>
   )
 }

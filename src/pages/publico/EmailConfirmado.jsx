@@ -51,7 +51,6 @@ function Caixa({ icone, titulo, ok = false, children }) {
         <span className={ok ? 'ce-check' : 'ce-icone'} style={{ margin: '0.6rem auto 0' }}>{icone}</span>
         <h2 className="login-titulo">{titulo}</h2>
         {children}
-        <p className="brand-slogan" style={{ marginTop: '1.2rem', marginBottom: 0, textAlign: 'center' }}>Beleza na palma da mão</p>
       </div>
     </div>
   )

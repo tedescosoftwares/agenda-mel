@@ -9,10 +9,8 @@ import { FraseDeAceite } from '../../components/LinkLegal'
 import { useDocumentosLegais, aceitesPara, versaoMaior } from '../../lib/legal'
 import { iniciais } from '../../lib/booking'
 import CampoSenha from '../../components/CampoSenha'
-import RodapeSocial from '../../components/RodapeSocial'
 import LinkSuporte from '../../components/LinkSuporte'
 import { LogoMimo } from '../../components/icons'
-import BotaoGoogle, { OuLinha } from '../../components/BotaoGoogle'
 import { MailCheck } from 'lucide-react'
 
 // O cadastro da cliente (065). Com ou sem convite (3.65): a conta nasce sozinha
@@ -134,8 +132,6 @@ export default function CadastroCliente() {
 
             {passo === 1 ? (
               <form onSubmit={seguir} className="form">
-                <BotaoGoogle convite={quem ? convite : undefined} voltar={quem ? `/v/${convite}` : '/'} onErro={setErro} />
-                <OuLinha texto="ou com e-mail" />
                 <label>Nome e sobrenome<input value={nome} onChange={(e) => setNome(e.target.value)} placeholder="Maria da Silva" autoComplete="name" required /></label>
                 <label>WhatsApp<input type="tel" inputMode="numeric" value={fone} onChange={(e) => setFone(formatarFone(e.target.value))} placeholder="(13) 99999-9999" autoComplete="tel" required />
                   <span className="campo-dica muted">É por ele que chegam a confirmação e o lembrete.</span></label>
@@ -171,7 +167,6 @@ export default function CadastroCliente() {
             <p className="login-troca muted">Já tem conta? <Link to={paraLogin} className="link-ver">Entrar</Link></p>
           </>
         )}
-        <RodapeSocial />
       </div>
     </div>
   )

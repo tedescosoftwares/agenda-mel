@@ -47,7 +47,7 @@ function demoFuncao(nome, corpo) {
   if (nome === 'respostas-extras') return import('./demoRespostas.js').then((m) => m.demoRespostasExtras(corpo))
   // o acesso de quem se cadastrou pelo WhatsApp (3.98): o link /s/<token>, criar a senha, pedir o link, entrar
   if (nome === 'acesso') {
-    if (corpo?.acao === 'ver') return String(corpo.token ?? '').startsWith('usado') ? Promise.reject(new Error('Esse link já foi usado. Para entrar de novo, peça outro em Entrar › Receber link no WhatsApp.')) : { ok: true, nome: 'Ana', telefone: '(13) •••••-1234' }
+    if (corpo?.acao === 'ver') return String(corpo.token ?? '').startsWith('usado') ? Promise.reject(new Error('Esse link já foi usado. Para entrar de novo, peça outro em Entrar › Esqueci a senha.')) : { ok: true, nome: 'Ana', telefone: '(13) •••••-1234' }
     // 4.13: marcar sem cadastro. No demo, um número terminado em 0000 "já tem conta"
     if (corpo?.acao === 'visita') return String(corpo.telefone ?? '').replace(/\D/g, '').endsWith('0000') ? { ok: false, existe: true } : { ok: true, sessao: { access_token: 'demo', refresh_token: 'demo' }, nome: corpo.nome }
     // 4.79: o código pelo WhatsApp. No demo o código é 123456; número terminado em 0000 "já tem conta" e em 1111 "não enviou"

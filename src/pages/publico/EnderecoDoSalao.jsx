@@ -68,7 +68,6 @@ function EnderecoVazio({ titulo, texto }) {
           <a href={urlDoAmbiente('cliente', '/entrar')} className="btn btn-primary btn-block">Entrar com o código</a>
           <a href={urlDoAmbiente('cliente', '/')} className="btn btn-ghost btn-block">Ir para o MIMO</a>
         </div>
-        <p className="brand-slogan" style={{ marginTop: '1.2rem', marginBottom: 0, textAlign: 'center' }}>Beleza na palma da mão</p>
       </div>
     </div>
   )

@@ -1,22 +1,18 @@
 import { useEffect, useState } from 'react'
-import { Link, Navigate, useSearchParams } from 'react-router-dom'
+import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { homeDoPapel } from '../lib/roles'
 import { isSupabaseConfigured, supabase } from '../lib/supabase'
-import RodapeSocial from '../components/RodapeSocial'
 import { FraseDeAceite } from '../components/LinkLegal'
 import { useDocumentosLegais, aceitesPara, versaoMaior } from '../lib/legal'
-import { VERSAO } from '../lib/versao'
-import { LogoMimo } from '../components/icons'
+import CascaDeEntrada, { TituloDeEntrada, CampoDeEntrada } from '../components/CascaDeEntrada'
 import { extrairCodigo, guardarConvite, guardarDepois } from '../lib/convite'
-import { AMBIENTE, urlDoAmbiente, ambienteDoPapel, ehPro } from '../lib/ambiente'
-import { MailCheck, MessageCircle } from 'lucide-react'
+import { AMBIENTE, urlDoAmbiente, ambienteDoPapel } from '../lib/ambiente'
+import { ArrowLeft, ArrowRight, Heart, MailCheck, MessageCircle, Store, UserRound } from 'lucide-react'
 import CampoSenha from '../components/CampoSenha'
 import { chamar } from '../lib/pagamento'
 import { formatarFone } from '../lib/fone'
-import BotaoGoogle, { OuLinha } from '../components/BotaoGoogle'
 import { MSG_CONTA_ERRADA, lerContaErrada, limparContaErrada } from '../lib/oauth'
-import { FORCADOS, useProvedores } from '../lib/oauth'
 
 // Login (tela 02): "Bem-vinda de volta!", e-mail, senha, manter
 // conectado, e a porta para quem esqueceu a senha ou não tem conta.
@@ -35,13 +31,18 @@ export default function Login({ ambiente = AMBIENTE }) {
   const pro = ambiente === 'pro'
   const { user, role, loading, signIn, signUp } = useAuth()
   const [q] = useSearchParams()
+  const navigate = useNavigate()
   const convite = extrairCodigo(q.get('convite'))
   const papel = ['autonoma', 'salao', 'equipe', 'ativar'].includes(q.get('papel')) ? q.get('papel') : ''
   const equipe = (q.get('equipe') || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6)
   // o link de acesso que o salão mandou (119): a conta nasce ligada à ficha já configurada
   const ativar = (q.get('ativar') || '').toLowerCase().replace(/[^a-f0-9]/g, '').slice(0, 16)
-  const [modo, setModo] = useState(q.get('modo') === 'cadastro' ? 'cadastro' : q.get('modo') === 'esqueci' ? 'esqueci' : 'login') // login | cadastro | esqueci
-  const porNumero = modo === 'login'   // 3.98: no app da cliente, entrar com o e-mail ou com o WhatsApp
+  const [modo, setModo] = useState(q.get('modo') === 'cadastro' ? 'cadastro' : (q.get('modo') === 'esqueci' || q.get('whats') === '1') ? 'esqueci' : 'login') // login | cadastro | esqueci
+  // 5.83: entrar em dois passos, um campo por vez: primeiro quem é (e-mail ou WhatsApp), depois a senha
+  // 5.83: quem digita o WhatsApp vai direto para o código de 6 números (quase ninguém ali tem senha); a senha fica
+  // como segundo caminho, e é por ?senha=1 que a tela do código devolve para cá
+  const [passo, setPasso] = useState(q.get('senha') === '1' && q.get('email') ? 'senha' : 'quem')   // quem | senha
+  const porNumero = modo !== 'cadastro'   // 3.98: entrar (e, 5.83, recuperar a senha) com o e-mail ou com o WhatsApp
   const [email, setEmail] = useState(q.get('email') || '')
   const [senha, setSenha] = useState('')
   const [nome, setNome] = useState('')
@@ -61,13 +62,9 @@ export default function Login({ ambiente = AMBIENTE }) {
       return decodeURIComponent(desc.replace(/\+/g, ' '))
     } catch { return '' }
   })
-  const [info, setInfo] = useState(() => (q.get('whats') === '1' ? 'Digite seu WhatsApp no campo de cima e toque em "Receber link no WhatsApp".' : ''))
+  const [info, setInfo] = useState(() => (q.get('whats') === '1' ? 'Digite o seu WhatsApp e toque em "Enviar link".' : ''))
   const [enviando, setEnviando] = useState(false)
   const [quemConvidou, setQuemConvidou] = useState(null)
-  // 3.60: o Google aparece na ponta da cliente assim que o provedor está ligado no
-  // Supabase; no Pro (e o Apple em qualquer lugar) só com VITE_OAUTH=google,apple
-  const prov = useProvedores()
-  const social = { google: Boolean(prov.google) && (!pro || FORCADOS.includes('google')), apple: Boolean(prov.apple) && FORCADOS.includes('apple') }
   const [conferindoConta, setConferindoConta] = useState(false)
   const docs = useDocumentosLegais()
   const papelDoAceite = papel || 'cliente'
@@ -83,7 +80,7 @@ export default function Login({ ambiente = AMBIENTE }) {
   const depois = q.get('depois')
   useEffect(() => { if (depois) guardarDepois(depois) }, [depois])
 
-  if (loading) return <div className="page-center"><p className="muted">Carregando…</p></div>
+  if (loading) return <CascaDeEntrada pro={pro}><p className="muted">Carregando…</p></CascaDeEntrada>
   if (user && !conferindoConta && !contaErrada) return <Navigate to={homeDoPapel(role)} replace />
   // cadastro solto não existe: sem código de convite e sem "sou
   // profissional", quem quer criar conta volta para a porta do código
@@ -97,7 +94,11 @@ export default function Login({ ambiente = AMBIENTE }) {
     if (!isSupabaseConfigured) { setErro('Supabase ainda não configurado. Veja o README.'); return }
     setEnviando(true)
     try {
-      if (modo === 'login') {
+      if (modo === 'login' && passo === 'quem') {
+        if (!String(email).includes('@') && !pareceNumero(email)) { setErro('Digite o e-mail da conta, ou o WhatsApp com DDD.'); return }
+        if (pareceNumero(email)) { irParaCodigo(); return }
+        setSenha(''); setPasso('senha')
+      } else if (modo === 'login') {
         try { if (!manter) sessionStorage.setItem('mimo-sessao-temporaria', '1') } catch { /* sem storage */ }
         setConferindoConta(true); setContaErrada(null); limparContaErrada()
         // 3.98: no app da cliente, o campo aceita o WhatsApp (quem se cadastrou pela assistente não tem e-mail)
@@ -159,149 +160,134 @@ export default function Login({ ambiente = AMBIENTE }) {
         const { error } = await signUp(email, senha, nome.trim(), fone.trim(), extra)
         if (error) setErro(traduz(error.message))
         else { setInfo('Conta criada! Confira seu e-mail para confirmar e depois entre aqui.'); setModo('login') }
-      } else {
-        const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: window.location.origin + '/senha' })
-        if (error) setErro(traduz(error.message))
-        else { setInfo('Se esse e-mail tiver conta, mandamos um link para criar uma senha nova.'); setModo('login') }
-      }
+      } else if (await mandarLink()) { setModo('login'); setPasso('quem') }
     } finally { setEnviando(false) }
   }
 
-  // 3.98: primeiro acesso de quem se cadastrou pelo WhatsApp (ou esqueceu a senha): o link vai pelo WhatsApp da MIMO.
-  // A resposta é a mesma tendo ou não cadastro.
-  async function pedirLink() {
+  // Senha nova: o link vai pelo canal do que foi digitado. 3.98: quem se cadastrou pelo WhatsApp não tem e-mail, então
+  // o número recebe pelo WhatsApp da MIMO. A resposta é a mesma tendo ou não cadastro.
+  async function mandarLink() {
     setErro(''); setInfo('')
-    if (!pareceNumero(email)) { setErro('Digite o seu WhatsApp com DDD no campo de cima e toque de novo.'); return }
+    if (pareceNumero(email)) {
+      try {
+        await chamar('acesso', { acao: 'pedir_link', telefone: email })
+        setInfo('Pronto! Se esse WhatsApp tiver cadastro na MIMO, o link chega em instantes. Toque nele para criar sua senha.')
+        return true
+      } catch (er) { setErro(er.message || 'Não deu para mandar o link agora.'); return false }
+    }
+    if (!String(email).includes('@')) { setErro('Digite o e-mail da conta, ou o WhatsApp com DDD.'); return false }
+    const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: window.location.origin + '/senha' })
+    if (error) { setErro(traduz(error.message)); return false }
+    setInfo('Se esse e-mail tiver conta, mandamos um link para criar uma senha nova.')
+    return true
+  }
+  async function esqueciNoPasso() {
     setEnviando(true)
-    try {
-      await chamar('acesso', { acao: 'pedir_link', telefone: email })
-      setInfo('Pronto! Se esse WhatsApp tiver cadastro na MIMO, o link chega em instantes. Toque nele para criar sua senha.')
-    } catch (er) { setErro(er.message || 'Não deu para mandar o link agora.') } finally { setEnviando(false) }
+    try { await mandarLink() } finally { setEnviando(false) }
+  }
+  // o código de 6 números: com o WhatsApp já digitado, a tela do código abre com ele e já manda
+  function irParaCodigo() {
+    navigate(pareceNumero(email) ? `/entrar-codigo?fone=${encodeURIComponent(email.replace(/\D/g, ''))}&enviar=1` : '/entrar-codigo')
   }
 
-  // Apple (VITE_OAUTH=apple): depois do login a pessoa volta para o código,
-  // se veio por um, ou para o início. O Google vive em BotaoGoogle (lib/oauth).
-  async function socialApple() {
-    setErro('')
-    if (convite) guardarConvite(convite)
-    const { error } = await supabase.auth.signInWithOAuth({
-      provider: 'apple',
-      options: { redirectTo: window.location.origin + (convite ? `/v/${convite}` : '/') },
-    })
-    if (error) setErro(traduz(error.message))
-  }
-
-  const titulo = modo === 'login' ? (pro ? 'Sua agenda te espera' : 'Bem-vinda de volta!')
+  const naSenha = modo === 'login' && passo === 'senha'
+  const titulo = naSenha ? 'Agora, a sua senha' : modo === 'login' ? (pro ? 'Sua agenda te espera' : 'Bem-vinda de volta')
     : modo === 'esqueci' ? 'Recuperar senha'
     : papel === 'salao' ? 'Cadastrar meu salão'
     : papel === 'autonoma' ? 'Criar minha agenda'
     : papel === 'equipe' ? 'Entrar na equipe'
     : papel === 'ativar' ? 'Ativar meu acesso'
     : 'Criar sua conta'
-  const sub = modo === 'login' ? (pro ? 'Entre para ver os horários de hoje' : 'Entre para continuar')
-    : modo === 'esqueci' ? 'Mandamos um link para o seu e-mail'
+  const sub = naSenha ? ''
+    : modo === 'login' ? (pro ? 'Entre com o e-mail ou o WhatsApp da sua conta.' : 'Entre com o e-mail ou o WhatsApp do seu cadastro.')
+    : modo === 'esqueci' ? 'Digite o e-mail ou o WhatsApp da conta. Mandamos um link para você criar uma senha nova.'
     : papel === 'equipe' ? 'Crie a conta e você já entra na equipe do salão, com a sua agenda.'
     : papel === 'ativar' ? 'Crie a senha e você entra com a agenda que o salão já configurou. Use o e-mail em que o acesso chegou.'
     : papel ? 'Leva um minuto. Depois é só compartilhar seu código com as clientes.'
     : 'Leva menos de um minuto'
 
+  const trocar = (m) => { setModo(m); setPasso('quem'); setErro(''); setInfo('') }
+  const pe = pro
+    ? <>É cliente? <a href={urlDoAmbiente('cliente', '/login')}>Entrar como cliente</a></>
+    : <>É do salão? <a href={urlDoAmbiente('pro', '/pro/entrar')}>Entrar no MIMO Pro</a></>
   return (
-    <div className="page-center login-bg">
-      <div className="card login-card">
-        <div className="brand">
-          <LogoMimo altura={68} pro={ehPro} className="brand-logo" />
-          {pro ? <p className="brand-assinatura brand-pro"><span className="selo-pro">PRO</span> a agenda de quem atende</p> : <p className="brand-assinatura">Agenda Mel</p>}
+    <CascaDeEntrada pro={pro} teste="login" pe={pe}>
+      {modo !== 'login' && <button type="button" className="ent-link ent-voltar" onClick={() => trocar('login')}><ArrowLeft size={15} aria-hidden="true" /> Voltar</button>}
+      <TituloDeEntrada titulo={titulo} sub={sub} selo={modo === 'login' && !naSenha ? (pro ? 'Salões e profissionais' : 'Área da cliente') : ''} Icone={pro ? Store : Heart} />
+      {naSenha && (
+        <div className="ent-quem">
+          <span aria-hidden="true"><UserRound size={17} /></span>
+          <strong>{pareceNumero(email) ? formatarFone(email) : email}</strong>
+          <button type="button" onClick={() => { setPasso('quem'); setErro(''); setInfo('') }}>Trocar</button>
         </div>
+      )}
 
-        {quemConvidou && (
-          <div className="convite-faixa">
-            <span aria-hidden="true" className="faixa-icone"><MailCheck size={18} /></span>
-            <span><strong>{quemConvidou.nome}</strong> te convidou. {modo === 'cadastro' ? 'Crie a conta e você já entra na agenda.' : 'Entre e você já cai na agenda.'}</span>
-          </div>
+      {quemConvidou && !naSenha && (
+        <div className="ent-faixa">
+          <MailCheck size={18} aria-hidden="true" />
+          <span><strong>{quemConvidou.nome}</strong> te convidou. {modo === 'cadastro' ? 'Crie a conta e você já entra na agenda.' : 'Entre e você já cai na agenda.'}</span>
+        </div>
+      )}
+
+      <form onSubmit={enviar} className="ent-form">
+        {modo === 'cadastro' && (
+          <>
+            <label>Nome completo<input value={nome} onChange={(e) => setNome(e.target.value)} placeholder="Maria da Silva" autoComplete="name" /></label>
+            <label>WhatsApp<input type="tel" inputMode="numeric" value={fone} onChange={(e) => setFone(formatarFone(e.target.value))} placeholder="(11) 99999-9999" autoComplete="tel" required /></label>
+            {papel === 'salao' && <label>Nome do salão<input value={negocio} onChange={(e) => setNegocio(e.target.value)} placeholder="Espaço Bela" /></label>}
+            {papel && papel !== 'equipe' && papel !== 'ativar' && <label>Cidade<input value={cidade} onChange={(e) => setCidade(e.target.value)} placeholder="Santos" /></label>}
+          </>
         )}
-
-        <h2 className="login-titulo">{titulo}</h2>
-        <p className="muted login-sub">{sub}</p>
-
-        <form onSubmit={enviar} className="form">
-          {modo === 'cadastro' && (
-            <>
-              <label>Nome completo<input value={nome} onChange={(e) => setNome(e.target.value)} placeholder="Maria da Silva" autoComplete="name" /></label>
-              <label>WhatsApp<input type="tel" inputMode="numeric" value={fone} onChange={(e) => setFone(formatarFone(e.target.value))} placeholder="(11) 99999-9999" autoComplete="tel" required /></label>
-              {papel === 'salao' && <label>Nome do salão<input value={negocio} onChange={(e) => setNegocio(e.target.value)} placeholder="Espaço Bela" /></label>}
-              {papel && papel !== 'equipe' && papel !== 'ativar' && <label>Cidade<input value={cidade} onChange={(e) => setCidade(e.target.value)} placeholder="Santos" /></label>}
-            </>
-          )}
-          {porNumero
-            ? <label>E-mail ou WhatsApp<input type="text" inputMode="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="voce@email.com ou (13) 99999-9999" autoComplete="username" required autoFocus={q.get('whats') === '1'} /></label>
+        {naSenha
+          // o campo de quem é continua na página, escondido, para o gerenciador de senhas casar usuário e senha
+          ? <input className="ent-oculto" type="text" value={email} readOnly tabIndex={-1} aria-hidden="true" autoComplete="username" />
+          : porNumero
+            ? <CampoDeEntrada Icone={UserRound} rotulo="E-mail ou WhatsApp" type="text" inputMode="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="E-mail ou WhatsApp" autoComplete="username" required autoFocus data-teste="login-quem" />
             : <label>E-mail<input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="voce@email.com" autoComplete="email" required /></label>}
-          {modo !== 'esqueci' && (
-            <CampoSenha valor={senha} onChange={(e) => setSenha(e.target.value)} placeholder="••••••••" autoComplete={modo === 'login' ? 'current-password' : 'new-password'} />
-          )}
+        {(naSenha || modo === 'cadastro') && (
+          <CampoSenha valor={senha} onChange={(e) => setSenha(e.target.value)} placeholder="Sua senha" autoComplete={modo === 'login' ? 'current-password' : 'new-password'} autoFocus={naSenha} />
+        )}
 
-          {modo === 'login' && (
-            <div className="login-linha">
-              <span className="chave-linha">
-                <button type="button" className={'switch' + (manter ? ' on' : '')} onClick={() => setManter(!manter)} role="switch" aria-checked={manter} aria-label="Manter conectado" />
-                <span>Manter conectado</span>
-              </span>
-              <button type="button" className="link-ver" onClick={() => { setModo('esqueci'); setErro('') }}>Esqueci a senha</button>
-            </div>
-          )}
-
-          {modo === 'cadastro' && (
-            <label className="aceite-termos">
-              <input type="checkbox" checked={termos} onChange={(e) => setTermos(e.target.checked)} />
-              <span><FraseDeAceite papel={papelDoAceite} /></span>
-            </label>
-          )}
-
-          {erroMostrado && <div className="alert alert-error">{erroMostrado}{contaErrada && <> <a href={urlDoAmbiente(contaErrada, contaErrada === 'pro' ? '/pro/entrar' : '/login')} className="link-ver">{contaErrada === 'pro' ? 'Ir para o MIMO Pro' : 'Ir para o MIMO'}</a></>}</div>}
-          {info && <div className="alert alert-info">{info}</div>}
-
-          <button type="submit" className="btn btn-primary btn-block" disabled={enviando || (modo === 'cadastro' && !termos)}>
-            {enviando ? 'Aguarde…' : modo === 'login' ? 'Entrar' : modo === 'cadastro' ? (papel ? 'Criar e começar' : 'Criar conta') : 'Enviar link'}
-          </button>
-        </form>
-
-        {porNumero && (
-          <div className="login-whats">
-            <p className="login-ou"><span>primeiro acesso ou esqueceu a senha?</span></p>
-            <Link to="/entrar-codigo" className="btn btn-ghost btn-block login-whats-btn" data-teste="login-por-codigo"><MessageCircle size={17} /> Entrar com código no WhatsApp</Link>
-            <button type="button" className="link-ver" onClick={pedirLink} disabled={enviando}>Prefiro criar uma senha: receber link no WhatsApp</button>
+        {naSenha && (
+          <div className="ent-linha">
+            <label className="ent-manter"><input type="checkbox" checked={manter} onChange={(e) => setManter(e.target.checked)} /> Manter conectado</label>
+            <button type="button" className="ent-link" onClick={esqueciNoPasso} disabled={enviando}>Esqueci a senha</button>
           </div>
         )}
 
-        {(social.google || social.apple) && modo !== 'esqueci' && (
-          <div className="login-social">
-            <OuLinha />
-            {social.google && <BotaoGoogle convite={convite} voltar={convite ? `/v/${convite}` : '/'} onErro={setErro} />}
-            {social.apple && <button type="button" className="btn btn-ghost btn-block" onClick={socialApple}>Continuar com Apple</button>}
-          </div>
+        {modo === 'cadastro' && (
+          <label className="aceite-termos">
+            <input type="checkbox" checked={termos} onChange={(e) => setTermos(e.target.checked)} />
+            <span><FraseDeAceite papel={papelDoAceite} /></span>
+          </label>
         )}
 
-        <p className="login-troca muted">
-          {modo === 'login' ? (
-            (convite || papel)
-              ? <>Não tem conta? <button type="button" className="link-ver" onClick={() => { setModo('cadastro'); setErro('') }}>Cadastre-se</button></>
-              : pro
-                ? <>Ainda não tem agenda no MIMO? <Link to="/comecar" className="link-ver">Criar minha agenda</Link></>
-                : <>Recebeu um QR ou código? <Link to="/entrar" className="link-ver">Entrar por ele</Link></>
-          ) : (
-            <>Já tem conta? <button type="button" className="link-ver" onClick={() => { setModo('login'); setErro('') }}>Entrar</button></>
-          )}
-        </p>
+        {erroMostrado && <div className="alert alert-error">{erroMostrado}{contaErrada && <> <a href={urlDoAmbiente(contaErrada, contaErrada === 'pro' ? '/pro/entrar' : '/login')} className="ent-link">{contaErrada === 'pro' ? 'Ir para o MIMO Pro' : 'Ir para o MIMO'}</a></>}</div>}
+        {info && <div className="alert alert-info">{info}</div>}
 
-        <p className="brand-slogan" style={{ marginTop: '1.2rem', marginBottom: 0, textAlign: 'center' }}>Beleza na palma da mão</p>
-        <p className="login-troca muted troca-ambiente">
-          {pro
-            ? <>É cliente? <a href={urlDoAmbiente('cliente', '/login')} className="link-ver">Entrar como cliente</a></>
-            : <>Atende clientes? <a href={urlDoAmbiente('pro', '/pro/entrar')} className="link-ver">MIMO Pro</a></>}
+        <button type="submit" className="btn btn-primary btn-block" disabled={enviando || (modo === 'cadastro' && !termos)} data-teste="login-enviar">
+          {enviando ? 'Aguarde…' : naSenha ? 'Entrar' : modo === 'login' ? 'Continuar' : modo === 'cadastro' ? (papel ? 'Criar e começar' : 'Criar conta') : 'Enviar link'}
+          {!enviando && <ArrowRight size={18} aria-hidden="true" />}
+        </button>
+      </form>
+
+      {naSenha && (
+        <>
+          <div className="ent-ou" aria-hidden="true">ou</div>
+          <button type="button" className="btn btn-ghost btn-block ent-whats" onClick={irParaCodigo} data-teste="login-por-codigo"><MessageCircle size={18} aria-hidden="true" /> {pareceNumero(email) ? 'Receber código no WhatsApp' : 'Entrar com código no WhatsApp'}</button>
+        </>
+      )}
+
+      {modo === 'login' && !naSenha && (
+        <p className="ent-rodape">
+          {(convite || papel)
+            ? <>Não tem conta? <button type="button" className="ent-link" onClick={() => trocar('cadastro')}>Cadastre-se</button></>
+            : pro
+              ? <>Ainda não usa? <Link to="/comecar" className="ent-link">Criar minha agenda</Link></>
+              : <>Primeira vez aqui? <Link to="/entrar" className="ent-link">Criar conta</Link></>}
         </p>
-        <RodapeSocial />
-        <p className="versao-marca">v{VERSAO}</p>
-      </div>
-    </div>
+      )}
+    </CascaDeEntrada>
   )
 }
 

@@ -87,7 +87,7 @@ export default function SenhaPeloWhatsapp() {
             {erro && <div className="alert alert-error">{erro}</div>}
             <p className="muted whats-termos">Ao criar a senha, você aceita os <LinkLegal tipo="cliente">Termos de uso</LinkLegal> e a <LinkLegal tipo="privacidade">Política de privacidade</LinkLegal>.</p>
             <button type="submit" className="btn btn-primary btn-block" disabled={indo}>{indo ? 'Criando…' : 'Criar senha e entrar'}</button>
-            <p className="whats-cadeado"><Lock size={13} /><span>O link vale uma vez. Se expirar, peça outro em <b>Entrar › Receber link no WhatsApp</b>.</span></p>
+            <p className="whats-cadeado"><Lock size={13} /><span>O link vale uma vez. Se expirar, peça outro em <b>Entrar › Esqueci a senha</b>.</span></p>
           </form>
         )}
       </div>

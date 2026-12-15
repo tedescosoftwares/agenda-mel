@@ -104,7 +104,6 @@ export default function EntrarPorCodigo({ codigo: codigoPronto, alvo: alvoPronto
             )}
           </>
         )}
-        <p className="brand-slogan" style={{ marginTop: '1.2rem', marginBottom: 0, textAlign: 'center' }}>Beleza na palma da mão</p>
       </div>
     </div>
   )

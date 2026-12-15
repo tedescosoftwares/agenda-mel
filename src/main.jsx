@@ -2,6 +2,8 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 // só a base: o CSS do app (app.css + polish.css) entra por rota, junto com as telas
 import './base.css'
+// 5.83: a cara das telas de entrar (todas), antes de qualquer rota
+import './entrada.css'
 import App from './App.jsx'
 import { ligarMedidor } from './lib/medir.js'
 import { ehPro } from './lib/ambiente.js'

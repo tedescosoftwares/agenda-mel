@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { supabase } from '../../lib/supabase'
 import { useAuth } from '../../context/AuthContext'
-import { LogoMimo } from '../../components/icons'
+import CascaDeEntrada, { TituloDeEntrada } from '../../components/CascaDeEntrada'
 import { depoisValido, guardarDepois, tomarDepois } from '../../lib/convite'
 import { carregarDocumentos, aceitesPara } from '../../lib/legal'
 
@@ -60,11 +60,13 @@ export default function EntradaDaVisita() {
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
-    <div className="page-center">
-      <LogoMimo />
+    <CascaDeEntrada simples teste="visita">
       {erro
-        ? <><p className="alert alert-error">{erro}</p><Link className="btn btn-ghost" to="/">Ir para o início</Link></>
-        : <p className="muted">Abrindo os horários…</p>}
-    </div>
+        ? <>
+            <TituloDeEntrada titulo="Esse link não vale mais" sub={erro === 'Esse endereço não vale mais.' ? 'Ele já foi usado ou venceu. Volte à página do salão e toque em marcar de novo.' : erro} />
+            <Link className="btn btn-primary btn-block" to="/">Ir para o início</Link>
+          </>
+        : <TituloDeEntrada titulo="Abrindo os horários…" sub="Só um instante." />}
+    </CascaDeEntrada>
   )
 }

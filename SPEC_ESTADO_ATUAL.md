@@ -1489,3 +1489,14 @@ Só front. `CopilotoAbordagem.jsx`: componente `Selo` (`pa-selo enviado|entregue
 ## Evolução 5.82.1
 
 - **`src/novidades.css`**: no tema escuro `.modal-caixa.nv` sai do `filter: invert` genérico das janelas (app.css) e ganha cores próprias (fundo `#1d1422`, borda `#3a2a40`, título branco, texto `#d9d2de`, `.btn-primary` com letra branca, `.btn-ghost` transparente com borda). `.nv-menu` no escuro usa o tom do item ativo do menu.
+
+## Evolução 5.83.0
+
+- **`src/components/CascaDeEntrada.jsx`** (novo): a moldura das telas de entrar. `CascaDeEntrada({ pro, teste, pe, simples })`, `TituloDeEntrada({ titulo, sub, selo, Icone })`, `CampoDeEntrada({ Icone, rotulo, ... })`. `CENA` (cliente/pro): foto de `public/imagens`, foco, frase e fichas. A foto entra por `<picture>` com `media` (≥1000px: 1400/2200 na cena; ≤719px: 720 na faixa do alto); fora disso o `<img>` é um pixel. `simples` = só o cartão no centro.
+- **`src/entrada.css`** (novo, importado no `main.jsx`): `.ent*` (fundo de manchas e coração do logo em `::before/::after`, cartão, campos, botões com o degradê da marca, `.ent-quem`, pé). ≥1000px: grade de duas colunas, formulário sem cartão e alinhado à esquerda, `.ent-cena` com `.ent-ficha` e `.ent-cena-texto`. ≤719px: `.ent-faixa-foto` no alto e o cartão por cima. No fim, a camada de compatibilidade: `.page-center.login-bg .login-card ...` (as 14 telas que ainda usam o cartão antigo) com seletor mais forte, porque `app.css`/`polish.css` entram depois, por rota.
+- **`Login.jsx`**: `passo` (`quem` | `senha`). No passo `quem`, número (`pareceNumero`) → `irParaCodigo()` (`/entrar-codigo?fone=…&enviar=1`); e-mail → `senha`. `?email=…&senha=1` abre direto na senha. `mandarLink()` serve a tela "esqueci" e o link do passo da senha; `?whats=1` abre em "esqueci". Saíram: Google/Apple, `pedirLink`, slogan, `RodapeSocial`, versão no cartão. O campo de quem é fica escondido no passo da senha (`autoComplete="username"`) para o gerenciador de senhas.
+- **`EntrarComCodigo.jsx`**: aceita `?fone=` e `?enviar=1` (manda uma vez, `jaMandou`); "Tem senha? Entrar com senha" (`/login?email=<número>&senha=1`); `pro={ehPro}`.
+- **`ComCodigo.jsx`** (/entrar): "Criar sua conta" com Escanear o QR, Digitar o código, "Não tem código? Criar conta sem ele" e "Já tem conta? Entrar".
+- **`CadastroCliente.jsx`**: sem o botão do Google e sem `RodapeSocial`. **`EntradaDaVisita.jsx`**: usa a moldura (`simples`). `EntrarPorCodigo`, `EnderecoDoSalao`, `EmailConfirmado`: sem o slogan.
+- **`supabase/functions/acesso`**: as mensagens de link usado/expirado/inválido e a de "WhatsApp ou senha não conferem" apontam para "Entrar › Esqueci a senha" (publicar com a opção 9).
+- O Google continua em `VitrineDoSalao` e `EntrarPorCodigo` (não pedido).

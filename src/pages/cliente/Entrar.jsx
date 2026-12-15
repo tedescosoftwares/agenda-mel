@@ -46,7 +46,7 @@ export default function Entrar() {
   const erroCamera = useCallback((m) => { setErro(m); setModo('codigo') }, [])
 
   return (
-    <div className="page-center entrar-bg">
+    <div className="page-center login-bg entrar-bg">
       <div className="card login-card entrar-card">
         <div className="brand">
           <LogoMimo altura={60} className="brand-logo" />

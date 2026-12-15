@@ -1522,3 +1522,7 @@ Só front. `CopilotoAbordagem.jsx`: componente `Selo` (`pa-selo enviado|entregue
 - **`/entrar`**: `Navigate` para `/cadastro`; `ComCodigo.jsx` removido (e a entrada em `rotas/entrada.jsx`). Login, menu do site e "endereço não existe" apontam para `/cadastro` ou `/login`.
 - **`pages/cliente/Entrar.jsx`** (cliente sem salão, dentro do app): "Encontrar meu salão" (→ `/saloes`), "Ler o QR do salão", "Colar o link do salão".
 - **`CascaDeEntrada`**: prop `compacta` (foto mais baixa e campos menores no celular); `entrada.css`: `.ent-dupla`, `.ent-aceite`, `.ent-quem-solta`, `.ent-compacta`.
+
+## Evolução 5.86.1
+
+- **`pages/cliente/Entrar.jsx`**: o invólucro passa a `page-center login-bg entrar-bg`, para a camada de compatibilidade de `entrada.css` valer também aqui.

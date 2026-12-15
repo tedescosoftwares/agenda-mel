@@ -2,6 +2,53 @@
 # primeira subida e renova sozinho. Só precisa que o domínio aponte
 # para o IP desta máquina e que as portas 80 e 443 estejam abertas.
 
+# ---------------------------------------------------------------
+# O LOGIN QUE NÃO CAI (5.89): o servidor regrava o cookie da sessão.
+#
+# A sessão da pessoa mora num cookie do domínio raiz (.mimo.com.vc), gravado
+# pelo próprio app (src/lib/supabase.js). O Safari (todo iPhone) corta em
+# 7 dias qualquer cookie gravado por JavaScript: a cliente que volta ao salão
+# a cada 3 semanas chegava deslogada. Cookie gravado pelo SERVIDOR não tem
+# esse corte. Então o app, depois de gravar a sessão, faz POST /_sessao e o
+# Caddy devolve os mesmos cookies que acabou de receber, com um ano de prazo.
+#
+# Nada novo trafega: o pedido não tem corpo nem cabeçalho próprio, só o
+# cookie que o navegador já manda em toda requisição (e que o log do Caddy
+# já esconde). O valor só é devolvido se tiver a forma que o app grava
+# (encodeURIComponent). A sessão vai inteira ou em pedaços (.0, .1…), como
+# o app grava: até 8 pedaços aqui; acima disso fica como era.
+# ---------------------------------------------------------------
+(sessao_no_servidor) {
+	@guardar_sessao {
+		method POST
+		path /_sessao
+	}
+	handle @guardar_sessao {
+		@sessao_u header_regexp sessao_u Cookie `(?:^|; ?)sb-{$SUPABASE_REF:nenhum}-auth-token=([A-Za-z0-9%._~!*'()-]+)(?:;|$)`
+		header @sessao_u +Set-Cookie "sb-{$SUPABASE_REF:nenhum}-auth-token={http.regexp.sessao_u.1}; Domain=.{$DOMINIO_SITE:localhost}; Path=/; Max-Age=31536000; Secure; SameSite=Lax"
+		@sessao_p0 header_regexp sessao_p0 Cookie `(?:^|; ?)sb-{$SUPABASE_REF:nenhum}-auth-token\.0=([A-Za-z0-9%._~!*'()-]+)(?:;|$)`
+		header @sessao_p0 +Set-Cookie "sb-{$SUPABASE_REF:nenhum}-auth-token.0={http.regexp.sessao_p0.1}; Domain=.{$DOMINIO_SITE:localhost}; Path=/; Max-Age=31536000; Secure; SameSite=Lax"
+		@sessao_p1 header_regexp sessao_p1 Cookie `(?:^|; ?)sb-{$SUPABASE_REF:nenhum}-auth-token\.1=([A-Za-z0-9%._~!*'()-]+)(?:;|$)`
+		header @sessao_p1 +Set-Cookie "sb-{$SUPABASE_REF:nenhum}-auth-token.1={http.regexp.sessao_p1.1}; Domain=.{$DOMINIO_SITE:localhost}; Path=/; Max-Age=31536000; Secure; SameSite=Lax"
+		@sessao_p2 header_regexp sessao_p2 Cookie `(?:^|; ?)sb-{$SUPABASE_REF:nenhum}-auth-token\.2=([A-Za-z0-9%._~!*'()-]+)(?:;|$)`
+		header @sessao_p2 +Set-Cookie "sb-{$SUPABASE_REF:nenhum}-auth-token.2={http.regexp.sessao_p2.1}; Domain=.{$DOMINIO_SITE:localhost}; Path=/; Max-Age=31536000; Secure; SameSite=Lax"
+		@sessao_p3 header_regexp sessao_p3 Cookie `(?:^|; ?)sb-{$SUPABASE_REF:nenhum}-auth-token\.3=([A-Za-z0-9%._~!*'()-]+)(?:;|$)`
+		header @sessao_p3 +Set-Cookie "sb-{$SUPABASE_REF:nenhum}-auth-token.3={http.regexp.sessao_p3.1}; Domain=.{$DOMINIO_SITE:localhost}; Path=/; Max-Age=31536000; Secure; SameSite=Lax"
+		@sessao_p4 header_regexp sessao_p4 Cookie `(?:^|; ?)sb-{$SUPABASE_REF:nenhum}-auth-token\.4=([A-Za-z0-9%._~!*'()-]+)(?:;|$)`
+		header @sessao_p4 +Set-Cookie "sb-{$SUPABASE_REF:nenhum}-auth-token.4={http.regexp.sessao_p4.1}; Domain=.{$DOMINIO_SITE:localhost}; Path=/; Max-Age=31536000; Secure; SameSite=Lax"
+		@sessao_p5 header_regexp sessao_p5 Cookie `(?:^|; ?)sb-{$SUPABASE_REF:nenhum}-auth-token\.5=([A-Za-z0-9%._~!*'()-]+)(?:;|$)`
+		header @sessao_p5 +Set-Cookie "sb-{$SUPABASE_REF:nenhum}-auth-token.5={http.regexp.sessao_p5.1}; Domain=.{$DOMINIO_SITE:localhost}; Path=/; Max-Age=31536000; Secure; SameSite=Lax"
+		@sessao_p6 header_regexp sessao_p6 Cookie `(?:^|; ?)sb-{$SUPABASE_REF:nenhum}-auth-token\.6=([A-Za-z0-9%._~!*'()-]+)(?:;|$)`
+		header @sessao_p6 +Set-Cookie "sb-{$SUPABASE_REF:nenhum}-auth-token.6={http.regexp.sessao_p6.1}; Domain=.{$DOMINIO_SITE:localhost}; Path=/; Max-Age=31536000; Secure; SameSite=Lax"
+		@sessao_p7 header_regexp sessao_p7 Cookie `(?:^|; ?)sb-{$SUPABASE_REF:nenhum}-auth-token\.7=([A-Za-z0-9%._~!*'()-]+)(?:;|$)`
+		header @sessao_p7 +Set-Cookie "sb-{$SUPABASE_REF:nenhum}-auth-token.7={http.regexp.sessao_p7.1}; Domain=.{$DOMINIO_SITE:localhost}; Path=/; Max-Age=31536000; Secure; SameSite=Lax"
+		header X-Mimo-Sessao "guardada"
+		header Cache-Control "no-store"
+		respond 204
+	}
+}
+
+
 {$DOMINIO} {
 	tls {$EMAIL}
 
@@ -64,6 +111,9 @@
 	tls {$EMAIL}
 	root * /srv/site/atual
 	encode gzip
+
+	# 5.89: o login que não cai (ver o bloco sessao_no_servidor, no alto)
+	import sessao_no_servidor
 
 	# o service worker nunca pode ser cacheado, senão a pessoa fica
 	# presa numa versão velha do app
@@ -218,6 +268,9 @@
 	}
 	root * /srv/site/atual
 	encode gzip
+
+	# 5.89: o login que não cai (ver o bloco sessao_no_servidor, no alto)
+	import sessao_no_servidor
 
 	@sw path /sw.js
 	header @sw Cache-Control "no-cache, must-revalidate"

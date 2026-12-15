@@ -141,7 +141,7 @@ function armazemEmCookie(dominio) {
   }
   const gravar = (nome, valor, idade) => { document.cookie = `${nome}=${valor}; Domain=${dominio}; Path=/; Max-Age=${idade}; Secure; SameSite=Lax` }
   const apagar = (k) => { gravar(k, '', 0); for (let i = 0; i < 24; i++) gravar(`${k}.${i}`, '', 0) }
-  return {
+  const caixa = {
     getItem(k) {
       const inteiro = ler(k)
       if (inteiro != null && inteiro !== '') return decodeURIComponent(inteiro)
@@ -151,14 +151,61 @@ function armazemEmCookie(dominio) {
       try { return localStorage.getItem(k) } catch { return null }
     },
     setItem(k, v) {
+      escrever(k, v)
+      try { localStorage.removeItem(k) } catch { /* nada */ }
+      if (ehSessao(k)) { ultima = { k, v }; escritas++; firmarNoServidor() }
+    },
+    removeItem(k) {
+      // saiu da conta: um pedido de firmar ainda no ar não pode devolver o cookie depois de apagado
+      if (ehSessao(k)) { ultima = { k, v: null }; escritas++; pedido?.abort() }
       apagar(k)
-      const cod = encodeURIComponent(v)
-      if (cod.length <= PEDACO) gravar(k, cod, ANO)
-      else for (let i = 0; i * PEDACO < cod.length; i++) gravar(`${k}.${i}`, cod.slice(i * PEDACO, (i + 1) * PEDACO), ANO)
       try { localStorage.removeItem(k) } catch { /* nada */ }
     },
-    removeItem(k) { apagar(k); try { localStorage.removeItem(k) } catch { /* nada */ } },
   }
+
+  function escrever(k, v) {
+    apagar(k)
+    const cod = encodeURIComponent(v)
+    if (cod.length <= PEDACO) gravar(k, cod, ANO)
+    else for (let i = 0; i * PEDACO < cod.length; i++) gravar(`${k}.${i}`, cod.slice(i * PEDACO, (i + 1) * PEDACO), ANO)
+  }
+
+  // ---- O login que não cai (5.89) -----------------------------------------
+  // O Safari (todo iPhone) corta em 7 dias o cookie gravado por JavaScript, mesmo pedindo um ano: a cliente
+  // que volta ao salão a cada três semanas chegava deslogada. Cookie gravado pelo SERVIDOR não tem esse corte.
+  // Então, depois de gravar a sessão aqui (na hora, como sempre), o app pede ao Caddy que regrave os mesmos
+  // cookies (POST /_sessao, ver evolution/Caddyfile): o pedido não leva nada além dos cookies que o navegador
+  // já manda. Se o servidor ainda não tem a rota (ou a rede caiu), fica como era: nada quebra.
+  //   - um pedido por vez; se a sessão mudou (ou a pessoa saiu) com o pedido no ar, a resposta pode ter
+  //     devolvido o valor antigo: o app regrava o último estado e pede de novo
+  function ehSessao(k) { return /-auth-token$/.test(k) }
+  let ultima = null
+  let escritas = 0
+  let pedido = null
+  let deNovo = false
+  let semServidor = false
+  function firmarNoServidor() {
+    if (semServidor || typeof fetch !== 'function' || typeof AbortController !== 'function') return
+    if (pedido) { deNovo = true; return }
+    const ctrl = pedido = new AbortController()
+    const antes = escritas
+    fetch('/_sessao', { method: 'POST', credentials: 'same-origin', cache: 'no-store', signal: ctrl.signal })
+      .then((r) => { if (r.headers.get('X-Mimo-Sessao') !== 'guardada') semServidor = true }, () => {})
+      .finally(() => {
+        pedido = null
+        if (escritas !== antes && ultima) {
+          if (ultima.v == null) { apagar(ultima.k); deNovo = false; return }
+          escrever(ultima.k, ultima.v)
+          deNovo = true
+        }
+        if (deNovo) { deNovo = false; firmarNoServidor() }
+      })
+  }
+  // quem já estava logada antes desta versão (ou ficou com o cookie curto por uma falha de rede) firma ao abrir
+  if (typeof window !== 'undefined') {
+    setTimeout(() => { if (/(?:^|; )sb-[^=;]*-auth-token(?:\.0)?=[^;]/.test(document.cookie)) firmarNoServidor() }, 4000)
+  }
+  return caixa
 }
 const dominio = dominioDaSessao()
 const armazem = dominio ? armazemEmCookie(dominio) : undefined

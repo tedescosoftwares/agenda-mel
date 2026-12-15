@@ -1561,3 +1561,9 @@ Só front. `CopilotoAbordagem.jsx`: componente `Selo` (`pa-selo enviado|entregue
 ## Evolução 5.88.3
 
 - **`pages/cliente/Entrar.jsx`**: saiu o botão `entrar-guia` (`/saloes`); "Ler o QR do salão" virou `btn-primary`; subtítulo do modo `menu` sem menção ao guia.
+
+## Evolução 5.89.0
+
+- **`evolution/Caddyfile`**: trecho `(sessao_no_servidor)`: `POST /_sessao` responde 204 com `X-Mimo-Sessao: guardada` e um `Set-Cookie` (domínio raiz, `Max-Age` de um ano, `Secure`, `SameSite=Lax`) para cada cookie de sessão recebido (`sb-{$SUPABASE_REF}-auth-token` inteiro ou `.0` a `.7`), só se o valor tiver a forma de `encodeURIComponent`. Importado no bloco do site/painel e no bloco curinga dos salões.
+- **`src/lib/supabase.js`**: `armazemEmCookie` grava como antes e chama `firmarNoServidor()` (um pedido por vez; sessão trocada ou apagada com o pedido no ar é regravada/apagada de novo ao voltar; `removeItem` cancela o pedido; sem o cabeçalho `X-Mimo-Sessao` desiste até recarregar). Ao abrir, 4 s depois, firma a sessão que já existia.
+- **Motivo**: o WebKit limita a 7 dias os cookies criados por `document.cookie`; os criados por resposta HTTP do próprio servidor não.

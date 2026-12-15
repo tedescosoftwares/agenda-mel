@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { CalendarCheck, BellRing, RefreshCw, Compass, X, LogIn, CalendarHeart, Moon, Sun, MapPin, Star, ArrowRight } from 'lucide-react'
+import { CalendarCheck, BellRing, RefreshCw, Compass, X, LogIn, CalendarHeart, Moon, Sun, MapPin, Star, ArrowRight, MailOpen } from 'lucide-react'
 import PaginaSalao from '../../components/salao/PaginaSalao'
 import BotaoGoogle, { OuLinha } from '../../components/BotaoGoogle'
 import EntrarPeloCodigo, { ConviteDoQr } from '../../components/EntrarPeloCodigo'
@@ -41,7 +41,18 @@ function veioPeloQr(salao) {
   } catch { return false }
 }
 
-export default function VitrineDoSalao({ r }) {
+// 5.85: o link de convite (o que o salão manda para a cliente) abre o mesmo convite do QR, sem ela precisar tocar em
+// nada. Vale enquanto a aba estiver aberta. Não é leitura de QR: a origem continua "link" e a faixa "você está no
+// salão" não aparece. O link da página (bio do Instagram) segue abrindo só a página.
+const chaveConvite = (salao) => `mimo-via-convite:${salao}`
+function veioPorConvite(salao, peloEndereco) {
+  try {
+    if (peloEndereco || new URLSearchParams(window.location.search).get('via') === 'convite') { sessionStorage.setItem(chaveConvite(salao), '1'); return true }
+    return sessionStorage.getItem(chaveConvite(salao)) === '1'
+  } catch { return Boolean(peloEndereco) }
+}
+
+export default function VitrineDoSalao({ r, convite = false }) {
   const { user, role, vinculos, recarregarVinculos, profile } = useAuth()
   const cats = useCategorias()
   const salaoId = r.salao?.id ?? r.id
@@ -52,6 +63,7 @@ export default function VitrineDoSalao({ r }) {
   const [pg, setPg] = useState(undefined)
   const [folha, setFolha] = useState(null)   // { alvo, destino }
   const [viaQr] = useState(() => veioPeloQr(salaoId))
+  const [viaConvite] = useState(() => veioPorConvite(salaoId, convite))
   const jeito = viaQr ? 'qr' : 'link'
   // 4.49: a preferida também aqui. Com conta, grava na hora; sem conta, fica neste aparelho e segue junto quando ela
   // se identifica para marcar (o /visita grava no cadastro dela).
@@ -101,13 +113,13 @@ export default function VitrineDoSalao({ r }) {
     return () => window.removeEventListener('pagehide', aoSair)
   }, [viaQr, user, codigo, pg, salaoId])
   useEffect(() => {
-    if (!viaQr || convidou || !pg?.salao) return
-    if (!user) { setConvidou(true); setFolha({ alvo: { presenca: true }, destino: `/cliente/salao/${salaoId}` }); return }
+    if (!(viaQr || viaConvite) || convidou || !pg?.salao) return
+    if (!user) { setConvidou(true); setFolha({ alvo: { presenca: true, convite: !viaQr }, destino: `/cliente/salao/${salaoId}` }); return }
     if (role === 'cliente' && vinculos && codigo && !vinculos.some((v) => v.salao?.id === salaoId)) {
       setConvidou(true)
-      supabase.rpc('vincular', { codigo, jeito: 'qr' }).then(() => recarregarVinculos?.(), () => {})
+      supabase.rpc('vincular', { codigo, jeito: viaQr ? 'qr' : 'link' }).then(() => recarregarVinculos?.(), () => {})
     }
-  }, [viaQr, convidou, pg, user, role, vinculos, codigo, salaoId, recarregarVinculos])
+  }, [viaQr, viaConvite, convidou, pg, user, role, vinculos, codigo, salaoId, recarregarVinculos])
   useEffect(() => {
     const s = pg?.salao
     if (s) document.title = foco ? `${r.nome}, no ${s.nome} | Agende pela MIMO` : `${s.nome}${s.cidade ? ` · ${s.cidade}` : ''} | Agende pela MIMO`
@@ -229,7 +241,7 @@ function EntrarParaMarcar({ salao, codigo, alvo, destino, equipe, onFechar, pref
         {fixa ? (
           <div className={'salp-heroi' + (capa ? '' : ' sem-foto')}>
             {capa && <img src={capa} alt="" />}
-            <span className="salp-heroi-aqui"><MapPin size={13} aria-hidden="true" /> Você está aqui</span>
+            <span className="salp-heroi-aqui">{alvo.convite ? <><MailOpen size={13} aria-hidden="true" /> Convite do salão</> : <><MapPin size={13} aria-hidden="true" /> Você está aqui</>}</span>
             <div className="salp-heroi-quem">
               <span className="sal-logo">{salao.logo_url ? <img src={salao.logo_url} alt="" /> : iniciais(salao.nome)}</span>
               <span>

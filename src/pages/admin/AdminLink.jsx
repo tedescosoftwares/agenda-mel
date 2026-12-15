@@ -4,8 +4,8 @@ import QRCode from 'qrcode'
 import AdminShell from '../../components/AdminShell'
 import { useAuth } from '../../context/AuthContext'
 import { supabase } from '../../lib/supabase'
-import { linkDoSalao, linkDaProfissional } from '../../lib/endereco'
-import { Copy, Check, Share2, ExternalLink, Download, QrCode, ChevronRight, Store } from 'lucide-react'
+import { linkDoSalao, linkDeConvite, linkDaProfissional } from '../../lib/endereco'
+import { Copy, Check, Share2, ExternalLink, Download, QrCode, ChevronRight, Store, MailOpen, Globe } from 'lucide-react'
 
 // Link e QR (4.67): o que o salão mostra e manda para a cliente entrar na agenda. Em cima o QR do salão, para mostrar
 // na tela ou imprimir, e o link com as três saídas (compartilhar, abrir, copiar); embaixo o link de cada profissional.
@@ -60,6 +60,7 @@ export default function AdminLink() {
   }, [salao?.id])
 
   const url = linkDoSalao(salao)
+  const convite = linkDeConvite(salao)   // 5.85: o que ela manda para a cliente; abre já com o convite
   const autonoma = salao?.tipo === 'autonoma'
   function baixar() {
     const c = telaQr.current
@@ -85,9 +86,21 @@ export default function AdminLink() {
             <div className="lq-salao-lado">
               <span className="lq-rotulo">{autonoma ? 'Sua agenda' : 'Salão'}</span>
               <strong className="lq-nome">{salao?.name}</strong>
-              <a className="lq-url" href={url} target="_blank" rel="noreferrer" data-teste="lq-url">{semProtocolo(url)}</a>
-              <Saidas url={url} titulo={salao?.name} mensagem={`Oi! Agende ${autonoma ? 'comigo' : `no ${salao?.name}`} por aqui: ${url}`} />
-              <small className="muted">O QR abre este mesmo endereço. Deixe no balcão, no espelho ou mostre na tela do celular.</small>
+              <div className="lq-link" data-teste="lq-convite">
+                <span className="lq-link-titulo"><MailOpen size={15} aria-hidden="true" /> Link de convite <em>para mandar às clientes</em></span>
+                <a className="lq-url" href={convite} target="_blank" rel="noreferrer" data-teste="lq-url-convite">{semProtocolo(convite)}</a>
+                <Saidas url={convite} titulo={salao?.name} mensagem={`Oi! Você pode marcar ${autonoma ? 'comigo' : `no ${salao?.name}`} pelo app, sem precisar ligar. Entre por aqui e garanta o seu horário: ${convite}`} />
+                <small className="muted">Abre a página já com o convite para ela criar o acesso, igual ao QR. É o link para o WhatsApp.</small>
+              </div>
+              <div className="lq-link lq-link-pagina">
+                <span className="lq-link-titulo"><Globe size={15} aria-hidden="true" /> Link da página <em>para a bio do Instagram</em></span>
+                <div className="lq-link-linha">
+                  <a className="lq-url" href={url} target="_blank" rel="noreferrer" data-teste="lq-url">{semProtocolo(url)}</a>
+                  <Saidas compacto url={url} titulo={salao?.name} mensagem={`Oi! Agende ${autonoma ? 'comigo' : `no ${salao?.name}`} por aqui: ${url}`} />
+                </div>
+                <small className="muted">Abre só a página, para quem quer olhar antes. O convite aparece quando ela toca em marcar.</small>
+              </div>
+              <small className="muted">O QR é para quem está com você: deixe no balcão, no espelho ou mostre na tela do celular.</small>
               {qr && <small className="lq-contagem" data-teste="lq-contagem"><b>{qr.leituras_mes}</b> {Number(qr.leituras_mes) === 1 ? 'leitura' : 'leituras'} neste mês · <b>{qr.novas_mes}</b> {Number(qr.novas_mes) === 1 ? 'cliente nova' : 'clientes novas'} pelo QR</small>}
             </div>
           </section>

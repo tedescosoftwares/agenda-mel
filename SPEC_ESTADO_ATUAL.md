@@ -1507,3 +1507,10 @@ Só front. `CopilotoAbordagem.jsx`: componente `Selo` (`pa-selo enviado|entregue
 - **`VitrineDoSalao.jsx`**: `EntrarParaMarcar` recebe `pg`; `fixa = alvo.presenca && !equipe` tira o X, o toque fora e o Esc, e troca o cabeçalho pelo `.salp-heroi` (primeira foto do salão, logo, `pg.nota`, bairro/cidade). `promo = pg.promocoes[0]`. Leitura do QR de quem não se identifica: `pagehide` → `fetch` com `keepalive` em `rpc/visita_qr_registrar` (uma vez por aba, pula se `__mimoEntrando`; não roda na demonstração).
 - **`salao-pagina.css`**: bloco 5.84 no fim: `.salp-folha*` com o cartão, os campos e os botões novos (cores de superfície e texto pelas variáveis da página, por causa do tema escuro), centralizada a partir de 720px; `.salp-heroi*`, `.salp-convite*`.
 - Links: `linkDoSalao` devolve `nome.mimo.com.vc/` quando o salão tem endereço próprio e `mimo.com.vc/v/CÓDIGO` quando não tem; o QR é o mesmo link com `?via=qr`. Os dois abrem a mesma página e carregam o código do salão.
+
+## Evolução 5.85.0
+
+- **`src/lib/endereco.js`**: `linkDeConvite(salao)` → `urlDoEndereco(sub, '/convite')` ou `/v/CÓDIGO?via=convite`.
+- **`EnderecoDoSalao.jsx`**: no endereço do salão, `/convite` (exato) abre a página do salão com `convite` (o `/convite/<código>` do domínio principal continua redirecionando como antes).
+- **`VitrineDoSalao.jsx`**: `veioPorConvite(salao, peloEndereco)` (`?via=convite` ou a prop; guarda em `sessionStorage` por aba). O convite abre sozinho com `viaQr || viaConvite`; `alvo.convite` troca o selo do herói; cliente logada e ainda sem vínculo entra com `jeito` `qr` ou `link`. Faixa de presença e contagem de leitura continuam só no QR.
+- **`AdminLink.jsx`** + `app.css` (`.lq-link*`): "Link de convite, para mandar às clientes" (com Compartilhar/Copiar/Abrir e a mensagem pronta) e "Link da página, para a bio do Instagram" (compacto).

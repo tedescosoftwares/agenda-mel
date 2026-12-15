@@ -19,7 +19,9 @@ const RESERVADOS = new Set(['login', 'cadastro', 'entrar', 'comecar', 'onboardin
 export function NoEndereco() {
   const { pathname, search, hash } = useLocation()
   const m = pathname.match(/^\/(?:profissionais\/)?([a-z0-9-]+)\/?$/)
-  const prof = pathname === '/' || /^\/profissionais\/?$/.test(pathname) ? null : (m && !RESERVADOS.has(m[1]) ? m[1] : undefined)
+  // 5.85: /convite é a página do salão já com o convite aberto (o link que o salão manda para a cliente)
+  const convite = /^\/convite\/?$/.test(pathname)
+  const prof = pathname === '/' || convite || /^\/profissionais\/?$/.test(pathname) ? null : (m && !RESERVADOS.has(m[1]) ? m[1] : undefined)
   useEffect(() => {
     if (prof !== undefined) return
     // (no PC o "subdomínio" é ?endereco=…: sai dele para não voltar aqui)
@@ -28,10 +30,10 @@ export function NoEndereco() {
     window.location.replace(urlDoAmbiente('cliente', pathname + busca + hash))
   }, [prof, pathname, search, hash])
   if (prof === undefined) return null
-  return <EnderecoDoSalao prof={prof} />
+  return <EnderecoDoSalao prof={prof} convite={convite} />
 }
 
-export default function EnderecoDoSalao({ prof }) {
+export default function EnderecoDoSalao({ prof, convite = false }) {
   const [r, setR] = useState(undefined)
   useEffect(() => {
     let vivo = true
@@ -50,9 +52,9 @@ export default function EnderecoDoSalao({ prof }) {
   if (!r) return <EnderecoVazio titulo="Esse endereço não existe" texto="Confira o link com o salão, ou entre pelo código de seis letras que fica no balcão." />
   if (r.tipo === 'indisponivel') return <EnderecoVazio titulo={`${r.nome} está com o endereço pausado`} texto="O salão precisa regularizar a assinatura para o endereço voltar a abrir. Se você já é cliente, entra pelo app." />
   // 4.11: a página da profissional é a página do salão com ela na frente (antes era uma página à parte, sem o salão)
-  if (r.tipo === 'profissional') return <VitrineDoSalao r={r} />
+  if (r.tipo === 'profissional') return <VitrineDoSalao r={r} convite={convite} />
   // 3.79: a raiz é a página do salão, aberta a quem visita (marcar e falar com o salão pedem a conta)
-  return <VitrineDoSalao r={r} />
+  return <VitrineDoSalao r={r} convite={convite} />
 }
 
 function EnderecoVazio({ titulo, texto }) {

@@ -45,6 +45,15 @@ export function linkDoSalao(salao) {
   return salao?.codigo ? urlDoAmbiente('cliente', `/v/${salao.codigo}`) : ''
 }
 
+// 5.85: o link de convite, o que o salão manda para a cliente. Abre a mesma página já com o convite para ela criar o
+// acesso (como o QR). O link da página (o de cima) continua abrindo só a página: é o da bio do Instagram.
+//   com endereço próprio   studiomel.mimo.com.vc/convite
+//   sem endereço próprio   mimo.com.vc/v/CÓDIGO?via=convite
+export function linkDeConvite(salao) {
+  if (salao?.subdominio) return urlDoEndereco(salao.subdominio, '/convite')
+  return salao?.codigo ? urlDoAmbiente('cliente', `/v/${salao.codigo}?via=convite`) : ''
+}
+
 // 3.89: no endereço do salão, a profissional fica em /profissionais/<nome> (salaomimo.mimo.com.vc/profissionais/melissa).
 // O /<nome> no endereço do salão e o /p/<nome> do domínio principal continuam abrindo (link e QR antigos não morrem).
 export function linkDaProfissional(prof, salao) {

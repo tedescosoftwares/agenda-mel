@@ -1541,3 +1541,9 @@ Só front. `CopilotoAbordagem.jsx`: componente `Selo` (`pa-selo enviado|entregue
 ## Evolução 5.87.2
 
 - **`pages/cliente/Entrar.jsx`**: sem vínculo e em `modo === 'menu'`, `Navigate` para `/cliente/home`. Os modos `camera` e `codigo` (`?modo=camera|link`) continuam.
+
+## Evolução 5.88.0
+
+- **`supabase/392_cliente_acha_o_salao_pelo_nome.sql`**: `salao_procurar(busca text)` (`security definer`, só `authenticated`): até 6 salões ativos com código cujo nome contém o termo (mínimo 3 letras, `sem_acento`, curingas escapados, quem começa com o termo vem primeiro). Devolve `id, nome, bairro, cidade, logo, codigo, tipo`. Ensaio: `supabase/ensaio_salao_procurar.sql`.
+- **`ClienteHome.jsx` / `app.css`**: `BoasVindasSemSalao` com o cartão "Qual salão você frequenta?" (`.bv-busca`, espera de 350 ms, `.bv-achado` com "É este" → `vincular` → `recarregarVinculos` → `/cliente/salao/:id`; `.bv-nao-achou` com "Indicar a MIMO para o meu salão"), QR e link como segundas opções, guia só em `.bv-guia` no fim.
+- **Demonstração**: `salao_procurar` de exemplo; `vincular` desfaz o `?semsalao=1` guardado.

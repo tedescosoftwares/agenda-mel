@@ -442,12 +442,14 @@ const RPC = {
   clientes_para_retorno: () => [{ client_id: 'c2', nome: 'Juliana Silva', dias_sem_vir: 52, ultimo_servico: 'Manicure', ja_chamada: false }, { client_id: 'c3', nome: 'Carla Mendes', dias_sem_vir: 61, ultimo_servico: 'Escova', ja_chamada: false }, { client_id: 'c4', nome: 'Mariana Souza', dias_sem_vir: 48, ultimo_servico: 'Spa dos pés', ja_chamada: true }],
   config_retorno: () => [{ winback_after_days: 45, winback_cooldown_days: 45, followup_active: true, reminder_hours_before: 24 }],
   resumo_do_salao: () => profissionais.map((p, i) => ({ professional_id: p.id, nome: p.name, atendimentos: [48, 36, 28, 16][i], faturamento_cents: [384000, 288000, 196000, 116000][i], faltas: [1, 2, 0, 0][i], ocupacao_bps: [8200, 7100, 6400, 4300][i] })),
+  // 5.88: a cliente acha o salão pelo nome ("mel" acha; o resto não)
+  salao_procurar: ({ busca }) => (/mel|stud/i.test(String(busca)) ? [{ id: SALAO, nome: 'Studio Mel', bairro: 'Gonzaga', cidade: 'Santos', logo: null, codigo: 'MEL2K5', tipo: 'salao' }, { id: 's-outro', nome: 'Espaço Mel e Cia', bairro: 'Centro', cidade: 'São Vicente', logo: null, codigo: 'EMC4T7', tipo: 'salao' }] : []),
   // 5.87: ?semsalao=1 mostra o app de quem ainda não está em nenhum salão (vale enquanto a aba estiver aberta)
   minhas_agendas: () => DEMO_SEM_SALAO() ? [] : [{ salao: { id: SALAO, nome: 'Studio Mel', tipo: 'salao', cidade: 'Santos', codigo: 'MEL2K5' }, entrou_em: mais(-40), como: 'qr', trazida_por: { id: 'pr1', nome: 'Ana Oliveira', ativa: true }, profissionais: profissionais.map((p) => ({ id: p.id, nome: p.name, foto: p.photo_url, especialidade: p.especialidade ?? null, slug: p.slug })) }],
   resolver_codigo: ({ chave }) => String(chave).toUpperCase() === 'MEL2K5'
     ? { tipo: 'salao', codigo: 'MEL2K5', nome: 'Studio Mel', foto: null, profissional_id: null, salao: { id: SALAO, nome: 'Studio Mel', cidade: 'Santos', tipo: 'salao' } }
     : { tipo: 'profissional', codigo: 'ANA7K2', nome: 'Ana Oliveira', foto: FOTO(47), especialidade: 'Nail designer · gel e decoradas', profissional_id: 'pr1', salao: { id: SALAO, nome: 'Studio Mel', cidade: 'Santos', tipo: 'salao' } },
-  vincular: () => ({ ok: true, novo: true, salao: { id: SALAO, nome: 'Studio Mel' }, trazida_por: 'Ana Oliveira', tipo: 'profissional' }),
+  vincular: () => { try { sessionStorage.removeItem('mimo-demo-sem-salao') } catch { /* sem sessão */ } return ({ ok: true, novo: true, salao: { id: SALAO, nome: 'Studio Mel' }, trazida_por: 'Ana Oliveira', tipo: 'profissional' }) },
   // o endereço próprio (2.80)
   subdominio_disponivel: ({ nome }) => {
     const n = String(nome ?? '').toLowerCase()

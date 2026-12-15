@@ -14,15 +14,44 @@ import { MODOS } from '../../lib/pagamento'
 import { tomarDepois } from '../../lib/convite'
 import { precoEscrito, prefixoAPartir } from '../../../packages/core/salao.js'
 
-// 5.87: o início de quem criou a conta e ainda não está na agenda de nenhum salão. Diz o que é a MIMO para a cliente,
-// que ela marca nos salões que usam a MIMO, e os três jeitos de achar o dela: o guia, o QR do salão e o link.
+// 5.88: o início de quem entrou e ainda não está na agenda de nenhum salão. Quase sempre ela veio por causa de um
+// salão (leu o QR, abriu o link) e se perdeu no caminho. Então a tela não manda para o guia: pergunta se ela já
+// frequenta um salão e deixa achar o dela pelo nome, ali mesmo; o QR e o link vêm em seguida. O guia fica no fim,
+// discreto, para quem realmente ainda não tem salão.
 function BoasVindasSemSalao({ nome }) {
   const navigate = useNavigate()
+  const { recarregarVinculos } = useAuth()
+  const [busca, setBusca] = useState('')
+  const [achados, setAchados] = useState(null)   // null = ainda não procurou
+  const [procurando, setProcurando] = useState(false)
+  const [entrando, setEntrando] = useState('')
+  const [erro, setErro] = useState('')
+  const termo = busca.trim()
+  useEffect(() => {
+    if (termo.length < 3) { setAchados(null); setProcurando(false); return undefined }
+    let vivo = true
+    setProcurando(true)
+    const t = setTimeout(() => {
+      supabase.rpc('salao_procurar', { busca: termo }).then(({ data }) => { if (vivo) { setAchados(Array.isArray(data) ? data : []); setProcurando(false) } }, () => { if (vivo) { setAchados([]); setProcurando(false) } })
+    }, 350)
+    return () => { vivo = false; clearTimeout(t) }
+  }, [termo])
+
+  async function entrar(s) {
+    setErro(''); setEntrando(s.id)
+    try {
+      const { data, error } = await supabase.rpc('vincular', { codigo: s.codigo, jeito: 'codigo' })
+      if (error || !data?.ok) throw new Error(error?.message || data?.motivo || 'Não deu para entrar agora.')
+      await recarregarVinculos?.()
+      navigate(`/cliente/salao/${s.id}`, { replace: true })
+    } catch (er) { setErro(er.message || 'Não deu para entrar agora. Tente de novo.'); setEntrando('') }
+  }
   function indicar() {
     const texto = 'Oi! Eu queria marcar meus horários com você pelo app da MIMO. Dá uma olhada: https://mimo.com.vc'
     if (navigator.share) navigator.share({ text: texto }).catch(() => {})
     else window.open(`https://wa.me/?text=${encodeURIComponent(texto)}`, '_blank', 'noopener')
   }
+  const ini = (n) => String(n ?? '').split(' ').filter(Boolean).slice(0, 2).map((x) => x[0]).join('').toUpperCase()
   return (
     <div className="bv" data-teste="bv-sem-salao">
       <section className="bv-heroi">
@@ -36,26 +65,49 @@ function BoasVindasSemSalao({ nome }) {
         </div>
       </section>
 
-      <p className="bv-oque">A MIMO é o app de agendamento dos salões de beleza. Por aqui você vê os horários livres do seu salão e marca em segundos, sem ligar e sem esperar resposta.</p>
+      <p className="bv-oque">A MIMO é o app onde você marca horário no seu salão: vê o que está livre e marca em segundos, sem ligar e sem esperar resposta. Só falta dizer qual é o seu salão.</p>
 
       <section className="bv-cartao">
         <div className="bv-cartao-topo">
           <span className="bv-cartao-icone" aria-hidden="true"><Store size={22} /></span>
           <div>
-            <strong>A MIMO funciona com o seu salão</strong>
-            <p>Se o salão que você frequenta usa a MIMO, você já pode marcar nele por aqui.</p>
+            <strong>Qual salão você frequenta?</strong>
+            <p>Digite o nome dele. Se ele usa a MIMO, você entra na agenda dele agora.</p>
           </div>
         </div>
-        <button type="button" className="btn btn-primary btn-block bv-principal" onClick={() => navigate('/saloes')} data-teste="bv-guia"><Search size={18} aria-hidden="true" /> Encontrar meu salão</button>
-        <p className="bv-ou"><span>ou, se o salão já te passou</span></p>
+        <label className="bv-busca">
+          <Search size={19} aria-hidden="true" />
+          <input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Nome do seu salão" aria-label="Nome do seu salão" autoComplete="off" autoCorrect="off" spellCheck={false} data-teste="bv-busca" />
+        </label>
+        {erro && <div className="alert alert-error">{erro}</div>}
+        {termo.length >= 3 && (
+          <div className="bv-achados" aria-live="polite">
+            {procurando && achados === null ? <p className="bv-nota">Procurando…</p>
+              : achados?.length ? achados.map((s) => (
+                <button key={s.id} type="button" className="bv-achado" onClick={() => entrar(s)} disabled={Boolean(entrando)} data-teste="bv-achado">
+                  <span aria-hidden="true">{s.logo ? <img src={s.logo} alt="" /> : ini(s.nome)}</span>
+                  <div><b>{s.nome}</b><small>{[s.bairro, s.cidade].filter(Boolean).join(', ') || 'agenda pela MIMO'}</small></div>
+                  <em>{entrando === s.id ? 'Entrando…' : 'É este'}</em>
+                </button>
+              ))
+              : achados && (
+                <div className="bv-nao-achou" data-teste="bv-nao-achou">
+                  <b>Não achamos esse salão na MIMO.</b>
+                  <small>Confira o nome, ou peça para o salão te mandar o link. Se ele ainda não usa a MIMO, você pode indicar.</small>
+                  <button type="button" className="btn btn-ghost" onClick={indicar}><Share2 size={15} aria-hidden="true" /> Indicar a MIMO para o meu salão</button>
+                </div>
+              )}
+          </div>
+        )}
+        <p className="bv-ou"><span>ou</span></p>
         <button type="button" className="bv-opcao" onClick={() => navigate('/cliente/entrar?modo=camera')} data-teste="bv-qr">
           <span aria-hidden="true"><ScanLine size={19} /></span>
-          <div><b>Ler o QR do salão</b><small>Aponte a câmera para o QR que fica no balcão</small></div>
+          <div><b>Estou no salão: ler o QR</b><small>Aponte a câmera para o QR que fica no balcão</small></div>
           <ChevronRight size={18} aria-hidden="true" />
         </button>
         <button type="button" className="bv-opcao" onClick={() => navigate('/cliente/entrar?modo=link')} data-teste="bv-link">
           <span aria-hidden="true"><Link2 size={19} /></span>
-          <div><b>Colar o link do salão</b><small>O link que o salão te mandou no WhatsApp</small></div>
+          <div><b>O salão me mandou um link</b><small>Cole aqui o link que chegou no seu WhatsApp</small></div>
           <ChevronRight size={18} aria-hidden="true" />
         </button>
       </section>
@@ -69,11 +121,7 @@ function BoasVindasSemSalao({ nome }) {
         </ul>
       </section>
 
-      <section className="bv-indicar">
-        <span className="bv-indicar-icone" aria-hidden="true"><Share2 size={18} /></span>
-        <div><strong>Seu salão ainda não usa a MIMO?</strong><small>Mande o convite para ele. É rápido de começar.</small></div>
-        <button type="button" className="btn btn-ghost" onClick={indicar}>Indicar</button>
-      </section>
+      <p className="bv-guia">Ainda não tem um salão? <Link to="/saloes" data-teste="bv-guia">Ver salões perto de você</Link></p>
     </div>
   )
 }

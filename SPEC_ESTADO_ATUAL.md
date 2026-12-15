@@ -1580,3 +1580,7 @@ Só front. `CopilotoAbordagem.jsx`: componente `Selo` (`pa-selo enviado|entregue
 - **`src/components/Retorno.jsx`**: `AjudaRetorno`, `JaMarcarRetorno`, `RetornoAoConcluir`. Usados em `FecharComanda`/`AdminPdv`, `agenda/FolhaDoHorario`, `QuadroDoDia`, `AgendaDia`, `FecharDia` (só o da profissional) e `AdminRetornos`.
 - **`src/pages/admin/AdminRetornos.jsx`** (`/admin/retornos`, item "Retornos" no menu), **`AdminServices.jsx`** (`PrazoDeVolta`: interruptor, prazos, sugestão pelo nome, grava `return_days`), **`src/retornos.css`** (sem regra própria de modo escuro: o painel escurece por inversão).
 - **Demonstração**: `retornos_do_salao`, `retornos_config_salvar`, `retorno_chamar`, `retorno_sugerir`, `retorno_marcar`.
+
+## Evolução 5.90.1
+
+- **`src/lib/novidades.js`**: ícone `retorno` (`RefreshCw`) em `ICONES` e `/admin/retornos` em `DESTINOS`.

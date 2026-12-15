@@ -1533,3 +1533,7 @@ Só front. `CopilotoAbordagem.jsx`: componente `Selo` (`pa-selo enviado|entregue
 - **`ClienteHome.jsx`**: com `agendas.length === 0` rende `BoasVindasSemSalao` (o que é a MIMO, "funciona com o seu salão", guia/QR/link, o que ela faz, indicar o salão por `navigator.share` ou `wa.me`). Estilos `.bv*` em `app.css`.
 - **`Entrar.jsx`**: `?modo=link` abre direto no campo do link; "Cancelar" da câmera volta à tela anterior.
 - **Demonstração**: `?semsalao=1` (guarda em `sessionStorage`) faz `minhas_agendas` devolver vazio.
+
+## Evolução 5.87.1
+
+- **`ClienteHome.jsx` / `app.css`**: `BoasVindasSemSalao` redesenhado: `.bv-heroi` (foto `cliente-720/1400.webp` por `<picture>`), `.bv-oque`, `.bv-cartao` com `.bv-principal`, `.bv-ou` e duas `.bv-opcao` (linhas inteiras com ícone, título, explicação e seta), `.bv-como` em grade de três, `.bv-indicar` com ícone.

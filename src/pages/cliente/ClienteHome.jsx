@@ -25,37 +25,54 @@ function BoasVindasSemSalao({ nome }) {
   }
   return (
     <div className="bv" data-teste="bv-sem-salao">
-      <section className="bv-topo">
-        <span className="bv-selo"><Heart size={13} aria-hidden="true" /> Bem-vinda à MIMO</span>
-        <h2>{nome ? `Oi, ${nome}! ` : ''}Sua conta está pronta.</h2>
-        <p>A MIMO é o app de agendamento dos salões de beleza. Por aqui você vê os horários livres do seu salão e marca em segundos, sem ligar e sem esperar resposta.</p>
+      <section className="bv-heroi">
+        <picture>
+          <source media="(min-width: 720px)" srcSet="/imagens/cliente-1400.webp" />
+          <img src="/imagens/cliente-720.webp" alt="" />
+        </picture>
+        <div className="bv-heroi-texto">
+          <span className="bv-selo"><Heart size={13} aria-hidden="true" /> Bem-vinda à MIMO</span>
+          <h2>{nome ? `Oi, ${nome}! ` : ''}Sua conta está pronta.</h2>
+        </div>
       </section>
+
+      <p className="bv-oque">A MIMO é o app de agendamento dos salões de beleza. Por aqui você vê os horários livres do seu salão e marca em segundos, sem ligar e sem esperar resposta.</p>
 
       <section className="bv-cartao">
-        <span className="bv-cartao-icone" aria-hidden="true"><Store size={22} /></span>
-        <div>
-          <strong>A MIMO funciona com o seu salão</strong>
-          <p>Se o salão que você frequenta usa a MIMO, você já pode marcar nele por aqui. É só encontrar o salão e escolher o horário.</p>
+        <div className="bv-cartao-topo">
+          <span className="bv-cartao-icone" aria-hidden="true"><Store size={22} /></span>
+          <div>
+            <strong>A MIMO funciona com o seu salão</strong>
+            <p>Se o salão que você frequenta usa a MIMO, você já pode marcar nele por aqui.</p>
+          </div>
         </div>
-        <button type="button" className="btn btn-primary btn-block" onClick={() => navigate('/saloes')} data-teste="bv-guia"><Search size={18} aria-hidden="true" /> Encontrar meu salão</button>
-        <div className="bv-duas">
-          <button type="button" className="btn btn-ghost" onClick={() => navigate('/cliente/entrar?modo=camera')}><ScanLine size={17} aria-hidden="true" /> Ler o QR do salão</button>
-          <button type="button" className="btn btn-ghost" onClick={() => navigate('/cliente/entrar?modo=link')}><Link2 size={17} aria-hidden="true" /> Tenho o link</button>
-        </div>
+        <button type="button" className="btn btn-primary btn-block bv-principal" onClick={() => navigate('/saloes')} data-teste="bv-guia"><Search size={18} aria-hidden="true" /> Encontrar meu salão</button>
+        <p className="bv-ou"><span>ou, se o salão já te passou</span></p>
+        <button type="button" className="bv-opcao" onClick={() => navigate('/cliente/entrar?modo=camera')} data-teste="bv-qr">
+          <span aria-hidden="true"><ScanLine size={19} /></span>
+          <div><b>Ler o QR do salão</b><small>Aponte a câmera para o QR que fica no balcão</small></div>
+          <ChevronRight size={18} aria-hidden="true" />
+        </button>
+        <button type="button" className="bv-opcao" onClick={() => navigate('/cliente/entrar?modo=link')} data-teste="bv-link">
+          <span aria-hidden="true"><Link2 size={19} /></span>
+          <div><b>Colar o link do salão</b><small>O link que o salão te mandou no WhatsApp</small></div>
+          <ChevronRight size={18} aria-hidden="true" />
+        </button>
       </section>
 
-      <section className="bv-como">
+      <section className="bv-como" aria-label="O que você faz pela MIMO">
         <h3>O que você faz pela MIMO</h3>
         <ul>
-          <li><span aria-hidden="true"><CalendarCheck size={18} /></span><div><b>Marca na hora</b><small>Vê o que está livre e escolhe o melhor horário para você.</small></div></li>
-          <li><span aria-hidden="true"><BellRing size={18} /></span><div><b>Recebe o lembrete</b><small>A confirmação e o aviso antes do horário chegam no seu celular.</small></div></li>
-          <li><span aria-hidden="true"><RefreshCw size={18} /></span><div><b>Remarca sem ligar</b><small>Mudou o plano? Troca ou cancela o horário pelo app.</small></div></li>
+          <li><span aria-hidden="true"><CalendarCheck size={20} /></span><b>Marca na hora</b><small>Vê o que está livre e escolhe o melhor horário.</small></li>
+          <li><span aria-hidden="true"><BellRing size={20} /></span><b>Recebe o lembrete</b><small>O aviso chega no celular antes do horário.</small></li>
+          <li><span aria-hidden="true"><RefreshCw size={20} /></span><b>Remarca sem ligar</b><small>Troca ou cancela o horário pelo app.</small></li>
         </ul>
       </section>
 
       <section className="bv-indicar">
+        <span className="bv-indicar-icone" aria-hidden="true"><Share2 size={18} /></span>
         <div><strong>Seu salão ainda não usa a MIMO?</strong><small>Mande o convite para ele. É rápido de começar.</small></div>
-        <button type="button" className="btn btn-ghost" onClick={indicar}><Share2 size={16} aria-hidden="true" /> Indicar</button>
+        <button type="button" className="btn btn-ghost" onClick={indicar}>Indicar</button>
       </section>
     </div>
   )

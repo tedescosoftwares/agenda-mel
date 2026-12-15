@@ -1445,3 +1445,13 @@ Só front. `CopilotoAbordagem.jsx`: componente `Selo` (`pa-selo enviado|entregue
 - **Não mudou**: `tipo = 'autonoma'` no app (contas que já existem), `AUTONOMA_NO_CADASTRO = false`, o vínculo "Autônoma vinculada" (`src/lib/equipe.js`) e `src/conteudo/legal.js` (Termos de uso para profissionais, seção 2).
 - Em produção nenhuma página tinha `conteudo` salvo pela Plataforma em 14/12/2026; se alguém salvar depois, o texto salvo vale sobre o do código.
 
+## Evolução 5.80.0
+
+- **Home (`src/pages/publico/Landing.jsx`)**: 13 blocos. Âncoras: `#assistente` (e `#como-funciona` no mesmo bloco, para links antigos), `#saloes`, `#planos` (com `#simulador` dentro), `#funcionalidades`, `#conteudos`, `#duvidas`, `#quero-ver`. `GRUPOS` aceita item `[nome, etiqueta]` para marcar "em breve".
+- **Mocks novos** em `src/components/site/Mocks.jsx`: `MockAssistente` (conversa em que a assistente oferece horários e marca) e `MockGuia` (resultado do guia com "Agendar pela MIMO"). São ilustrações com o salão fictício da home.
+- **Texto** (`src/conteudo/home.js`): `lead` cita a assistente; FAQ ganha "A assistente de WhatsApp responde sozinha?" e a resposta do sinal vira "ainda não, em breve". `scripts/site-estatico.mjs` (`corpoDaHome`) segue os blocos novos.
+- **Menu** (`Pecas.jsx`): "Como funciona" → "Assistente" (`/#assistente`). `Logo` aceita `pro` e `claro`; topo e rodapé do site usam `pro`; o guia (`NavGuia`) segue sem.
+- **Logo**: `public/mimo-logo.svg`, `public/mimo-pro-logo.svg` e as variantes `-claro` (letras brancas, rosa #FF4D85), `-branco` e `-vinho`; viewBox `37.7 93 349.7 181.7` (220.8 com "pro"), formas preenchidas dentro de `translate(0,432) scale(0.01,-0.01)`. Cores: vinho `#53071A`, rosa `#F8195E` (`LOGO_VINHO`, `LOGO_ROSA`). `LogoMimo` mantém as props (`pro`, `altura`, `claro`). `LOGO_CORACAO` e `LOGO_RABO` (coração em traço dos ícones, de `MarcaIcon`, `MontandoSalao` e `scripts/gerar-icones.mjs`) não mudaram.
+- `landing.css`: `.ld-captura > * { min-width: 0 }` corrige um corte de 17 px que o formulário de contato tinha no celular.
+- Componentes que a home deixou de usar e continuam em `Secoes.jsx`/`Mocks.jsx`: `RotinaCartas`, `Historias`, `AntesDepois`, `ProdutoReal`, `Tamanhos`, `PorQue`, `MockProfissional`, `MockWhats`, `MockPagamento`.
+

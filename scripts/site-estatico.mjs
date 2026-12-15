@@ -212,7 +212,11 @@ ${c.kicker ? `<p>${esc(c.kicker)}</p>` : ''}
 ${c.lead ? `<p>${esc(c.lead)}</p>` : ''}
 ${c.lead2 ? `<p>${esc(c.lead2)}</p>` : ''}
 ${lista(linhasDe(c.provas))}
-<section><h2>Para salões</h2><p>Agenda por profissional, cliente marcando sozinha pelo link, confirmação no WhatsApp, sinal por Pix, lista de espera e comanda. <a href="${esc(hub)}">Sistema para salão de beleza</a>.</p></section>
+<section><h2>Assistente de WhatsApp</h2><p>A assistente da MIMO responde no número do próprio salão, olha a agenda de verdade e marca, remarca e cancela. Você escolhe o que ela faz sozinha e quando ela entra. <a href="/confirmacao-de-agendamento-whatsapp">Confirmação pelo WhatsApp</a>.</p></section>
+<section><h2>Agenda e equipe</h2><p>Agenda geral e por profissional, bloqueios, encaixes, comanda e repasse. Cada profissional vê a própria agenda no celular. <a href="${esc(hub)}">Sistema para salão de beleza</a>.</p></section>
+<section><h2>Sua página e seu QR</h2><p>Todo salão ganha uma página própria, com serviços, equipe, promoções e avaliações. A cliente chega pelo link ou pelo QR e marca sozinha. <a href="/agendamento-online">Agendamento online</a>.</p></section>
+<section><h2>Lista de espera e retorno</h2><p>Quando um horário fica livre, a MIMO mostra quem da lista de espera combina com ele. E lista quem passou do prazo de voltar. <a href="/lista-de-espera-para-salao">Lista de espera</a> · <a href="/controle-de-clientes-para-salao">Controle de clientes</a>.</p></section>
+<section><h2>Guia de salões</h2><p>Um guia público de salões por cidade e por serviço. Quem usa a MIMO aparece com fotos, serviços e o botão de agendar. <a href="/saloes">Guia de salões</a>.</p></section>
 <section><h2>Por especialidade</h2><p>Manicure, cabeleireira, lash designer, designer de sobrancelhas e esteticista: a agenda segue o tempo de cada serviço e o ciclo de retorno de cada cliente. <a href="${esc(hubProfissional)}">App para profissional de beleza</a>.</p></section>
 <section><h2>Planos</h2><p>MIMO Pro por R$ 49,90 por mês até 3 profissionais. MIMO Pro+ por R$ 149,90 por mês para 11 ou mais. 7 dias grátis, sem cartão. <a href="/planos">Ver os planos</a>.</p></section>
 ${faqHtml(faq)}

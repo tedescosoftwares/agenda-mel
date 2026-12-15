@@ -1078,3 +1078,35 @@ body:has(.aviso-cookies) .ws-flutuante { display: none; }
 /* a caixa "Salões em <Cidade>" nos artigos de cidade (3.14) */
 .sp-caixa-links { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
 .sp-caixa-links .ld-btn { min-height: 40px; padding: 0 14px; font-size: 0.9rem; }
+
+/* ---------- 5.80: a home enxuta (assistente, par de cartões, guia, funcionalidades em 3 colunas) ---------- */
+.ld-ia .ld-whats-topo { gap: 10px; }
+.ld-ia-selo { margin-left: auto; font-size: 0.66rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; color: var(--ld-rosa); background: var(--ld-rosa-3, #ffe9f1); border-radius: 999px; padding: 5px 10px; white-space: nowrap; }
+.ld-ia-horas { display: flex; gap: 6px; flex-wrap: wrap; margin: 2px 0 8px; }
+.ld-ia-horas span { border: 1px solid var(--ld-fio); border-radius: 999px; padding: 5px 12px; font-weight: 600; font-size: 0.82rem; color: var(--ld-ameixa); background: #fff; }
+.ld-ia .ld-whats-resposta p:last-of-type { margin-bottom: 14px; }
+.ld-par { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; align-items: stretch; }
+.ld-par-carta { background: #fff; border: 1px solid var(--ld-fio); border-radius: 28px; padding: 26px; display: flex; flex-direction: column; gap: 14px; }
+.ld-par-carta h3 { font-size: 1.25rem; color: var(--ld-ameixa); }
+.ld-par-carta > p { color: var(--ld-cinza); }
+.ld-par-carta .ld-link { margin-top: auto; }
+.ld-guia { background: #fff; border: 1px solid var(--ld-fio); border-radius: 28px; box-shadow: var(--ld-sombra); padding: 20px; display: grid; gap: 12px; }
+.ld-guia-busca { display: flex; align-items: center; gap: 10px; border: 1px solid var(--ld-fio); border-radius: 999px; padding: 11px 16px; color: var(--ld-cinza); font-size: 0.9rem; }
+.ld-guia-busca svg { color: var(--ld-rosa); }
+.ld-guia-carta { display: grid; grid-template-columns: 116px 1fr; gap: 14px; align-items: center; border: 1px solid var(--ld-fio); border-radius: 20px; padding: 12px; }
+.ld-guia-foto { border-radius: 14px; overflow: hidden; aspect-ratio: 1; background: #f4ecf1; }
+.ld-guia-foto .ld-foto, .ld-guia-foto img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.ld-guia-texto { display: grid; gap: 6px; justify-items: start; }
+.ld-guia-texto strong { color: var(--ld-ameixa); font-size: 1.05rem; }
+.ld-guia-texto small { display: inline-flex; align-items: center; gap: 4px; color: var(--ld-cinza); font-size: 0.78rem; }
+.ld-guia-chips { display: flex; gap: 6px; flex-wrap: wrap; }
+.ld-guia-chips .ld-chip, .ld-guia-texto > .ld-chip { padding: 4px 10px; font-size: 0.76rem; }
+.ld-guia-btn { min-height: 40px; padding: 0 16px; font-size: 0.86rem; margin-top: 4px; }
+.ld-guia-apagada { opacity: 0.55; }
+.ld-grupos-6 { grid-template-columns: repeat(3, 1fr); }
+.ld-grupo li em { font-style: normal; font-size: 0.7rem; color: var(--ld-rosa); border: 1px solid var(--ld-rosa-2); border-radius: 999px; padding: 1px 7px; margin-left: 6px; white-space: nowrap; }
+.ld-simulador-dentro { margin-top: 56px; }
+.ld-simulador-dentro > h3 { text-align: center; font-size: 1.3rem; color: var(--ld-ameixa); margin-bottom: 20px; }
+@media (max-width: 1040px) { .ld-par { grid-template-columns: 1fr; } .ld-grupos-6 { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 700px) { .ld-grupos-6 { grid-template-columns: 1fr; } .ld-guia-carta { grid-template-columns: 84px 1fr; } .ld-ia-selo { display: none; } }
+.ld-captura > * { min-width: 0; }

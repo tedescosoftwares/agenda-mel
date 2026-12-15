@@ -2,46 +2,41 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
   CalendarDays, Users, Heart, MessageCircle, Wallet, Check, ArrowRight, ChevronDown,
-  Hand, Scissors, Palette, Eye, Flower2, LayoutGrid, UserRound, PauseCircle, CalendarPlus,
+  Scissors, LayoutGrid, UserRound, PauseCircle, Receipt, Store,
 } from 'lucide-react'
 import { useSeo } from '../../lib/seo'
-import { NavSite, PeSite, Foto, Coracao, MarcaCartaz, Cabeca, useRevelar, comecarEm, useQuemLogada } from '../../components/site/Pecas'
-import { PalcoCelular, MockDesktop, MockProfissional, MockRetorno, MockEspera, MockWhats, MockPagamento, MockQr, VINCULOS } from '../../components/site/Mocks'
-import { RotinaCartas, Historias, AntesDepois, ProdutoReal, Tamanhos, Simulador, CapturaLead, Confianca, PorQue } from '../../components/site/Secoes'
+import { NavSite, PeSite, Foto, Coracao, Cabeca, useRevelar, comecarEm, useQuemLogada } from '../../components/site/Pecas'
+import { PalcoCelular, MockDesktop, MockRetorno, MockEspera, MockQr, MockAssistente, MockGuia } from '../../components/site/Mocks'
+import { Simulador, CapturaLead, Confianca } from '../../components/site/Secoes'
 import '../../landing.css'
 import { FaixaWhats } from '../../components/site/Whats'
 import { TITULO, DESCRICAO, CONTEUDO, jsonLdDaHome } from '../../conteudo/home'
 import { seoDaRota } from '../../lib/conteudoPublico'
 import { linhas, pares } from '../../lib/paginas'
+import { REGRAS } from '../../lib/acesso'
 
 // A porta da rua: mimo.com.vc para quem ainda não é de casa. Fala com a
 // dona do salão e com quem atende nele; a cliente entra pelo
 // código de quem a chamou (o "Entrar" leva lá). Os botões de começar
 // apontam para o ambiente pro, onde o cadastro vive.
 //
-// A narrativa: problema → operação → relacionamento → funcionalidades →
-// preço → ação. Os mocks são o produto de verdade, em HTML e CSS.
-// O logo é sempre /mimo-logo.svg: trocou o arquivo, trocou em tudo.
+// 5.80: a home enxuta. Treze blocos no lugar de vinte e quatro, na ordem
+// em que a dona decide: o que atende por ela (assistente) → a agenda e a
+// equipe → por onde a cliente chega (página, QR, guia) → quem volta →
+// preço → detalhe → ação. Só entra o que está ligado hoje; o que está
+// para chegar (sinal por Pix) aparece marcado como "em breve".
+// O logo vem de public/mimo-pro-logo.svg (5.80: o traço da arte da marca): trocou o arquivo, trocou em tudo.
 
 // title, description, FAQ e dados estruturados da home: src/conteudo/home.js
 
-const CATEGORIAS = [[Hand, 'unhas'], [Scissors, 'cabelo'], [Palette, 'make'], [Eye, 'sobrancelha'], [Flower2, 'estética']]
-
-// os cartazes: quatro coisas que a dona do salão passa a fazer com a MIMO,
-// no tom das artes da marca
-const CARTAZES = [
-  { tom: 'rosa', gira: -2, titulo: ['Veja', 'quem', '*vem hoje.'], sub: 'O dia inteiro numa tela só, por profissional.', bilhete: 'sem caça ao tesouro' },
-  { tom: 'creme', gira: 1.5, titulo: ['Saiba', 'quem', '*cancelou.'], sub: 'E preencha a vaga com quem estava na lista de espera.', bilhete: 'cadeira ocupada' },
-  { tom: 'preto', gira: -1, titulo: ['Encontre', 'quem deveria', '*voltar.'], sub: 'Retorno no prazo certo, com o serviço certo.', bilhete: 'ela volta' },
-  { tom: 'rosa-2', gira: 2, titulo: ['Confirme', 'sem procurar', '*conversa antiga.'], sub: 'O WhatsApp ligado ao horário, não a um chat solto.', bilhete: 'menos bagunça' },
-]
-
+// [nome, "em breve"]: o que ainda não está ligado aparece marcado, nunca como pronto
 const GRUPOS = [
-  { Icone: CalendarDays, nome: 'Agenda', rota: '/agenda-para-salao-de-beleza', itens: ['Agenda geral', 'Agenda por profissional', 'Bloqueios', 'Pausas', 'Encaixes', 'Múltiplos serviços', 'Lista de espera'] },
-  { Icone: Heart, nome: 'Clientes', rota: '/controle-de-clientes-para-salao', itens: ['Histórico', 'Origem', 'Retorno', 'Preferências', 'Avaliações'] },
-  { Icone: Users, nome: 'Equipe', rota: '/agenda-multi-profissional', itens: ['Vínculos', 'Serviços', 'Horários', 'Permissões', 'Comissões'] },
-  { Icone: MessageCircle, nome: 'Comunicação', rota: '/confirmacao-de-agendamento-whatsapp', itens: ['WhatsApp', 'Confirmação', 'Lembrete', 'Reagendamento', 'Pós-atendimento', 'Retorno'] },
-  { Icone: Wallet, nome: 'Financeiro', rota: '/sistema-de-comissao-para-salao', itens: ['Sinal', 'Pagamentos', 'Comanda', 'Caixa', 'Comissões'] },
+  { Icone: CalendarDays, nome: 'Agenda', rota: '/agenda-para-salao-de-beleza', itens: ['Agenda geral', 'Agenda por profissional', 'Bloqueios e pausas', 'Encaixes', 'Múltiplos serviços', 'Lista de espera'] },
+  { Icone: MessageCircle, nome: 'WhatsApp', rota: '/confirmacao-de-agendamento-whatsapp', itens: ['Assistente que marca sozinha', 'Confirmação', 'Lembrete', 'Reagendamento', 'Pós-atendimento', 'Avisos no celular'] },
+  { Icone: Store, nome: 'Vitrine', rota: '/agendamento-online', itens: ['Página própria do salão', 'QR e link', 'Guia de salões', 'Promoções', 'Avaliações'] },
+  { Icone: Heart, nome: 'Clientes', rota: '/controle-de-clientes-para-salao', itens: ['Histórico', 'Origem', 'Retorno', 'Preferências'] },
+  { Icone: Users, nome: 'Equipe', rota: '/agenda-multi-profissional', itens: ['Vínculos', 'Serviços', 'Horários', 'Permissões', 'App da profissional'] },
+  { Icone: Wallet, nome: 'Financeiro', rota: '/sistema-de-comissao-para-salao', itens: ['Comanda', 'Fechar o dia', 'Comissões e repasses', 'Projeção da semana', ['Sinal por Pix', 'em breve']] },
 ]
 
 const ARTIGOS = [
@@ -81,7 +76,7 @@ export default function Landing() {
               {home.lead2 && <p className="ld-lead ld-lead-2">{home.lead2}</p>}
               <div className="ld-hero-cta">
                 {logada ? (logada.externo ? <a className="ld-btn ld-primario ld-grande" href={logada.destino}>{logada.acao} <ArrowRight size={18} /></a> : <Link className="ld-btn ld-primario ld-grande" to={logada.destino}>{logada.acao} <ArrowRight size={18} /></Link>) : <a className="ld-btn ld-primario ld-grande" href={comecar()}>Começar agora <ArrowRight size={18} /></a>}
-                <a className="ld-btn ld-fantasma ld-grande" href="#como-funciona">Ver como funciona</a>
+                <a className="ld-btn ld-fantasma ld-grande" href="#assistente">Ver como funciona</a>
                 <span className="ld-bilhete ld-bilhete-hero">sua cliente marca sozinha <i>♥</i></span>
               </div>
               <ul className="ld-prova">
@@ -95,143 +90,84 @@ export default function Landing() {
         <div className="ld-fita" aria-hidden="true">
           <div className="ld-fita-trilho">
             {[0, 1].map((k) => (
-              <span key={k}>agenda <i>♥</i> clientes <i>♥</i> equipe <i>♥</i> retorno <i>♥</i> whatsapp <i>♥</i> lista de espera <i>♥</i> sinal <i>♥</i> comanda <i>♥</i></span>
+              <span key={k}>agenda <i>♥</i> assistente de whatsapp <i>♥</i> clientes <i>♥</i> equipe <i>♥</i> retorno <i>♥</i> lista de espera <i>♥</i> página própria <i>♥</i> comanda <i>♥</i></span>
             ))}
           </div>
         </div>
 
-        {/* ---------- A ROTINA REAL ---------- */}
-        <section>
-          <div className="ld-wrap">
-            <Cabeca kicker="A rotina real do salão" titulo={['Um salão não funciona em uma tela só.', 'Por isso a MIMO conecta tudo.']} />
-            <div className="ld-rotina">
-              <div className="ld-rotina-foto ld-rv"><Foto nome="salao" alt="Salão de beleza com recepção, cadeiras e espelhos iluminados" /></div>
-              <div className="ld-rotina-texto ld-rv">
-                <p>A agenda é só uma parte da rotina.</p>
-                <p>Tem cliente perguntando horário no WhatsApp, profissional com disponibilidade diferente, cancelamento de última hora, retorno, encaixe, pagamento e uma cadeira que não pode ficar vazia.</p>
-                <p>A MIMO conecta essas partes para o salão não depender de memória, papel e várias ferramentas desconectadas.</p>
-              </div>
-              <RotinaCartas />
+        {/* ---------- A ASSISTENTE ---------- */}
+        <section id="assistente">
+          <div className="ld-wrap ld-duas" id="como-funciona">
+            <div>
+              <Cabeca kicker="Assistente de WhatsApp" titulo={['Ela atende o WhatsApp', 'enquanto você atende a cliente.']}>
+                A assistente da MIMO responde no número do próprio salão, olha a agenda de verdade e marca o horário. Você escolhe o nome, o jeito de falar e o que ela pode fazer sozinha.
+              </Cabeca>
+              <ul className="ld-checks ld-rv"><li>Só oferece horário que está livre na agenda</li><li>Marca, remarca e cancela: você liga cada um</li><li>Entra sempre, só fora do horário ou quando a equipe demora</li><li>Chama a equipe quando o assunto foge do combinado</li><li>Dá para testar antes de ligar, sem marcar nada</li></ul>
+              <p className="ld-sub ld-rv">A confirmação e o lembrete também saem sozinhos, ligados ao horário. <Link className="ld-link" to="/confirmacao-de-agendamento-whatsapp">Como funciona a confirmação →</Link></p>
             </div>
+            <div className="ld-rv"><MockAssistente /></div>
           </div>
         </section>
 
-        {/* ---------- HISTÓRIAS DE USO ---------- */}
-        <section id="como-funciona" className="ld-alt">
+        {/* ---------- AGENDA E EQUIPE ---------- */}
+        <section id="saloes" className="ld-alt">
           <div className="ld-wrap">
-            <Cabeca kicker="Histórias de uso" titulo={['A MIMO trabalha', 'quando a rotina muda.']}>Uma cliente cancela, outra some, entra uma profissional nova, alguém escaneia o QR do balcão. É nessas horas que a agenda de papel trava e a MIMO segue.</Cabeca>
-            <Historias />
-          </div>
-        </section>
-
-        {/* ---------- ANTES × COM MIMO ---------- */}
-        <section>
-          <div className="ld-wrap">
-            <Cabeca kicker="Antes × com MIMO" titulo={['A informação existe.', 'A diferença é onde ela mora.']} centro />
-            <AntesDepois />
-          </div>
-        </section>
-
-        {/* ---------- PRODUTO REAL ---------- */}
-        <section className="ld-alt">
-          <div className="ld-wrap">
-            <Cabeca kicker="Produto real" titulo={['Não é só agenda.', 'É o dia inteiro do salão conectado.']} centro>O salão no PC, a profissional e a cliente no celular. Cada parte da rotina tem um lugar, e todas conversam.</Cabeca>
-            <ProdutoReal />
-          </div>
-        </section>
-
-        {/* ---------- PARA SALÕES ---------- */}
-        <section id="saloes">
-          <div className="ld-wrap">
-            <Cabeca kicker="Para salões" titulo={['O salão vê a operação inteira.', 'Cada profissional vê o que precisa.']}>
-              O salão configura equipe, serviços, horários, vínculos e regras. Cada profissional pode ter sua própria agenda dentro da estrutura do salão, sem perder a visão geral da operação.
-             <Link className="ld-link" to="/sistema-para-salao-de-beleza">Conhecer o sistema para salão →</Link></Cabeca>
+            <Cabeca kicker="Agenda e equipe" titulo={['O salão vê a operação inteira.', 'Cada profissional vê o que precisa.']}>
+              O salão configura equipe, serviços, horários, vínculos e permissões. Cada profissional tem a própria agenda no celular, e a dona enxerga todas numa tela só.
+             {' '}<Link className="ld-link" to="/sistema-para-salao-de-beleza">Conhecer o sistema para salão →</Link></Cabeca>
             <div className="ld-rv"><MockDesktop /></div>
             <div className="ld-quatro">
-              {[[LayoutGrid, 'Agenda geral', 'Veja todo o salão em uma única tela.'], [UserRound, 'Agenda por profissional', 'Cada pessoa com seus próprios horários e serviços.'], [PauseCircle, 'Bloqueios e pausas', 'Almoço, folga, férias ou horário indisponível.'], [CalendarPlus, 'Encaixes', 'Aproveite horários livres sem bagunçar a agenda.']].map(([Ic, t, d], i) => (
+              {[[LayoutGrid, 'Agenda geral', 'O salão inteiro em uma tela, por profissional.'], [UserRound, 'App da profissional', 'Cada uma vê os próprios horários no celular.'], [PauseCircle, 'Bloqueios e encaixes', 'Feche um horário ou encaixe um serviço direto na agenda.'], [Receipt, 'Comanda e repasse', 'Feche a comanda, o dia e o repasse de cada uma.']].map(([Ic, t, d], i) => (
                 <article className="ld-mini ld-rv" key={t} style={{ transitionDelay: `${i * 60}ms` }}><Ic size={20} /><h3>{t}</h3><p>{d}</p></article>
               ))}
             </div>
           </div>
         </section>
 
-        {/* ---------- EQUIPE E VÍNCULOS ---------- */}
-        <section className="ld-alt">
-          <div className="ld-wrap ld-duas">
-            <div>
-              <Cabeca kicker="Equipe e vínculos" titulo={['Cada profissional trabalha de um jeito.', 'A MIMO acompanha isso.']}>
-                O salão cadastra a profissional e define como ela trabalha dentro da operação. Serviços, horários, agenda, acesso e permissões são configurados pelo próprio salão.
-               <Link className="ld-link" to="/agenda-multi-profissional">Ver a agenda multi-profissional →</Link></Cabeca>
-              <div className="ld-vinculos ld-rv">
-                {VINCULOS.map((v) => <span className="ld-chip" key={v}>{v}</span>)}
-              </div>
-              <p className="ld-sub ld-rv">O vínculo funciona como uma configuração inicial. Depois o salão pode ajustar regras individualmente. A profissional recebe o convite e ativa o acesso quando tudo já está pronto.</p>
-            </div>
-            <div className="ld-rv"><MockProfissional /></div>
-          </div>
-        </section>
-
-        {/* ---------- CLIENTES E RETORNO ---------- */}
-        <section>
-          <div className="ld-wrap ld-duas ld-duas-inv">
-            <div className="ld-rv"><MockRetorno /></div>
-            <div>
-              <Cabeca kicker="Clientes e retorno" titulo={['A agenda termina.', 'O relacionamento continua.']}>
-                A MIMO ajuda o salão a lembrar quem deveria voltar, quem está há muito tempo sem atendimento e quem possui histórico com determinada profissional.
-               <Link className="ld-link" to="/controle-de-clientes-para-salao">Como funciona o controle de clientes →</Link></Cabeca>
-              <ul className="ld-checks ld-rv"><li>Manutenção no prazo certo</li><li>Recorrência sem depender da memória</li><li>Histórico por profissional e por serviço</li><li>Encontre quem deveria voltar, sem procurar conversa antiga</li></ul>
-            </div>
-          </div>
-        </section>
-
-        {/* ---------- LISTA DE ESPERA ---------- */}
-        <section className="ld-alt">
-          <div className="ld-wrap ld-duas">
-            <div>
-              <Cabeca kicker="Lista de espera" titulo={['Cancelou?', 'A vaga não precisa morrer junto.']}>
-                Quando um horário fica livre, a MIMO ajuda o salão a encontrar clientes da lista de espera compatíveis com aquele serviço, profissional e período.
-               <Link className="ld-link" to="/lista-de-espera-para-salao">A lista de espera em detalhes →</Link></Cabeca>
-            </div>
-            <div className="ld-rv"><MockEspera /></div>
-          </div>
-        </section>
-
-        {/* ---------- WHATSAPP ---------- */}
-        <section>
-          <div className="ld-wrap ld-duas ld-duas-inv">
-            <div className="ld-rv"><MockWhats /></div>
-            <div>
-              <Cabeca kicker="WhatsApp" titulo={['O WhatsApp continua sendo WhatsApp.', 'Só deixa de ser bagunça.']}>
-                Confirmação, lembrete, cancelamento, reagendamento e retorno acompanham o contexto real da agenda. Confirme um horário sem procurar conversa antiga.
-               <Link className="ld-link" to="/confirmacao-de-agendamento-whatsapp">Confirmação pelo WhatsApp, passo a passo →</Link></Cabeca>
-            </div>
-          </div>
-        </section>
-
-        {/* ---------- PAGAMENTOS ---------- */}
-        <section className="ld-alt">
-          <div className="ld-wrap ld-duas">
-            <div>
-              <Cabeca kicker="Pagamentos" titulo={['Agenda e pagamento', 'falando a mesma língua.']}>
-                Quando habilitado pelo salão, o agendamento pode trabalhar com sinal ou pagamento completo. O status financeiro acompanha o próprio atendimento.
-               <Link className="ld-link" to="/sinal-para-agendamento">Como funciona o sinal por Pix →</Link></Cabeca>
-            </div>
-            <div className="ld-rv"><MockPagamento /></div>
-          </div>
-        </section>
-
-        {/* ---------- QR ---------- */}
+        {/* ---------- A PÁGINA E O QR ---------- */}
         <section>
           <div className="ld-wrap ld-duas ld-duas-inv">
             <div className="ld-rv"><MockQr /></div>
             <div>
-              <Cabeca kicker="QR Code" titulo={['Do balcão para a agenda', 'em segundos.']}>
-                Coloque o QR da MIMO no balcão, espelho, cartão, panfleto ou Instagram. A cliente escaneia, entra no ambiente do salão e começa o agendamento.
-               <Link className="ld-link" to="/qr-code-para-salao-de-beleza">O QR Code para salão →</Link></Cabeca>
-              <div className="ld-categorias ld-categorias-esq ld-rv" aria-hidden="true">
-                {CATEGORIAS.map(([Ic, n]) => <span key={n}><i><Ic size={24} /></i>{n}</span>)}
-              </div>
+              <Cabeca kicker="Sua página e seu QR" titulo={['A cliente marca sozinha,', 'no endereço do seu salão.']}>
+                Todo salão ganha uma página própria, com serviços, equipe, promoções e avaliações. A cliente chega pelo link da bio ou pelo QR do balcão, escolhe entre os horários livres e marca. Sem baixar aplicativo.
+               {' '}<Link className="ld-link" to="/agendamento-online">Como funciona o agendamento online →</Link></Cabeca>
+              <ul className="ld-checks ld-rv"><li>Endereço próprio: seusalao.mimo.com.vc</li><li>Serviços com preço e duração</li><li>Promoções e avaliações na página</li><li>QR para o balcão, o espelho e o cartão</li></ul>
             </div>
+          </div>
+        </section>
+
+        {/* ---------- QUEM VOLTA E QUEM ENTRA NA VAGA ---------- */}
+        <section className="ld-alt">
+          <div className="ld-wrap">
+            <Cabeca kicker="Cadeira cheia" titulo={['Cancelou? Sumiu?', 'A MIMO mostra quem chamar.']} centro />
+            <div className="ld-par">
+              <article className="ld-par-carta ld-rv">
+                <h3>Lista de espera</h3>
+                <p>Quando um horário fica livre, a MIMO mostra quem da lista combina com aquele serviço, profissional e período.</p>
+                <MockEspera />
+                {' '}<Link className="ld-link" to="/lista-de-espera-para-salao">A lista de espera em detalhes →</Link>
+              </article>
+              <article className="ld-par-carta ld-rv" style={{ transitionDelay: '80ms' }}>
+                <h3>Retorno de clientes</h3>
+                <p>Quem passou do prazo de voltar aparece numa lista, com o último serviço e a profissional. Você chama pelo WhatsApp com um toque.</p>
+                <MockRetorno />
+                {' '}<Link className="ld-link" to="/controle-de-clientes-para-salao">Como funciona o controle de clientes →</Link>
+              </article>
+            </div>
+          </div>
+        </section>
+
+        {/* ---------- O GUIA ---------- */}
+        <section>
+          <div className="ld-wrap ld-duas">
+            <div>
+              <Cabeca kicker="Guia de salões" titulo={['Tem gente procurando', 'salão na sua cidade.']}>
+                A MIMO mantém um guia público de salões, por cidade e por serviço. Quem usa a MIMO aparece lá com fotos, serviços e o botão de agendar: a pessoa acha o salão e já marca.
+               {' '}<Link className="ld-link" to="/saloes">Ver o guia de salões →</Link></Cabeca>
+              <ul className="ld-checks ld-rv"><li>Sua página no guia, com fotos e serviços</li><li>Botão “Agendar pela MIMO” direto na página</li><li>Cliente nova chegando sem você anunciar</li></ul>
+            </div>
+            <div className="ld-rv"><MockGuia /></div>
           </div>
         </section>
 
@@ -255,46 +191,10 @@ export default function Landing() {
           </div>
         </section>
 
-        <section className="ld-parede">
-          <div className="ld-wrap">
-            <Cabeca kicker="O que muda no seu dia" titulo={['Quatro coisas que você', 'passa a fazer sem esforço.']} centro>Não é lista de funcionalidade. É o que acontece no balcão a partir da primeira semana.</Cabeca>
-            <div className="ld-cartazes">
-              {CARTAZES.map((c, i) => (
-                <article className={`ld-cartaz ld-cz-${c.tom} ld-rv`} key={i} style={{ '--gira': `${c.gira}deg`, transitionDelay: `${i * 80}ms` }}>
-                  <h3>{c.titulo.map((l, k) => <span key={k} className={l.startsWith('*') ? 'ld-cz-destaque' : ''}>{l.replace(/^\*/, '')}</span>)}</h3>
-                  <p>{c.sub}</p>
-                  <Coracao className="ld-cz-coracao" />
-                  <div className="ld-cz-rodape">
-                    <MarcaCartaz />
-                    <span className="ld-bilhete ld-cz-bilhete">{c.bilhete} <i>♥</i></span>
-                  </div>
-                  <div className="ld-cz-icones">{CATEGORIAS.map(([Ic, n]) => <span key={n}><Ic size={18} />{n}</span>)}</div>
-                </article>
-              ))}
-            </div>
-          </div>
-        </section>
-
-        {/* ---------- FEITA PARA CADA TAMANHO ---------- */}
-        <section>
-          <div className="ld-wrap">
-            <Cabeca kicker="Feita para cada tamanho" titulo={['Feita para o tamanho', 'que você tem hoje.']} centro />
-            <Tamanhos />
-          </div>
-        </section>
-
-        {/* ---------- SIMULADOR ---------- */}
-        <section id="simulador">
-          <div className="ld-wrap">
-            <Cabeca kicker="Simulador de preço" titulo={['Veja quanto ficaria', 'para o seu salão.']} centro />
-            <Simulador />
-          </div>
-        </section>
-
-        {/* ---------- PLANOS ---------- */}
+        {/* ---------- PLANOS E SIMULADOR ---------- */}
         <section id="planos" className="ld-alt">
           <div className="ld-wrap">
-            <Cabeca kicker="Planos" titulo={['Preço que o salão entende', 'sem pedir orçamento.']} centro>Você paga pelas agendas profissionais que realmente utiliza. Recepção e administração não contam.</Cabeca>
+            <Cabeca kicker="Planos" titulo={['Preço que o salão entende', 'sem pedir orçamento.']} centro>Você paga pelas agendas profissionais que realmente utiliza. Recepção e administração não contam. Os primeiros {REGRAS.testeDias} dias são grátis, sem cartão.</Cabeca>
             <div className="ld-planos">
               <article className="ld-plano ld-quente ld-rv">
                 <span className="ld-etiqueta">feito para crescer</span>
@@ -302,7 +202,7 @@ export default function Landing() {
                 <h3>MIMO Pro</h3>
                 <div className="ld-preco">R$ 49,90 <small>/mês</small></div>
                 <p>Até 3 profissionais inclusas. Da 4ª à 10ª, + R$ 9,90 por profissional ativa na agenda.</p>
-                <ul className="ld-checks"><li>Equipe e várias agendas</li><li>Agenda geral, comanda e repasses</li><li>Lista de espera e WhatsApp</li><li>Sinal e pagamentos</li><li>Avaliações e projeção da semana</li></ul>
+                <ul className="ld-checks"><li>Equipe e várias agendas</li><li>Assistente de WhatsApp</li><li>Página própria, QR e guia de salões</li><li>Lista de espera e retorno</li><li>Comanda, repasses e projeção da semana</li></ul>
                 <a className="ld-btn ld-primario" href={comecar('salao')}>Criar meu salão</a>
               </article>
               <article className="ld-plano ld-rv">
@@ -314,27 +214,23 @@ export default function Landing() {
                 <a className="ld-btn ld-fantasma" href={comecar('salao')}>Criar meu salão</a>
               </article>
             </div>
+            <div className="ld-simulador-dentro" id="simulador">
+              <h3 className="ld-rv">Veja quanto ficaria para o seu salão</h3>
+              <Simulador />
+            </div>
             <FaixaWhats chamada="planos" />
           </div>
         </section>
 
-        {/* ---------- POR QUE A MIMO EXISTE ---------- */}
-        <section>
-          <div className="ld-wrap">
-            <Cabeca kicker="Por que a MIMO existe" titulo={['A MIMO começou', 'olhando a rotina real.']} />
-            <PorQue />
-          </div>
-        </section>
-
         {/* ---------- FUNCIONALIDADES ---------- */}
-        <section id="funcionalidades" className="ld-alt">
+        <section id="funcionalidades">
           <div className="ld-wrap">
             <Cabeca kicker="Funcionalidades" titulo={['Tudo o que a rotina pede,', 'agrupado do jeito que ela acontece.']} centro />
-            <div className="ld-grupos">
+            <div className="ld-grupos ld-grupos-6">
               {GRUPOS.map(({ Icone, nome, itens, rota }, i) => (
                 <article className="ld-grupo ld-rv" key={nome} style={{ transitionDelay: `${i * 50}ms` }}>
                   <div className="ld-grupo-topo"><div className="ld-ico"><Icone size={20} /></div><h3>{rota ? <Link to={rota}>{nome}</Link> : nome}</h3></div>
-                  <ul>{itens.map((it) => <li key={it}>{it}</li>)}</ul>
+                  <ul>{itens.map((it) => (Array.isArray(it) ? <li key={it[0]}>{it[0]}<em>{it[1]}</em></li> : <li key={it}>{it}</li>))}</ul>
                 </article>
               ))}
             </div>
@@ -342,7 +238,7 @@ export default function Landing() {
         </section>
 
         {/* ---------- MIMO ENSINA ---------- */}
-        <section id="conteudos">
+        <section id="conteudos" className="ld-alt">
           <div className="ld-wrap">
             <Cabeca kicker="MIMO ensina" titulo={['Rotina de salão,', 'sem enrolação.']}>Guias curtos, ligados à rotina. Úteis mesmo para quem ainda não usa a MIMO.</Cabeca>
             <div className="ld-artigos">
@@ -355,7 +251,7 @@ export default function Landing() {
         </section>
 
         {/* ---------- FAQ ---------- */}
-        <section id="duvidas" className="ld-alt">
+        <section id="duvidas">
           <div className="ld-wrap">
             <Cabeca kicker="Perguntas frequentes" titulo={['Dúvidas sobre a MIMO']} centro />
             <div className="ld-faq">
@@ -371,7 +267,7 @@ export default function Landing() {
         </section>
 
         {/* ---------- CAPTURA DE LEAD ---------- */}
-        <section id="quero-ver">
+        <section id="quero-ver" className="ld-alt">
           <div className="ld-wrap ld-captura">
             <div className="ld-rv">
               <Cabeca kicker="Vamos conversar" titulo={['Quer ver como a MIMO', 'ficaria no seu salão?']}>Conta quantas profissionais atendem e a gente te mostra a agenda montada do seu jeito, sem compromisso.</Cabeca>
@@ -382,7 +278,7 @@ export default function Landing() {
         </section>
 
         {/* ---------- CONFIANÇA + CTA ---------- */}
-        <section className="ld-alt ld-fim">
+        <section className="ld-fim">
           <div className="ld-wrap">
             <Confianca />
             <div className="ld-cta ld-rv">

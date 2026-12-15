@@ -1,4 +1,4 @@
-import { CalendarDays, Users, RotateCcw, MessageCircle, Wallet, QrCode, Clock, Star, Check, Bell, Receipt, Ban, Send, MapPin, Eye } from 'lucide-react'
+import { CalendarDays, Users, RotateCcw, MessageCircle, Wallet, QrCode, Clock, Star, Check, Bell, Receipt, Ban, Send, MapPin, Eye, Search, CalendarCheck } from 'lucide-react'
 import { MarcaIcon } from '../icons'
 import { Foto } from './Pecas'
 
@@ -171,6 +171,52 @@ export function MockWhats() {
       <div className="ld-whats-acoes"><span>Confirmar</span><span>Reagendar</span></div>
       <div className="ld-whats-balao ld-whats-resposta"><p>Confirmado! Até amanhã 💗</p><span className="ld-whats-hora">18:05</span></div>
       <div className="ld-whats-nota"><Send size={14} /> A resposta cai direto na agenda: o horário fica confirmado sozinho.</div>
+    </div>
+  )
+}
+
+// a assistente: a conversa de quem pede horário à noite e sai com ele marcado (o celular é o da cliente)
+export function MockAssistente() {
+  return (
+    <div className="ld-whats-caixa ld-ia">
+      <div className="ld-whats-topo"><div className="ld-avatar">S</div><div><strong>Studio Essenza</strong><small>online</small></div><span className="ld-ia-selo">assistente do salão</span></div>
+      <div className="ld-whats-balao ld-whats-resposta"><p>Oi! Tem horário pra escova no sábado?</p><span className="ld-whats-hora">21:14</span></div>
+      <div className="ld-whats-balao">
+        <p>Oi, Camila 💗 No sábado, com a Melissa, tenho:</p>
+        <div className="ld-ia-horas"><span>10:00</span><span>11:30</span><span>15:00</span></div>
+        <p>Qual fica melhor para você?</p>
+        <span className="ld-whats-hora">21:14 ✓✓</span>
+      </div>
+      <div className="ld-whats-balao ld-whats-resposta"><p>11:30!</p><span className="ld-whats-hora">21:15</span></div>
+      <div className="ld-whats-balao">
+        <p><b>Marcado ✓</b></p>
+        <p><small>Serviço</small>Escova · sábado às 11:30</p>
+        <p><small>Profissional</small>Melissa</p>
+        <span className="ld-whats-hora">21:15 ✓✓</span>
+      </div>
+      <div className="ld-whats-nota"><CalendarCheck size={14} /> Eram 21:15 e o salão estava fechado. O horário já entrou na agenda.</div>
+    </div>
+  )
+}
+
+// o guia: a pessoa procura salão na cidade e marca na página de quem usa a MIMO
+export function MockGuia() {
+  return (
+    <div className="ld-guia">
+      <div className="ld-guia-busca"><Search size={16} /><span>Salões na sua cidade</span></div>
+      <article className="ld-guia-carta">
+        <div className="ld-guia-foto"><Foto nome="salao" alt="" /></div>
+        <div className="ld-guia-texto">
+          <strong>Studio Essenza</strong>
+          <small><MapPin size={12} /> Centro</small>
+          <div className="ld-guia-chips"><span className="ld-chip">Cabelo</span><span className="ld-chip">Unhas</span><span className="ld-chip">Sobrancelha</span></div>
+          <span className="ld-btn ld-primario ld-guia-btn"><CalendarCheck size={15} /> Agendar pela MIMO</span>
+        </div>
+      </article>
+      <article className="ld-guia-carta ld-guia-apagada">
+        <div className="ld-guia-foto ld-guia-foto-vazia" />
+        <div className="ld-guia-texto"><strong>Outro salão da cidade</strong><small><MapPin size={12} /> Bairro</small><span className="ld-chip">Ver telefone</span></div>
+      </article>
     </div>
   )
 }

@@ -72,8 +72,9 @@ export function Foto({ nome, alt, className = '', prioridade = false, largura = 
   )
 }
 
-export function Logo({ altura = 40 }) {
-  return <img src="/mimo-logo.svg" alt="MIMO" height={altura} style={{ height: altura, width: 'auto' }} />
+// o logo em arquivo (public/): `pro` para as páginas que falam com o salão; `claro` para fundo escuro
+export function Logo({ altura = 40, pro = false, claro = false }) {
+  return <img src={`/mimo${pro ? '-pro' : ''}-logo${claro ? '-claro' : ''}.svg`} alt={pro ? 'MIMO Pro' : 'MIMO'} height={altura} style={{ height: altura, width: 'auto' }} />
 }
 
 // aparece quando entra na tela (uma vez só)
@@ -112,7 +113,7 @@ export function Cabeca({ kicker, titulo, children, centro = false, claro = false
 
 // os links da barra apontam para as seções da landing; fora dela viram
 // endereço completo (/#saloes), e "Conteúdos" vai para o blog
-const LINKS = [['/#saloes', 'Para salões'], ['/#funcionalidades', 'Funcionalidades'], ['/#como-funciona', 'Como funciona'], ['/#planos', 'Planos'], ['/blog', 'Conteúdos'], ['/saloes', 'Guia de salões']]
+const LINKS = [['/#saloes', 'Para salões'], ['/#assistente', 'Assistente'], ['/#funcionalidades', 'Funcionalidades'], ['/#planos', 'Planos'], ['/blog', 'Conteúdos'], ['/saloes', 'Guia de salões']]
 
 export function NavSite() {
   const [menu, setMenu] = useState(false)
@@ -135,7 +136,7 @@ export function NavSite() {
   return (
       <header className="ld-nav">
         <div className="ld-wrap ld-nav-in">
-          <Link to="/" className="ld-logo" aria-label="MIMO, início"><Logo altura={52} /></Link>
+          <Link to="/" className="ld-logo" aria-label="MIMO, início"><Logo altura={64} pro /></Link>
           <nav className="ld-links" aria-label="Seções">{links.map(([h, t]) => (h.startsWith('/#') ? <a key={h} href={h}>{t}</a> : <Link key={h} to={h}>{t}</Link>))}</nav>
           <div className="ld-acoes">
             {logada ? (
@@ -224,7 +225,7 @@ export function PeSite() {
       <footer className="ld-pe">
         <div className="ld-wrap ld-pe-in">
           <div>
-            <Logo altura={44} />
+            <Logo altura={64} pro />
             <p>Beleza, organização e relacionamento.</p>
             <InstaRodape />
           </div>

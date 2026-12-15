@@ -9,8 +9,9 @@ export const FAQ = [
   ['A MIMO serve para salão com várias profissionais?', 'Sim. O salão cadastra as profissionais, define serviços, horários e agendas individuais, e enxerga tudo numa tela só. Cada profissional tem o app dela para ver os próprios horários.'],
   ['Quanto custa?', 'MIMO Pro: R$ 49,90 por mês com até 3 profissionais, e R$ 9,90 por cada uma a mais, até 10. MIMO Pro+: R$ 149,90 por mês com 11 inclusas. Você testa 7 dias grátis, sem cartão.'],
   ['Quem configura a agenda da profissional que trabalha no salão?', 'O próprio salão. Ele define vínculo, serviços, horários e permissões. A profissional entra pelo link da equipe e já encontra tudo pronto.'],
-  ['A cliente precisa procurar meu salão num marketplace?', 'Não. Ninguém entra na MIMO do nada: a cliente chega pelo seu QR, código, link ou convite, e passa a ver só a agenda de quem a chamou.'],
-  ['Dá para cobrar sinal no agendamento?', 'Dá, quando o salão habilita. Você escolhe sinal fixo ou porcentagem do serviço, ou pagamento completo. O status financeiro fica ligado ao próprio atendimento.'],
+  ['A cliente precisa procurar meu salão num marketplace?', 'Não. A cliente chega pelo seu QR, código, link ou convite, e passa a ver só a agenda de quem a chamou. O guia de salões é uma porta a mais: quem acha você por lá marca na sua página.'],
+  ['A assistente de WhatsApp responde sozinha?', 'Responde, no número do próprio salão. Ela consulta a agenda e pode marcar, remarcar e cancelar. Você escolhe o que ela faz sozinha e quando ela entra: sempre, só fora do horário ou quando a equipe demora a responder.'],
+  ['Dá para cobrar sinal no agendamento?', 'Ainda não. O sinal por Pix está sendo preparado e chega em breve; hoje o pagamento fecha na comanda, no atendimento.'],
   ['Precisa baixar aplicativo na loja?', 'Não. A MIMO funciona pelo navegador e pode ser adicionada à tela inicial do celular, com aviso e tudo, como um aplicativo instalado.'],
 ]
 
@@ -36,7 +37,7 @@ export const JSON_LD = {
 export const CONTEUDO = {
   kicker: 'Feita para quem vive da beleza',
   h1: ['Sua rotina no lugar.', 'Seus clientes mais perto.'],
-  lead: 'A MIMO conecta agenda, clientes, equipe, WhatsApp, retorno e pagamentos numa experiência feita para a rotina real de quem trabalha com beleza.',
+  lead: 'A MIMO junta agenda, equipe e clientes num lugar só, com uma assistente que atende o WhatsApp do salão e marca horário sozinha.',
   lead2: 'Menos conversa perdida. Menos horário vazio. Mais clareza para trabalhar.',
   provas: ['7 dias grátis, sem cartão', 'Salões com múltiplas agendas', 'Funciona no celular'],
   faq: FAQ,

@@ -1537,3 +1537,7 @@ Só front. `CopilotoAbordagem.jsx`: componente `Selo` (`pa-selo enviado|entregue
 ## Evolução 5.87.1
 
 - **`ClienteHome.jsx` / `app.css`**: `BoasVindasSemSalao` redesenhado: `.bv-heroi` (foto `cliente-720/1400.webp` por `<picture>`), `.bv-oque`, `.bv-cartao` com `.bv-principal`, `.bv-ou` e duas `.bv-opcao` (linhas inteiras com ícone, título, explicação e seta), `.bv-como` em grade de três, `.bv-indicar` com ícone.
+
+## Evolução 5.87.2
+
+- **`pages/cliente/Entrar.jsx`**: sem vínculo e em `modo === 'menu'`, `Navigate` para `/cliente/home`. Os modos `camera` e `codigo` (`?modo=camera|link`) continuam.

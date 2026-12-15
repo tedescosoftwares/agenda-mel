@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react'
-import { useNavigate, useSearchParams } from 'react-router-dom'
+import { Navigate, useNavigate, useSearchParams } from 'react-router-dom'
 import { supabase } from '../../lib/supabase'
 import { useAuth } from '../../context/AuthContext'
 import { useDialogo } from '../../context/DialogoContext'
@@ -44,6 +44,10 @@ export default function Entrar() {
 
   const lido = useCallback((t) => vincular(t, 'qr'), [vincular])
   const erroCamera = useCallback((m) => { setErro(m); setModo('codigo') }, [])
+
+  // 5.87.2: quem ainda não tem salão é recebida no Início (que explica e oferece o guia, o QR e o link); esta tela
+  // fica só para ler o QR e colar o link. Quem abrir o endereço antigo, ou voltar do campo do link, vai para lá.
+  if (!jaTem && modo === 'menu' && vinculos) return <Navigate to="/cliente/home" replace />
 
   return (
     <div className="page-center login-bg entrar-bg">

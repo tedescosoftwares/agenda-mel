@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { NavLink, useNavigate, useLocation } from 'react-router-dom'
-import { ScanLine, ChevronLeft, Compass } from 'lucide-react'
+import { ScanLine, ChevronLeft } from 'lucide-react'
 import SinoAvisos from './SinoAvisos'
 import AvaliarConvite from './AvaliarConvite'
 import CienciaGate from './CienciaGate'
@@ -59,7 +59,6 @@ export default function ClienteShell({ children, titulo, voltar, semTopo = false
               {sino && naoLidos > 0 && <span className="pro-sidebar-contador">{naoLidos > 9 ? '9+' : naoLidos}</span>}
             </NavLink>
           ))}
-          <NavLink to="/saloes" className="admin-sidebar-item"><Compass size={18} /><span>Guia de salões</span></NavLink>
         </nav>
         <div className="admin-sidebar-rodape pro-sidebar-rodape">
           <button type="button" className="cli-sidebar-qr" onClick={() => navigate('/cliente/entrar')}><ScanLine size={18} /><span><strong>Entrar em um salão</strong><small>Com o QR ou o link dele</small></span></button>

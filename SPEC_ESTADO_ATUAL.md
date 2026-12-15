@@ -1553,3 +1553,7 @@ Só front. `CopilotoAbordagem.jsx`: componente `Selo` (`pa-selo enviado|entregue
 - **Desfaz a busca da 5.88.0**: `392_cliente_acha_o_salao_pelo_nome.sql` e `ensaio_salao_procurar.sql` saíram do repositório; **`393_tira_a_busca_de_salao_pelo_nome.sql`** faz `drop function if exists salao_procurar(text)`. A cliente não procura salão por dentro do app.
 - **`ClienteHome.jsx` / `app.css`**: `BoasVindasSemSalao` sem campo de busca e sem chamada ao banco: cartão "Peça o link ao seu salão" com `.bv-principal` ("Pedir o link ao meu salão": `navigator.share` ou `wa.me` com a mensagem pronta), `.bv-opcao` "Já recebi o link" (`/cliente/entrar?modo=link`) e "Estou no salão: ler o QR" (`?modo=camera`); `.bv-guia` no fim virou "Seu salão ainda não usa a MIMO? Indicar a MIMO para ele" (sem link para `/saloes`). Saíram `.bv-busca`, `.bv-achado*`, `.bv-nao-achou`.
 - **Demonstração**: saiu `salao_procurar`.
+
+## Evolução 5.88.2
+
+- **`components/ClienteShell.jsx`**: saiu o `NavLink` "Guia de salões" (`/saloes`) do menu lateral.

@@ -10,6 +10,7 @@ import { useCategorias, categoriasDoSalao, agruparPorCategoria, bate } from '../
 import { LogoMimo } from '../../components/icons'
 import QuadroDoDia from '../../components/QuadroDoDia'
 import FecharComanda from '../../components/FecharComanda'
+import { JaMarcarRetorno } from '../../components/Retorno'
 import { imprimirCupom } from '../../lib/cupom'
 import { useMovimentacao } from '../../lib/useMovimentacao'
 import { preparar as prepararSom, tocar } from '../../lib/som'
@@ -409,7 +410,8 @@ export default function AdminPdv() {
       </div>
       )}
       {folha && <FecharComanda total={total} sinal={sinal} itens={c.itens} cliente={c.cliente} temConta={Boolean(c.client_id)} ocupado={ocupado} erro={erro} resultado={resultado}
-        onCancelar={() => { if (!ocupado) { setFolha(false); setErro('') } }} onConfirmar={fechar} onImprimir={() => ultima && imprimirCupom(ultima)} onNova={novaComanda} />}
+        onCancelar={() => { if (!ocupado) { setFolha(false); setErro('') } }} onConfirmar={fechar} onImprimir={() => ultima && imprimirCupom(ultima)} onNova={novaComanda}
+        depois={resultado?.comanda_id ? <JaMarcarRetorno alvo={{ comanda: resultado.comanda_id }} dica={{ cliente: ultima?.cliente, servico: ultima?.itens?.[0]?.nome, profissional: ultima?.atendidaPor }} /> : null} />}
       {vivo && (
         <div className={'pdv-vivo ' + vivo.tipo} role="status" onClick={() => setVivo(null)}>
           <span className="pdv-vivo-icone"><IconeEvento tipo={vivo.tipo} /></span>

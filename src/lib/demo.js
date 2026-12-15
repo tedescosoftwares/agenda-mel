@@ -304,6 +304,27 @@ function DEMO_SEM_SALAO() {
     return sessionStorage.getItem('mimo-demo-sem-salao') === '1'
   } catch { return false }
 }
+// 5.90: retornos de exemplo (nomes fictícios)
+const RET_CFG = { ligado: true, dias_antes: 0, limite: 20, hora: '10:00', segunda: false }
+const ret = (id, nome, servico, profissional, dias, prazo, extra = {}) => ({ id, nome, servico, profissional, dias, ultima: mais(-dias), faltam: Math.max(0, prazo - dias), atraso: Math.max(0, dias - prazo), ...extra })
+const RETORNOS = {
+  para_chamar: [
+    ret('rt1', 'Marina Lopes', 'Esmaltação em gel', 'Ana Oliveira', 21, 21, { auto: 'hoje às 10:00' }),
+    ret('rt2', 'Bianca Rocha', 'Manutenção de cílios', 'Camila Reis', 13, 15, { auto: 'em 2 dias' }),
+    ret('rt3', 'Helena Duarte', 'Design de sobrancelhas', 'Roberta Lima', 18, 21, { auto: 'em 3 dias' }),
+    ret('rt4', 'Sabrina Melo', 'Corte feminino', 'Camila Reis', 54, 45, {}),
+    ret('rt5', 'Tatiane Prado', 'Manicure + Pedicure', 'Ana Oliveira', 27, 15, {}),
+  ],
+  chamadas: [
+    ret('rt6', 'Paula Nogueira', 'Esmaltação em gel', 'Ana Oliveira', 25, 21, { chamada_em: mais(-3), como: 'auto' }),
+    ret('rt7', 'Lívia Barros', 'Escova', 'Camila Reis', 16, 10, { chamada_em: mais(-5), como: 'manual' }),
+  ],
+  voltaram: [
+    ret('rt8', 'Renata Vidal', 'Manutenção de cílios', 'Camila Reis', 17, 15, { marcou_para: mais(2), valor: 120 }),
+    ret('rt9', 'Aline Castro', 'Esmaltação em gel', 'Ana Oliveira', 22, 21, { marcou_para: mais(1), valor: 75 }),
+    ret('rt10', 'Débora Paes', 'Corte feminino', 'Camila Reis', 47, 45, { marcou_para: mais(4), valor: 80 }),
+  ],
+}
 
 // 5.82: novidades de exemplo (textos de coisas que existem de verdade no painel)
 let NOVIDADES_VISTAS = false
@@ -485,6 +506,13 @@ const RPC = {
   meu_perfil_resumo: () => ({ desde: '2025-01-10T12:00:00Z', atendimentos: 14, proximos: 2, agendas: 1, favoritas: 2, saldo_cents: 3000 }),
   contar_publico: ({ publico }) => ({ minhas_clientes: { pessoas: 38, celulares: 11 }, clientes: { pessoas: 124, celulares: 37 }, equipe: { pessoas: 4, celulares: 3 }, todos: { pessoas: 612, celulares: 158 }, so_clientes: { pessoas: 540, celulares: 131 }, profissionais: { pessoas: 61, celulares: 24 }, donas: { pessoas: 11, celulares: 3 }, salao: { pessoas: 128, celulares: 40 } }[publico] ?? { pessoas: 0, celulares: 0 }),
   enviar_recado: () => ({ id: 'r-novo', destinatarios: 38, celulares: 11 }),
+  // 5.90: Retornos
+  // 5.90: retorno ao concluir: o dia do prazo e os horários livres da profissional; com outro dia, os daquele dia
+  retorno_sugerir: ({ appointment, comanda, dia }) => ({ origem: appointment ?? comanda ?? 'x', prazo: 21, dia: dia || mais(21), horas: dia ? ['09:30', '11:00', '15:00'] : ['14:00', '15:30', '16:30'], preferida: dia ? '09:30' : '14:00' }),
+  retorno_marcar: () => ({ ok: true }),
+  retornos_do_salao: () => ({ ...RETORNOS, config: { ...RET_CFG, canal_ok: true, assistente: true, servicos_com_prazo: 4 }, resumo: { semana: 3, atrasadas: 2, chamadas: RETORNOS.chamadas.length, voltaram: RETORNOS.voltaram.length, valor: 275 } }),
+  retornos_config_salvar: ({ cfg }) => { Object.assign(RET_CFG, cfg); return { ok: true } },
+  retorno_chamar: ({ retorno }) => { const i = RETORNOS.para_chamar.findIndex((x) => x.id === retorno); if (i >= 0) { const [x] = RETORNOS.para_chamar.splice(i, 1); RETORNOS.chamadas.unshift({ ...x, chamada_em: mais(0), como: 'manual' }) } return { ok: true, enviado: true } },
   // 5.82: as novidades da MIMO para os salões (janela no painel) e a tela de escrever, na Plataforma
   novidades_para_mim: () => (NOVIDADES_VISTAS ? [] : NOVIDADES.filter((x) => !x.retirada_em).slice(0, 2)),
   novidades_publicadas: () => NOVIDADES.filter((x) => !x.retirada_em),

@@ -1,0 +1,132 @@
+/* 5.90: Retornos (painel do salão) e o prazo de volta no cadastro do serviço */
+/* Modo escuro: nada aqui. O painel escurece a página e as janelas inteiras por inversão (app.css); regra própria
+   de cor escura neste arquivo seria invertida de novo e sairia clara. */
+.rt { display: grid; gap: 16px; }
+.rt-cab h1 { margin: 0 0 4px; }
+.rt-cab p { margin: 0; }
+.rt-resumo { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.rt-resumo > div { background: #fff; border: 1px solid #ece7ee; border-radius: 18px; padding: 14px 16px; display: grid; gap: 2px; }
+.rt-resumo b { font-size: 1.7rem; line-height: 1.1; color: #2a1830; }
+.rt-resumo span { font-size: 0.84rem; color: #6f6876; line-height: 1.3; }
+.rt-resumo .atrasada b { color: #d4124f; }
+.rt-resumo .voltou b { color: #14864a; }
+
+.rt-auto { background: #fff; border: 1px solid #ece7ee; border-radius: 20px; padding: 14px 16px; }
+.rt-auto.ligado { border-color: #f6dfe9; background: linear-gradient(135deg, #fff5f8, #faf5ff); }
+.rt-auto-linha { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.rt-auto-icone { width: 42px; height: 42px; border-radius: 14px; flex: none; display: grid; place-items: center; color: #fff; background: linear-gradient(135deg, #ff4d8d, #d4124f); }
+.rt-auto:not(.ligado) .rt-auto-icone { background: #b9b1bd; }
+.rt-auto-texto { flex: 1; min-width: 200px; display: grid; gap: 2px; }
+.rt-auto-texto strong { font-size: 1rem; color: #2a1830; }
+.rt-auto-texto small { font-size: 0.86rem; color: #6f6876; line-height: 1.4; }
+.rt-auto-ajustar { display: inline-flex; align-items: center; gap: 6px; border: 1px solid #e4dbe1; background: #fff; color: #2a1830; border-radius: 999px; padding: 8px 12px; font: inherit; font-size: 0.86rem; font-weight: 600; cursor: pointer; }
+.rt-auto-ajustes { margin-top: 14px; padding-top: 14px; border-top: 1px solid #f1e4ec; display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr); gap: 20px; }
+.rt-auto-campos { display: grid; gap: 14px; align-content: start; }
+.rt-campo { display: grid; gap: 7px; }
+.rt-campo > span { font-size: 0.86rem; font-weight: 600; color: #3a2740; }
+.rt-campo > small { font-size: 0.78rem; color: #8f8796; }
+.rt-chips { display: flex; flex-wrap: wrap; gap: 7px; }
+.rt-chips button { border: 1.5px solid #e4dbe1; background: #fff; color: #3a2740; border-radius: 999px; padding: 8px 13px; font: inherit; font-size: 0.88rem; font-weight: 500; cursor: pointer; }
+.rt-chips button.on { border-color: #f8195e; background: #fff0f5; color: #d4124f; font-weight: 700; }
+.rt-travas { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font-size: 0.86rem; color: #55505c; }
+.rt-travas li { display: flex; align-items: center; gap: 7px; }
+.rt-travas svg { color: #14864a; flex: none; }
+.rt-previa { display: grid; gap: 8px; align-content: start; }
+.rt-previa > small:first-child { font-size: 0.72rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #8f8796; }
+.rt-zap { background: #efe7df; border-radius: 18px; padding: 0 0 12px; overflow: hidden; display: grid; gap: 7px; }
+.rt-zap-topo { display: flex; align-items: center; gap: 9px; background: #0b6b57; color: #fff; padding: 9px 12px; margin-bottom: 4px; }
+.rt-zap-topo span { width: 30px; height: 30px; border-radius: 50%; background: rgba(255, 255, 255, 0.2); display: grid; place-items: center; font-size: 0.72rem; font-weight: 700; }
+.rt-zap-topo b { font-size: 0.92rem; }
+.rt-bolha { margin: 0 44px 0 10px; background: #fff; color: #1f2c33; border-radius: 4px 14px 14px 14px; padding: 8px 10px 6px; font-size: 0.88rem; line-height: 1.4; box-shadow: 0 1px 1px rgba(0, 0, 0, 0.08); }
+.rt-bolha.dela { margin: 0 10px 0 60px; background: #d9fdd3; border-radius: 14px 4px 14px 14px; }
+.rt-bolha u { color: #0a7cff; text-decoration: none; }
+.rt-bolha i { display: block; text-align: right; font-style: normal; font-size: 0.66rem; color: #8696a0; margin-top: 2px; }
+
+.rt-abas { display: flex; gap: 6px; flex-wrap: wrap; }
+.rt-abas button { border: 0; background: #f3eff4; color: #55505c; border-radius: 999px; padding: 9px 15px; font: inherit; font-size: 0.92rem; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 7px; }
+.rt-abas button.on { background: #2a1830; color: #fff; }
+.rt-abas em { font-style: normal; font-size: 0.78rem; padding: 1px 7px; border-radius: 999px; background: rgba(0, 0, 0, 0.08); }
+.rt-abas button.on em { background: rgba(255, 255, 255, 0.2); }
+.rt-lista { display: grid; gap: 10px; }
+.rt-linha { display: grid; grid-template-columns: 46px minmax(0, 1fr) auto; gap: 14px; align-items: center; padding: 14px 16px; }
+.rt-avatar { width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: 0.9rem; color: #d4124f; background: linear-gradient(135deg, #ffe4ee, #f3e6ff); }
+.rt-quem { display: grid; gap: 2px; min-width: 0; }
+.rt-quem strong { font-size: 1rem; color: #2a1830; display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.rt-quem > span { font-size: 0.88rem; color: #6f6876; line-height: 1.35; }
+.rt-auto-nota { display: inline-flex; align-items: center; gap: 5px; font-size: 0.8rem; color: #8f8796; }
+.rt-auto-nota.voltou { color: #14864a; font-weight: 600; }
+.rt-prazo { font-style: normal; font-size: 0.76rem; font-weight: 700; padding: 3px 9px; border-radius: 999px; white-space: nowrap; }
+.rt-prazo.semana { background: #f3eff4; color: #55505c; }
+.rt-prazo.hoje { background: #fff3d6; color: #8a5a00; }
+.rt-prazo.atrasada { background: #ffe7ef; color: #d4124f; }
+.rt-acoes { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+.rt-acoes .btn { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; min-height: 42px; padding: 0 14px; font-size: 0.9rem; border-radius: 12px; }
+.rt-voltou { display: inline-flex; align-items: center; gap: 6px; font-size: 0.86rem; font-weight: 700; color: #14864a; }
+.rt-vazio { padding: 22px; color: #6f6876; text-align: center; }
+
+/* o prazo de volta, no cadastro do serviço */
+.svc-volta { display: grid; gap: 8px; padding: 14px; border: 1px solid #f6dfe9; border-radius: 16px; background: linear-gradient(135deg, #fff5f8, #faf5ff); }
+.svc-volta-titulo { display: flex; align-items: center; gap: 8px; font-weight: 700; color: #2a1830; }
+.svc-volta-titulo svg { color: #f8195e; flex: none; }
+.svc-volta > small { font-size: 0.84rem; color: #6f6876; line-height: 1.4; }
+.svc-volta .rt-chips button em { font-style: normal; font-size: 0.68rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; margin-left: 5px; color: #d4124f; }
+.svc-volta-outro { display: flex; align-items: center; gap: 8px; font-size: 0.88rem; color: #3a2740; }
+.svc-volta .svc-volta-outro input { width: 92px; min-height: 40px; margin: 0; border: 1.5px solid #e4dbe1; border-radius: 12px; padding: 0 10px; font: inherit; text-align: center; background: #fff; }
+
+@media (max-width: 860px) {
+  .rt-resumo { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .rt-auto-ajustes { grid-template-columns: minmax(0, 1fr); }
+  .rt-linha { grid-template-columns: 46px minmax(0, 1fr); }
+  .rt-acoes { grid-column: 1 / -1; justify-content: stretch; }
+  .rt-acoes .btn { flex: 1; justify-content: center; }
+}
+
+
+/* o "?" que explica a ferramenta, e a pergunta "já marcar o retorno?" ao concluir */
+.rt-cab { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.rt-cab > div { flex: 1 1 280px; min-width: 0; }
+.rt-ajuda { flex: none; display: inline-grid; place-items: center; width: 30px; height: 30px; padding: 0; border-radius: 50%; border: 1.5px solid #f3c5d6; background: #fff; color: #d4124f; cursor: pointer; font: inherit; }
+.rt-ajuda:hover { background: #fff0f5; }
+.rt-ajuda.com-rotulo { display: inline-flex; align-items: center; gap: 7px; width: auto; height: 40px; padding: 0 15px; border-radius: 999px; font-size: 0.9rem; font-weight: 600; }
+.modal-caixa.rt-ajuda-caixa { width: min(520px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); overflow-y: auto; display: grid; gap: 10px; padding: 22px 22px 20px; text-align: left; }
+.rt-ajuda-caixa h3 { margin: 0; font-size: 1.3rem; }
+.rt-ajuda-caixa > p { margin: 0; }
+.rt-ajuda-selo { display: inline-flex; align-items: center; gap: 6px; justify-self: start; padding: 5px 11px; border-radius: 999px; background: #fff0f5; color: #d4124f; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; }
+.rt-ajuda-passos { list-style: none; margin: 2px 0; padding: 0; display: grid; gap: 11px; }
+.rt-ajuda-passos li { display: grid; grid-template-columns: 38px minmax(0, 1fr); gap: 12px; align-items: start; }
+.rt-ajuda-passos li > span { width: 38px; height: 38px; border-radius: 12px; display: grid; place-items: center; color: #fff; background: linear-gradient(135deg, #ff4d8d, #d4124f); }
+.rt-ajuda-passos strong { display: block; font-size: 0.98rem; line-height: 1.3; color: #2a1830; }
+.rt-ajuda-passos p { margin: 2px 0 0; font-size: 0.87rem; line-height: 1.4; color: #6f6876; }
+
+.rt-ja { display: grid; gap: 10px; text-align: left; padding: 15px; border-radius: 18px; border: 1.5px solid #f8c6d8; background: linear-gradient(135deg, #fff5f8, #faf5ff); }
+.rt-ja-topo { display: flex; align-items: center; gap: 10px; }
+.rt-ja-topo strong { flex: 1; min-width: 0; font-size: 1.04rem; line-height: 1.25; color: #2a1830; }
+.rt-ja-icone { flex: none; width: 36px; height: 36px; border-radius: 12px; display: grid; place-items: center; color: #fff; background: linear-gradient(135deg, #ff4d8d, #d4124f); }
+.rt-ja > p { margin: 0; font-size: 0.93rem; line-height: 1.45; color: #4d4354; }
+.rt-ja > p b { color: #2a1830; }
+.rt-ja-horas button { min-width: 66px; }
+.rt-ja-dia { display: grid; gap: 5px; font-size: 0.86rem; font-weight: 600; color: #3a2740; }
+.rt-ja .rt-ja-dia input { min-height: 44px; margin: 0; border: 1.5px solid #e4dbe1; border-radius: 12px; padding: 0 12px; font: inherit; background: #fff; color: #2a1830; }
+.rt-ja-acoes { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.rt-ja-acoes .btn { min-height: 44px; border-radius: 12px; }
+.rt-ja-acoes .btn-primary { flex: 1 1 190px; justify-content: center; }
+.rt-ja-depois { margin-left: auto; border: 0; background: none; padding: 8px 6px; font: inherit; font-size: 0.9rem; font-weight: 600; color: #8f8796; cursor: pointer; }
+.rt-ja-nota { margin: 0; font-size: 0.82rem; line-height: 1.4; color: #8f8796; }
+.rt-ja.marcado { grid-template-columns: 36px minmax(0, 1fr); align-items: start; border-color: #bfe8cf; background: #f2fbf5; }
+.rt-ja-ok { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; color: #fff; background: #1f9d57; }
+.rt-ja.marcado strong { display: block; color: #14532d; }
+.rt-ja.marcado p { margin: 2px 0 0; font-size: 0.9rem; line-height: 1.45; color: #3f6b50; }
+.rt-feito { display: flex; align-items: center; gap: 8px; margin: 0; font-weight: 700; color: #1f9d57; }
+.ags-folha-concluiu { display: grid; gap: 12px; }
+.fc-sucesso .rt-ja { margin: 6px 0 2px; }
+
+.svc-volta-topo { display: flex; align-items: center; gap: 10px; }
+.svc-volta-topo .svc-volta-titulo { flex: 1; min-width: 0; }
+.svc-volta:not(.ligado) { background: #faf8fa; border-color: #ece6ea; }
+.modal-caixa.rt-folha { width: min(480px, 100vw); display: grid; gap: 12px; text-align: left; }
+.rt-folha .rt-feito { padding-right: 40px; }
+.rt-feito.neutro { color: #2a1830; font-size: 1.05rem; }
+.rt-auto-falta { display: block; margin-top: 4px; color: #b4530a; }
+.rt-auto-falta a { color: #d4124f; font-weight: 700; }
+.rt-comeco { display: grid; gap: 8px; justify-items: start; padding: 16px; border: 1.5px dashed #f3c5d6; background: #fff8fb; }
+.rt-comeco p { margin: 0; color: #6f6876; font-size: 0.92rem; line-height: 1.45; }

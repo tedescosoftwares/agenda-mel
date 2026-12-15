@@ -6,6 +6,7 @@ import { formatPreco } from '../../lib/format'
 import { informarValor, faltaValor, textoDoValor, concluirHorario, marcarFalta, cancelarHorario, decidirPedido, perdoarFalta, jaComecou, passouDaTolerancia, ativo, zapDaCliente } from '../../lib/acoesDoHorario'
 import { corDa, primeiroNome, iniciais, rotuloLongo } from './agendaComum'
 import { LinhaDoTempo } from '../QuadroDoDia'
+import { JaMarcarRetorno } from '../Retorno'
 
 // 4.0: as ações de um horário numa folha: sobe de baixo no celular (lista) e fica no meio da tela no computador.
 // 4.1: `completo` (a Semana e a aba Profissional no computador): as informações do agendamento inteiras: o estado
@@ -28,6 +29,16 @@ export default function FolhaDoHorario({ a, dia, profs, onFechar, onRemarcar, on
   useEffect(() => { const t = setInterval(() => setAgora(Date.now()), 60000); return () => clearInterval(t) }, [])
   useEffect(() => { const esc = (e) => { if (e.key === 'Escape') onFechar() }; window.addEventListener('keydown', esc); return () => window.removeEventListener('keydown', esc) }, [onFechar])
   const d = dia ?? a.date
+  // retorno (5.90): concluiu um serviço com prazo de volta? A folha fica aberta e pergunta se já quer marcar
+  const [concluiu, setConcluiu] = useState(false)
+  async function concluir() {
+    setIndo(true); setErro('')
+    const r = await concluirHorario(a, confirmar, pedirValor)
+    setIndo(false)
+    if (!r.ok) { if (r.erro) setErro(r.erro); return }
+    onMudou?.()
+    setConcluiu(true)
+  }
 
   async function agir(fn) {
     setIndo(true); setErro('')
@@ -41,7 +52,9 @@ export default function FolhaDoHorario({ a, dia, profs, onFechar, onRemarcar, on
   const c = corDa(profs, a.professional_id)
   const visitas = typeof a.atendimentos === 'number' ? (a.atendimentos === 0 ? 'Primeira vez na casa' : `${a.atendimentos + 1}ª visita`) : ''
   const faltas = a.faltas > 0 ? `${a.faltas} ${a.faltas === 1 ? 'falta' : 'faltas'}` : ''
-  const [estado, explica] = ESTADO[a.status] ?? [a.status, '']
+  const situacao = concluiu ? 'concluido' : a.status   // acabou de concluir: a folha ainda tem o horário de antes
+  const [estado, explica0] = ESTADO[situacao] ?? [situacao, '']
+  const explica = concluiu ? '' : explica0
   const tel = a.telefone || a.profiles?.phone || a.guest_phone
   return (
     <Portal><div className="ags-folha-fundo" onClick={onFechar}>
@@ -50,7 +63,7 @@ export default function FolhaDoHorario({ a, dia, profs, onFechar, onRemarcar, on
         <div className="ags-folha-cab">
           <span className="ags-av" style={{ background: c.veu, color: c.cor }}>{iniciais(a.cliente)}</span>
           <div>
-            {completo && <span className={'ags-estado ' + a.status}>{estado}</span>}
+            {completo && <span className={'ags-estado ' + situacao}>{estado}</span>}
             <b id="ags-folha-t">{a.cliente}</b>
             {!completo && <small>{a.servico} · {a.start_time.slice(0, 5)}–{a.end_time.slice(0, 5)} · {primeiroNome(a.profissional)}{valor(a) ? ` · ${valor(a)}` : ''}</small>}
             {a.client_id ? ((visitas || faltas) && <small>{[visitas, faltas].filter(Boolean).join(' · ')}</small>) : <small>Cliente avulsa, sem conta no MIMO</small>}
@@ -66,12 +79,19 @@ export default function FolhaDoHorario({ a, dia, profs, onFechar, onRemarcar, on
           </ul>
         )}
         {erro && <div className="alert alert-error">{erro}</div>}
-        <div className="ags-folha-acoes">
+        {concluiu && (
+          <div className="ags-folha-concluiu" data-teste="ags-concluiu">
+            <p className="rt-feito"><Check size={17} strokeWidth={3} aria-hidden="true" /> Atendimento concluído</p>
+            <JaMarcarRetorno alvo={{ appointment: a.id }} dica={{ cliente: a.cliente || a.profiles?.full_name || a.guest_name, servico: a.servico, profissional: a.profissional }} onNada={onFechar} />
+            <button type="button" className="btn btn-ghost btn-block" onClick={onFechar}>Fechar</button>
+          </div>
+        )}
+        <div className="ags-folha-acoes" style={concluiu ? { display: 'none' } : undefined}>
           {a.status === 'pendente' && <>
             <button type="button" className="ags-acao ok" disabled={indo} onClick={() => agir(() => decidirPedido(a, true, confirmar))}><Check size={18} /> Confirmar pedido</button>
             <button type="button" className="ags-acao nao" disabled={indo} onClick={() => agir(() => decidirPedido(a, false, confirmar))}><Ban size={18} /> Recusar</button>
           </>}
-          {a.status === 'confirmado' && jaComecou(a, d, agora) && <button type="button" className="ags-acao ok" disabled={indo} onClick={() => agir(() => concluirHorario(a, confirmar, pedirValor))}><Check size={18} /> Concluir atendimento</button>}
+          {a.status === 'confirmado' && jaComecou(a, d, agora) && <button type="button" className="ags-acao ok" disabled={indo} onClick={concluir} data-teste="ags-concluir"><Check size={18} /> Concluir atendimento</button>}
           {a.status === 'confirmado' && passouDaTolerancia(a, d, 15, agora) && <button type="button" className="ags-acao" disabled={indo} onClick={() => agir(() => marcarFalta(a, confirmar))}><UserX size={18} /> Não veio</button>}
           {a.status === 'faltou' && <button type="button" className="ags-acao" disabled={indo} onClick={() => agir(() => perdoarFalta(a))}><RotateCcw size={18} /> Perdoar a falta</button>}
           {ativo(a) && !a.comanda_id && <button type="button" className="ags-acao" disabled={indo} onClick={() => { onFechar(); onRemarcar(a) }}><CalendarClock size={18} /> Remarcar</button>}
@@ -80,7 +100,7 @@ export default function FolhaDoHorario({ a, dia, profs, onFechar, onRemarcar, on
           {faltaValor(a) && <button type="button" className="ags-acao ok" disabled={indo} onClick={() => agir(() => informarValor(a, pedirValor))}><CircleDollarSign size={18} /> Informar o valor</button>}
           {a.status === 'concluido' && !completo && <p className="muted ags-folha-nota">Atendimento concluído{a.comanda_id ? ', com a comanda fechada' : ''}.</p>}
         </div>
-        {completo && ativo(a) && <p className="muted ags-folha-dica"><Move size={13} /> Também dá para remarcar arrastando o cartão para outro dia ou hora.</p>}
+        {completo && ativo(a) && !concluiu && <p className="muted ags-folha-dica"><Move size={13} /> Também dá para remarcar arrastando o cartão para outro dia ou hora.</p>}
         {completo && a.client_id && salaoId && <LinhaDoTempo salaoId={salaoId} clienteId={a.client_id} atualId={a.id} />}
       </div>
     </div></Portal>

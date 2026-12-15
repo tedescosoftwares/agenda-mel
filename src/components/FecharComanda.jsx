@@ -18,7 +18,7 @@ const ROTULO = Object.fromEntries(FORMAS.map((f) => [f.k, f.r]))
 const NOTAS = [2000, 5000, 10000, 20000]
 const reais = (c) => (Number(c ?? 0) / 100).toFixed(2).replace('.', ',')
 
-export default function FecharComanda({ total, sinal = 0, itens = [], cliente, temConta, ocupado, erro, resultado, onCancelar, onConfirmar, onImprimir, onNova }) {
+export default function FecharComanda({ total, sinal = 0, itens = [], cliente, temConta, ocupado, erro, resultado, onCancelar, onConfirmar, onImprimir, onNova, depois = null }) {
   const [pagamentos, setPagamentos] = useState([])
   const [forma, setForma] = useState(null)          // a forma sendo preenchida
   const [valor, setValor] = useState('')            // centavos digitados, como string
@@ -82,6 +82,7 @@ export default function FecharComanda({ total, sinal = 0, itens = [], cliente, t
           {sinal > 0 && <p className="muted">recebidos agora · {formatCents(total)} no total, com o sinal de {formatCents(sinal)} pelo app</p>}
           {trocoTotal > 0 && <p className="fc-troco-aviso"><Banknote size={16} /> Troco para ela: <strong>{formatCents(trocoTotal)}</strong></p>}
           <p className="muted">{resultado.cupom ? 'O comprovante foi para o app dela e para o e-mail.' : temConta ? 'Fechada sem enviar o comprovante.' : 'Cliente sem conta no MIMO: imprima o cupom se ela quiser.'}</p>
+          {depois}
           <div className="fc-acoes">
             <button type="button" className="btn btn-ghost" onClick={onImprimir}><Printer size={16} /> Imprimir cupom</button>
             <button type="button" className="btn btn-primary" onClick={onNova} autoFocus><Sparkles size={16} /> Próxima comanda</button>

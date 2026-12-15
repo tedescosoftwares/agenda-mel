@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { RetornoAoConcluir } from './Retorno'
 import { useDialogo } from '../context/DialogoContext'
 import { supabase } from '../lib/supabase'
 import AdiantarModal from './AdiantarModal'
@@ -28,6 +29,7 @@ export default function AgendaDia({
   recarga = 0,
 }) {
   const { confirmar, pedirValor } = useDialogo()
+  const [retorno, setRetorno] = useState(null)
   const dias = useMemo(() => {
     const base = diaInicial ? new Date(diaInicial + 'T12:00:00') : new Date()
     return Array.from({ length: 7 }, (_, i) => {
@@ -179,7 +181,11 @@ export default function AgendaDia({
       .eq('id', appt.id)
     setMudandoId(null)
     if (error) setError('Erro ao atualizar: ' + error.message)
-    else fetchAgenda()
+    else {
+      fetchAgenda()
+      // retorno (5.90): concluiu? pergunta se já quer marcar a volta
+      if (novo === 'concluido') setRetorno({ alvo: { appointment: appt.id }, dica: { cliente: appt.profiles?.full_name ?? appt.guest_name, servico: appt.service_name || appt.services?.name, profissional: appt.professionals?.name } })
+    }
   }
 
   async function perdoarFalta(appt) {
@@ -229,6 +235,7 @@ export default function AgendaDia({
 
   return (
     <>
+      {retorno && <RetornoAoConcluir alvo={retorno.alvo} dica={retorno.dica} onFechar={() => setRetorno(null)} />}
       <div className="day-picker">
         {dias.map((d) => {
           const iso = toISODate(d)

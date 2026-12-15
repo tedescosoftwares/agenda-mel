@@ -14,6 +14,7 @@ import AdminProfissionais from '../pages/admin/AdminProfissionais'
 import AdminServices from '../pages/admin/AdminServices'
 import AdminHours from '../pages/admin/AdminHours'
 import AdminClientes from '../pages/admin/AdminClientes'
+import AdminRetornos from '../pages/admin/AdminRetornos'
 import AdminNumeros from '../pages/admin/AdminNumeros'
 import AdminWhatsapp from '../pages/admin/AdminWhatsapp'
 import AdminRecados from '../pages/admin/AdminRecados'
@@ -59,6 +60,7 @@ export default function RotasAdmin() {
       <Route path="servicos" element={<A><AdminServices /></A>} />
       <Route path="horarios" element={<A><AdminHours /></A>} />
       <Route path="clientes" element={<A><AdminClientes /></A>} />
+      <Route path="retornos" element={<A><AdminRetornos /></A>} />
       <Route path="numeros" element={<A><AdminNumeros /></A>} />
       <Route path="whatsapp" element={<A><AdminWhatsapp /></A>} />
       <Route path="assistente" element={<ParaWhatsapp />} />

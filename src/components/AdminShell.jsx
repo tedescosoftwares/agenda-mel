@@ -16,7 +16,7 @@ import {
   ClockIcon,
   HomeIcon,
 } from './icons'
-import { Sparkles, UserRound, WalletCards, Megaphone, Settings2, ChevronLeft, CreditCard, BarChart3, Search, Crown, Store, ChevronDown, Plus, Moon, Sun, LayoutGrid, Scissors, UserPlus, QrCode, MessageCircle, Clock, HelpCircle, X } from 'lucide-react'
+import { RefreshCw, Sparkles, UserRound, WalletCards, Megaphone, Settings2, ChevronLeft, CreditCard, BarChart3, Search, Crown, Store, ChevronDown, Plus, Moon, Sun, LayoutGrid, Scissors, UserPlus, QrCode, MessageCircle, Clock, HelpCircle, X } from 'lucide-react'
 import { lerTema, aplicarTema, trocarTema, ouvirTema } from '../lib/tema'
 
 // Cinco posições na barra do celular (4.26): Início, Agenda, o "+" de novo horário no meio, Clientes e Menu.
@@ -29,6 +29,7 @@ const TABS = [
   { to: '/admin/agenda', label: 'Agenda', Icon: CalendarIcon },
   null,
   { to: '/admin/clientes', label: 'Clientes', Icon: UsersIcon },
+  { to: '/admin/retornos', label: 'Retornos', Icon: RefreshCw },
   'menu',
 ]
 const MENU = [
@@ -49,6 +50,7 @@ const DESKTOP_NAV = [
   { to: '/admin', end: true, label: 'Início', Icon: HomeIcon },
   { to: '/admin/agenda', label: 'Agenda', Icon: CalendarIcon },
   { to: '/admin/clientes', label: 'Clientes', Icon: UsersIcon },
+  { to: '/admin/retornos', label: 'Retornos', Icon: RefreshCw },
   { to: '/admin/servicos', label: 'Serviços', Icon: Sparkles },
   { to: '/admin/equipe', label: 'Profissionais', Icon: UserRound },
   ...(PIX_LIGADO ? [{ to: '/admin/receber', label: 'Financeiro', Icon: WalletCards }] : []),

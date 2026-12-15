@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { RetornoAoConcluir } from './Retorno'
 import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useDialogo } from '../context/DialogoContext'
@@ -18,6 +19,7 @@ import { iniciais } from '../lib/booking'
 export default function FecharDia({ admin = false }) {
   const { confirmar, pedirValor } = useDialogo()
   const { salao } = useAuth()
+  const [retorno, setRetorno] = useState(null)
   // 4.43 (migração 275): os concluídos sem valor (serviço a combinar que ficou para depois, ou concluiu sozinho)
   const [semValor, setSemValor] = useState([])
   const lerSemValor = useCallback(async () => {
@@ -70,6 +72,8 @@ export default function FecharDia({ admin = false }) {
     setMexendo('')
     if (error) { setErro(error.message); return }
     carregar(); lerSemValor()
+    // retorno (5.90): a profissional deu a baixa de quem veio? pergunta se já quer marcar a volta (no do salão, não)
+    if (!admin && resultado === 'veio') setRetorno({ alvo: { appointment: p.appointment_id }, dica: { cliente: p.cliente, servico: p.servico, profissional: p.profissional } })
   }
 
   async function remarcar() {
@@ -90,6 +94,7 @@ export default function FecharDia({ admin = false }) {
   if (lista === null) return <p className="muted">Carregando…</p>
   return (
     <div className="fechar">
+      {retorno && <RetornoAoConcluir alvo={retorno.alvo} dica={retorno.dica} onFechar={() => setRetorno(null)} />}
       {erro && <div className="alert alert-error">{erro}</div>}
       {semValor.length > 0 && (
         <section className="fechar-dia fechar-sem-valor">

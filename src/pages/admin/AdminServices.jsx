@@ -5,7 +5,9 @@ import AdminShell from '../../components/AdminShell'
 import { supabase } from '../../lib/supabase'
 import { useAuth } from '../../context/AuthContext'
 import { ChevronIcon, SparkleIcon } from '../../components/icons'
-import { Star, Plus, LayoutGrid, Lock, Layers, Clock, FolderPlus, ImagePlus, ChevronDown, Check } from 'lucide-react'
+import { Star, Plus, LayoutGrid, Lock, Layers, Clock, FolderPlus, ImagePlus, ChevronDown, Check, RefreshCw } from 'lucide-react'
+import '../../retornos.css'
+import { AjudaRetorno } from '../../components/Retorno'
 import { formatPreco, formatDuracao, labelDuracao } from '../../lib/format'
 import { useCategorias, categoriasDoSalao, agruparPorCategoria, bate, capaPadrao, temCategoria } from '../../lib/categorias'
 import { ajustarCriativo } from '../../lib/imagem'
@@ -20,6 +22,43 @@ import { useCatalogo } from '../../lib/catalogo'
 import { falaDaMel } from '../../lib/melMotor'
 import DescricaoComIA from '../../components/DescricaoComIA'
 
+// 5.90: de quanto em quanto tempo a cliente volta. Fica no serviço porque cada um tem o seu ritmo (cílios em 15 dias,
+// corte em 45). É por esse prazo que a tela Retornos sabe quem chamar e quando o lembrete automático sai.
+const PRAZOS = [7, 15, 21, 30, 45, 60, 90]
+function prazoSugerido(nome) {
+  const n = String(nome ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+  if (/manutencao|cilios|lash|volume/.test(n)) return 15
+  if (/gel|alongamento|fibra|blindagem|sobrancelha|henna|depila/.test(n)) return 21
+  if (/manicure|pedicure|unha|esmalta|escova/.test(n)) return 15
+  if (/retoque|raiz|limpeza de pele|hidrata/.test(n)) return 30
+  if (/corte|coloracao|tintura|mechas|luzes/.test(n)) return 45
+  if (/progressiva|selagem|alisamento|botox/.test(n)) return 90
+  return null
+}
+function PrazoDeVolta({ nome, valor, onMudar }) {
+  const sug = prazoSugerido(nome)
+  const atual = Number(valor) > 0 ? Number(valor) : null
+  const fora = atual && !PRAZOS.includes(atual)
+  const ligado = Boolean(atual)
+  return (
+    <div className={'svc-volta' + (ligado ? ' ligado' : '')} data-teste="svc-volta">
+      <div className="svc-volta-topo">
+        <span className="svc-volta-titulo"><RefreshCw size={17} aria-hidden="true" /> Lembrar a cliente de voltar</span>
+        <AjudaRetorno />
+        <button type="button" className={'switch' + (ligado ? ' on' : '')} role="switch" aria-checked={ligado} aria-label="Lembrar a cliente de voltar" onClick={() => onMudar(ligado ? '' : (sug ?? 30))} data-teste="svc-volta-liga" />
+      </div>
+      {!ligado && <small>Desligado: este serviço não entra em Retornos e ninguém é lembrada de voltar.{sug ? ` Para este serviço, o comum é voltar em ${sug} dias.` : ''}</small>}
+      {ligado && <>
+        <small>De quanto em quanto tempo ela volta? Ao concluir o atendimento a MIMO sugere marcar a volta nesse prazo, e quem não marcar aparece em Retornos.</small>
+        <div className="rt-chips">
+          {PRAZOS.map((d) => <button key={d} type="button" className={atual === d ? 'on' : ''} onClick={() => onMudar(d)}>{d} dias{sug === d && atual !== d ? <em>sugestão</em> : null}</button>)}
+        </div>
+        <div className="svc-volta-outro"><span>Outro prazo:</span><input type="number" min="1" max="365" inputMode="numeric" value={fora ? atual : ''} onChange={(e) => onMudar(e.target.value)} placeholder="ex.: 25" aria-label="Outro prazo, em dias" /><span>dias</span></div>
+      </>}
+    </div>
+  )
+}
+
 const FORM_VAZIO = {
   name: '',
   description: '',
@@ -30,6 +69,7 @@ const FORM_VAZIO = {
   categoria_id: '',   // vazio = o app chuta pelo nome
   regiao: '',         // a parte do corpo (em desenho): vazio = o palpite pelo nome e pela categoria
   catalogo_item_id: '',   // o item do catálogo (2.91); vazio = serviço personalizado
+  return_days: '',   // 5.90: de quanto em quanto tempo a cliente volta (vazio = não se aplica)
 }
 
 const MAX_IMAGENS = 3
@@ -246,6 +286,7 @@ export default function AdminServices() {
       categoria_id: service.categoria_id ?? '',
       regiao: service.regiao ?? '',
       catalogo_item_id: service.catalogo_item_id ?? '',
+      return_days: service.return_days ?? '',
     })
     setOrigem(service.catalogo_item_id ? (catalogo?.porId.get(service.catalogo_item_id)?.caminho ?? null) : null)
     setImagens((service.images ?? []).map((url) => ({ url })))
@@ -436,6 +477,7 @@ export default function AdminServices() {
         categoria_id: form.categoria_id || null,
         ...(comPartes ? { regiao: form.is_combo ? 'varias' : regiaoDoServico() } : {}),
         catalogo_item_id: form.catalogo_item_id || null,
+        return_days: Number(form.return_days) > 0 ? Math.min(365, Math.round(Number(form.return_days))) : null,
       }
 
       const antigas =
@@ -790,6 +832,8 @@ export default function AdminServices() {
             </label>
           </div>}
           {!form.is_combo && <APartirOpcao ligado={form.a_partir} onMudar={(a_partir) => setForm({ ...form, a_partir })} preco={Number(String(form.price).replace(',', '.')) || null} />}
+
+          <PrazoDeVolta nome={form.name} valor={form.return_days} onMudar={(return_days) => setForm({ ...form, return_days })} />
 
           <div className="form-actions">
             {editing !== 'new' && (

@@ -1567,3 +1567,16 @@ Só front. `CopilotoAbordagem.jsx`: componente `Selo` (`pa-selo enviado|entregue
 - **`evolution/Caddyfile`**: trecho `(sessao_no_servidor)`: `POST /_sessao` responde 204 com `X-Mimo-Sessao: guardada` e um `Set-Cookie` (domínio raiz, `Max-Age` de um ano, `Secure`, `SameSite=Lax`) para cada cookie de sessão recebido (`sb-{$SUPABASE_REF}-auth-token` inteiro ou `.0` a `.7`), só se o valor tiver a forma de `encodeURIComponent`. Importado no bloco do site/painel e no bloco curinga dos salões.
 - **`src/lib/supabase.js`**: `armazemEmCookie` grava como antes e chama `firmarNoServidor()` (um pedido por vez; sessão trocada ou apagada com o pedido no ar é regravada/apagada de novo ao voltar; `removeItem` cancela o pedido; sem o cabeçalho `X-Mimo-Sessao` desiste até recarregar). Ao abrir, 4 s depois, firma a sessão que já existia.
 - **Motivo**: o WebKit limita a 7 dias os cookies criados por `document.cookie`; os criados por resposta HTTP do próprio servidor não.
+
+## Evolução 5.90.0
+
+- **`supabase/394_retornos.sql`**: tabelas `retornos_config` (uma linha por salão: `ligado`, `dias_antes` 0/3/7, `limite` 1 a 50, `hora`, `segunda`, `rodou_em`) e `retornos_eventos` (`tipo` auto/segunda/manual/marcou, `origem_id` = o atendimento concluído que abriu o prazo; índice único por origem e tipo para auto, segunda e marcou). Sem política de acesso direto.
+  - `retorno_chave(tel, cliente, ficha)`: a mesma pessoa pelo WhatsApp, senão pela conta, senão pela ficha.
+  - `retornos_base(salao)` (interna): por cliente e serviço com `return_days > 0`, o último concluído, `prazo_em`, `pode`/`motivo` (sem WhatsApp, avisos desligados, SAIR no `whatsapp_inbox`) e `tem_futuro`.
+  - `retornos_do_salao(salao)` (só `is_admin_do_salao`): `config` (com `canal_ok`, `assistente`, `servicos_com_prazo`), `resumo`, `para_chamar` (prazo entre hoje − 60 e hoje + 7, sem chamado), `chamadas` (45 dias), `voltaram` (30 dias: `marcou`, ou horário criado depois do chamado).
+  - `retornos_config_salvar(salao, cfg)`, `retorno_chamar(retorno)` (fila `message_outbox` com `kind = 'convite_retorno'` quando o canal é evolution/cloud; senão devolve `telefone` e `texto`; uma vez a cada 24 h).
+  - `retorno_sugerir(appointment, comanda, dia)` e `retorno_marcar(origem, dia, hora)` (para `atende_no_salao`): a volta é marcada por `encaixar_cliente` / `encaixar_atendimento`, com os avisos de sempre.
+  - `retornos_enviar(relogio)` (interna) e `rodar_rotinas` refeita com a chamada no fim, protegida.
+- **`src/components/Retorno.jsx`**: `AjudaRetorno`, `JaMarcarRetorno`, `RetornoAoConcluir`. Usados em `FecharComanda`/`AdminPdv`, `agenda/FolhaDoHorario`, `QuadroDoDia`, `AgendaDia`, `FecharDia` (só o da profissional) e `AdminRetornos`.
+- **`src/pages/admin/AdminRetornos.jsx`** (`/admin/retornos`, item "Retornos" no menu), **`AdminServices.jsx`** (`PrazoDeVolta`: interruptor, prazos, sugestão pelo nome, grava `return_days`), **`src/retornos.css`** (sem regra própria de modo escuro: o painel escurece por inversão).
+- **Demonstração**: `retornos_do_salao`, `retornos_config_salvar`, `retorno_chamar`, `retorno_sugerir`, `retorno_marcar`.

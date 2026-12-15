@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { RetornoAoConcluir } from './Retorno'
 import { X, Receipt, Ban, Clock, UserRound, Sparkles, GripVertical, ChevronLeft, ChevronRight, Star, History, Plus, Heart, AlertTriangle, ZoomIn, ZoomOut, Hourglass, Check, UserX, CalendarClock, MessageCircle, RotateCcw, CircleDollarSign, Lock } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { useDialogo } from '../context/DialogoContext'
@@ -148,6 +149,7 @@ export default function QuadroDoDia({ dia, agenda, semana = [], onTrocarDia, pro
   }
 
   // 4.0 (agenda): concluir, não veio e perdoar a falta, como na lista
+  const [retorno, setRetorno] = useState(null)   // retorno (5.90): concluiu? pergunta se já quer marcar a volta
   async function acao(fn) {
     setOcupado(true); setErro('')
     const r = await fn()
@@ -165,6 +167,7 @@ export default function QuadroDoDia({ dia, agenda, semana = [], onTrocarDia, pro
     : <em>{b.motivo || 'Bloqueado'}</em>)
   return (
     <div className={'quadro' + (ehAgenda ? ' quadro-agenda' : '')}>
+      {retorno && <RetornoAoConcluir alvo={retorno.alvo} dica={retorno.dica} onFechar={() => setRetorno(null)} />}
       {erro && <div className="alert alert-error quadro-erro">{erro}<button type="button" onClick={() => setErro('')} aria-label="Fechar">×</button></div>}
       <div className="quadro-nav">
         <div className="quadro-nav-dia">
@@ -333,7 +336,7 @@ export default function QuadroDoDia({ dia, agenda, semana = [], onTrocarDia, pro
               // 4.0 (agenda): as ações num bloco só, e nada (nem a linha) quando não sobra ação (concluído com comanda)
               const vivo = (aberto.status === 'pendente' || aberto.status === 'confirmado') && !aberto.comanda_id
               const itens = [
-                aberto.status === 'confirmado' && jaComecou(aberto, dia) && <button key="c" type="button" className="btn btn-primary" disabled={ocupado} onClick={() => acao(() => concluirHorario(aberto, confirmar, pedirValor))}><Check size={15} /> Concluir</button>,
+                aberto.status === 'confirmado' && jaComecou(aberto, dia) && <button key="c" type="button" className="btn btn-primary" disabled={ocupado} data-teste="quadro-concluir" onClick={() => { const h = aberto; acao(async () => { const r = await concluirHorario(h, confirmar, pedirValor); if (r.ok) setRetorno({ alvo: { appointment: h.id }, dica: { cliente: h.cliente, servico: h.servico, profissional: h.profissional } }); return r }) }}><Check size={15} /> Concluir</button>,
                 faltaValor(aberto) && <button key="v" type="button" className="btn btn-primary" disabled={ocupado} onClick={() => acao(() => informarValor(aberto, pedirValor))}><CircleDollarSign size={15} /> Informar o valor</button>,
                 aberto.status === 'confirmado' && passouDaTolerancia(aberto, dia) && <button key="f" type="button" className="btn btn-ghost" disabled={ocupado} onClick={() => acao(() => marcarFalta(aberto, confirmar))}><UserX size={15} /> Não veio</button>,
                 aberto.status === 'faltou' && <button key="p" type="button" className="btn btn-ghost" disabled={ocupado} onClick={() => acao(() => perdoarFalta(aberto))}><RotateCcw size={15} /> Perdoar a falta</button>,

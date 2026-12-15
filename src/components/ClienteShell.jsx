@@ -62,7 +62,7 @@ export default function ClienteShell({ children, titulo, voltar, semTopo = false
           <NavLink to="/saloes" className="admin-sidebar-item"><Compass size={18} /><span>Guia de salões</span></NavLink>
         </nav>
         <div className="admin-sidebar-rodape pro-sidebar-rodape">
-          <button type="button" className="cli-sidebar-qr" onClick={() => navigate('/cliente/entrar')}><ScanLine size={18} /><span><strong>Entrar em um salão</strong><small>Com o código ou o link dele</small></span></button>
+          <button type="button" className="cli-sidebar-qr" onClick={() => navigate('/cliente/entrar')}><ScanLine size={18} /><span><strong>Entrar em um salão</strong><small>Com o QR ou o link dele</small></span></button>
         </div>
       </aside>
 

@@ -77,7 +77,8 @@ export default function ProtectedRoute({ children, requireRole, permitirSemVincu
     )
   }
   if (role === 'cliente' && !permitirSemVinculo && vinculos.length === 0) {
-    return <Navigate to="/cliente/entrar" replace />
+    // 5.87: sem salão ela não para mais numa tela de bloqueio: vai para o início, que recebe e explica
+    return <Navigate to="/cliente/home" replace />
   }
 
   // termos novos publicados pela plataforma (120): aceita antes de seguir

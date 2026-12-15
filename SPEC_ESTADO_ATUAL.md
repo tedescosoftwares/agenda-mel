@@ -1526,3 +1526,10 @@ Só front. `CopilotoAbordagem.jsx`: componente `Selo` (`pa-selo enviado|entregue
 ## Evolução 5.86.1
 
 - **`pages/cliente/Entrar.jsx`**: o invólucro passa a `page-center login-bg entrar-bg`, para a camada de compatibilidade de `entrada.css` valer também aqui.
+
+## Evolução 5.87.0
+
+- **`RotasCliente.jsx`**: `L` (`permitirSemVinculo`) em `home`, `meus-agendamentos`, `perfil` e `notificacoes`. **`ProtectedRoute.jsx`**: cliente sem vínculo vai para `/cliente/home` (antes `/cliente/entrar`).
+- **`ClienteHome.jsx`**: com `agendas.length === 0` rende `BoasVindasSemSalao` (o que é a MIMO, "funciona com o seu salão", guia/QR/link, o que ela faz, indicar o salão por `navigator.share` ou `wa.me`). Estilos `.bv*` em `app.css`.
+- **`Entrar.jsx`**: `?modo=link` abre direto no campo do link; "Cancelar" da câmera volta à tela anterior.
+- **Demonstração**: `?semsalao=1` (guarda em `sessionStorage`) faz `minhas_agendas` devolver vazio.

@@ -24,6 +24,8 @@ import ClientePagamento from '../pages/cliente/ClientePagamento'
 import ClienteComanda from '../pages/cliente/ClienteComanda'
 
 const C = ({ children }) => <ProtectedRoute requireRole="cliente">{children}</ProtectedRoute>
+// 5.87: as telas que abrem mesmo para quem ainda não está em nenhum salão (o início explica a MIMO e leva ao salão)
+const L = ({ children }) => <ProtectedRoute requireRole="cliente" permitirSemVinculo>{children}</ProtectedRoute>
 
 export default function RotasCliente() {
   return (
@@ -31,7 +33,7 @@ export default function RotasCliente() {
       <Route index element={<Navigate to="/cliente/home" replace />} />
       <Route path="entrar" element={<ProtectedRoute requireRole="cliente" permitirSemVinculo><Entrar /></ProtectedRoute>} />
       <Route path="completar" element={<ProtectedRoute requireRole="cliente" permitirSemVinculo permitirSemTelefone permitirPrimeiroAcesso><CompletarPerfil /></ProtectedRoute>} />
-      <Route path="home" element={<C><ClienteHome /></C>} />
+      <Route path="home" element={<L><ClienteHome /></L>} />
       <Route path="profissionais" element={<C><ClienteProfissionais /></C>} />
       <Route path="profissional/:id" element={<C><ClienteProfissional /></C>} />
       <Route path="profissional/:id/servicos" element={<C><AgendarServicos /></C>} />
@@ -40,11 +42,11 @@ export default function RotasCliente() {
       <Route path="agendamento/confirmar" element={<C><AgendarConfirmar /></C>} />
       <Route path="agendamento/sucesso/:id" element={<C><AgendarSucesso /></C>} />
       <Route path="agendamento/:id" element={<C><ClienteAgendamento /></C>} />
-      <Route path="meus-agendamentos" element={<C><ClienteAgenda /></C>} />
+      <Route path="meus-agendamentos" element={<L><ClienteAgenda /></L>} />
       <Route path="fila-espera" element={<C><FilaEspera /></C>} />
-      <Route path="perfil" element={<C><ClientePerfil /></C>} />
+      <Route path="perfil" element={<L><ClientePerfil /></L>} />
       <Route path="indicacao" element={<C><Indicacao /></C>} />
-      <Route path="notificacoes" element={<C><Notificacoes /></C>} />
+      <Route path="notificacoes" element={<L><Notificacoes /></L>} />
       <Route path="salao/:id" element={<C><ClienteSalao /></C>} />
       <Route path="salao/:id/categoria/:cat" element={<C><ClienteCategoria /></C>} />
       <Route path="servico/:id" element={<C><ClienteServico /></C>} />

@@ -298,6 +298,13 @@ export function demoEquipeIncluir({ email, nome, confirma }) {
 
 const CONFIG_PUBLICA_DEMO = { instagram: 'mimo.com.vc', agendar_sem_cadastro: 'ligado', entrar_por_codigo: 'ligado' }   // 3.99.1: o @ e o convite do Instagram do guia (Plataforma › Guia › Instagram)
 let demoAvisaProfissional = true   // 3.98.3: "depois que a casa confirmar" (só enquanto a página vive)
+function DEMO_SEM_SALAO() {
+  try {
+    if (/[?&]semsalao=1/.test(window.location.search)) sessionStorage.setItem('mimo-demo-sem-salao', '1')
+    return sessionStorage.getItem('mimo-demo-sem-salao') === '1'
+  } catch { return false }
+}
+
 // 5.82: novidades de exemplo (textos de coisas que existem de verdade no painel)
 let NOVIDADES_VISTAS = false
 const NOVIDADES = [
@@ -435,7 +442,8 @@ const RPC = {
   clientes_para_retorno: () => [{ client_id: 'c2', nome: 'Juliana Silva', dias_sem_vir: 52, ultimo_servico: 'Manicure', ja_chamada: false }, { client_id: 'c3', nome: 'Carla Mendes', dias_sem_vir: 61, ultimo_servico: 'Escova', ja_chamada: false }, { client_id: 'c4', nome: 'Mariana Souza', dias_sem_vir: 48, ultimo_servico: 'Spa dos pés', ja_chamada: true }],
   config_retorno: () => [{ winback_after_days: 45, winback_cooldown_days: 45, followup_active: true, reminder_hours_before: 24 }],
   resumo_do_salao: () => profissionais.map((p, i) => ({ professional_id: p.id, nome: p.name, atendimentos: [48, 36, 28, 16][i], faturamento_cents: [384000, 288000, 196000, 116000][i], faltas: [1, 2, 0, 0][i], ocupacao_bps: [8200, 7100, 6400, 4300][i] })),
-  minhas_agendas: () => [{ salao: { id: SALAO, nome: 'Studio Mel', tipo: 'salao', cidade: 'Santos', codigo: 'MEL2K5' }, entrou_em: mais(-40), como: 'qr', trazida_por: { id: 'pr1', nome: 'Ana Oliveira', ativa: true }, profissionais: profissionais.map((p) => ({ id: p.id, nome: p.name, foto: p.photo_url, especialidade: p.especialidade ?? null, slug: p.slug })) }],
+  // 5.87: ?semsalao=1 mostra o app de quem ainda não está em nenhum salão (vale enquanto a aba estiver aberta)
+  minhas_agendas: () => DEMO_SEM_SALAO() ? [] : [{ salao: { id: SALAO, nome: 'Studio Mel', tipo: 'salao', cidade: 'Santos', codigo: 'MEL2K5' }, entrou_em: mais(-40), como: 'qr', trazida_por: { id: 'pr1', nome: 'Ana Oliveira', ativa: true }, profissionais: profissionais.map((p) => ({ id: p.id, nome: p.name, foto: p.photo_url, especialidade: p.especialidade ?? null, slug: p.slug })) }],
   resolver_codigo: ({ chave }) => String(chave).toUpperCase() === 'MEL2K5'
     ? { tipo: 'salao', codigo: 'MEL2K5', nome: 'Studio Mel', foto: null, profissional_id: null, salao: { id: SALAO, nome: 'Studio Mel', cidade: 'Santos', tipo: 'salao' } }
     : { tipo: 'profissional', codigo: 'ANA7K2', nome: 'Ana Oliveira', foto: FOTO(47), especialidade: 'Nail designer · gel e decoradas', profissional_id: 'pr1', salao: { id: SALAO, nome: 'Studio Mel', cidade: 'Santos', tipo: 'salao' } },

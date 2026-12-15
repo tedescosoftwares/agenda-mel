@@ -9,10 +9,57 @@ import { supabase } from '../../lib/supabase'
 import { useAuth } from '../../context/AuthContext'
 import { SearchIcon } from '../../components/icons'
 import { formatPreco, formatDuracao } from '../../lib/format'
-import { Sparkles, Store, MapPin, ChevronRight, Star, Wallet } from 'lucide-react'
+import { Sparkles, Store, MapPin, ChevronRight, Star, Wallet, Search, ScanLine, Link2, CalendarCheck, BellRing, RefreshCw, Share2, Heart } from 'lucide-react'
 import { MODOS } from '../../lib/pagamento'
 import { tomarDepois } from '../../lib/convite'
 import { precoEscrito, prefixoAPartir } from '../../../packages/core/salao.js'
+
+// 5.87: o início de quem criou a conta e ainda não está na agenda de nenhum salão. Diz o que é a MIMO para a cliente,
+// que ela marca nos salões que usam a MIMO, e os três jeitos de achar o dela: o guia, o QR do salão e o link.
+function BoasVindasSemSalao({ nome }) {
+  const navigate = useNavigate()
+  function indicar() {
+    const texto = 'Oi! Eu queria marcar meus horários com você pelo app da MIMO. Dá uma olhada: https://mimo.com.vc'
+    if (navigator.share) navigator.share({ text: texto }).catch(() => {})
+    else window.open(`https://wa.me/?text=${encodeURIComponent(texto)}`, '_blank', 'noopener')
+  }
+  return (
+    <div className="bv" data-teste="bv-sem-salao">
+      <section className="bv-topo">
+        <span className="bv-selo"><Heart size={13} aria-hidden="true" /> Bem-vinda à MIMO</span>
+        <h2>{nome ? `Oi, ${nome}! ` : ''}Sua conta está pronta.</h2>
+        <p>A MIMO é o app de agendamento dos salões de beleza. Por aqui você vê os horários livres do seu salão e marca em segundos, sem ligar e sem esperar resposta.</p>
+      </section>
+
+      <section className="bv-cartao">
+        <span className="bv-cartao-icone" aria-hidden="true"><Store size={22} /></span>
+        <div>
+          <strong>A MIMO funciona com o seu salão</strong>
+          <p>Se o salão que você frequenta usa a MIMO, você já pode marcar nele por aqui. É só encontrar o salão e escolher o horário.</p>
+        </div>
+        <button type="button" className="btn btn-primary btn-block" onClick={() => navigate('/saloes')} data-teste="bv-guia"><Search size={18} aria-hidden="true" /> Encontrar meu salão</button>
+        <div className="bv-duas">
+          <button type="button" className="btn btn-ghost" onClick={() => navigate('/cliente/entrar?modo=camera')}><ScanLine size={17} aria-hidden="true" /> Ler o QR do salão</button>
+          <button type="button" className="btn btn-ghost" onClick={() => navigate('/cliente/entrar?modo=link')}><Link2 size={17} aria-hidden="true" /> Tenho o link</button>
+        </div>
+      </section>
+
+      <section className="bv-como">
+        <h3>O que você faz pela MIMO</h3>
+        <ul>
+          <li><span aria-hidden="true"><CalendarCheck size={18} /></span><div><b>Marca na hora</b><small>Vê o que está livre e escolhe o melhor horário para você.</small></div></li>
+          <li><span aria-hidden="true"><BellRing size={18} /></span><div><b>Recebe o lembrete</b><small>A confirmação e o aviso antes do horário chegam no seu celular.</small></div></li>
+          <li><span aria-hidden="true"><RefreshCw size={18} /></span><div><b>Remarca sem ligar</b><small>Mudou o plano? Troca ou cancela o horário pelo app.</small></div></li>
+        </ul>
+      </section>
+
+      <section className="bv-indicar">
+        <div><strong>Seu salão ainda não usa a MIMO?</strong><small>Mande o convite para ele. É rápido de começar.</small></div>
+        <button type="button" className="btn btn-ghost" onClick={indicar}><Share2 size={16} aria-hidden="true" /> Indicar</button>
+      </section>
+    </div>
+  )
+}
 
 // Início da cliente (tela 03 do painel): saudação, busca, a fileira de
 // profissionais, e os serviços em destaque. É a vitrine — tudo aqui
@@ -111,6 +158,9 @@ export default function ClienteHome() {
       .sort((a, b) => b.quem.length - a.quem.length)
       .slice(0, 4)
   }, [vinculos, profissionais, t, destaquesConfig])
+
+  // 5.87: ainda não está em nenhum salão: em vez de uma tela de bloqueio, o início recebe, explica a MIMO e leva ao salão
+  if (agendas && agendas.length === 0) return <ClienteShell><BoasVindasSemSalao nome={nome} /></ClienteShell>
 
   return (
     <ClienteShell>

@@ -18,7 +18,7 @@ export default function Entrar() {
   const [q] = useSearchParams()
   const { vinculos, recarregarVinculos, signOut, profile } = useAuth()
   const { avisar, confirmar } = useDialogo()
-  const [modo, setModo] = useState(q.get('modo') === 'camera' ? 'camera' : 'menu') // menu | camera | codigo
+  const [modo, setModo] = useState(q.get('modo') === 'camera' ? 'camera' : q.get('modo') === 'link' ? 'codigo' : 'menu') // menu | camera | codigo
   const [texto, setTexto] = useState('')
   const [erro, setErro] = useState('')
   const [enviando, setEnviando] = useState(false)
@@ -72,7 +72,7 @@ export default function Entrar() {
           <>
             <LeitorQr onLido={lido} onErro={erroCamera} />
             <button className="btn btn-ghost btn-block" onClick={() => { setErro(''); setModo('codigo') }} disabled={enviando}>Colar o link do salão</button>
-            <button className="btn btn-ghost btn-block" onClick={() => (jaTem ? navigate(-1) : setModo('menu'))} disabled={enviando}>{enviando ? 'Entrando…' : 'Cancelar'}</button>
+            <button className="btn btn-ghost btn-block" onClick={() => navigate(-1)} disabled={enviando}>{enviando ? 'Entrando…' : 'Cancelar'}</button>
           </>
         )}
 

@@ -1464,3 +1464,10 @@ Só front. `CopilotoAbordagem.jsx`: componente `Selo` (`pa-selo enviado|entregue
 - **Ordem de publicação**: B (389) antes de 9. Com a função nova e o banco antigo, cancelar falha com erro (ela diz que não conseguiu) e `ficar_quieta` não silencia.
 - **Não coberto**: a máscara do comando de exportação deixa passar nome de salão nas frases da assistente, endereço e nome de quem não tem cadastro; `ensaio_assistente.sql` falha no caso Q (lista de horários de uma data fixa), sem relação com esta entrega.
 
+## Evolução 5.81.1 (migração 390)
+
+- **`supabase/390_apresentacao_por_conversa.sql`**: `bot_contexto.ja_falou` = mensagem `agente` para o número hoje (data em America/Sao_Paulo) ou nas últimas 3 h. Substitui a janela de 30 dias da 389.
+- **`agente.ts`**: `deveCalar` só devolve `true` quando a última fala é nossa, tem menos de 12 h e já era cortesia (`ehCortesia`: sem "?", e despedida, gentileza declarada ou até 90 caracteres); para "sim/ok/pode ser" exige despedida ou gentileza declarada (`fechouMesmo`), nunca só o tamanho. Sem fala nossa antes, ou com fala de outro dia, ela responde. Regra nova no texto fixo: "Educação sempre" (uma frase, sem apresentação, sem oferta, sem pergunta). `ficar_quieta` com `conversa_pessoal` ou `nao_e_cliente` segue para uma rodada de despedida (`DEPOIS_DE_CALAR`; se o modelo cair, `despedidaPessoal`); com `mensagem_automatica` nada sai (`motivo: 'quieta'`).
+- **`whatsapp-webhook`**: `acoes.calou` conta como ação feita (a despedida não é descartada quando chega mensagem nova).
+- **Testes**: `agente.teste.ts` com 47 casos; `ensaio_assistente_certeira.sql` cobre a apresentação por dia (D2b, D3).
+

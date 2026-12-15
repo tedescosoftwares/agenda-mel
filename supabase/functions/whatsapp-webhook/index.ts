@@ -1001,7 +1001,7 @@ Deno.serve(async (req) => {
         // 389: ela estava quieta com este número por achar a conversa pessoal e a pessoa falou de serviço ou horário: volta
         if (temAssuntoDoSalao(m.texto)) await db.rpc('bot_voltar_a_ouvir', { salao, tel: m.telefone }).then(() => {}, () => {})
         const ag = await conversar(db, salao!, m.telefone, m.texto, { instancia: m.instancia ?? null })
-        // 389: reação, risada ou agradecimento solto: nada sai (nem a resposta pronta antiga) e nada é gasto
+        // 390: ela já tinha respondido com educação e veio só outro emoji ou "ok": nada sai (nem a resposta pronta antiga)
         if (ag.motivo === 'sem_assunto') { respostas.push('assistente[sem assunto: quieta]'); return 'calada' as const }
         // 3.99 (248): número que ela não responde (a equipe, a lista do salão): nada sai, nem a resposta pronta
         if (ag.motivo === 'nao_responder') { respostas.push('assistente[não responde este número]'); return 'calada' as const }
@@ -1016,13 +1016,14 @@ Deno.serve(async (req) => {
         if (ag.provedor || ag.erro) await db.rpc('registrar_chamada_ia', registroDaConversa(salao!, m.telefone, ag)).then(() => {}, () => {})
         if (ag.erro) console.error('agente:', ag.erro)
         if (ag.falhas.length && ag.resposta) console.error('agente: a reserva respondeu depois de', ag.falhas.join(' | '))
-        // 389: ela decidiu não responder (conversa pessoal, mensagem automática): silêncio, sem a resposta pronta antiga
-        if (ag.motivo === 'quieta') { respostas.push('assistente[não é para o salão: quieta 12 h]'); return 'calada' as const }
+        // 390: mensagem automática, corrente ou propaganda: silêncio, sem a resposta pronta antiga (a conversa pessoal recebe
+        // a despedida educada dela, que sai normalmente abaixo)
+        if (ag.motivo === 'quieta') { respostas.push('assistente[mensagem automática: quieta 12 h]'); return 'calada' as const }
         if (!ag.resposta) return 'sem_resposta' as const
         // 389: chegou mensagem nova enquanto ela escrevia e ela ainda não fez nada na agenda: a resposta velha não sai;
         // a mensagem nova responde as duas (o que ela já fez, marcar ou cancelar, sai sempre)
         const a = ag.acoes
-        if (!(a.marcou || a.remarcou || a.cancelou || a.chamou || a.encerrou) && await chegouOutra(salao!, m.telefone, m.id ?? null)) return 'pulou_tarde' as const
+        if (!(a.marcou || a.remarcou || a.cancelou || a.chamou || a.encerrou || a.calou) && await chegouOutra(salao!, m.telefone, m.id ?? null)) return 'pulou_tarde' as const
         respostas.push(`agente[${ag.provedor}:${ag.ferramentas.join(',')}]`)
         respostas.push(`${m.telefone}: ${ag.resposta}`)
         // dentro da vez: a próxima mensagem desse número já encontra esta resposta no histórico

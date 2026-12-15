@@ -1,4 +1,4 @@
--- Ensaio da 389 (5.81.0): a assistente enxerga o horário que o salão marcou só com o telefone, cancela por ele, não se
+-- Ensaio da 389 e da 390 (5.81.0 e 5.81.1): a assistente enxerga o horário que o salão marcou só com o telefone, cancela por ele, não se
 -- apresenta duas vezes, sabe o que já fez, cala 12 h quando a equipe responde, cala quando a conversa é pessoal e não
 -- responde número da própria MIMO. Dados fictícios. Desfaz no fim.
 begin;
@@ -62,16 +62,20 @@ begin
   -- D. o que ela já fez e se já falou
   if (r ->> 'ja_falou')::boolean then raise exception 'D1: ja_falou sem ter falado'; end if;
   if (r -> 'feitos' ->> 'cancelou')::int <> 0 then raise exception 'D2: feitos começou sujo'; end if;
+  -- 390: falou há três dias: hoje é outra conversa, ela se apresenta de novo
   insert into public.message_outbox (salon_id, telefone, kind, corpo, canal, liberado_em, status, enviado_em)
   values (salao, tel, 'agente', 'Oi! Aqui é a assistente.', 'evolution', now(), 'enviado', now() - interval '3 days');
+  if ((public.bot_contexto(salao, tel, 'salao-389', true)) ->> 'ja_falou')::boolean then raise exception 'D2b: conversa de três dias atrás contou como a de hoje'; end if;
+  insert into public.message_outbox (salon_id, telefone, kind, corpo, canal, liberado_em, status, enviado_em)
+  values (salao, tel, 'agente', 'Oi! Aqui é a assistente.', 'evolution', now(), 'enviado', now() - interval '20 minutes');
   insert into public.ia_chamadas (salon_id, telefone, modelo, acoes, respondeu, criado_em) values
     (salao, public.telefone_e164(tel), 'x', '{"marcou":1,"cancelou":0,"remarcou":0}', true, now() - interval '20 minutes'),
     (salao, public.telefone_e164(tel), 'x', '{"marcou":0,"cancelou":1,"remarcou":0}', true, now() - interval '5 minutes'),
     (salao, public.telefone_e164(tel), 'x', '{"marcou":0,"cancelou":1,"remarcou":0}', true, now() - interval '9 hours');
   r := public.bot_contexto(salao, tel, 'salao-389', true);
-  if (r ->> 'ja_falou')::boolean is not true then raise exception 'D3: não lembrou que já falou com ela'; end if;
+  if (r ->> 'ja_falou')::boolean is not true then raise exception 'D3: não lembrou que já falou com ela nesta conversa'; end if;
   if r -> 'feitos' <> '{"marcou":1,"cancelou":1,"remarcou":0}'::jsonb then raise exception 'D4: feitos = %', r -> 'feitos'; end if;
-  raise notice 'C/D cliente com conta segue igual; ela sabe que já se apresentou e o que fez nas últimas 6 h';
+  raise notice 'C/D cliente com conta segue igual; apresenta-se uma vez por conversa (por dia) e sabe o que fez nas últimas 6 h';
 
   -- E. a equipe respondeu pelo celular: 12 h de silêncio
   r := public.assistente_fromme('salao-389', tel, 'oi, já te respondo por aqui', 'ens-389-e', true);

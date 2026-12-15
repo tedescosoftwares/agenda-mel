@@ -6,12 +6,13 @@ import AmbienteErrado from './AmbienteErrado'
 import Aguardando from '../pages/pro/Aguardando'
 import AceiteGate from './AceiteGate'
 import { precisaCompletar } from '../lib/oauth'
+import { guardarDepois } from '../lib/convite'
 
 // permitirSemVinculo: a tela "Entrar numa agenda" é a única que uma
 // cliente sem vínculo pode ver. Todas as outras mandam para lá.
 export default function ProtectedRoute({ children, requireRole, permitirSemVinculo = false, permitirPrimeiroAcesso = false, permitirOnboarding = false, permitirSemTelefone = false }) {
   const { user, role, loading, vinculos, profile, erroRede, recarregarVinculos, salao, negocio, professional, acesso, mestre } = useAuth()
-  const { pathname } = useLocation()
+  const { pathname, search } = useLocation()
 
   if (loading) {
     return (
@@ -22,6 +23,9 @@ export default function ProtectedRoute({ children, requireRole, permitirSemVincu
   }
 
   if (!user) {
+    // 5.90.2: o link de avaliar que chega no WhatsApp (/cliente/agendamento/<id>?avaliar=1) aberto por quem não está
+    // logada: guarda o destino, e depois de entrar ela cai na avaliação, não na Home
+    if (AMBIENTE !== 'pro' && /^\/cliente\/agendamento\//.test(pathname)) guardarDepois(pathname + search)
     return <Navigate to={AMBIENTE === 'pro' ? '/pro/entrar' : '/login'} replace />
   }
 

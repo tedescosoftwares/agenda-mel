@@ -1584,3 +1584,8 @@ Só front. `CopilotoAbordagem.jsx`: componente `Selo` (`pa-selo enviado|entregue
 ## Evolução 5.90.1
 
 - **`src/lib/novidades.js`**: ícone `retorno` (`RefreshCw`) em `ICONES` e `/admin/retornos` em `DESTINOS`.
+
+## Evolução 5.90.2
+
+- **`supabase/395_agradecimento_pede_avaliacao.sql`**: `montar_texto_whatsapp` (a da 246) lê o nome do salão, troca o `link` de `pos_atendimento` (com horário) por `<app_url>/cliente/agendamento/<id>?avaliar=1` e, sem modelo editado, escreve o agradecimento com o pedido de avaliação; `modelos_de_mensagem.padrao`, `descricao` e `variaveis` de `pos_atendimento` atualizados.
+- **`components/ProtectedRoute.jsx`**: sem sessão em `/cliente/agendamento/…`, guarda o destino (`guardarDepois`) antes de mandar ao login.

@@ -1455,3 +1455,12 @@ Só front. `CopilotoAbordagem.jsx`: componente `Selo` (`pa-selo enviado|entregue
 - `landing.css`: `.ld-captura > * { min-width: 0 }` corrige um corte de 17 px que o formulário de contato tinha no celular.
 - Componentes que a home deixou de usar e continuam em `Secoes.jsx`/`Mocks.jsx`: `RotinaCartas`, `Historias`, `AntesDepois`, `ProdutoReal`, `Tamanhos`, `PorQue`, `MockProfissional`, `MockWhats`, `MockPagamento`.
 
+## Evolução 5.81.0 (migração 389)
+
+- **`supabase/389_assistente_mais_certeira.sql`**: `bot_contexto` devolve `proximos` com os horários da conta e os de `guest_phone` (campo `pelo_salao`), `convidada` (nome, quando não há conta), `ja_falou` (mensagem `agente` nos últimos 30 dias) e `feitos` (soma de `ia_chamadas.acoes` das últimas 6 h). `bot_cancelar(salao, cliente, appt, tel default null)` cancela também por telefone (a versão de três argumentos é removida). `assistente_fromme`: pausa de 12 h. `numero_da_plataforma(tel, salao)` entra em `numero_sem_resposta`. Novas: `bot_silenciar`, `bot_voltar_a_ouvir`, `assistente_chegou_outra`. `assistente_limites` classifica `quieta:%` como `conversa_pessoal`.
+- **`supabase/functions/_shared/agente.ts`**: ferramenta `ficar_quieta` (nona); `tipoDeMensagem`, `deveCalar`, `temAssuntoDoSalao`; `afirmouSemFazer(texto, acoes, antes)` ignora negação e conta `ctx.feitos`; `textoSalao` com apresentação única e com os horários marcados pelo salão; regras novas em `textoNucleo` ("Para não perder a cliente"). `Acoes` ganhou `calou`. `conversar` devolve `motivo: 'sem_assunto'` (sem chamar modelo) ou `'quieta'`; no ensaio, a resposta é `NOTA_DO_SILENCIO`.
+- **`supabase/functions/whatsapp-webhook/index.ts`**: `ESPERA_DA_RAJADA = 7000`; `chegouOutra` antes de enviar (só quando ela não mexeu na agenda); `bot_voltar_a_ouvir` quando a mensagem tem assunto do salão; `sem_assunto` e `quieta` não deixam sair nem a resposta pronta antiga.
+- **Testes**: `agente.teste.ts` com 44 casos (14 novos, com textos fictícios); `supabase/ensaio_assistente_certeira.sql` (8 cenários, desfaz no fim).
+- **Ordem de publicação**: B (389) antes de 9. Com a função nova e o banco antigo, cancelar falha com erro (ela diz que não conseguiu) e `ficar_quieta` não silencia.
+- **Não coberto**: a máscara do comando de exportação deixa passar nome de salão nas frases da assistente, endereço e nome de quem não tem cadastro; `ensaio_assistente.sql` falha no caso Q (lista de horários de uma data fixa), sem relação com esta entrega.
+

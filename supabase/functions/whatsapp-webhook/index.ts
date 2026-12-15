@@ -16,7 +16,7 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import { enviarPor } from '../_shared/canais.ts'
 import { hashDoToken } from '../_shared/acesso.ts'
 import { classificar } from '../_shared/ia.ts'
-import { conversar, registroDaConversa } from '../_shared/agente.ts'
+import { conversar, registroDaConversa, temAssuntoDoSalao } from '../_shared/agente.ts'
 import { atenderGuia, iaDe, avisoDemora, cutucadaSalao, resgatarCliente, textoOcioso, VOTO_ILEGIVEL, type Deps as DepsGuia, type Pedido } from '../_shared/guia_whats.ts'
 import { atenderOnboarding, iaOnbDe, consultarCnpjDe, consultarCepDe, consultarRuaDe, type Deps as DepsOnb } from '../_shared/guia_onboarding.ts'
 import { atenderComercial, iaComercialDe, textoCadencia, type Deps as DepsCom } from '../_shared/comercial.ts'
@@ -68,8 +68,11 @@ const espera = (ms: number) => new Promise((r) => setTimeout(r, ms))
 // atendimento") mandava duas respostas que se contradiziam, cada uma sem ver o que a outra fez. Agora: espera um
 // instante; se chegou mensagem mais nova desse número, é ela quem responde as duas ('pulou'); se outra resposta está
 // saindo, espera ela terminar. Banco sem a 246: segue como antes.
+// 5.81 (389): a espera era de 2,5 s e "Oi" + "tudo bem?" ainda viravam duas respostas. Passa a 7 s, e quem escreve a
+// resposta confere de novo antes de enviar (chegouOutra): se chegou mensagem nova enquanto ela escrevia, desiste.
+const ESPERA_DA_RAJADA = 7000
 async function naVez<T>(salao: string, telefone: string, msgId: string | null, fazer: () => Promise<T>, rajada = true): Promise<T | 'pulou'> {
-  if (rajada) await espera(2500)
+  if (rajada) await espera(ESPERA_DA_RAJADA)
   const ate = Date.now() + 45_000
   let pegou = false
   for (;;) {
@@ -85,6 +88,13 @@ async function naVez<T>(salao: string, telefone: string, msgId: string | null, f
   } finally {
     if (pegou) await db.rpc('assistente_soltar_vez', { salao, tel: telefone, msg: msgId }).then(() => {}, () => {})
   }
+}
+
+// chegou mensagem mais nova deste número depois da que está sendo respondida? (banco sem a 389: não)
+async function chegouOutra(salao: string, telefone: string, msgId: string | null): Promise<boolean> {
+  if (!msgId) return false
+  const { data, error } = await db.rpc('assistente_chegou_outra', { salao, tel: telefone, msg: msgId })
+  return !error && data === true
 }
 
 // Responde a cliente. Por qual canal é O NÚMERO QUE RECEBEU a mensagem (m.instancia); antes isto vinha do histórico de
@@ -988,7 +998,11 @@ Deno.serve(async (req) => {
     // assistente não responder (desligada, em pausa, no teto do dia).
     if (salao && ['nada', 'sem_cadastro', 'fora_de_contexto', 'sem_horario'].includes(acao)) {
       const feito = await naVez(salao, m.telefone, m.id ?? null, async () => {
+        // 389: ela estava quieta com este número por achar a conversa pessoal e a pessoa falou de serviço ou horário: volta
+        if (temAssuntoDoSalao(m.texto)) await db.rpc('bot_voltar_a_ouvir', { salao, tel: m.telefone }).then(() => {}, () => {})
         const ag = await conversar(db, salao!, m.telefone, m.texto, { instancia: m.instancia ?? null })
+        // 389: reação, risada ou agradecimento solto: nada sai (nem a resposta pronta antiga) e nada é gasto
+        if (ag.motivo === 'sem_assunto') { respostas.push('assistente[sem assunto: quieta]'); return 'calada' as const }
         // 3.99 (248): número que ela não responde (a equipe, a lista do salão): nada sai, nem a resposta pronta
         if (ag.motivo === 'nao_responder') { respostas.push('assistente[não responde este número]'); return 'calada' as const }
         // 3.95: no número próprio, no horário do salão, a dona pode querer que a equipe responda primeiro: a mensagem
@@ -1002,7 +1016,13 @@ Deno.serve(async (req) => {
         if (ag.provedor || ag.erro) await db.rpc('registrar_chamada_ia', registroDaConversa(salao!, m.telefone, ag)).then(() => {}, () => {})
         if (ag.erro) console.error('agente:', ag.erro)
         if (ag.falhas.length && ag.resposta) console.error('agente: a reserva respondeu depois de', ag.falhas.join(' | '))
+        // 389: ela decidiu não responder (conversa pessoal, mensagem automática): silêncio, sem a resposta pronta antiga
+        if (ag.motivo === 'quieta') { respostas.push('assistente[não é para o salão: quieta 12 h]'); return 'calada' as const }
         if (!ag.resposta) return 'sem_resposta' as const
+        // 389: chegou mensagem nova enquanto ela escrevia e ela ainda não fez nada na agenda: a resposta velha não sai;
+        // a mensagem nova responde as duas (o que ela já fez, marcar ou cancelar, sai sempre)
+        const a = ag.acoes
+        if (!(a.marcou || a.remarcou || a.cancelou || a.chamou || a.encerrou) && await chegouOutra(salao!, m.telefone, m.id ?? null)) return 'pulou_tarde' as const
         respostas.push(`agente[${ag.provedor}:${ag.ferramentas.join(',')}]`)
         respostas.push(`${m.telefone}: ${ag.resposta}`)
         // dentro da vez: a próxima mensagem desse número já encontra esta resposta no histórico
@@ -1010,7 +1030,7 @@ Deno.serve(async (req) => {
         if (saiu) for (const d of ag.depois ?? []) await responderCliente({ salao, telefone: m.telefone, instancia: m.instancia ?? null, corpo: d, doAgente: true })
         return 'respondeu' as const
       })
-      if (feito === 'pulou') { respostas.push('assistente[juntou com a mensagem seguinte]'); continue }
+      if (feito === 'pulou' || feito === 'pulou_tarde') { respostas.push('assistente[juntou com a mensagem seguinte]'); continue }
       if (feito === 'esperou' || feito === 'respondeu' || feito === 'calada') continue
     }
     if (!responder) continue

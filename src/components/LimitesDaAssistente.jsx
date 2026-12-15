@@ -25,6 +25,7 @@ const MOTIVO = {
   equipe_respondeu: ['a equipe respondeu', 'eq'],
   fora_do_assunto: ['fora do assunto', 'fa'],
   ofensiva: ['ofensiva', 'of'],
+  conversa_pessoal: ['não era para o salão', 'fa'],   // 5.81 (389): ela mesma ficou quieta (conversa pessoal, mensagem automática)
 }
 function ate(iso) {
   const d = new Date(iso)

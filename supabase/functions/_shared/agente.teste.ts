@@ -6,7 +6,7 @@
 // baixo, cache na parte fixa e na última mensagem, raciocínio devolvido inteiro com as ferramentas), a reserva no Groq,
 // que depois de marcar ninguém recomeça em outro provedor, o que o salão desligou, o ensaio e a personalidade.
 import assert from 'node:assert/strict'
-import { conversar, mensagensDaConversa, textoSalao, textoNucleo, custoClaude, corpoClaude, registroDaConversa, type Ctx } from './agente.ts'
+import { conversar, mensagensDaConversa, textoSalao, textoNucleo, custoClaude, corpoClaude, registroDaConversa, afirmouSemFazer, tipoDeMensagem, deveCalar, temAssuntoDoSalao, NOTA_DO_SILENCIO, FERRAMENTAS, type Ctx } from './agente.ts'
 
 let ok = 0
 async function caso(nome: string, f: () => Promise<void> | void) {
@@ -109,7 +109,7 @@ await caso('o pedido ao Claude: sem temperatura, esforço baixo, cache só na pa
   const msgs = c.messages as Array<{ content: unknown }>
   assert.equal(typeof msgs[0].content, 'string')
   assert.deepEqual(msgs[2].content, [{ type: 'text', text: 'quero escova', cache_control: { type: 'ephemeral' } }])
-  assert.equal((c.tools as unknown[]).length, 8)
+  assert.equal((c.tools as unknown[]).length, 9)
 })
 
 await caso('Claude com ferramenta: lista os serviços, devolve o raciocínio inteiro e responde; soma uso e custo', async () => {
@@ -390,6 +390,145 @@ await caso('as regras fixas: só diz que fez com ok, usa o ref, negrito com um a
   assert.match(t, /Só diga que marcou, cancelou ou remarcou depois que a ferramenta devolveu ok/)
   assert.match(t, /ref do horário/); assert.match(t, /• 13:00/)
   assert.match(t, /Você fala em nome do salão/); assert.match(t, /o salão ainda precisa confirmar a troca/)
+})
+
+// ---- 5.81 (389): o que a leitura de 60 conversas reais mudou. Todos os textos abaixo são fictícios. ----
+const Z = { marcou: 0, remarcou: 0, cancelou: 0, chamou: 0, encerrou: 0, cadastrou: 0, calou: 0 }
+const haMin = (m: number) => new Date(Date.now() - m * 60_000).toISOString()
+
+await caso('reação, risada e agradecimento não são pergunta; "sim" e "confirmado" são resposta', () => {
+  for (const x of ['❤', '😂😂', '🙏🏻', 'kkkk', 'KKKKKKKK', 'Kkk', 'rsrs', 'hahaha', '...', '😍']) assert.equal(tipoDeMensagem(x), 'reacao', x)
+  for (const x of ['sim', 'Sim!', 'ok', 'Tá bom', 'pode ser', 'Confirmar', 'confirmado 🥰', '👍', 'não', 'Isso']) assert.equal(tipoDeMensagem(x), 'resposta', x)
+  for (const x of ['Obrigada', 'obg', 'Amém 🙏', 'Verdade', 'Até', 'bjs', 'Amei', 'Nossa']) assert.equal(tipoDeMensagem(x), 'social', x)
+  for (const x of ['oi', 'Bom dia', 'tem horário amanhã?', 'quanto é a escova', 'kkkk tem horário hoje?', 'não vou conseguir ir']) assert.equal(tipoDeMensagem(x), 'normal', x)
+})
+
+await caso('coração ou risada solta: ela fica quieta, mesmo logo depois de falar', () => {
+  assert.equal(deveCalar('❤', [{ quem: 'cliente', texto: '❤' }]), true)
+  assert.equal(deveCalar('kkkk', [{ quem: 'mimo', texto: 'Posso te ajudar com algo?', quando: haMin(1) }, { quem: 'cliente', texto: 'kkkk', quando: haMin(0) }]), true)
+  assert.equal(deveCalar('Amém 🙏', [{ quem: 'mimo', texto: 'Até logo!', quando: haMin(5) }, { quem: 'cliente', texto: 'Amém 🙏', quando: haMin(0) }]), true)
+  assert.equal(deveCalar('Obrigada', [{ quem: 'mimo', texto: 'Pronto, marquei para sábado às 10:00.', quando: haMin(1) }, { quem: 'cliente', texto: 'Obrigada', quando: haMin(0) }]), true)
+})
+
+await caso('"sim" só é resposta se a última fala foi nossa e pedia resposta', () => {
+  const pergunta = { quem: 'mimo', texto: 'Posso marcar? Responda sim para confirmar.', quando: haMin(2) }
+  assert.equal(deveCalar('sim', [pergunta, { quem: 'cliente', texto: 'sim', quando: haMin(0) }]), false)
+  assert.equal(deveCalar('👍', [pergunta, { quem: 'cliente', texto: '👍', quando: haMin(0) }]), false)
+  // "sim" sem pergunta nossa antes (a conversa é com a dona, à mão): quieta
+  assert.equal(deveCalar('Sim', [{ quem: 'cliente', texto: 'Sim', quando: haMin(0) }]), true)
+  assert.equal(deveCalar('tá bom', [{ quem: 'mimo', texto: 'Até logo, tenha um ótimo dia!', quando: haMin(3) }, { quem: 'cliente', texto: 'tá bom', quando: haMin(0) }]), true)
+  // conversa em andamento: a nossa fala não tinha "?", mas foi agora há pouco e não era despedida: ouve o "pode ser"
+  assert.equal(deveCalar('pode ser', [{ quem: 'mimo', texto: 'Tenho 10:00, 11:30 e 15:00 com a Carla.', quando: haMin(2) }, { quem: 'cliente', texto: 'pode ser', quando: haMin(0) }]), false)
+  assert.equal(deveCalar('pode ser', [{ quem: 'mimo', texto: 'Tenho 10:00, 11:30 e 15:00 com a Carla.', quando: haMin(40) }, { quem: 'cliente', texto: 'pode ser', quando: haMin(0) }]), true)
+  // depois da despedida, o joinha não puxa mais conversa
+  assert.equal(deveCalar('👍', [{ quem: 'mimo', texto: 'Combinado! Quando quiser, é só me chamar por aqui.', quando: haMin(1) }, { quem: 'cliente', texto: '👍', quando: haMin(0) }]), true)
+  // pergunta nossa de ontem não vale
+  assert.equal(deveCalar('sim', [{ quem: 'mimo', texto: 'Posso marcar?', quando: haMin(60 * 20) }, { quem: 'cliente', texto: 'sim', quando: haMin(0) }]), true)
+  // resposta ao aviso do salão ("Seu horário está marcado"): passa, para ela confirmar
+  assert.equal(deveCalar('Confirmar', [{ quem: 'mimo', texto: 'Oi! Seu horário está marcado: Escova, 18/12 às 19:00.', quando: haMin(3) }, { quem: 'cliente', texto: 'Confirmar', quando: haMin(0) }]), false)
+})
+
+await caso('rajada: se uma das mensagens pede algo, ela responde; saudação nunca é silenciada', () => {
+  assert.equal(deveCalar('kkk', [{ quem: 'cliente', texto: 'tem horário hoje?', quando: haMin(1) }, { quem: 'cliente', texto: 'kkk', quando: haMin(0) }]), false)
+  assert.equal(deveCalar('oi', [{ quem: 'cliente', texto: 'oi', quando: haMin(0) }]), false)
+  assert.equal(deveCalar('Bom dia', []), false)
+  // mensagem antiga (de horas atrás) não entra na rajada
+  assert.equal(deveCalar('❤', [{ quem: 'cliente', texto: 'vê se está limpo', quando: haMin(300) }, { quem: 'cliente', texto: '❤', quando: haMin(0) }]), true)
+})
+
+await caso('reação solta: nenhum modelo é chamado e nada volta; no teste da dona aparece a nota', async () => {
+  const db = bancoDe(ctxDe({ historico: [{ quem: 'cliente', texto: '❤' }] }))
+  const p = provedorDe({ claude: [textoClaude('Oi! Aqui é a Bia.')] })
+  const r = await conversar(db, SALAO, '5513999991234', '❤', { ambiente: AMBOS, fetcher: p.fetcher })
+  assert.equal(r.resposta, null); assert.equal(r.motivo, 'sem_assunto'); assert.equal(p.pedidos.length, 0); assert.equal(r.provedor, null)
+  const e = await conversar(bancoDe(ctxDe({ ensaio: true })), SALAO, 'ensaio', 'kkkk', { ambiente: AMBOS, fetcher: p.fetcher, rascunho: {}, historico: [] })
+  assert.equal(e.resposta, NOTA_DO_SILENCIO); assert.equal(p.pedidos.length, 0)
+})
+
+await caso('conversa pessoal: ficar_quieta silencia no banco e nada sai (nem resumo, nem despedida)', async () => {
+  const db = bancoDe(ctxDe({ cliente: null, historico: [{ quem: 'cliente', texto: 'amor, já fiz a janta, que horas você vem?' }] }))
+  const p = provedorDe({ claude: [ferramentaClaude('ficar_quieta', { motivo: 'conversa_pessoal' }), textoClaude('NÃO DEVIA SAIR')] })
+  const r = await conversar(db, SALAO, '5513999991234', 'amor, já fiz a janta, que horas você vem?', { ambiente: AMBOS, fetcher: p.fetcher })
+  assert.equal(r.resposta, null); assert.equal(r.motivo, 'quieta'); assert.equal(r.acoes.calou, 1); assert.equal(p.pedidos.length, 1)
+  const c = db.chamadas.find((x) => x.nome === 'bot_silenciar')
+  assert.deepEqual(c?.args, { salao: SALAO, tel: '5513999991234', motivo: 'conversa_pessoal' })
+  assert.equal(registroDaConversa(SALAO, '5513999991234', r).respondeu_, false)
+  assert.deepEqual(r.depois, [])
+})
+
+await caso('ficar_quieta existe, com os três motivos, e encerrar_conversa aponta para ela', () => {
+  const f = FERRAMENTAS.find((x) => x.nome === 'ficar_quieta')!
+  assert.deepEqual(((f.parametros as { properties: { motivo: { enum: string[] } } }).properties.motivo.enum), ['conversa_pessoal', 'mensagem_automatica', 'nao_e_cliente'])
+  assert.match(f.descricao, /Na dúvida entre cliente e conversa pessoal, trate como cliente/)
+  assert.match(FERRAMENTAS.find((x) => x.nome === 'encerrar_conversa')!.descricao, /é ficar_quieta/)
+})
+
+await caso('falou de serviço ou horário: é assunto do salão (desfaz o silêncio que ela mesma pôs)', () => {
+  for (const x of ['tem horário amanhã?', 'Quanto custa a manicure', 'quero agendar', 'vocês atendem sábado?', 'qual o valor', 'preciso desmarcar', 'me passa o endereço']) assert.equal(temAssuntoDoSalao(x), true, x)
+  for (const x of ['oi amor', 'kkkk', 'já fiz a janta', 'bom dia prima', 'passa o pix']) assert.equal(temAssuntoDoSalao(x), false, x)
+})
+
+await caso('já falou com a pessoa: não se apresenta de novo (e não repete a saudação do salão)', () => {
+  const novo = textoSalao(ctxDe({ assistente: { nome: 'Bia', saudacao: 'Bem-vinda ao Studio!' } }))
+  assert.match(novo, /Na primeira mensagem da conversa, apresente-se/); assert.match(novo, /Bem-vinda ao Studio!/)
+  const velho = textoSalao(ctxDe({ ja_falou: true, assistente: { nome: 'Bia', saudacao: 'Bem-vinda ao Studio!' } }))
+  assert.match(velho, /JÁ se apresentou a esta pessoa/); assert.doesNotMatch(velho, /apresente-se \(ex/); assert.doesNotMatch(velho, /Bem-vinda ao Studio!/)
+  assert.match(textoSalao(ctxDe({ ja_falou: true, numero_proprio: false })), /Você JÁ disse isso a esta pessoa/)
+})
+
+await caso('horário marcado pelo salão para quem não tem conta: ela vê, pode cancelar, e a troca é com a equipe', () => {
+  const t = textoSalao(ctxDe({ cliente: null, convidada: { nome: 'Marina Teste' }, proximos: [{ appointment_id: 'ap-9', servico: 'Escova', profissional: 'Carla', dia_semana: 'sexta-feira', dia: '2026-11-20', hora: '19:00', status: 'confirmado', pelo_salao: true }] }))
+  assert.match(t, /o salão já marcou horário para este telefone \(no nome de Marina Teste\)/)
+  assert.match(t, /ref 1: Escova com Carla em sexta-feira 2026-11-20 às 19:00 \(confirmado; marcado pelo salão\)/)
+  assert.match(t, /Trocar o dia ou a hora de um horário marcado pelo salão é com a equipe/)
+  assert.match(t, /Para marcar um horário NOVO:/); assert.doesNotMatch(t, /ainda NÃO tem cadastro/)
+  // sem horário nenhum, o texto de quem não tem cadastro segue igual
+  assert.match(textoSalao(ctxDe({ cliente: null })), /Quem escreve ainda NÃO tem cadastro na MIMO/)
+})
+
+await caso('cancelar o horário marcado pelo salão: o banco recebe o telefone; remarcar esse horário chama a equipe', async () => {
+  const prox = [{ appointment_id: '11111111-1111-4111-8111-111111111111', servico: 'Escova', profissional: 'Carla', dia_semana: 'sexta-feira', dia: '2026-11-20', hora: '19:00', status: 'confirmado', pelo_salao: true }]
+  const db = bancoDe(ctxDe({ cliente: null, convidada: { nome: 'Marina Teste' }, proximos: prox, historico: [{ quem: 'cliente', texto: 'não vou conseguir ir, pode cancelar' }] }), { bot_cancelar: { ok: true, dia: '20/11', hora: '19:00' } })
+  const p = provedorDe({ claude: [ferramentaClaude('cancelar', { appointment_id: '1', cliente_confirmou: true }), textoClaude('Pronto, cancelei a escova de sexta às 19:00.')] })
+  const r = await conversar(db, SALAO, '5513999991234', 'não vou conseguir ir, pode cancelar', { ambiente: AMBOS, fetcher: p.fetcher })
+  assert.deepEqual(db.chamadas.find((x) => x.nome === 'bot_cancelar')?.args, { salao: SALAO, cliente: null, appt: prox[0].appointment_id, tel: '5513999991234' })
+  assert.equal(r.acoes.cancelou, 1); assert.equal(r.resposta, 'Pronto, cancelei a escova de sexta às 19:00.')
+  const db2 = bancoDe(ctxDe({ cliente: null, proximos: prox, historico: [{ quem: 'cliente', texto: 'dá pra passar para sábado às 10?' }] }))
+  const p2 = provedorDe({ claude: [ferramentaClaude('remarcar', { appointment_id: '1', dia: '2026-11-21', hora: '10:00', cliente_confirmou: true }), textoClaude('Essa troca é com a equipe: já chamo alguém.')] })
+  await conversar(db2, SALAO, '5513999991234', 'dá pra passar para sábado às 10?', { ambiente: AMBOS, fetcher: p2.fetcher })
+  assert.equal(db2.chamadas.some((x) => x.nome === 'bot_remarcar'), false)
+  assert.match(JSON.stringify(p2.pedidos[1].corpo.messages), /a troca é com a equipe/)
+})
+
+await caso('a conferência não confunde negação com afirmação ("ainda não marquei nada")', () => {
+  for (const x of ['Combinado! Ainda não marquei nada, fico no aguardo.', 'Não cancelei seu horário, ele continua na agenda.', 'Seu horário não foi cancelado.', 'Fique tranquila, nada foi marcado ainda: não agendei.', 'Ainda não foi marcado, falta o seu sim.']) {
+    assert.equal(afirmouSemFazer(x, Z), null, x)
+  }
+  assert.match(String(afirmouSemFazer('Pronto, marquei para sábado!', Z)), /marcou o horário/)
+  assert.match(String(afirmouSemFazer('Não se preocupe. Seu horário foi cancelado.', Z)), /cancelou o horário/)
+  assert.equal(afirmouSemFazer('Verifiquei e o horário das 09:00 está livre.', Z), null)
+})
+
+await caso('a conferência conhece o que foi feito antes: agradecer um cancelamento de minutos atrás não vira "não foi feito"', async () => {
+  assert.equal(afirmouSemFazer('De nada! Seu horário foi cancelado, qualquer coisa é só chamar.', Z, { cancelou: 1 }), null)
+  assert.match(String(afirmouSemFazer('De nada! Seu horário foi cancelado.', Z, { marcou: 1, cancelou: 0 })), /cancelou o horário/)
+  const db = bancoDe(ctxDe({ feitos: { marcou: 1, cancelou: 1, remarcou: 0 }, historico: [{ quem: 'mimo', texto: 'Pronto, a escova de hoje às 18:00 foi cancelada.' }, { quem: 'cliente', texto: 'ah que bom, e amanhã tem vaga?' }] }))
+  const p = provedorDe({ claude: [textoClaude('O de hoje foi cancelado, sim. Para amanhã, qual serviço?'), textoClaude('NÃO DEVIA PEDIR CONFERÊNCIA')] })
+  const r = await conversar(db, SALAO, '5513999991234', 'ah que bom, e amanhã tem vaga?', { ambiente: AMBOS, fetcher: p.fetcher })
+  assert.equal(p.pedidos.length, 1); assert.equal(r.resposta, 'O de hoje foi cancelado, sim. Para amanhã, qual serviço?')
+})
+
+await caso('as regras novas estão no texto fixo: não nega serviço, não repete pergunta, não chama de "amiga", confirma aviso', () => {
+  const t = textoNucleo({ orientacao: '' })
+  assert.match(t, /nunca diga que o salão não faz nem que "não temos"/)
+  assert.match(t, /Nunca faça a mesma pergunta duas vezes/)
+  assert.match(t, /ofereça marcar a de menor preço/)
+  assert.match(t, /amiga, amor, linda, querida, miga, nega, gata e flor são jeito de falar, não nome/)
+  assert.match(t, /Quando ela responde a um aviso do salão/)
+  assert.match(t, /Pergunta de confirmação é sempre de sim ou não/)
+  assert.match(t, /isso confirma o cancelamento, não o desmente/)
+  assert.match(t, /não responda, use ficar_quieta/)
+  assert.match(t, /em outro serviço, não fale de cabelo/); assert.doesNotMatch(t, /depende do tipo, do tamanho e do volume do cabelo e é confirmado/)
 })
 
 console.log(`\n${ok} casos ok`)

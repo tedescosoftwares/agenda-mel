@@ -1476,3 +1476,12 @@ Só front. `CopilotoAbordagem.jsx`: componente `Selo` (`pa-selo enviado|entregue
 - **`supabase/publicar.sh`**: `CLI_VERSAO=v2.72.7` e `instalar_cli` (baixa de `github.com/supabase/cli/releases/download/<versão>/supabase_linux_<amd64|arm64>.tar.gz` para `/usr/local/bin`, com `sudo -n`). Instala quando falta a CLI ou quando `supabase --version` não começa com 1. ou 2. A CLI 3.x devolve `HostedMutationConsentRequiredError` sem `--yes` e avisa que `--project-ref` sai na 4.
 - `evolution/mudar-de-servidor.sh` não instala a CLI na máquina nova; a opção 9 resolve na primeira vez.
 
+## Evolução 5.82.0 (migração 391)
+
+- **`supabase/391_novidades_para_os_saloes.sql`**: tabelas `novidades` (titulo 4–70, texto 10–600, icone, publico `donas`|`salao`, botao_rotulo ≤28, botao_destino vazio ou `^/admin/[a-z-]+$`, publicada_em, retirada_em) e `novidades_vistas` (novidade_id, user_id), ambas com RLS e sem acesso direto. `novidades_gente()` (interna): dona de salão e `salon_members` admin/recepção, com `administra` e `desde` (a data mais antiga). Salão: `novidades_para_mim()` (não vistas, no ar, do público dela, publicadas depois de `desde` e há menos de 60 dias; até 3), `novidade_vista(id_)`, `novidades_publicadas(quantas)`. Equipe (`eh_plataforma`): `plataforma_novidades()` (com `alcance` e `vistas`), `plataforma_novidade_publicar(n jsonb)`, `plataforma_novidade_retirar(id_)`.
+- **`src/lib/novidades.js`**: ícones, destinos do botão, públicos, limites e `blocosDoTexto` (parágrafos e itens).
+- **`src/components/NovidadesDoSalao.jsx`**: `JanelaDeNovidades` (a janela; também é a prévia da Plataforma), `useNovidades({ ativo, quem })` e o componente do painel. O pedido e o "já abriu sozinha" ficam fora do componente (`MEMORIA`), porque o `AdminShell` remonta a cada tela: abre sozinha uma vez por visita; espera a tela livre (olha a cada 1,5 s, até 12 vezes).
+- **`AdminShell.jsx`**: botão `nv-menu` no rodapé da barra lateral (com o número das não vistas) e item "Novidades" na folha do menu do celular. Desligado na configuração inicial e no modo mestre.
+- **`src/pages/plataforma/Novidades.jsx`** + rota `/plataforma/novidades` + item no menu da Plataforma: formulário, prévia e lista das publicadas ("vista por X de Y", "Tirar do ar").
+- **Demonstração**: `demo.js` responde às seis funções com três novidades de exemplo.
+- **Teste**: `supabase/ensaio_novidades.sql` (A–G).

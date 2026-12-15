@@ -1,0 +1,55 @@
+/* 5.82: a janela de novidades do painel do salão e a tela de escrever, na Plataforma */
+.nv-fundo { align-items: center; padding: 16px; z-index: 80; }
+.modal-caixa.nv { width: min(440px, 100%); border-radius: 24px; padding: 26px 24px 20px; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 10px; position: relative; max-height: 92dvh; overflow-y: auto; }
+.nv-selo { display: inline-flex; align-items: center; gap: 6px; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #e0206a; background: #ffe9f1; border-radius: 999px; padding: 5px 12px; }
+.nv-icone { width: 64px; height: 64px; border-radius: 20px; display: grid; place-items: center; color: #fff; background: linear-gradient(135deg, #ff5a94, #ff2d7a); box-shadow: 0 14px 28px rgba(255, 45, 122, 0.28); margin-top: 6px; }
+.modal-caixa.nv h3 { margin: 6px 0 0; font-size: 1.22rem; line-height: 1.25; color: #3d0c4e; }
+.nv-texto { width: 100%; color: #55505c; font-size: 0.95rem; line-height: 1.5; }
+.nv-texto p { margin: 0 0 8px; }
+.nv-texto ul { list-style: none; margin: 4px 0 8px; padding: 0; text-align: left; display: grid; gap: 6px; }
+.nv-texto li { position: relative; padding-left: 24px; }
+.nv-texto li::before { content: '✓'; position: absolute; left: 4px; top: 0; color: #ff2d7a; font-weight: 700; }
+.nv-acoes { width: 100%; display: grid; gap: 8px; margin-top: 6px; }
+.nv-acoes .btn { width: 100%; justify-content: center; display: inline-flex; align-items: center; gap: 8px; min-height: 46px; }
+.nv-passos { display: inline-flex; align-items: center; gap: 10px; font-size: 0.8rem; color: #8a8491; margin-top: 2px; }
+.nv-passos button { width: 30px; height: 30px; border-radius: 999px; border: 1px solid #ece7ee; background: #fff; display: grid; place-items: center; color: #3d0c4e; cursor: pointer; }
+.nv-passos button:disabled { opacity: 0.35; cursor: default; }
+html[data-tema="escuro"] .modal-caixa.nv h3 { color: #fff; }
+html[data-tema="escuro"] .nv-texto { color: #cfc9d6; }
+html[data-tema="escuro"] .nv-selo { background: rgba(255, 45, 122, 0.16); color: #ff7baa; }
+
+/* o botão "Novidades" no menu lateral do painel */
+.nv-menu { display: flex; align-items: center; gap: 10px; width: 100%; border: 1px solid #f3dfe8; background: #fff8fb; color: #3d0c4e; border-radius: 14px; padding: 10px 12px; font: inherit; font-weight: 600; font-size: 0.9rem; cursor: pointer; text-align: left; }
+.nv-menu svg { color: #ff2d7a; flex: none; }
+.nv-menu b { margin-left: auto; min-width: 20px; height: 20px; border-radius: 999px; background: #ff2d7a; color: #fff; font-size: 0.72rem; display: grid; place-items: center; padding: 0 6px; }
+html[data-tema="escuro"] .nv-menu { background: rgba(255, 255, 255, 0.04); border-color: rgba(255, 255, 255, 0.1); color: #fff; }
+
+/* a Plataforma: escrever à esquerda, a prévia como o salão vê à direita */
+.nvp-grade { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr); gap: 22px; align-items: start; }
+.nvp-form { display: grid; gap: 14px; min-width: 0; }
+.nvp-form label, .nvp-duas > *, .nvp-previa { min-width: 0; }
+.nvp-form label { display: grid; gap: 6px; font-size: 0.86rem; font-weight: 600; color: #3d0c4e; }
+.nvp-form input[type="text"], .nvp-form textarea, .nvp-form select { font: inherit; font-weight: 400; border: 1px solid #e3dce6; border-radius: 12px; padding: 10px 12px; width: 100%; min-width: 0; box-sizing: border-box; background: #fff; color: inherit; }
+.nvp-form textarea { min-height: 132px; resize: vertical; line-height: 1.45; }
+.nvp-form small { font-weight: 400; color: #8a8491; }
+.nvp-duas { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.nvp-icones { display: flex; flex-wrap: wrap; gap: 6px; }
+.nvp-icones button { width: 40px; height: 40px; border-radius: 12px; border: 1px solid #e3dce6; background: #fff; display: grid; place-items: center; color: #6b6472; cursor: pointer; }
+.nvp-icones button.ativo { border-color: #ff2d7a; color: #ff2d7a; background: #fff0f5; }
+.nvp-acoes { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.nvp-acoes .muted { font-size: 0.82rem; }
+.nvp-previa { position: sticky; top: 16px; }
+.nvp-previa > small { display: block; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #8a8491; margin-bottom: 8px; }
+.nvp-previa .nv-previa { position: static; inset: auto; background: #f6f1f7; border-radius: 22px; padding: 22px 14px; z-index: auto; }
+.nvp-previa .nv-previa .modal-caixa.nv { box-shadow: 0 18px 40px rgba(61, 12, 78, 0.14); max-height: none; }
+.nvp-lista { display: grid; gap: 10px; }
+.nvp-item { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; gap: 12px; align-items: center; border: 1px solid #ece7ee; border-radius: 16px; padding: 12px 14px; background: #fff; }
+.nvp-item .nv-icone { width: 40px; height: 40px; border-radius: 12px; margin: 0; box-shadow: none; }
+.nvp-item strong { display: block; color: #3d0c4e; }
+.nvp-item small { color: #8a8491; font-size: 0.8rem; }
+.nvp-item-acoes { display: flex; gap: 6px; align-items: center; }
+@media (max-width: 900px) { .nvp-grade { grid-template-columns: minmax(0, 1fr); } .nvp-previa { position: static; } .nvp-duas { grid-template-columns: minmax(0, 1fr); } .nvp-item { grid-template-columns: 40px minmax(0, 1fr); } .nvp-item-acoes { grid-column: 1 / -1; justify-content: flex-end; } }
+
+/* a entrada "Novidades" na folha do menu do celular: igual aos outros itens, mas é botão (abre a janela) */
+.nav-folha-grade button { display:grid; justify-items:center; gap:8px; padding:0; border:0; background:none; color:var(--nv-tx); font:inherit; font-size:.74rem; font-weight:500; line-height:1.2; text-align:center; cursor:pointer; }
+.nav-folha-grade button:active .nav-folha-bola { transform:scale(.93); }

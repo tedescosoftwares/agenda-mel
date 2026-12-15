@@ -298,6 +298,14 @@ export function demoEquipeIncluir({ email, nome, confirma }) {
 
 const CONFIG_PUBLICA_DEMO = { instagram: 'mimo.com.vc', agendar_sem_cadastro: 'ligado', entrar_por_codigo: 'ligado' }   // 3.99.1: o @ e o convite do Instagram do guia (Plataforma › Guia › Instagram)
 let demoAvisaProfissional = true   // 3.98.3: "depois que a casa confirmar" (só enquanto a página vive)
+// 5.82: novidades de exemplo (textos de coisas que existem de verdade no painel)
+let NOVIDADES_VISTAS = false
+const NOVIDADES = [
+  { id: 'nv3', titulo: 'Agora dá para fechar um horário direto na agenda', texto: 'Vai ao médico, tem um curso ou quer folgar uma tarde? Toque no horário e escolha "Fechar este horário".\n\n- A cliente deixa de ver aquele horário\n- Dá para repetir toda semana\n- Para reabrir, é só tocar no cadeado', icone: 'agenda', publico: 'donas', botao_rotulo: 'Ver na agenda', botao_destino: '/admin/agenda', publicada_em: mais(-1), retirada_em: null },
+  { id: 'nv2', titulo: 'A assistente ficou mais atenta no WhatsApp', texto: 'Ela agora enxerga os horários que você marca para a cliente e responde quando a cliente confirma ou avisa que não vai poder ir.\n\n- Junta mensagens seguidas numa resposta só\n- Chama você quando não acha um serviço', icone: 'whatsapp', publico: 'donas', botao_rotulo: 'Abrir o WhatsApp', botao_destino: '/admin/whatsapp', publicada_em: mais(-4), retirada_em: null },
+  { id: 'nv1', titulo: 'Seu salão ganhou página no guia', texto: 'Quem procura salão na sua cidade pode encontrar você e marcar direto.', icone: 'link', publico: 'donas', botao_rotulo: '', botao_destino: '', publicada_em: mais(-20), retirada_em: null },
+]
+
 const RPC = {
   // o guia de salões: guia_pagina, guia_cidade, guia_cidades, guia_publicadas, guia_registrar_interesse,
   // guia_importar, guia_aprovar e guia_aprovar_pagina (em src/lib/demoGuia.js)
@@ -468,6 +476,13 @@ const RPC = {
   meu_perfil_resumo: () => ({ desde: '2025-01-10T12:00:00Z', atendimentos: 14, proximos: 2, agendas: 1, favoritas: 2, saldo_cents: 3000 }),
   contar_publico: ({ publico }) => ({ minhas_clientes: { pessoas: 38, celulares: 11 }, clientes: { pessoas: 124, celulares: 37 }, equipe: { pessoas: 4, celulares: 3 }, todos: { pessoas: 612, celulares: 158 }, so_clientes: { pessoas: 540, celulares: 131 }, profissionais: { pessoas: 61, celulares: 24 }, donas: { pessoas: 11, celulares: 3 }, salao: { pessoas: 128, celulares: 40 } }[publico] ?? { pessoas: 0, celulares: 0 }),
   enviar_recado: () => ({ id: 'r-novo', destinatarios: 38, celulares: 11 }),
+  // 5.82: as novidades da MIMO para os salões (janela no painel) e a tela de escrever, na Plataforma
+  novidades_para_mim: () => (NOVIDADES_VISTAS ? [] : NOVIDADES.filter((x) => !x.retirada_em).slice(0, 2)),
+  novidades_publicadas: () => NOVIDADES.filter((x) => !x.retirada_em),
+  novidade_vista: () => { NOVIDADES_VISTAS = true; return { ok: true } },
+  plataforma_novidades: () => NOVIDADES.map((x, i) => ({ ...x, alcance: 42, vistas: [9, 31, 40][i] ?? 0 })),
+  plataforma_novidade_publicar: ({ n }) => { NOVIDADES.unshift({ ...n, id: 'nv' + (NOVIDADES.length + 1), publicada_em: new Date().toISOString(), retirada_em: null }); return { id: NOVIDADES[0].id, alcance: 42 } },
+  plataforma_novidade_retirar: ({ id_ }) => { const x = NOVIDADES.find((v) => v.id === id_); if (x) x.retirada_em = new Date().toISOString(); return { ok: true } },
   meus_recados: ({ salao }) => salao
     ? [{ id: 'r1', publico: 'clientes', titulo: 'Sexta com horários extras', corpo: 'Abrimos até as 21h. Corre que a agenda está no app!', url: '/cliente/home', destinatarios: 118, celulares: 34, criado_em: mais(-3), autor_nome: 'Mel Tedesco' }, { id: 'r2', publico: 'equipe', titulo: 'Reunião quinta 9h', corpo: 'Café por conta da casa ☕', url: null, destinatarios: 4, celulares: 3, criado_em: mais(-9), autor_nome: 'Mel Tedesco' }]
     : [{ id: 'r3', publico: 'minhas_clientes', titulo: 'Voltei de férias 💅', corpo: 'Agenda aberta a partir de segunda. Quem marcar essa semana ganha nail art simples.', url: '/cliente/home', destinatarios: 35, celulares: 9, criado_em: mais(-12), autor_nome: 'Ana Oliveira' }],

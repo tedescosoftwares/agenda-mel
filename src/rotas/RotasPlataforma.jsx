@@ -17,6 +17,7 @@ import Filas from '../pages/plataforma/Filas'
 import Metricas from '../pages/plataforma/Metricas'
 import Configuracoes from '../pages/plataforma/Configuracoes'
 import PlataformaRecados from '../pages/plataforma/Recados'
+import PlataformaNovidades from '../pages/plataforma/Novidades'
 import PlataformaMensagens from '../pages/plataforma/Mensagens'
 import PlataformaTermos from '../pages/plataforma/Termos'
 import PlataformaSeo from '../pages/plataforma/Seo'
@@ -42,6 +43,7 @@ export default function RotasPlataforma() {
       <Route path="filas" element={<T><Filas /></T>} />
       <Route path="mensagens" element={<T><PlataformaMensagens /></T>} />
       <Route path="recados" element={<T><PlataformaRecados /></T>} />
+      <Route path="novidades" element={<T><PlataformaNovidades /></T>} />
       <Route path="promocoes" element={<T><PlataformaPromocoes /></T>} />
       <Route path="metricas" element={<T><Metricas /></T>} />
       <Route path="configuracoes" element={<T><Configuracoes /></T>} />

@@ -8,6 +8,7 @@ import ClimaTopo from './ClimaTopo'
 import MelDock from './MelDock'
 import { InstalarNoMenu, ConviteInstalar } from './InstalarApp'
 import FaixaDoTeste from './FaixaDoTeste'
+import NovidadesDoSalao, { useNovidades } from './NovidadesDoSalao'
 import { LogoMimo } from './icons'
 import {
   CalendarIcon,
@@ -94,6 +95,8 @@ function AdminShellDoPainel({ children, amplo = false, primeiroAcesso = false })
   const noMenu = menu.some((m) => pathname === m.to || pathname.startsWith(m.to + '/'))
   const [busca, setBusca] = useState('')
   const [trocaAberta, setTrocaAberta] = useState(false)
+  // 5.82: as novidades da MIMO (janela ao abrir o painel, uma vez; o botão do menu reabre). Fora da configuração inicial.
+  const novidades = useNovidades({ ativo: !primeiroAcesso && !mestre, quem: profile?.id })
   const nomePessoa = profile?.full_name || 'Conta MIMO'
   const primeiroNome = nomePessoa.split(' ')[0] || 'Conta'
   const fotos = Array.isArray(salao?.fotos) ? salao.fotos : []
@@ -136,6 +139,7 @@ function AdminShellDoPainel({ children, amplo = false, primeiroAcesso = false })
           ))}
         </nav>
         <div className="admin-sidebar-rodape">
+          <button type="button" className="nv-menu" onClick={novidades.abrir} data-teste="novidades-menu"><Sparkles size={17} /><span>Novidades</span>{novidades.pendentes > 0 && <b>{novidades.pendentes}</b>}</button>
           <InstalarNoMenu para="salao" />
           {!recepcao && <NavLink to="/admin/assinatura" className="admin-sidebar-plano">
             <span className="admin-sidebar-plano-icone"><Crown size={17} /></span>
@@ -241,10 +245,15 @@ function AdminShellDoPainel({ children, amplo = false, primeiroAcesso = false })
                   <span>{m.label}</span>
                 </NavLink>
               ))}
+              <button type="button" onClick={() => { setMenuAberto(false); novidades.abrir() }}>
+                <span className="nav-folha-bola"><Sparkles size={22} /></span>
+                <span>Novidades</span>
+              </button>
             </div>
           </div>
         </div>
       )}
+      <NovidadesDoSalao estado={novidades} />
     </div>
   )
 }

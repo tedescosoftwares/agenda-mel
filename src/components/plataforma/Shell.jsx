@@ -19,6 +19,7 @@ const MENU = [
   { to: '/plataforma/filas', label: 'Filas', Icon: ListaIcon },
   { to: '/plataforma/mensagens', label: 'Mensagens', Icon: WhatsIcon },
   { to: '/plataforma/recados', label: 'Recados', Icon: MegafoneIcon },
+  { to: '/plataforma/novidades', label: 'Novidades', Icon: Sparkles },
   { to: '/plataforma/promocoes', label: 'Promoções', Icon: BadgePercent },
   { to: '/plataforma/catalogo', label: 'Catálogo', Icon: LayoutGrid },
   { to: '/plataforma/mel', label: 'Mel', Icon: Sparkles },

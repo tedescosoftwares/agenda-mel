@@ -14,15 +14,26 @@
 .nv-passos { display: inline-flex; align-items: center; gap: 10px; font-size: 0.8rem; color: #8a8491; margin-top: 2px; }
 .nv-passos button { width: 30px; height: 30px; border-radius: 999px; border: 1px solid #ece7ee; background: #fff; display: grid; place-items: center; color: #3d0c4e; cursor: pointer; }
 .nv-passos button:disabled { opacity: 0.35; cursor: default; }
-html[data-tema="escuro"] .modal-caixa.nv h3 { color: #fff; }
-html[data-tema="escuro"] .nv-texto { color: #cfc9d6; }
-html[data-tema="escuro"] .nv-selo { background: rgba(255, 45, 122, 0.16); color: #ff7baa; }
+/* Modo escuro: as outras janelas do painel escurecem invertendo as cores (app.css). Esta tem cor própria, então sai
+   da inversão: fundo roxo-escuro do painel, título branco, texto claro e os botões rosa de sempre. */
+html[data-tema="escuro"] .modal-fundo .modal-caixa.nv { filter: none; background: #1d1422; border: 1px solid #3a2a40; box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55); }
+html[data-tema="escuro"] .modal-fundo .modal-caixa.nv h3 { color: #fff; }
+html[data-tema="escuro"] .modal-fundo .modal-caixa.nv .nv-texto { color: #d9d2de; }
+html[data-tema="escuro"] .modal-fundo .modal-caixa.nv .nv-selo { background: #3a1730; color: #ff8fb8; }
+html[data-tema="escuro"] .modal-fundo .modal-caixa.nv .nv-texto li::before { color: #ff6b9f; }
+html[data-tema="escuro"] .modal-fundo .modal-caixa.nv .modal-fechar { color: #cfc6d4; background: transparent; }
+html[data-tema="escuro"] .modal-fundo .modal-caixa.nv .btn-primary { color: #fff; }
+html[data-tema="escuro"] .modal-fundo .modal-caixa.nv .btn-ghost { background: transparent; color: #ff8fb8; border-color: #5a2a48; }
+html[data-tema="escuro"] .modal-fundo .modal-caixa.nv .nv-passos { color: #a99cae; }
+html[data-tema="escuro"] .modal-fundo .modal-caixa.nv .nv-passos button { background: #2a1d30; border-color: #3a2a40; color: #fff; }
 
 /* o botão "Novidades" no menu lateral do painel */
 .nv-menu { display: flex; align-items: center; gap: 10px; width: 100%; border: 1px solid #f3dfe8; background: #fff8fb; color: #3d0c4e; border-radius: 14px; padding: 10px 12px; font: inherit; font-weight: 600; font-size: 0.9rem; cursor: pointer; text-align: left; }
 .nv-menu svg { color: #ff2d7a; flex: none; }
 .nv-menu b { margin-left: auto; min-width: 20px; height: 20px; border-radius: 999px; background: #ff2d7a; color: #fff; font-size: 0.72rem; display: grid; place-items: center; padding: 0 6px; }
-html[data-tema="escuro"] .nv-menu { background: rgba(255, 255, 255, 0.04); border-color: rgba(255, 255, 255, 0.1); color: #fff; }
+html[data-tema="escuro"] .nv-menu { background: #2a1326; border-color: #3a1a33; color: #fff; }
+html[data-tema="escuro"] .nv-menu span { color: #fff; }
+html[data-tema="escuro"] .nv-menu svg { color: #ff7baa; }
 
 /* a Plataforma: escrever à esquerda, a prévia como o salão vê à direita */
 .nvp-grade { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr); gap: 22px; align-items: start; }

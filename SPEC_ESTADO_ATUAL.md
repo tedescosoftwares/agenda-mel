@@ -1485,3 +1485,7 @@ Só front. `CopilotoAbordagem.jsx`: componente `Selo` (`pa-selo enviado|entregue
 - **`src/pages/plataforma/Novidades.jsx`** + rota `/plataforma/novidades` + item no menu da Plataforma: formulário, prévia e lista das publicadas ("vista por X de Y", "Tirar do ar").
 - **Demonstração**: `demo.js` responde às seis funções com três novidades de exemplo.
 - **Teste**: `supabase/ensaio_novidades.sql` (A–G).
+
+## Evolução 5.82.1
+
+- **`src/novidades.css`**: no tema escuro `.modal-caixa.nv` sai do `filter: invert` genérico das janelas (app.css) e ganha cores próprias (fundo `#1d1422`, borda `#3a2a40`, título branco, texto `#d9d2de`, `.btn-primary` com letra branca, `.btn-ghost` transparente com borda). `.nv-menu` no escuro usa o tom do item ativo do menu.

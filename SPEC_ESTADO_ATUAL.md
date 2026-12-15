@@ -1471,3 +1471,8 @@ Só front. `CopilotoAbordagem.jsx`: componente `Selo` (`pa-selo enviado|entregue
 - **`whatsapp-webhook`**: `acoes.calou` conta como ação feita (a despedida não é descartada quando chega mensagem nova).
 - **Testes**: `agente.teste.ts` com 47 casos; `ensaio_assistente_certeira.sql` cobre a apresentação por dia (D2b, D3).
 
+## Evolução 5.81.2
+
+- **`supabase/publicar.sh`**: `CLI_VERSAO=v2.72.7` e `instalar_cli` (baixa de `github.com/supabase/cli/releases/download/<versão>/supabase_linux_<amd64|arm64>.tar.gz` para `/usr/local/bin`, com `sudo -n`). Instala quando falta a CLI ou quando `supabase --version` não começa com 1. ou 2. A CLI 3.x devolve `HostedMutationConsentRequiredError` sem `--yes` e avisa que `--project-ref` sai na 4.
+- `evolution/mudar-de-servidor.sh` não instala a CLI na máquina nova; a opção 9 resolve na primeira vez.
+

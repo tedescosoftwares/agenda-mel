@@ -25,12 +25,28 @@ amarelo() { printf '\033[1;33m%s\033[0m\n' "$*"; }
 vermelho(){ printf '\033[1;31m%s\033[0m\n' "$*"; }
 azul()    { printf '\033[1;34m%s\033[0m\n' "$*"; }
 
+# 5.81.2: a CLI na versão em que este script foi conferido. A VPS nova não trouxe a CLI da máquina antiga, e a "latest"
+# (3.x) pede confirmação a cada função e trata --project-ref como obsoleto: com a saída escondida, o script parecia
+# travado. Sem CLI, ou com uma 3.x, instala a 2.72.7 sozinho (uma vez).
+CLI_VERSAO=v2.72.7
+instalar_cli() {
+  local arq=amd64
+  case "$(uname -m)" in aarch64|arm64) arq=arm64 ;; esac
+  local url="https://github.com/supabase/cli/releases/download/$CLI_VERSAO/supabase_linux_$arq.tar.gz"
+  amarelo "$1 Instalando a $CLI_VERSAO (uma vez só, uns 30 segundos)..."
+  if curl -fsSL "$url" | sudo -n tar -xz -C /usr/local/bin supabase && command -v supabase >/dev/null; then
+    hash -r
+    verde "  instalada: $(supabase --version 2>/dev/null | head -1)"
+  else
+    vermelho 'Não consegui instalar sozinha. Rode na mão (opção 1 do bat) e depois a opção 9 de novo:'
+    echo "  curl -fsSL $url | sudo tar -xz -C /usr/local/bin supabase"
+    exit 1
+  fi
+}
 if ! command -v supabase >/dev/null; then
-  vermelho 'A CLI do Supabase não está instalada nesta máquina.'
-  echo
-  echo '  curl -fsSL https://github.com/supabase/cli/releases/latest/download/supabase_linux_amd64.tar.gz \'
-  echo '    | sudo tar -xz -C /usr/local/bin supabase'
-  exit 1
+  instalar_cli 'A CLI do Supabase não está nesta máquina.'
+elif ! supabase --version 2>/dev/null | head -1 | grep -qE '^v?[12]\.'; then
+  instalar_cli "A CLI do Supabase daqui é a $(supabase --version 2>/dev/null | head -1), que este script ainda não usa."
 fi
 
 if [ "${1:-}" = '--trocar' ]; then

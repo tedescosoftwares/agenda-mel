@@ -1,191 +1,163 @@
-import { useEffect, useState } from 'react'
-import { Link, Navigate, useSearchParams } from 'react-router-dom'
+import { useEffect, useRef, useState } from 'react'
+import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom'
+import { ArrowLeft, ArrowRight, MessageCircle } from 'lucide-react'
 import { useAuth } from '../../context/AuthContext'
 import { homeDoPapel } from '../../lib/roles'
 import { supabase } from '../../lib/supabase'
+import { chamar } from '../../lib/pagamento'
 import { extrairCodigo, guardarConvite, guardarDepois } from '../../lib/convite'
 import { formatarFone, foneValido } from '../../lib/fone'
-import { FraseDeAceite } from '../../components/LinkLegal'
-import { useDocumentosLegais, aceitesPara, versaoMaior } from '../../lib/legal'
 import { iniciais } from '../../lib/booking'
-import CampoSenha from '../../components/CampoSenha'
-import LinkSuporte from '../../components/LinkSuporte'
-import { LogoMimo } from '../../components/icons'
-import { MailCheck } from 'lucide-react'
+import CascaDeEntrada, { TituloDeEntrada } from '../../components/CascaDeEntrada'
 
-// O cadastro da cliente (065). Com ou sem convite (3.65): a conta nasce sozinha
-// e os vínculos vêm depois, pelo guia, pelo QR, pelo link ou pelo código. Quando
-// o convite vem (?convite=ANA7K2, do QR ou do link /v/CODIGO), vai nos metadados
-// e o servidor cria o vínculo quando o perfil nasce (053); aniversário e aceite
-// também (065). Dois passos curtos — quem é você, e como você entra — e no fim
-// a tela de "confira seu e-mail", com reenvio. Ou, em um toque, com o Google
-// (3.60): volta logada e diz o WhatsApp em seguida.
+// O cadastro da cliente (5.86). O mesmo de quem chega pela página do salão: nome, sobrenome e WhatsApp, o código de 6
+// números que a MIMO manda, e pronto. Sem e-mail, sem senha e sem código de salão: quem tem o salão chegou por um link
+// (ele vem em ?convite= e ela já nasce na agenda dele); quem não tem acha o salão depois, por dentro. O aniversário é
+// opcional; o resto dos dados o app pede depois.
+// A chegada é a mesma de quem marca pela página do salão (/visita): abre a sessão, aceita os termos, liga ao salão.
+const soNumeros = (t) => String(t ?? '').replace(/\D/g, '')
+
+// "12/03/1990" enquanto ela digita só os números
+function formatarData(texto) {
+  const d = soNumeros(texto).slice(0, 8)
+  return [d.slice(0, 2), d.slice(2, 4), d.slice(4, 8)].filter(Boolean).join('/')
+}
+// devolve "1990-03-12", '' (vazio) ou null (data que não existe)
+function dataParaIso(texto) {
+  const d = soNumeros(texto)
+  if (!d) return ''
+  if (d.length !== 8) return null
+  const dia = Number(d.slice(0, 2)); const mes = Number(d.slice(2, 4)); const ano = Number(d.slice(4, 8))
+  const data = new Date(ano, mes - 1, dia, 12)
+  if (data.getFullYear() !== ano || data.getMonth() !== mes - 1 || data.getDate() !== dia) return null
+  if (ano < 1920 || data > new Date()) return null
+  return `${d.slice(4, 8)}-${d.slice(2, 4)}-${d.slice(0, 2)}`
+}
+
 export default function CadastroCliente() {
-  const { user, role, loading, signUp } = useAuth()
+  const { user, role, loading } = useAuth()
+  const navigate = useNavigate()
   const [q] = useSearchParams()
   const convite = extrairCodigo(q.get('convite'))
   const [quem, setQuem] = useState(undefined)
-  const [passo, setPasso] = useState(1)
+  const [passo, setPasso] = useState('dados')   // dados | codigo
   const [nome, setNome] = useState('')
+  const [sobrenome, setSobrenome] = useState('')
   const [fone, setFone] = useState('')
   const [nasc, setNasc] = useState('')
-  const [email, setEmail] = useState('')
-  const [senha, setSenha] = useState('')
-  const [termos, setTermos] = useState(false)
-  const docs = useDocumentosLegais()
+  const [digitos, setDigitos] = useState('')
+  const [pedido, setPedido] = useState(null)   // { enviado, existe, para, pode_pular }
   const [erro, setErro] = useState('')
-  const [enviando, setEnviando] = useState(false)
-  const [pronto, setPronto] = useState(false)
-  const [reenviado, setReenviado] = useState('')
-  const [conferindo, setConferindo] = useState(false)
-  const [jaTem, setJaTem] = useState(null)
+  const [indo, setIndo] = useState(false)
+  const [segundos, setSegundos] = useState(0)
+  const campoCodigo = useRef(null)
 
   useEffect(() => {
     if (!convite) { setQuem(null); return }
     guardarConvite(convite)
-    supabase.rpc('resolver_codigo', { chave: convite }).then(({ data }) => setQuem(data ?? null))
+    supabase.rpc('resolver_codigo', { chave: convite }).then(({ data }) => setQuem(data ?? null), () => setQuem(null))
   }, [convite])
-  // 3.79: veio da página pública do salão: depois de entrar, a Home leva para o que ela escolheu
+  // veio da página do salão: depois de entrar, ela segue para o que tinha escolhido
   const depois = q.get('depois')
   useEffect(() => { if (depois) guardarDepois(depois) }, [depois])
+  useEffect(() => {
+    if (passo !== 'codigo') return undefined
+    setSegundos(0)
+    campoCodigo.current?.focus()
+    const t = setInterval(() => setSegundos((s) => s + 1), 1000)
+    return () => clearInterval(t)
+  }, [passo, pedido])
 
-  if (loading || quem === undefined) return <div className="page-center"><p className="muted">Carregando…</p></div>
+  if (loading || quem === undefined) return <CascaDeEntrada><p className="muted">Carregando…</p></CascaDeEntrada>
   if (user) return <Navigate to={homeDoPapel(role)} replace />
   const paraLogin = (convite ? `/login?convite=${convite}` : '/login') + (depois ? `${convite ? '&' : '?'}depois=${encodeURIComponent(depois)}` : '')
 
-  async function seguir(e) {
-    e.preventDefault(); setErro(''); setJaTem(null)
-    if (nome.trim().split(' ').length < 2) { setErro('Diga seu nome e sobrenome, do jeito que a profissional te conhece.'); return }
-    if (!foneValido(fone)) { setErro('Confere o WhatsApp: DDD + 9 dígitos, como (13) 99999-9999.'); return }
-    if (nasc && !nascimentoOk(nasc)) { setErro('Confere a data de aniversário.'); return }
-    // um WhatsApp, uma conta (067): antes de pedir e-mail e senha
-    setConferindo(true)
-    const { data, error } = await supabase.rpc('telefone_disponivel', { fone: formatarFone(fone) })
-    setConferindo(false)
-    if (error) { setErro('Não consegui conferir o WhatsApp agora. Tenta de novo.'); return }
-    if (data && data.disponivel === false) {
-      if (data.em_uso || data.email) setJaTem(true)
-      else setErro(data.motivo || 'Esse WhatsApp não serve.')
-      return
-    }
-    setPasso(2)
+  async function pedirCodigo(e) {
+    e?.preventDefault?.()
+    setErro('')
+    if (nome.trim().length < 2 || sobrenome.trim().length < 2) { setErro('Digite o nome e o sobrenome.'); return }
+    if (!foneValido(fone)) { setErro('Confira o WhatsApp: DDD e número.'); return }
+    if (dataParaIso(nasc) === null) { setErro('Confira o aniversário: dia, mês e ano, como 12/03/1990. Ou deixe em branco.'); return }
+    setIndo(true)
+    try {
+      const r = await chamar('acesso', { acao: 'codigo_pedir', telefone: fone, enviar: true })
+      setPedido(r); setDigitos(''); setPasso('codigo')
+    } catch (er) { setErro(er.message || 'Não deu para mandar o código agora. Tente de novo.') } finally { setIndo(false) }
   }
 
-  async function criar(e) {
-    e.preventDefault(); setErro('')
-    if (!termos) { setErro('Para criar a conta, é preciso aceitar os Termos e a Política de privacidade.'); return }
-    setEnviando(true)
-    const aceites = aceitesPara('cliente', docs)
-    const extra = { codigo_convite: quem ? convite : null, termos: versaoMaior(aceites), aceites }
-    if (nasc) extra.nascimento = nasc
-    const { error } = await signUp(email.trim(), senha, nome.trim(), formatarFone(fone), extra)
-    setEnviando(false)
-    if (error) { setErro(traduz(error.message)); return }
-    setPronto(true)
+  // a chegada é a do /visita: sessão, termos, primeiro acesso, o salão do convite (se veio) e o aniversário
+  function seguir(sessao, nova) {
+    const iso = dataParaIso(nasc)
+    const h = new URLSearchParams({ a: sessao.access_token, r: sessao.refresh_token, c: quem ? convite : '', d: depois || '', ...(nova ? { n: '1' } : {}), ...(iso ? { b: iso } : {}) })
+    navigate(`/visita#${h}`, { replace: true })
+  }
+  async function entrar(e) {
+    e?.preventDefault?.()
+    if (digitos.length !== 6) { setErro('Digite os 6 números do código.'); return }
+    setErro(''); setIndo(true)
+    try {
+      const r = await chamar('acesso', { acao: 'codigo_entrar', telefone: fone, codigo: digitos, nome: nome.trim(), sobrenome: sobrenome.trim() })
+      if (!r?.sessao) throw new Error('Não deu para entrar agora. Tente de novo.')
+      seguir(r.sessao, Boolean(r.nova))
+    } catch (er) { setErro(er.message || 'Não deu para conferir o código.') } finally { setIndo(false) }
+  }
+  // a saída de emergência: o envio falhou em todos os números da MIMO e ela é cliente nova
+  async function entrarSemCodigo() {
+    setErro(''); setIndo(true)
+    try {
+      const r = await chamar('acesso', { acao: 'codigo_pular', telefone: fone, nome: nome.trim(), sobrenome: sobrenome.trim() })
+      if (!r?.sessao) throw new Error('Não deu para continuar agora. Tente de novo.')
+      seguir(r.sessao, true)
+    } catch (er) { setErro(er.message || 'Não deu para continuar agora.') } finally { setIndo(false) }
   }
 
-  async function reenviar() {
-    setReenviado('')
-    const { error } = await supabase.auth.resend({ type: 'signup', email: email.trim() })
-    setReenviado(error ? 'Não deu para reenviar agora. Tente em um minuto.' : 'Reenviado! Olha a caixa de entrada e o spam.')
-  }
-
-  const primeiroNome = quem?.nome ? quem.nome.split(' ')[0] : ''
-
+  const naoSaiu = passo === 'codigo' && !pedido?.enviado
   return (
-    <div className="page-center login-bg">
-      <div className="card login-card cad-card">
-        <div className="brand">
-          <LogoMimo altura={60} className="brand-logo" />
-        </div>
-
-        {pronto ? (
-          <div className="cad-pronto">
-            <span className="cad-pronto-icone" aria-hidden="true"><MailCheck size={44} strokeWidth={1.6} /></span>
-            <h2 className="login-titulo">Falta só confirmar</h2>
-            <p className="muted login-sub">Mandamos um e-mail para <strong>{email.trim()}</strong>. Toca no botão que está nele e a sua conta abre{primeiroNome ? ` já dentro da agenda de ${primeiroNome}` : ', pronta para marcar'}.</p>
-            <p className="muted cad-dica">Não chegou? Olha o spam ou as Promoções. Pode levar um minuto.</p>
-            {reenviado && <div className="alert alert-info">{reenviado}</div>}
-            <Link to={paraLogin} className="btn btn-primary btn-block">Já confirmei, entrar</Link>
-            <button type="button" className="btn btn-ghost btn-block" onClick={reenviar}>Reenviar e-mail</button>
-          </div>
-        ) : (
-          <>
-            {quem ? (
-              <div className="convite-quem cad-quem">
-                {quem.foto ? <img src={quem.foto} alt="" /> : <span className="convite-ini">{iniciais(quem.nome)}</span>}
-                <div>
-                  <span className="muted">Você vai entrar na agenda de</span>
-                  <strong>{quem.nome}</strong>
-                </div>
-              </div>
-            ) : convite ? (
-              <div className="alert alert-error">Código não encontrado. <Link to="/entrar">Tentar outro</Link> ou <Link to="/cadastro">seguir sem ele</Link>: dá para entrar na agenda depois.</div>
-            ) : (
-              <p className="muted cad-dica">Tem o código ou o QR de uma profissional? <Link to="/entrar" className="link-ver">Use ele</Link> e a conta já nasce dentro da agenda dela. Sem ele, você entra nas agendas depois, pelo guia ou pelo QR.</p>
-            )}
-
-            <div className="cad-passos" aria-label={`Passo ${passo} de 2`}>
-              <span className={passo >= 1 ? 'ativo' : ''}>1 · Quem é você</span>
-              <span className={passo >= 2 ? 'ativo' : ''}>2 · Como você entra</span>
+    <CascaDeEntrada teste="cadastro" compacta>
+      {passo === 'dados' ? (
+        <form onSubmit={pedirCodigo} className="ent-form" noValidate data-teste="cad-dados">
+          <TituloDeEntrada titulo="Criar sua conta" sub={quem ? '' : 'Leva dez segundos, sem senha.'} />
+          {quem && (
+            <div className="ent-quem ent-quem-solta" data-teste="cad-quem">
+              {quem.foto ? <img src={quem.foto} alt="" /> : <span aria-hidden="true">{iniciais(quem.nome)}</span>}
+              <strong>Você vai entrar na agenda de {quem.nome}</strong>
             </div>
-
-            {passo === 1 ? (
-              <form onSubmit={seguir} className="form">
-                <label>Nome e sobrenome<input value={nome} onChange={(e) => setNome(e.target.value)} placeholder="Maria da Silva" autoComplete="name" required /></label>
-                <label>WhatsApp<input type="tel" inputMode="numeric" value={fone} onChange={(e) => setFone(formatarFone(e.target.value))} placeholder="(13) 99999-9999" autoComplete="tel" required />
-                  <span className="campo-dica muted">É por ele que chegam a confirmação e o lembrete.</span></label>
-                <label><span className="campo-rotulo">Aniversário <span className="muted">(opcional)</span></span><input type="date" value={nasc} onChange={(e) => setNasc(e.target.value)} max={hoje()} />
-                  <span className="campo-dica muted">A profissional gosta de lembrar.</span></label>
-                {erro && <div className="alert alert-error">{erro}</div>}
-                {jaTem && (
-                  <div className="alert alert-info ja-tem">
-                    <strong>Esse WhatsApp já está em uso</strong> e não dá pra cadastrar de novo. Se a conta é sua, é só entrar. Se o número é seu e você não tem conta, fale com o suporte.
-                    <div className="ja-tem-acoes">
-                      <Link to={paraLogin} className="btn btn-primary">Entrar</Link>
-                      <LinkSuporte chamada="whatsEmUso" className="btn btn-ghost">Falar com o suporte</LinkSuporte>
-                    </div>
-                  </div>
-                )}
-                <button type="submit" className="btn btn-primary btn-block" disabled={conferindo || (Boolean(convite) && !quem)}>{conferindo ? 'Conferindo…' : 'Continuar'}</button>
-              </form>
-            ) : (
-              <form onSubmit={criar} className="form">
-                <label>E-mail<input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="voce@email.com" autoComplete="email" required />
-                  <span className="campo-dica muted">Vai receber um e-mail para confirmar.</span></label>
-                <CampoSenha valor={senha} onChange={(e) => setSenha(e.target.value)} placeholder="Pelo menos 6 caracteres" />
-                <label className="aceite-termos">
-                  <input type="checkbox" checked={termos} onChange={(e) => setTermos(e.target.checked)} />
-                  <span><FraseDeAceite papel="cliente" /></span>
-                </label>
-                {erro && <div className="alert alert-error">{erro}</div>}
-                <button type="submit" className="btn btn-primary btn-block" disabled={enviando || !termos || senha.length < 6}>{enviando ? 'Criando…' : 'Criar minha conta'}</button>
-                <button type="button" className="btn btn-ghost btn-block" onClick={() => { setErro(''); setPasso(1) }}>Voltar</button>
-              </form>
-            )}
-
-            <p className="login-troca muted">Já tem conta? <Link to={paraLogin} className="link-ver">Entrar</Link></p>
-          </>
-        )}
-      </div>
-    </div>
+          )}
+          {convite && !quem && <div className="alert alert-info">Não achamos o salão desse link. Você pode criar a conta mesmo assim e encontrar o salão depois.</div>}
+          <div className="ent-dupla">
+            <label>Nome<input value={nome} onChange={(e) => setNome(e.target.value)} autoComplete="given-name" autoFocus data-teste="cad-nome" /></label>
+            <label>Sobrenome<input value={sobrenome} onChange={(e) => setSobrenome(e.target.value)} autoComplete="family-name" data-teste="cad-sobrenome" /></label>
+          </div>
+          <label>WhatsApp
+            <input value={fone} onChange={(e) => setFone(formatarFone(e.target.value))} type="tel" inputMode="tel" autoComplete="tel" placeholder="(13) 99999-1234" data-teste="cad-fone" />
+            <small>Você recebe um código de 6 números para confirmar.</small>
+          </label>
+          <label><span>Aniversário <em>(opcional)</em></span>
+            <input value={nasc} onChange={(e) => setNasc(formatarData(e.target.value))} type="text" inputMode="numeric" autoComplete="bday" placeholder="dia/mês/ano" maxLength={10} data-teste="cad-nasc" />
+          </label>
+          {erro && <div className="alert alert-error" data-teste="cad-erro">{erro}</div>}
+          <button type="submit" className="btn btn-primary btn-block" disabled={indo} data-teste="cad-seguir"><MessageCircle size={17} aria-hidden="true" /> {indo ? 'Um instante…' : 'Receber código no WhatsApp'}</button>
+          <p className="ent-rodape">Já tem conta? <Link to={paraLogin} className="ent-link">Entrar</Link></p>
+          <p className="ent-aceite">Ao continuar, você concorda com os <Link to="/termos">Termos</Link> e a <Link to="/privacidade">Política de Privacidade</Link>.</p>
+        </form>
+      ) : (
+        <form onSubmit={entrar} className="ent-form" noValidate data-teste="cad-codigo">
+          <button type="button" className="ent-link ent-voltar" onClick={() => { setErro(''); setPasso('dados') }}><ArrowLeft size={15} aria-hidden="true" /> Voltar</button>
+          <TituloDeEntrada titulo="Digite o código" sub={naoSaiu ? 'O código não saiu agora.' : <>Mandamos 6 números para o WhatsApp <strong>{pedido?.para || formatarFone(fone)}</strong>. Pode levar alguns segundos.</>} />
+          {pedido?.existe && !naoSaiu && <div className="alert alert-info">Esse número já tem conta na MIMO: com o código você entra nela.</div>}
+          {!naoSaiu && <input ref={campoCodigo} className="ent-codigo" value={digitos} onChange={(e) => setDigitos(soNumeros(e.target.value).slice(0, 6))} type="text" inputMode="numeric" autoComplete="one-time-code" placeholder="000000" aria-label="Código de 6 números" data-teste="cad-codigo-campo" />}
+          {erro && <div className="alert alert-error" data-teste="cad-erro">{erro}</div>}
+          {!naoSaiu && <button type="submit" className="btn btn-primary btn-block" disabled={indo || digitos.length !== 6} data-teste="cad-entrar">{indo ? 'Conferindo…' : <>Entrar <ArrowRight size={18} aria-hidden="true" /></>}</button>}
+          {naoSaiu && pedido?.pode_pular && (
+            <>
+              <div className="alert alert-info">A confirmação pelo WhatsApp está fora do ar neste momento. Para você não ficar esperando, dá para entrar agora e confirmar o número depois.</div>
+              <button type="button" className="btn btn-primary btn-block" onClick={entrarSemCodigo} disabled={indo}>{indo ? 'Um instante…' : 'Entrar agora, sem o código'}</button>
+            </>
+          )}
+          {naoSaiu && !pedido?.pode_pular && <div className="alert alert-info">A confirmação pelo WhatsApp está fora do ar neste momento. Tente de novo em alguns minutos.</div>}
+          <button type="button" className="ent-link" onClick={pedirCodigo} disabled={indo || segundos < 40}>{segundos < 40 ? `Mandar de novo em ${40 - segundos} s` : 'Mandar o código de novo'}</button>
+        </form>
+      )}
+    </CascaDeEntrada>
   )
-}
-
-function hoje() { return new Date().toISOString().slice(0, 10) }
-function nascimentoOk(v) {
-  const d = new Date(v + 'T12:00:00'); const ano = d.getFullYear()
-  return !Number.isNaN(d.getTime()) && ano >= 1920 && d <= new Date()
-}
-function traduz(msg) {
-  const mapa = {
-    'User already registered': 'Este e-mail já tem conta. Entre com a senha, ou use "Esqueci a senha".',
-    'Password should be at least 6 characters': 'A senha precisa ter pelo menos 6 caracteres.',
-    'Failed to fetch': 'Não foi possível conectar. Confira sua internet.',
-    'email rate limit exceeded': 'Muitos e-mails de confirmação em pouco tempo. Espere uns minutos e tente de novo (ou fale com o suporte).',
-    'Load failed': 'Não foi possível conectar. Confira sua internet e tente de novo.',
-    'Signup requires a valid password': 'A senha precisa ter pelo menos 6 caracteres.',
-    'Database error saving new user': 'Não deu para criar a conta: esse WhatsApp já está em uso ou algum dado veio errado.',
-  }
-  return mapa[msg] ?? msg
 }

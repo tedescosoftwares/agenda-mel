@@ -6,7 +6,7 @@ import { useDialogo } from '../../context/DialogoContext'
 import LeitorQr from '../../components/LeitorQr'
 import { LogoMimo } from '../../components/icons'
 import { codigoDoQueLeu } from '../../lib/convite'
-import { ScanLine } from 'lucide-react'
+import { ScanLine, Search } from 'lucide-react'
 
 // A única tela de quem ainda não entrou em agenda nenhuma. Não tem
 // abas, não tem home: sem vínculo não há app. Três jeitos, um só
@@ -28,7 +28,7 @@ export default function Entrar() {
     setEnviando(true); setErro('')
     // 4.72: aceita também o QR e o link novos, que são o endereço do salão ou da profissional
     const achado = await codigoDoQueLeu(bruto)
-    if (!achado) { setEnviando(false); setErro('Isso não parece um QR ou link da MIMO. Tente de novo, ou digite as seis letras do código.'); setModo('codigo'); return }
+    if (!achado) { setEnviando(false); setErro('Isso não parece um QR ou link da MIMO. Tente de novo, ou cole o link que o salão te mandou.'); setModo('codigo'); return }
     const codigo = achado.codigo
     const { data, error } = await supabase.rpc('vincular', { codigo, jeito })
     // leu o QR pela câmera: conta como leitura presencial (4.69)
@@ -54,30 +54,32 @@ export default function Entrar() {
 
         <h2 className="login-titulo">{jaTem ? 'Entrar numa agenda' : `Oi${profile?.full_name ? ', ' + profile.full_name.split(' ')[0] : ''}!`}</h2>
         <p className="muted login-sub">
-          {modo === 'camera' ? 'Aponte para o QR da profissional ou do salão.' : jaTem ? 'Escaneie o QR ou digite o código de outra profissional ou salão.' : 'Para ver horários e marcar, entre na agenda da sua profissional. Peça o QR ou o código dela.'}
+          {modo === 'camera' ? 'Aponte para o QR da profissional ou do salão.' : modo === 'codigo' ? 'Cole aqui o link que o salão te mandou.' : jaTem ? 'Encontre outro salão no guia, ou leia o QR que fica no salão.' : 'Você ainda não está na agenda de nenhum salão. Encontre o seu no guia, ou leia o QR que fica no salão.'}
         </p>
 
         {erro && <div className="alert alert-error">{erro}</div>}
 
         {modo === 'menu' && (
           <div className="entrar-opcoes">
-            <button className="btn btn-primary btn-block" onClick={() => { setErro(''); setModo('camera') }}><ScanLine size={18} /> Escanear o QR</button>
-            <button className="btn btn-ghost btn-block" onClick={() => { setErro(''); setModo('codigo') }}>Digitar o código ou colar o link</button>
+            {/* 5.86: quem criou a conta sem salão acha o salão no guia; o QR e o link continuam valendo */}
+            <button className="btn btn-primary btn-block" onClick={() => navigate('/saloes')} data-teste="entrar-guia"><Search size={18} /> Encontrar meu salão</button>
+            <button className="btn btn-ghost btn-block" onClick={() => { setErro(''); setModo('camera') }}><ScanLine size={18} /> Ler o QR do salão</button>
+            <button className="btn btn-ghost btn-block" onClick={() => { setErro(''); setModo('codigo') }}>Colar o link do salão</button>
           </div>
         )}
 
         {modo === 'camera' && (
           <>
             <LeitorQr onLido={lido} onErro={erroCamera} />
-            <button className="btn btn-ghost btn-block" onClick={() => { setErro(''); setModo('codigo') }} disabled={enviando}>Digitar o código</button>
+            <button className="btn btn-ghost btn-block" onClick={() => { setErro(''); setModo('codigo') }} disabled={enviando}>Colar o link do salão</button>
             <button className="btn btn-ghost btn-block" onClick={() => (jaTem ? navigate(-1) : setModo('menu'))} disabled={enviando}>{enviando ? 'Entrando…' : 'Cancelar'}</button>
           </>
         )}
 
         {modo === 'codigo' && (
           <form className="form" onSubmit={(e) => { e.preventDefault(); vincular(texto, texto.includes('/') ? 'link' : 'codigo') }}>
-            <label>Código ou link
-              <input value={texto} onChange={(e) => setTexto(e.target.value)} placeholder="ANA7K2" autoCapitalize="characters" autoCorrect="off" spellCheck={false} />
+            <label>Link do salão
+              <input value={texto} onChange={(e) => setTexto(e.target.value)} placeholder="nome.mimo.com.vc" autoCapitalize="none" autoCorrect="off" spellCheck={false} />
             </label>
             <button type="submit" className="btn btn-primary btn-block" disabled={enviando || !texto.trim()}>{enviando ? 'Entrando…' : 'Entrar na agenda'}</button>
             <button type="button" className="btn btn-ghost btn-block" onClick={() => { setErro(''); setModo('menu') }}>Voltar</button>

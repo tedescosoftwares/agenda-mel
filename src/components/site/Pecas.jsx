@@ -160,7 +160,7 @@ export function NavSite() {
                   {entrarAberto && (
                     <div className="ld-entrar-menu" role="menu">
                       <a role="menuitem" href={entrar}><MarcaIcon width={22} height={19} id="ld-en-pro" /><span><b>MIMO Pro</b><small>Salão e profissional · pro.mimo.com.vc</small></span></a>
-                      <Link role="menuitem" to="/entrar"><MarcaIcon width={22} height={19} id="ld-en-cli" /><span><b>MIMO</b><small>Cliente: entrar com o código · mimo.com.vc</small></span></Link>
+                      <Link role="menuitem" to="/login"><MarcaIcon width={22} height={19} id="ld-en-cli" /><span><b>MIMO</b><small>Cliente: entrar com o código · mimo.com.vc</small></span></Link>
                     </div>
                   )}
                 </div>
@@ -185,7 +185,7 @@ export function NavSite() {
                 <div className="ld-menu-entrar">
                   <span>Entrar</span>
                   <a href={entrar}><b>MIMO Pro</b><small>salão e profissional</small></a>
-                  <Link to="/entrar"><b>MIMO</b><small>cliente, com o código</small></Link>
+                  <Link to="/login"><b>MIMO</b><small>cliente</small></Link>
                 </div>
               </>
             )}
@@ -249,7 +249,7 @@ export function PeSite() {
               <a href={zap.href} target="_blank" rel="noopener noreferrer">WhatsApp {zap.bonito}</a>
               <Link to="/termos">Termos de uso</Link>
               <Link to="/privacidade">Privacidade</Link>
-              <Link to="/entrar">Sou cliente</Link>
+              <Link to="/login">Sou cliente</Link>
               <a href={entrar}>Sou profissional</a>
             </div>
           </nav>

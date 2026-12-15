@@ -19,7 +19,7 @@ export default function EntradaDaVisita() {
   const [erro, setErro] = useState('')
   const [lido] = useState(() => {
     const h = new URLSearchParams(window.location.hash.replace(/^#/, ''))
-    return { a: h.get('a'), r: h.get('r'), c: h.get('c'), d: h.get('d'), s: h.get('s'), p: h.get('p'), j: h.get('j'), n: h.get('n') }
+    return { a: h.get('a'), r: h.get('r'), c: h.get('c'), d: h.get('d'), s: h.get('s'), p: h.get('p'), j: h.get('j'), n: h.get('n'), b: h.get('b') }
   })
 
   useEffect(() => {
@@ -39,6 +39,13 @@ export default function EntradaDaVisita() {
         await supabase.rpc('aceitar_documentos', { aceites: aceitesPara('cliente', docs), contexto: 'primeiro_acesso' })
       } catch { /* o app pergunta depois */ }
       try { await supabase.rpc('concluir_primeiro_acesso') } catch { /* cai na boas-vindas e segue de lá */ }
+      // 5.86: o aniversário que ela disse no cadastro (opcional); não troca o de quem já tinha
+      if (/^\d{4}-\d{2}-\d{2}$/.test(lido.b ?? '')) {
+        try {
+          const { data: eu } = await supabase.auth.getUser()
+          if (eu?.user?.id) await supabase.from('profiles').update({ nascimento: lido.b }).eq('id', eu.user.id).is('nascimento', null)
+        } catch { /* ela põe depois, no perfil */ }
+      }
       // 4.69: quem leu o QR dentro do salão entra com a origem "qr"
       if (lido.c) { try { await supabase.rpc('vincular', { codigo: lido.c, jeito: lido.j === 'qr' ? 'qr' : 'link' }) } catch { /* sem vínculo, o app pede o código */ } }
       if (lido.c && lido.j === 'qr') { try { await supabase.rpc('visita_qr_registrar', { codigo_: lido.c }) } catch { /* a leitura fica sem contar */ } }
@@ -63,7 +70,7 @@ export default function EntradaDaVisita() {
     <CascaDeEntrada simples teste="visita">
       {erro
         ? <>
-            <TituloDeEntrada titulo="Esse link não vale mais" sub={erro === 'Esse endereço não vale mais.' ? 'Ele já foi usado ou venceu. Volte à página do salão e toque em marcar de novo.' : erro} />
+            <TituloDeEntrada titulo="Esse link não vale mais" sub={erro === 'Esse endereço não vale mais.' ? 'Ele já foi usado ou venceu. Volte para a tela de entrar e tente de novo.' : erro} />
             <Link className="btn btn-primary btn-block" to="/">Ir para o início</Link>
           </>
         : <TituloDeEntrada titulo="Abrindo os horários…" sub="Só um instante." />}

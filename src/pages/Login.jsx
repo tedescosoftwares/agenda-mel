@@ -84,7 +84,7 @@ export default function Login({ ambiente = AMBIENTE }) {
   if (user && !conferindoConta && !contaErrada) return <Navigate to={homeDoPapel(role)} replace />
   // cadastro solto não existe: sem código de convite e sem "sou
   // profissional", quem quer criar conta volta para a porta do código
-  if (modo === 'cadastro' && !convite && !papel) return <Navigate to="/entrar" replace />
+  if (modo === 'cadastro' && !convite && !papel) return <Navigate to="/cadastro" replace />
   // o cadastro da cliente tem tela própria (065)
   if (modo === 'cadastro' && convite && !papel) return <Navigate to={`/cadastro?convite=${convite}`} replace />
 
@@ -284,7 +284,7 @@ export default function Login({ ambiente = AMBIENTE }) {
             ? <>Não tem conta? <button type="button" className="ent-link" onClick={() => trocar('cadastro')}>Cadastre-se</button></>
             : pro
               ? <>Ainda não usa? <Link to="/comecar" className="ent-link">Criar minha agenda</Link></>
-              : <>Primeira vez aqui? <Link to="/entrar" className="ent-link">Criar conta</Link></>}
+              : <>Primeira vez aqui? <Link to="/cadastro" className="ent-link">Criar conta</Link></>}
         </p>
       )}
     </CascaDeEntrada>

@@ -1514,3 +1514,11 @@ Só front. `CopilotoAbordagem.jsx`: componente `Selo` (`pa-selo enviado|entregue
 - **`EnderecoDoSalao.jsx`**: no endereço do salão, `/convite` (exato) abre a página do salão com `convite` (o `/convite/<código>` do domínio principal continua redirecionando como antes).
 - **`VitrineDoSalao.jsx`**: `veioPorConvite(salao, peloEndereco)` (`?via=convite` ou a prop; guarda em `sessionStorage` por aba). O convite abre sozinho com `viaQr || viaConvite`; `alvo.convite` troca o selo do herói; cliente logada e ainda sem vínculo entra com `jeito` `qr` ou `link`. Faixa de presença e contagem de leitura continuam só no QR.
 - **`AdminLink.jsx`** + `app.css` (`.lq-link*`): "Link de convite, para mandar às clientes" (com Compartilhar/Copiar/Abrir e a mensagem pronta) e "Link da página, para a bio do Instagram" (compacto).
+
+## Evolução 5.86.0
+
+- **`CadastroCliente.jsx`** (reescrito): passos `dados` (nome, sobrenome, WhatsApp, aniversário opcional com `formatarData`/`dataParaIso`) e `codigo`. Usa a função `acesso` (`codigo_pedir` com `enviar: true`, `codigo_entrar` com nome e sobrenome, `codigo_pular` na emergência) e segue para `/visita#a,r,c,d,n,b`. Com `?convite=` válido mostra o salão e manda `c` (o vínculo nasce na chegada). Saíram: e-mail, senha, `signUp`, `telefone_disponivel`, a tela "confira seu e-mail", o Google.
+- **`EntradaDaVisita.jsx`**: lê `b` (AAAA-MM-DD) e grava `profiles.nascimento` de quem ainda não tem.
+- **`/entrar`**: `Navigate` para `/cadastro`; `ComCodigo.jsx` removido (e a entrada em `rotas/entrada.jsx`). Login, menu do site e "endereço não existe" apontam para `/cadastro` ou `/login`.
+- **`pages/cliente/Entrar.jsx`** (cliente sem salão, dentro do app): "Encontrar meu salão" (→ `/saloes`), "Ler o QR do salão", "Colar o link do salão".
+- **`CascaDeEntrada`**: prop `compacta` (foto mais baixa e campos menores no celular); `entrada.css`: `.ent-dupla`, `.ent-aceite`, `.ent-quem-solta`, `.ent-compacta`.

@@ -25,10 +25,10 @@ const CENA = {
 }
 const PIXEL = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw=='
 
-export default function CascaDeEntrada({ pro = false, children, teste, pe, simples = false }) {
+export default function CascaDeEntrada({ pro = false, children, teste, pe, simples = false, compacta = false }) {
   const cena = CENA[pro ? 'pro' : 'cliente']
   return (
-    <div className={'ent' + (pro ? ' ent-pro' : '') + (simples ? ' ent-simples' : '')}>
+    <div className={'ent' + (pro ? ' ent-pro' : '') + (simples ? ' ent-simples' : '') + (compacta ? ' ent-compacta' : '')}>
       <div className="ent-coluna">
         {!simples && (
           <div className="ent-faixa-foto" aria-hidden="true">

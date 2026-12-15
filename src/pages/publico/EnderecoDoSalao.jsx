@@ -49,7 +49,7 @@ export default function EnderecoDoSalao({ prof, convite = false }) {
 
   if (r === undefined) return <div className="page-center"><p className="muted">Carregando…</p></div>
   if (r?.redirecionar) return null
-  if (!r) return <EnderecoVazio titulo="Esse endereço não existe" texto="Confira o link com o salão, ou entre pelo código de seis letras que fica no balcão." />
+  if (!r) return <EnderecoVazio titulo="Esse endereço não existe" texto="Confira o link com o salão: pode ter faltado alguma letra." />
   if (r.tipo === 'indisponivel') return <EnderecoVazio titulo={`${r.nome} está com o endereço pausado`} texto="O salão precisa regularizar a assinatura para o endereço voltar a abrir. Se você já é cliente, entra pelo app." />
   // 4.11: a página da profissional é a página do salão com ela na frente (antes era uma página à parte, sem o salão)
   if (r.tipo === 'profissional') return <VitrineDoSalao r={r} convite={convite} />
@@ -67,7 +67,7 @@ function EnderecoVazio({ titulo, texto }) {
         <h2 className="login-titulo">{titulo}</h2>
         <p className="muted login-sub">{texto}</p>
         <div className="entrar-opcoes">
-          <a href={urlDoAmbiente('cliente', '/entrar')} className="btn btn-primary btn-block">Entrar com o código</a>
+          <a href={urlDoAmbiente('cliente', '/login')} className="btn btn-primary btn-block">Entrar na MIMO</a>
           <a href={urlDoAmbiente('cliente', '/')} className="btn btn-ghost btn-block">Ir para o MIMO</a>
         </div>
       </div>

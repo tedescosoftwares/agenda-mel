@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { CalendarCheck, CalendarHeart, BellRing, MessageCircle, ArrowLeft } from 'lucide-react'
+import { CalendarCheck, BellRing, MessageCircle, ArrowLeft, ArrowRight, RefreshCw, BadgePercent } from 'lucide-react'
 import { chamar } from '../lib/pagamento'
 import { urlDoAmbiente } from '../lib/ambiente'
 import { formatarFone, foneValido } from '../lib/fone'
@@ -13,7 +13,35 @@ import { formatarFone, foneValido } from '../lib/fone'
 
 const soNumeros = (t) => String(t ?? '').replace(/\D/g, '')
 
-export default function EntrarPeloCodigo({ salao, codigo: codigoDoSalao, alvo, destino, preferida = null, jeito = 'link', onFechar, comecaComConta = false }) {
+// 5.84: o convite de quem leu o QR dentro do salão. Ela já está lá: a janela não oferece "só quero olhar" (é a porta
+// de entrada das clientes do salão) e diz, com o que o salão tem de verdade, por que vale entrar: a promoção que está
+// no ar (se houver), marcar na hora, o lembrete e remarcar sem ligar. Serve às duas entradas (com e sem código).
+export function ConviteDoQr({ salao, promo = null, onComecar, onJaTenho }) {
+  return (
+    <div className="salp-folha-form salp-convite" data-teste="epc-ola">
+      <h2 id="salp-folha-titulo">Garanta o seu próximo horário no {salao.nome}</h2>
+      <p>Em dez segundos você entra na agenda do salão e marca quando quiser, sem ligar e sem esperar resposta.</p>
+      {promo && (
+        <div className="salp-convite-promo" data-teste="salp-convite-promo">
+          <span aria-hidden="true"><BadgePercent size={19} /></span>
+          <div><small>Promoção da casa</small><b>{promo.titulo}</b>{promo.texto && <em>{promo.texto}</em>}</div>
+        </div>
+      )}
+      <ul className="salp-convite-lista">
+        <li><span aria-hidden="true"><CalendarCheck size={18} /></span><div><b>Horário na hora</b><small>Veja o que está livre e marque</small></div></li>
+        <li><span aria-hidden="true"><BellRing size={18} /></span><div><b>Lembrete antes do horário</b><small>Para você não perder a vez</small></div></li>
+        <li><span aria-hidden="true"><RefreshCw size={18} /></span><div><b>Mudou o plano?</b><small>Remarque ou cancele sem ligar</small></div></li>
+      </ul>
+      <div className="salp-folha-botoes">
+        <button type="button" className="btn btn-primary btn-block" onClick={onComecar} data-teste="epc-comecar">Quero o meu acesso <ArrowRight size={18} aria-hidden="true" /></button>
+        <button type="button" className="btn btn-ghost btn-block" onClick={onJaTenho} data-teste="epc-ja-tenho">Já tenho conta</button>
+      </div>
+      <p className="salp-folha-pe">Grátis para você · sem senha · leva dez segundos</p>
+    </div>
+  )
+}
+
+export default function EntrarPeloCodigo({ salao, codigo: codigoDoSalao, alvo, destino, preferida = null, jeito = 'link', comecaComConta = false, promo = null }) {
   const pelaPresenca = Boolean(alvo.presenca)
   const [passo, setPasso] = useState(comecaComConta ? 'conta' : pelaPresenca ? 'ola' : 'dados')   // ola | dados | conta | codigo
   const [nome, setNome] = useState('')
@@ -38,6 +66,8 @@ export default function EntrarPeloCodigo({ salao, codigo: codigoDoSalao, alvo, d
 
   function seguirParaOApp(s, ehNova) {
     const h = new URLSearchParams({ a: s.access_token, r: s.refresh_token, c: codigoDoSalao ?? '', d: destino, ...(jeito === 'qr' ? { j: 'qr' } : {}), ...(ehNova ? { n: '1' } : {}), ...(preferida ? { s: preferida.s, p: preferida.p } : {}) })
+    // (a página do salão conta a leitura do QR de quem vai embora sem se identificar; quem segue daqui conta no app)
+    try { window.__mimoEntrando = true } catch { /* conta em dobro, no máximo */ }
     window.location.href = urlDoAmbiente('cliente', `/visita#${h}`)
   }
 
@@ -88,22 +118,7 @@ export default function EntrarPeloCodigo({ salao, codigo: codigoDoSalao, alvo, d
   const Erros = () => (<>{aviso && <div className="alert alert-info" data-teste="epc-aviso">{aviso}</div>}{erro && <div className="alert alert-error" data-teste="epc-erro">{erro}</div>}</>)
   const Voltar = ({ para }) => <button type="button" className="epc-voltar" onClick={() => { setErro(''); setAviso(''); setPasso(para) }}><ArrowLeft size={15} aria-hidden="true" /> Voltar</button>
 
-  if (passo === 'ola') return (
-    <div className="salp-folha-form" data-teste="epc-ola">
-      <h2 id="salp-folha-titulo">O {salao.nome} está na MIMO</h2>
-      <p>A MIMO é o app onde você marca horário no {salao.nome}, sem ligar e sem esperar resposta.</p>
-      <ul className="salp-folha-lista">
-        <li><CalendarHeart size={20} /> <span>Você passa a ter acesso aos horários do {salao.nome}</span></li>
-        <li><CalendarCheck size={20} /> <span>Marca, remarca e cancela quando quiser</span></li>
-        <li><BellRing size={20} /> <span>Recebe o lembrete antes do seu horário</span></li>
-      </ul>
-      <div className="salp-folha-botoes">
-        <button type="button" className="btn btn-primary btn-block" onClick={() => setPasso('dados')} data-teste="epc-comecar">Começar</button>
-        <button type="button" className="btn btn-ghost btn-block" onClick={() => { setNova(false); setPasso('conta') }} data-teste="epc-ja-tenho">Já tenho conta</button>
-        <button type="button" className="salp-folha-link" onClick={onFechar} data-teste="salp-so-olhar">Agora não, só quero olhar</button>
-      </div>
-    </div>
-  )
+  if (passo === 'ola') return <ConviteDoQr salao={salao} promo={promo} onComecar={() => setPasso('dados')} onJaTenho={() => { setNova(false); setPasso('conta') }} />
 
   if (passo === 'dados') {
     const comCodigoNaMao = digitos.length === 6 && pedido   // voltou do "sem conta"
@@ -120,7 +135,7 @@ export default function EntrarPeloCodigo({ salao, codigo: codigoDoSalao, alvo, d
         </label>
         <Erros />
         <div className="salp-folha-botoes">
-          <button type="submit" className="btn btn-primary btn-block" disabled={indo} data-teste="salp-seguir">{indo ? 'Um instante…' : comCodigoNaMao ? 'Criar meu acesso' : 'Receber código no WhatsApp'}</button>
+          <button type="submit" className="btn btn-primary btn-block" disabled={indo} data-teste="salp-seguir">{indo ? 'Um instante…' : comCodigoNaMao ? 'Criar meu acesso' : <><MessageCircle size={17} aria-hidden="true" /> Receber código no WhatsApp</>}</button>
           {!comCodigoNaMao && <button type="button" className="btn btn-ghost btn-block" onClick={() => { setNova(false); setErro(''); setAviso(''); setPasso('conta') }} data-teste="epc-ja-tenho">Já tenho conta</button>}
         </div>
         <p className="salp-folha-pe">Ao continuar, você concorda com os <a href={urlDoAmbiente('cliente', '/termos')}>Termos</a> e a <a href={urlDoAmbiente('cliente', '/privacidade')}>Política de Privacidade</a>.</p>

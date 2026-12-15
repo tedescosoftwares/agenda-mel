@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react'
-import { CalendarCheck, BellRing, RefreshCw, Compass, X, LogIn, CalendarHeart, Moon, Sun, MapPin } from 'lucide-react'
+import { CalendarCheck, BellRing, RefreshCw, Compass, X, LogIn, CalendarHeart, Moon, Sun, MapPin, Star, ArrowRight } from 'lucide-react'
 import PaginaSalao from '../../components/salao/PaginaSalao'
 import BotaoGoogle, { OuLinha } from '../../components/BotaoGoogle'
-import EntrarPeloCodigo from '../../components/EntrarPeloCodigo'
+import EntrarPeloCodigo, { ConviteDoQr } from '../../components/EntrarPeloCodigo'
 import { MarcaIcon } from '../../components/icons'
-import { supabase } from '../../lib/supabase'
+import { supabase, isDemo } from '../../lib/supabase'
 import { useAuth } from '../../context/AuthContext'
 import { useCategorias } from '../../lib/categorias'
 import { guardarConvite } from '../../lib/convite'
@@ -82,6 +82,24 @@ export default function VitrineDoSalao({ r }) {
     supabase.rpc('visita_qr_registrar', { codigo_: codigo }).then(() => {}, () => {})
   }
   useEffect(() => { if (viaQr && pg?.salao && user && role === 'cliente') contarLeitura() }, [viaQr, pg, user, role]) // eslint-disable-line react-hooks/exhaustive-deps
+  // 5.84: o convite do QR não fecha mais, então a leitura de quem não se identifica conta quando ela sai da página
+  // (fecha a aba ou vai para outro lugar). Quem segue para o app conta lá, como cliente, e não em dobro.
+  useEffect(() => {
+    if (!viaQr || user || !codigo || !pg?.salao) return undefined
+    const aoSair = () => {
+      try {
+        if (window.__mimoEntrando || sessionStorage.getItem(`mimo-qr-contado:${salaoId}`)) return
+        sessionStorage.setItem(`mimo-qr-contado:${salaoId}`, '1')
+      } catch { /* conta mesmo assim */ }
+      if (isDemo) return
+      const url = import.meta.env.VITE_SUPABASE_URL; const chave = import.meta.env.VITE_SUPABASE_ANON_KEY
+      if (!url || !chave) return
+      // keepalive: o pedido termina mesmo com a página indo embora
+      fetch(`${url}/rest/v1/rpc/visita_qr_registrar`, { method: 'POST', keepalive: true, headers: { apikey: chave, Authorization: `Bearer ${chave}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ codigo_: codigo }) }).catch(() => {})
+    }
+    window.addEventListener('pagehide', aoSair)
+    return () => window.removeEventListener('pagehide', aoSair)
+  }, [viaQr, user, codigo, pg, salaoId])
   useEffect(() => {
     if (!viaQr || convidou || !pg?.salao) return
     if (!user) { setConvidou(true); setFolha({ alvo: { presenca: true }, destino: `/cliente/salao/${salaoId}` }); return }
@@ -171,13 +189,13 @@ export default function VitrineDoSalao({ r }) {
         profUrl={(p) => (sub && p.slug ? urlDoEndereco(sub, `/profissionais/${p.slug}`) : null)}
       />
       {indo && <div className="salp-folha-fundo"><p className="salp-indo">Abrindo a agenda…</p></div>}
-      {folha && <EntrarParaMarcar jeito={jeito} salao={s} codigo={codigo} alvo={folha.alvo} destino={folha.destino} preferida={prefLocal ? { s: salaoId, p: prefLocal } : null} equipe={Boolean(user) && role !== 'cliente'} onFechar={() => { if (folha.alvo?.presenca) contarLeitura(); setFolha(null) }} />}
+      {folha && <EntrarParaMarcar pg={pg} jeito={jeito} salao={s} codigo={codigo} alvo={folha.alvo} destino={folha.destino} preferida={prefLocal ? { s: salaoId, p: prefLocal } : null} equipe={Boolean(user) && role !== 'cliente'} onFechar={() => { if (folha.alvo?.presenca) contarLeitura(); setFolha(null) }} />}
     </div>
   )
 }
 
 // a folha "entre para marcar": quem é o salão, o que ela ganha com a conta e os três jeitos de entrar
-function EntrarParaMarcar({ salao, codigo, alvo, destino, equipe, onFechar, preferida = null, jeito = 'link' }) {
+function EntrarParaMarcar({ salao, codigo, alvo, destino, equipe, onFechar, preferida = null, jeito = 'link', pg = null }) {
   const [erro, setErro] = useState('')
   // 4.13: marcar sem criar conta (config_publica.agendar_sem_cadastro): nome, sobrenome e WhatsApp, e ela já vê os horários
   const cfg = useConfig()
@@ -185,11 +203,19 @@ function EntrarParaMarcar({ salao, codigo, alvo, destino, equipe, onFechar, pref
   // 4.79 (migração 293): com a chave ligada, toda cliente sem conta entra pelo código do WhatsApp
   const porCodigo = cfg.entrar_por_codigo === 'ligado' && !equipe
   const [comConta, setComConta] = useState(false)   // "já tenho conta": mostra os jeitos de entrar
+  // 5.84: quem leu o QR dentro do salão está na porta de entrada das clientes: a janela não fecha (sem X, sem tocar
+  // fora, sem Esc). Quem chegou pelo link e tocou em marcar continua podendo fechar e seguir olhando a página.
+  const fixa = Boolean(alvo.presenca) && !equipe
   useEffect(() => {
+    if (fixa) return undefined
     const esc = (e) => { if (e.key === 'Escape') onFechar() }
     window.addEventListener('keydown', esc)
     return () => window.removeEventListener('keydown', esc)
-  }, [onFechar])
+  }, [onFechar, fixa])
+  const promo = (pg?.promocoes ?? [])[0] ?? null
+  const capa = (salao.fotos ?? pg?.salao?.fotos ?? [])[0] ?? null
+  const nota = pg?.nota?.quantas > 0 ? pg.nota : null
+  const onde = [salao.bairro, salao.cidade].filter(Boolean).join(', ')
   const depois = encodeURIComponent(destino)
   const titulo = alvo.servico
     ? `Para marcar ${alvo.servico.name}, entre na MIMO`
@@ -198,18 +224,34 @@ function EntrarParaMarcar({ salao, codigo, alvo, destino, equipe, onFechar, pref
     ? 'É grátis e leva um minuto. Com a conta, o WhatsApp do salão aparece e você já marca pelo app.'
     : 'É grátis e leva um minuto. Depois você escolhe o dia e o horário que estão livres.'
   return (
-    <div className="salp-folha-fundo" onClick={(e) => { if (e.target === e.currentTarget) onFechar() }} role="presentation">
-      <div className="salp-folha" role="dialog" aria-modal="true" aria-labelledby="salp-folha-titulo">
-        <span className="salp-folha-alca" aria-hidden="true" />
-        <button type="button" className="salp-folha-fechar" onClick={onFechar} aria-label="Fechar"><X size={17} /></button>
-        <div className="salp-folha-quem">
-          <span className="sal-logo">{salao.logo_url ? <img src={salao.logo_url} alt="" /> : iniciais(salao.nome)}</span>
-          <span><strong>{salao.nome}</strong><small>{[salao.bairro, salao.cidade].filter(Boolean).join(', ') || 'agenda pela MIMO'}</small></span>
-        </div>
+    <div className={'salp-folha-fundo' + (fixa ? ' salp-fixa' : '')} onClick={(e) => { if (!fixa && e.target === e.currentTarget) onFechar() }} role="presentation">
+      <div className={'salp-folha' + (fixa ? ' salp-folha-qr' : '')} role="dialog" aria-modal="true" aria-labelledby="salp-folha-titulo" data-teste="salp-folha">
+        {fixa ? (
+          <div className={'salp-heroi' + (capa ? '' : ' sem-foto')}>
+            {capa && <img src={capa} alt="" />}
+            <span className="salp-heroi-aqui"><MapPin size={13} aria-hidden="true" /> Você está aqui</span>
+            <div className="salp-heroi-quem">
+              <span className="sal-logo">{salao.logo_url ? <img src={salao.logo_url} alt="" /> : iniciais(salao.nome)}</span>
+              <span>
+                <strong>{salao.nome}</strong>
+                <small>{nota && <><Star size={12} aria-hidden="true" /> {String(nota.media).replace('.', ',')} ({nota.quantas}){onde ? ' · ' : ''}</>}{onde || (!nota ? 'agenda pela MIMO' : '')}</small>
+              </span>
+            </div>
+          </div>
+        ) : (
+          <>
+            <span className="salp-folha-alca" aria-hidden="true" />
+            <button type="button" className="salp-folha-fechar" onClick={onFechar} aria-label="Fechar"><X size={17} /></button>
+            <div className="salp-folha-quem">
+              <span className="sal-logo">{salao.logo_url ? <img src={salao.logo_url} alt="" /> : iniciais(salao.nome)}</span>
+              <span><strong>{salao.nome}</strong><small>{onde || 'agenda pela MIMO'}</small></span>
+            </div>
+          </>
+        )}
         {porCodigo ? (
-          <EntrarPeloCodigo salao={salao} codigo={codigo} alvo={alvo} destino={destino} preferida={preferida} jeito={jeito} onFechar={onFechar} />
+          <EntrarPeloCodigo salao={salao} codigo={codigo} alvo={alvo} destino={destino} preferida={preferida} jeito={jeito} promo={promo} />
         ) : semCadastro && !comConta ? (
-          <MarcarSemCadastro jeito={jeito} onFechar={onFechar} salao={salao} codigo={codigo} alvo={alvo} destino={destino} preferida={preferida} onComConta={() => setComConta(true)} />
+          <MarcarSemCadastro jeito={jeito} salao={salao} codigo={codigo} alvo={alvo} destino={destino} preferida={preferida} promo={promo} onComConta={() => setComConta(true)} />
         ) : (<>
         <h2 id="salp-folha-titulo">{titulo}</h2>
         <p>{sub}</p>
@@ -227,7 +269,7 @@ function EntrarParaMarcar({ salao, codigo, alvo, destino, equipe, onFechar, pref
             <div className="salp-folha-botoes">
               <BotaoGoogle convite={codigo} voltar={`/v/${codigo}?depois=${depois}`} onErro={setErro} />
               <OuLinha />
-              <a className="btn btn-primary btn-block" href={urlDoAmbiente('cliente', `/cadastro?convite=${codigo}&depois=${depois}`)} data-teste="salp-criar">Criar minha conta grátis</a>
+              <a className="btn btn-primary btn-block" href={urlDoAmbiente('cliente', `/cadastro?convite=${codigo}&depois=${depois}`)} data-teste="salp-criar">Criar minha conta grátis <ArrowRight size={18} aria-hidden="true" /></a>
               <a className="btn btn-ghost btn-block" href={urlDoAmbiente('cliente', `/login?convite=${codigo}&depois=${depois}`)} data-teste="salp-entrar"><LogIn size={16} /> Já tenho conta</a>
             </div>
           </>
@@ -241,7 +283,7 @@ function EntrarParaMarcar({ salao, codigo, alvo, destino, equipe, onFechar, pref
 
 // 4.13: a folha de quem marca sem criar conta. Três campos e ela segue para os horários. Um número que já tem conta
 // não entra só por digitar: recebe o link no WhatsApp (ou usa a senha).
-function MarcarSemCadastro({ salao, codigo, alvo, destino, onComConta, preferida = null, jeito = 'link', onFechar }) {
+function MarcarSemCadastro({ salao, codigo, alvo, destino, onComConta, preferida = null, jeito = 'link', promo = null }) {
   const [nome, setNome] = useState('')
   const [sobrenome, setSobrenome] = useState('')
   const [fone, setFone] = useState('')
@@ -264,6 +306,7 @@ function MarcarSemCadastro({ salao, codigo, alvo, destino, onComConta, preferida
       if (r?.existe) { setExiste(true); return }
       if (!r?.sessao) throw new Error('Não deu para continuar agora. Tente de novo.')
       const h = new URLSearchParams({ a: r.sessao.access_token, r: r.sessao.refresh_token, c: codigo ?? '', d: destino, ...(jeito === 'qr' ? { j: 'qr' } : {}), ...(preferida ? { s: preferida.s, p: preferida.p } : {}) })
+      try { window.__mimoEntrando = true } catch { /* conta em dobro, no máximo */ }
       window.location.href = urlDoAmbiente('cliente', `/visita#${h}`)
     } catch (er) {
       setErro(er.message || 'Não deu para continuar agora. Tente de novo.')
@@ -293,22 +336,7 @@ function MarcarSemCadastro({ salao, codigo, alvo, destino, onComConta, preferida
     </>
   )
 
-  if (!apresentou) return (
-    <div className="salp-folha-form salp-qr-ola" data-teste="salp-qr-ola">
-      <h2 id="salp-folha-titulo">O {salao.nome} está na MIMO</h2>
-      <p>A MIMO é o app onde você marca horário no {salao.nome}, sem ligar e sem esperar resposta.</p>
-      <ul className="salp-folha-lista">
-        <li><CalendarHeart size={20} /> <span>Você passa a ter acesso aos horários do {salao.nome}</span></li>
-        <li><CalendarCheck size={20} /> <span>Marca, remarca e cancela quando quiser</span></li>
-        <li><BellRing size={20} /> <span>Recebe o lembrete antes do seu horário</span></li>
-      </ul>
-      <div className="salp-folha-botoes">
-        <button type="button" className="btn btn-primary btn-block" onClick={() => setApresentou(true)} data-teste="salp-qr-continuar">Começar</button>
-        <button type="button" className="salp-folha-link" onClick={onFechar} data-teste="salp-so-olhar">Agora não, só quero olhar</button>
-      </div>
-      <p className="salp-folha-pe">Leva dez segundos e é grátis para você.</p>
-    </div>
-  )
+  if (!apresentou) return <ConviteDoQr salao={salao} promo={promo} onComecar={() => setApresentou(true)} onJaTenho={onComConta} />
 
   return (
     <form onSubmit={seguir} className="salp-folha-form" noValidate>
@@ -329,7 +357,6 @@ function MarcarSemCadastro({ salao, codigo, alvo, destino, onComConta, preferida
       <div className="salp-folha-botoes">
         <button type="submit" className="btn btn-primary btn-block" disabled={indo} data-teste="salp-seguir">{indo ? 'Abrindo…' : alvo.presenca ? (QR_APRESENTA_A_MIMO ? 'Entrar na MIMO' : 'Entrar no espaço do salão') : 'Ver horários livres'}</button>
         <button type="button" className="salp-folha-link" onClick={onComConta}>Já tenho conta</button>
-        {alvo.presenca && !QR_APRESENTA_A_MIMO && <button type="button" className="salp-folha-link" onClick={onFechar} data-teste="salp-so-olhar">Agora não, só quero olhar</button>}
       </div>
       <p className="salp-folha-pe">Ao continuar, você concorda com os <a href={urlDoAmbiente('cliente', '/termos')}>Termos</a> e a <a href={urlDoAmbiente('cliente', '/privacidade')}>Política de Privacidade</a>.</p>
     </form>

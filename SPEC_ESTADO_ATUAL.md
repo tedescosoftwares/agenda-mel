@@ -1500,3 +1500,10 @@ Só front. `CopilotoAbordagem.jsx`: componente `Selo` (`pa-selo enviado|entregue
 - **`CadastroCliente.jsx`**: sem o botão do Google e sem `RodapeSocial`. **`EntradaDaVisita.jsx`**: usa a moldura (`simples`). `EntrarPorCodigo`, `EnderecoDoSalao`, `EmailConfirmado`: sem o slogan.
 - **`supabase/functions/acesso`**: as mensagens de link usado/expirado/inválido e a de "WhatsApp ou senha não conferem" apontam para "Entrar › Esqueci a senha" (publicar com a opção 9).
 - O Google continua em `VitrineDoSalao` e `EntrarPorCodigo` (não pedido).
+
+## Evolução 5.84.0
+
+- **`EntrarPeloCodigo.jsx`**: novo `ConviteDoQr({ salao, promo, onComecar, onJaTenho })` (o passo `ola` e a apresentação do `MarcarSemCadastro` usam o mesmo); sem "só quero olhar". `seguirParaOApp` marca `window.__mimoEntrando` antes de ir para `/visita`. Prop nova `promo`; saiu `onFechar`.
+- **`VitrineDoSalao.jsx`**: `EntrarParaMarcar` recebe `pg`; `fixa = alvo.presenca && !equipe` tira o X, o toque fora e o Esc, e troca o cabeçalho pelo `.salp-heroi` (primeira foto do salão, logo, `pg.nota`, bairro/cidade). `promo = pg.promocoes[0]`. Leitura do QR de quem não se identifica: `pagehide` → `fetch` com `keepalive` em `rpc/visita_qr_registrar` (uma vez por aba, pula se `__mimoEntrando`; não roda na demonstração).
+- **`salao-pagina.css`**: bloco 5.84 no fim: `.salp-folha*` com o cartão, os campos e os botões novos (cores de superfície e texto pelas variáveis da página, por causa do tema escuro), centralizada a partir de 720px; `.salp-heroi*`, `.salp-convite*`.
+- Links: `linkDoSalao` devolve `nome.mimo.com.vc/` quando o salão tem endereço próprio e `mimo.com.vc/v/CÓDIGO` quando não tem; o QR é o mesmo link com `?via=qr`. Os dois abrem a mesma página e carregam o código do salão.

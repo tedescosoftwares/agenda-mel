@@ -1547,3 +1547,9 @@ Só front. `CopilotoAbordagem.jsx`: componente `Selo` (`pa-selo enviado|entregue
 - **`supabase/392_cliente_acha_o_salao_pelo_nome.sql`**: `salao_procurar(busca text)` (`security definer`, só `authenticated`): até 6 salões ativos com código cujo nome contém o termo (mínimo 3 letras, `sem_acento`, curingas escapados, quem começa com o termo vem primeiro). Devolve `id, nome, bairro, cidade, logo, codigo, tipo`. Ensaio: `supabase/ensaio_salao_procurar.sql`.
 - **`ClienteHome.jsx` / `app.css`**: `BoasVindasSemSalao` com o cartão "Qual salão você frequenta?" (`.bv-busca`, espera de 350 ms, `.bv-achado` com "É este" → `vincular` → `recarregarVinculos` → `/cliente/salao/:id`; `.bv-nao-achou` com "Indicar a MIMO para o meu salão"), QR e link como segundas opções, guia só em `.bv-guia` no fim.
 - **Demonstração**: `salao_procurar` de exemplo; `vincular` desfaz o `?semsalao=1` guardado.
+
+## Evolução 5.88.1
+
+- **Desfaz a busca da 5.88.0**: `392_cliente_acha_o_salao_pelo_nome.sql` e `ensaio_salao_procurar.sql` saíram do repositório; **`393_tira_a_busca_de_salao_pelo_nome.sql`** faz `drop function if exists salao_procurar(text)`. A cliente não procura salão por dentro do app.
+- **`ClienteHome.jsx` / `app.css`**: `BoasVindasSemSalao` sem campo de busca e sem chamada ao banco: cartão "Peça o link ao seu salão" com `.bv-principal` ("Pedir o link ao meu salão": `navigator.share` ou `wa.me` com a mensagem pronta), `.bv-opcao` "Já recebi o link" (`/cliente/entrar?modo=link`) e "Estou no salão: ler o QR" (`?modo=camera`); `.bv-guia` no fim virou "Seu salão ainda não usa a MIMO? Indicar a MIMO para ele" (sem link para `/saloes`). Saíram `.bv-busca`, `.bv-achado*`, `.bv-nao-achou`.
+- **Demonstração**: saiu `salao_procurar`.

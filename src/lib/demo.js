@@ -443,7 +443,6 @@ const RPC = {
   config_retorno: () => [{ winback_after_days: 45, winback_cooldown_days: 45, followup_active: true, reminder_hours_before: 24 }],
   resumo_do_salao: () => profissionais.map((p, i) => ({ professional_id: p.id, nome: p.name, atendimentos: [48, 36, 28, 16][i], faturamento_cents: [384000, 288000, 196000, 116000][i], faltas: [1, 2, 0, 0][i], ocupacao_bps: [8200, 7100, 6400, 4300][i] })),
   // 5.88: a cliente acha o salão pelo nome ("mel" acha; o resto não)
-  salao_procurar: ({ busca }) => (/mel|stud/i.test(String(busca)) ? [{ id: SALAO, nome: 'Studio Mel', bairro: 'Gonzaga', cidade: 'Santos', logo: null, codigo: 'MEL2K5', tipo: 'salao' }, { id: 's-outro', nome: 'Espaço Mel e Cia', bairro: 'Centro', cidade: 'São Vicente', logo: null, codigo: 'EMC4T7', tipo: 'salao' }] : []),
   // 5.87: ?semsalao=1 mostra o app de quem ainda não está em nenhum salão (vale enquanto a aba estiver aberta)
   minhas_agendas: () => DEMO_SEM_SALAO() ? [] : [{ salao: { id: SALAO, nome: 'Studio Mel', tipo: 'salao', cidade: 'Santos', codigo: 'MEL2K5' }, entrou_em: mais(-40), como: 'qr', trazida_por: { id: 'pr1', nome: 'Ana Oliveira', ativa: true }, profissionais: profissionais.map((p) => ({ id: p.id, nome: p.name, foto: p.photo_url, especialidade: p.especialidade ?? null, slug: p.slug })) }],
   resolver_codigo: ({ chave }) => String(chave).toUpperCase() === 'MEL2K5'

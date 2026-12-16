@@ -20,6 +20,7 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import { asaas, chavePai, ESTORNADA, acharCobrancaMimoPorRef, pixDaCobrancaMimo, garantirClienteMimo, tokenizarCartao, cobrarCartaoAvulso, cobrarPixMimo, criarAutorizacaoPixAutomatico, situacaoAutorizacaoPixAutomatico, cancelarAutorizacaoPixAutomatico, obterCobrancaMimo, baixarCobrancaMimoSandbox, apagarCobrancaMimo, AMBIENTE, PAGO, AUTORIZADA, AUTORIZACAO_MORTA, json, preflight, ErroAsaas } from '../_shared/asaas.ts'
 import { criarNoAsaas } from '../_shared/cobranca_mimo.ts'
 import { enviarPor } from '../_shared/canais.ts'
+import { remetenteDaMimo } from '../_shared/remetente_mimo.ts'
 
 const URL_SUPABASE = Deno.env.get('SUPABASE_URL') ?? ''
 const servico = createClient(URL_SUPABASE, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '', { auth: { persistSession: false } })
@@ -125,18 +126,11 @@ Deno.serve(async (req) => {
     })
     return { cobranca: { ...ab, status: 'aguardando', cobranca_id: r.id, copia_cola: r.copiaCola, imagem: r.imagem, link_url: r.link, sandbox } }
   }
-  // de que número sai a cobrança: o comercial da MIMO, se estiver conectado; senão, o da casa
+  // de que número sai a cobrança: o comercial da MIMO, se estiver conectado; senão, o da casa. À mão, tenta pela
+  // casa mesmo sem saber se ela está de pé (se não sair, a tela mostra o erro).
   async function remetenteDaCobranca(): Promise<{ nome: string; instancia: string | null }> {
-    try {
-      const { data: cfg } = await servico.from('comercial_config').select('numero, instancia').eq('id', 1).maybeSingle()
-      const base = (Deno.env.get('EVOLUTION_URL') ?? '').replace(/\/$/, ''), chave = Deno.env.get('EVOLUTION_API_KEY') ?? ''
-      if (cfg?.numero && cfg?.instancia && base && chave) {
-        const r = await fetch(`${base}/instance/connectionState/${encodeURIComponent(cfg.instancia)}`, { headers: { apikey: chave }, signal: AbortSignal.timeout(8000) })
-        const j = r.ok ? await r.json().catch(() => null) : null
-        if (j?.instance?.state === 'open') return { nome: 'comercial', instancia: String(cfg.instancia) }
-      }
-    } catch { /* sem resposta: vai pelo número da casa */ }
-    return { nome: 'casa', instancia: null }
+    const r = await remetenteDaMimo(async () => (await servico.from('comercial_config').select('numero, instancia').eq('id', 1).maybeSingle()).data)
+    return r ?? { nome: 'casa', instancia: null }
   }
   function descricaoDoPlano(meses: number, inicial: boolean, pct: number) {
     const plano = meses === 12 ? 'Plano anual' : meses === 6 ? 'Plano semestral' : inicial ? 'Primeira mensalidade' : 'Mensalidade'

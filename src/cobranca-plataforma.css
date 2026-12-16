@@ -24,5 +24,15 @@
 .pc-resultado li { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem 0.45rem; font-size: 0.88rem; padding: 0.5rem 0.6rem; border-radius: 10px; background: #f7f7fa; }
 .pc-resultado li small { color: var(--texto-suave, #6b7280); }
 @media (max-width: 560px) { .pc-modos { grid-template-columns: 1fr; } }
+
+/* 5.93.0: a chave dos avisos automáticos pelo WhatsApp */
+.pc-auto { display: grid; gap: 0.55rem; }
+.pc-auto-chave { display: flex; align-items: center; justify-content: space-between; gap: 0.8rem; }
+.pc-auto-chave > span { display: grid; gap: 0.1rem; }
+.pc-auto-chave small { color: var(--texto-suave, #6b7280); font-size: 0.8rem; line-height: 1.3; }
+.pc-auto-numero { margin: 0; }
+.pc-auto-numero .plat-pilula { white-space: normal; }
+.pc-auto .switch input:checked + span { background: #ffe1ec; border-color: var(--rosa); }
+.pc-auto .switch input:checked + span::after { background: var(--rosa); }
 /* a coluna de informações ganhou linhas (plano, mensalidade, cobrança): mais largura para ela no PC */
 @media (min-width: 1181px) { .plat-unidades li { grid-template-columns: 72px minmax(0, 2.3fr) minmax(0, 1fr) auto; } }

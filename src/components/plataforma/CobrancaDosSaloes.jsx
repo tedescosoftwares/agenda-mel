@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import { Send, QrCode, MessageCircle, LoaderCircle, TriangleAlert, Check } from 'lucide-react'
 import Portal from '../Portal'
-import { supabase } from '../../lib/supabase'
+import { supabase, isDemo } from '../../lib/supabase'
+import { useDialogo } from '../../context/DialogoContext'
 import { chamar } from '../../lib/pagamento'
 import { Pilula, haQuanto } from './Pecas'
 import '../../cobranca-plataforma.css'
@@ -143,3 +144,58 @@ export function CobrarVencidos({ saloes, cob, onFechar, onFeito }) {
     </div></Portal>
   )
 }
+
+// 5.93.0 (migração 398): a chave dos avisos automáticos de mensalidade pelo WhatsApp. Nasce desligada: só sai se a
+// Plataforma ligar, e só enquanto um número da MIMO estiver conectado (o comercial; sem ele, o da casa).
+//   casa  o estado do número da casa ({ estado }), que a lista de Salões já consulta
+export function AvisosAutomaticos({ casa }) {
+  const { confirmar } = useDialogo()
+  const [cfg, setCfg] = useState(null)
+  const [comercial, setComercial] = useState(undefined)   // undefined = ainda consultando
+  const [indo, setIndo] = useState(false)
+  const [erro, setErro] = useState('')
+  const ler = () => supabase.rpc('plataforma_cobranca_config').then(({ data, error }) => setCfg(error ? null : data), () => setCfg(null))
+  useEffect(() => {
+    ler()
+    if (isDemo) { setComercial({ estado: 'open', numero: '5513999990001' }); return }
+    chamar('comercial', { acao: 'estado' }).then((r) => setComercial(r ?? null), () => setComercial(null))
+  }, [])
+  if (!cfg) return null   // sem a migração 398 o quadro não aparece
+
+  const ligado = cfg.whatsapp_auto === true
+  const comOk = comercial?.estado === 'open' && !!comercial?.numero
+  const casaOk = casa?.estado === 'open'
+  const consultando = comercial === undefined || casa === undefined
+  const numero = consultando ? ['Conferindo os números da MIMO…', 'cinza']
+    : comOk ? ['Número comercial conectado: sai por ele', 'menta']
+      : casaOk ? ['Número comercial desconectado: sai pelo número da casa', 'ambar']
+        : ['Nenhum número da MIMO conectado', 'carmim']
+
+  async function alternar() {
+    const ligar = !ligado
+    const ok = await confirmar(ligar
+      ? { titulo: 'Ligar os avisos pelo WhatsApp?', texto: 'Os avisos automáticos de mensalidade (teste acabando, teste acabou, Pix pronto e painel pausado) passam a ir também para o WhatsApp da dona, pelo número da MIMO, entre 8h e 21h. No app e no push eles continuam saindo como hoje.', ok: 'Ligar' }
+      : { titulo: 'Desligar os avisos pelo WhatsApp?', texto: 'Os avisos voltam a sair só no app e no push. O que estiver esperando na fila do WhatsApp é cancelado.', ok: 'Desligar', perigo: true })
+    if (!ok) return
+    setIndo(true); setErro('')
+    const { data, error } = await supabase.rpc('plataforma_cobranca_config_salvar', { ligar })
+    setIndo(false)
+    if (error) { setErro(error.message); return }
+    setCfg(data)
+  }
+
+  return (
+    <div className="pc-auto" data-teste="avisos-automaticos">
+      <div className="pc-auto-chave">
+        <span><b>{ligado ? 'Ligado' : 'Desligado'}</b><small>{ligado ? 'Os avisos automáticos também vão para o WhatsApp da dona' : 'Os avisos automáticos saem só no app e no push'}</small></span>
+        <label className="switch" title={ligado ? 'Desligar' : 'Ligar'}><input type="checkbox" checked={ligado} disabled={indo} onChange={alternar} data-teste="avisos-chave" aria-label="Avisos de mensalidade pelo WhatsApp" /><span></span></label>
+      </div>
+      {erro && <div className="alert alert-error">{erro}</div>}
+      <p className="pc-auto-numero"><Pilula tom={numero[1]}>{numero[0]}</Pilula></p>
+      {ligado && !consultando && !comOk && !casaOk && <p className="pc-nota aviso"><TriangleAlert size={13} /> Enquanto nenhum número estiver conectado, os avisos esperam na fila; depois de 24 horas esperando, são cancelados (no app eles já saíram).</p>}
+      {ligado && <p className="pc-nota">{plural(Number(cfg.na_fila ?? 0), 'na fila', 'na fila')} · {plural(Number(cfg.enviados_7d ?? 0), 'enviado', 'enviados')} em 7 dias{Number(cfg.falhas_7d ?? 0) > 0 ? ` · ${plural(Number(cfg.falhas_7d), 'não saiu', 'não saíram')}` : ''}{cfg.ultimo_envio ? ` · último ${haQuanto(cfg.ultimo_envio)}` : ''}</p>}
+      {!ligado && <p className="pc-nota">Avisos: teste acaba em 2 dias, teste acabou, Pix pronto e painel pausado. Nunca das 21h às 8h.</p>}
+    </div>
+  )
+}
+

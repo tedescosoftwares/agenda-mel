@@ -13,6 +13,7 @@
 
 import { clienteDoChamador, naoAutorizado, semPermissao } from '../_shared/porteiro.ts'
 import { enviarPor } from '../_shared/canais.ts'
+import { remetenteDaMimo } from '../_shared/remetente_mimo.ts'
 
 const LOTE = 20
 
@@ -78,8 +79,28 @@ Deno.serve(async (req) => {
     await new Promise((r) => setTimeout(r, 900))
   }
 
+  // 5.93.0 (migração 398): os avisos de mensalidade da MIMO para as donas, numa fila à parte. Saem pelo número
+  // comercial da MIMO (ou o da casa) e só se ele estiver conectado; desconectado, esperam. Nada aqui derruba a fila
+  // dos salões: sem a migração, ou com a chave desligada na Plataforma, não há o que puxar.
+  let cobrancas = 0
+  try {
+    const { data: avisos } = await db.rpc('cobranca_whats_puxar', { quantas: 10 })
+    if (avisos?.length) {
+      const rem = await remetenteDaMimo(async () => (await db.from('comercial_config').select('numero, instancia').eq('id', 1).maybeSingle()).data)
+      for (const a of avisos) {
+        if (!rem) { await db.rpc('cobranca_whats_resultado', { mensagem: a.id, resultado: 'esperar' }); continue }
+        const r = await enviarPor('evolution', { telefone: a.telefone, corpo: a.corpo, identificador: rem.instancia })
+        if (r.ok) { cobrancas++; await db.rpc('cobranca_whats_resultado', { mensagem: a.id, resultado: 'enviado', remetente_: rem.nome }) }
+        else await db.rpc('cobranca_whats_resultado', { mensagem: a.id, resultado: 'falhou', remetente_: rem.nome, erro_: r.erro, de_vez: r.permanente === true })
+        await new Promise((ok) => setTimeout(ok, 900))
+      }
+    }
+  } catch (e) {
+    console.error('falha nos avisos de mensalidade', e)
+  }
+
   return new Response(
-    JSON.stringify({ puxadas: fila?.length ?? 0, enviadas, falhas, pela_reserva: pelaReserva }),
+    JSON.stringify({ puxadas: fila?.length ?? 0, enviadas, falhas, pela_reserva: pelaReserva, avisos_de_mensalidade: cobrancas }),
     { headers: { 'Content-Type': 'application/json' } },
   )
 })

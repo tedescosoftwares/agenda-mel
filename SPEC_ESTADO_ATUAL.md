@@ -1621,3 +1621,11 @@ Só front. `CopilotoAbordagem.jsx`: componente `Selo` (`pa-selo enviado|entregue
 - **Tela**: `components/plataforma/CobrancaDosSaloes.jsx` (`situacaoDoPlano`, `PlanoDoSalao`, `CobrarVencidos`), `cobranca-plataforma.css`. `Saloes.jsx` ordena por `desde` decrescente, filtra por plano e abre a janela. Sem a migração, `plataforma_saloes_cobranca` falha e a lista fica como antes.
 - **Limites**: nada é enviado sozinho; o Pix segue a regra da 234 (vale até 3 dias depois do vencimento); se o salão não tem CPF/CNPJ o Pix não é gerado e a tela mostra o erro (dá para mandar sem Pix).
 
+## Evolução 5.93.0 — avisos automáticos de mensalidade pelo WhatsApp
+
+- **Migração 398**: `cobranca_config` (linha única, `whatsapp_auto` falso de início); `cobranca_whats_fila`; gatilho `cobranca_whats_ao_avisar` em `notifications` para `teste_acabando`, `modo_leitura`, `painel_bloqueado` e `cobranca_pix` (função `cobranca_whats_enfileirar`: exige a chave ligada, que o aviso seja da dona do salão da carga, `accepts_reminders` e telefone; libera fora de 21h–8h; para `cobranca_pix` com cobrança `aguardando`, enfileira o copia e cola 3 segundos depois).
+- `cobranca_whats_puxar` e `cobranca_whats_resultado` (só `service_role`): resgata o que ficou "enviando", cancela o que passou de 24 horas, não entrega nada com a chave desligada; resultado `enviado`, `esperar` (número desconectado: volta sem gastar tentativa, 10 minutos) ou `falhou` (até 3 tentativas; erro permanente desiste na hora).
+- `plataforma_cobranca_config` e `plataforma_cobranca_config_salvar(ligar)`: desligar cancela a fila.
+- **Funções**: `_shared/remetente_mimo.ts` (`escolherRemetente` puro e `remetenteDaMimo`: comercial `open`, senão casa `open`, senão nulo); `enviar-whatsapp` drena a fila nova depois da dos salões, dentro de um `try` (sem a migração nada acontece); `assinatura-metodo` usa o mesmo módulo (à mão, sem número conectado, ainda tenta pela casa e mostra o erro).
+- **Tela**: `AvisosAutomaticos` em `CobrancaDosSaloes.jsx`, no lado de Plataforma › Salões; o estado da casa vem do `assistente › instancias` que a lista já consulta, o do comercial de `comercial › estado`.
+

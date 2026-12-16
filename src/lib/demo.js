@@ -768,6 +768,9 @@ const RPC = {
     const corte = Date.now() - Math.max(1, Math.min(dias_ ?? 30, 365)) * 864e5
     return todos.filter((s2) => new Date(s2.criado_em).getTime() >= corte)
   },
+  // 5.93.0: a chave dos avisos automáticos de mensalidade pelo WhatsApp
+  plataforma_cobranca_config: () => ({ whatsapp_auto: globalThis.__demoAvisosZap === true, atualizado_em: null, na_fila: globalThis.__demoAvisosZap ? 1 : 0, esperando_numero: 0, enviados_7d: globalThis.__demoAvisosZap ? 4 : 0, falhas_7d: 0, ultimo_envio: globalThis.__demoAvisosZap ? new Date(Date.now() - 3 * 3600e3).toISOString() : null }),
+  plataforma_cobranca_config_salvar: ({ ligar } = {}) => { globalThis.__demoAvisosZap = ligar === true; return { whatsapp_auto: ligar === true, atualizado_em: new Date().toISOString(), na_fila: ligar ? 1 : 0, esperando_numero: 0, enviados_7d: ligar ? 4 : 0, falhas_7d: 0, ultimo_envio: ligar ? new Date(Date.now() - 3 * 3600e3).toISOString() : null } },
   // 5.92.0: a situação do plano de cada salão do demo e a cobrança dos vencidos
   plataforma_saloes_cobranca: () => ({
     [SALAO]: { fase: 'em_dia', teste: false, ate: mais(18) + 'T12:00:00-03:00', mensalidade_cents: 5980, tem_telefone: true, telefone_final: '0001', pix: null, ultimo_pagamento: mais(-12) + 'T12:00:00-03:00', avisos: 0, ultimo_aviso: null },

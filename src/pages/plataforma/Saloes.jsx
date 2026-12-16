@@ -18,7 +18,7 @@ import NovoCadastro from '../../components/plataforma/NovoCadastro'
 import { Scissors, Users as UsersLucide, Clock, Image as ImageIcon, Send, Copy, LogIn } from 'lucide-react'
 import { urlDoAmbiente } from '../../lib/ambiente'
 import { useInstalacoesPro, IndicadorInstalacao } from '../../components/plataforma/InstalacoesPro'
-import { PlanoDoSalao, CobrarVencidos, VENCIDAS } from '../../components/plataforma/CobrancaDosSaloes'
+import { PlanoDoSalao, CobrarVencidos, AvisosAutomaticos, VENCIDAS } from '../../components/plataforma/CobrancaDosSaloes'
 
 // Salões e autônomas: a lista de unidades com tamanho e ações, o
 // checklist de implantação de quem ainda não começou, e o ranking do
@@ -54,8 +54,9 @@ export default function Saloes() {
   // segue sem a etiqueta: é informação a mais, não trava a tela.
   const [whats, setWhats] = useState(null)   // { [salon_id]: { situacao, numero, caiu_em } }
   const [soCaidos, setSoCaidos] = useState(false)
+  const [casa, setCasa] = useState(undefined)   // 5.93.0: o número da casa ({ estado }); undefined = ainda consultando
   useEffect(() => {
-    chamar('assistente', { acao: 'instancias' }).then((r) => setWhats(Object.fromEntries((r?.saloes ?? []).map((x) => [x.salon_id, x])))).catch(() => setWhats({}))
+    chamar('assistente', { acao: 'instancias' }).then((r) => { setCasa(r?.casa ?? null); setWhats(Object.fromEntries((r?.saloes ?? []).map((x) => [x.salon_id, x]))) }).catch(() => { setCasa(null); setWhats({}) })
   }, [])
   const situacaoDo = (s) => (whats ? whats[s.id]?.situacao ?? 'sem_canal' : null)
 
@@ -185,6 +186,9 @@ export default function Saloes() {
           <Painel titulo="Pix aguardando" sub="Mensalidades abertas da MIMO · dá para dar baixa à mão">
             <Mensalidades abertas onMudou={carregar} />
           </Painel>
+          {cob && <Painel titulo="Avisos no WhatsApp" sub="Os avisos automáticos de mensalidade, pelo número da MIMO">
+            <AvisosAutomaticos casa={casa} />
+          </Painel>}
           <Painel Icon={PulsoIcon} titulo="Implantação" sub={`${implantacao.length} em implantação`}>
             {implantacao.length === 0 ? <Vazio>Todas as unidades já atendem.</Vazio> : implantacao.slice(0, 2).map((s) => (
               <div key={s.id} className="plat-implantacao">

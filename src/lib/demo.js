@@ -768,6 +768,18 @@ const RPC = {
     const corte = Date.now() - Math.max(1, Math.min(dias_ ?? 30, 365)) * 864e5
     return todos.filter((s2) => new Date(s2.criado_em).getTime() >= corte)
   },
+  // 5.95.0: os códigos de entrada que saíram pelo WhatsApp (de que número, para quem, por quê)
+  plataforma_codigos_enviados: ({ busca } = {}) => {
+    const ha = (m) => new Date(Date.now() - m * 60e3).toISOString()
+    const b = String(busca ?? '').replace(/\D/g, '')
+    return [
+      { id: 'c1', em: ha(3), telefone: '5513999990012', modo: 'direto', motivo: 'cadastro', saiu: true, erro: null, usado_em: null, codigo: '482913', valendo: true, instancia: 'mimo-codigo', de_nome: 'Chip dos códigos', de_numero: '5513999990001', para_nome: null, para_papel: null },
+      { id: 'c2', em: ha(41), telefone: '5513999990002', modo: 'pedido', motivo: 'entrar', saiu: true, erro: null, usado_em: ha(40), codigo: '730155', valendo: false, instancia: 'mimo-casa', de_nome: 'Número da casa', de_numero: null, para_nome: 'Carla Mendes', para_papel: 'cliente' },
+      { id: 'c3', em: ha(95), telefone: '5511987900115', modo: 'direto', motivo: 'entrar', saiu: true, erro: null, usado_em: null, codigo: '218640', valendo: false, instancia: 'mimo-codigo', de_nome: 'Chip dos códigos', de_numero: '5513999990001', para_nome: 'Juliana Silva', para_papel: 'cliente' },
+      { id: 'c4', em: ha(180), telefone: '5513999990044', modo: 'direto', motivo: 'cadastro', saiu: false, erro: 'o número não tem WhatsApp', usado_em: null, codigo: '905517', valendo: false, instancia: 'mimo-codigo', de_nome: 'Chip dos códigos', de_numero: '5513999990001', para_nome: null, para_papel: null },
+      { id: 'c5', em: ha(60 * 30), telefone: '5513999990003', modo: 'direto', motivo: 'entrar', saiu: true, erro: null, usado_em: ha(60 * 30 - 1), codigo: null, valendo: false, instancia: 'mimo-casa', de_nome: 'Número da casa', de_numero: null, para_nome: 'Mariana Souza', para_papel: 'cliente' },
+    ].filter((c) => !b || c.telefone.includes(b))
+  },
   // 5.94.0: o histórico do que saiu de cobrança (à mão e automático), com o código do Pix
   plataforma_cobranca_historico: ({ salao } = {}) => {
     const pix = '00020126580014br.gov.bcb.pix0136demo-mimo-assinatura5204000053039865406049.905802BR5904MIMO6006Santos62070503***6304ABCD'

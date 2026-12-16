@@ -25,6 +25,15 @@
 .pc-resultado li small { color: var(--texto-suave, #6b7280); }
 @media (max-width: 560px) { .pc-modos { grid-template-columns: 1fr; } }
 
+/* 5.95.0: Plataforma › Mensagens › Código de entrada: os códigos enviados */
+.pc-cod-topo { display: flex; align-items: center; justify-content: space-between; gap: 0.8rem; margin-bottom: 0.7rem; }
+.pc-cod-topo .plat-busca-local { flex: 1; max-width: 320px; }
+.plat-tabela-rolagem { overflow-x: auto; }
+.pc-cod td { vertical-align: top; }
+.pc-cod-sub { display: block; font-size: 0.78rem; line-height: 1.3; }
+.pc-cod-valor { display: inline-flex; align-items: center; gap: 0.4rem; }
+.pc-cod-valor code { font-size: 1.05rem; font-weight: 700; letter-spacing: 0.12em; padding: 0.2rem 0.5rem; border-radius: 8px; background: #f4f4f7; user-select: all; }
+
 /* 5.94.0: o histórico do que saiu */
 button.pc-aviso { background: none; border: 0; padding: 0; font: inherit; font-size: 0.8rem; text-align: left; cursor: pointer; }
 button.pc-aviso:hover { text-decoration: underline; }

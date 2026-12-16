@@ -265,14 +265,19 @@ Deno.serve(async (req) => {
       }
       const texto = `Seu código da MIMO: *${codigo}*\n\nEle vale por 10 minutos. Se não foi você que pediu, é só ignorar esta mensagem.`
       let saiu: { instancia: string; numero: string | null } | null = null
+      let erroDoEnvio: string | null = canais.length ? null : 'nenhum número da MIMO para enviar'
       for (const c of canais) {
         const env = await enviarPor('evolution', { telefone: numero, corpo: texto, identificador: c.instancia }).catch((e) => ({ ok: false, erro: String(e) }))
         await servico.rpc('codigo_canal_resultado', { instancia_: c.instancia, deu_certo: Boolean(env.ok), erro_: env.ok ? null : String((env as { erro?: unknown }).erro ?? '') }).then(() => {}, () => {})
         if (env.ok) { saiu = c; break }
+        erroDoEnvio = String((env as { erro?: unknown }).erro ?? 'não saiu').slice(0, 300)
         console.error('acesso codigo: não saiu por', c.instancia, (env as { erro?: unknown }).erro)
       }
       // guarda mesmo se não saiu: pelo plano B ela chama a MIMO e recebe este código na resposta
       await servico.rpc('acesso_codigo_guardar', { tel: numero, hash: await hashDoToken(`mimo-codigo:${codigo}`), canal_: saiu?.instancia ?? null })
+      // 5.95.0 (migração 400): o que saiu, por qual número e para quem, para a equipe ver na Plataforma (o código
+      // some do registro em 24 horas). Se a anotação falhar, o login segue igual.
+      await servico.rpc('acesso_codigo_anotar', { tel: numero, codigo_: codigo, canal_: saiu?.instancia ?? canais[0]?.instancia ?? null, modo_: 'direto', saiu_: Boolean(saiu), erro_: saiu ? null : erroDoEnvio }).then(() => {}, () => {})
       const chamar = (saiu?.numero ?? canais.find((c) => c.numero)?.numero) || null
       // não saiu por nenhum número: a cliente nova ganha a saída de emergência por 15 minutos (codigo_pular)
       if (!saiu) await servico.rpc('acesso_codigo_falhou', { tel: numero }).then(() => {}, () => {})

@@ -9,6 +9,7 @@ import { useDialogo } from '../../context/DialogoContext'
 import { formatarFone } from '../../lib/fone'
 import { MessageSquareText, Bot, Sparkles, Send, RotateCcw, Check, Plus, X, BellRing, Smartphone, KeyRound } from 'lucide-react'
 import CodigoDeEntrada from '../../components/plataforma/CodigoDeEntrada'
+import CodigosEnviados from '../../components/plataforma/CodigosEnviados'
 
 // Plataforma › Mensagens (068, 072): tudo que o MIMO escreve, editável
 // aqui. Quatro abas: Textos (WhatsApp), Bot (respostas e palavras), Push
@@ -102,6 +103,7 @@ export default function Mensagens() {
       )}
 
       {aba === 'codigo' && <CodigoDeEntrada />}
+      {aba === 'codigo' && <CodigosEnviados />}
       {aba === 'ia' && <IA modelos={modelos} aoSalvar={carregar} confirmar={confirmar} avisar={avisar} />}
     </Shell>
   )

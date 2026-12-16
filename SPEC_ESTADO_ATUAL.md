@@ -1635,3 +1635,9 @@ Só front. `CopilotoAbordagem.jsx`: componente `Selo` (`pa-selo enviado|entregue
 - **`assinatura-metodo`**: a ação `cobrar` manda `texto_` ao registrar.
 - **Tela**: `HistoricoDeCobrancas` em `CobrancaDosSaloes.jsx`; abre pelo quadro "Avisos no WhatsApp" (todos) ou pela linha "Cobrança enviada…" do salão (só ele). O telefone inteiro não vai para a tela.
 
+## Evolução 5.95.0 — os códigos de entrada enviados
+
+- **Migração 400**: `acesso_codigos_log (em, telefone, telefone_chave, codigo, canal, modo, motivo, saiu, erro, usado_em)`. `acesso_codigo_anotar(tel, codigo_, canal_, modo_, saiu_, erro_)`: só `service_role`; ignora código que não seja de 6 dígitos e telefone inválido; calcula o motivo (`entrar` se `conta_para_entrar` ou `cliente_pelo_telefone` acham conta, senão `cadastro`); apaga o código das linhas com mais de 24 horas e as linhas com mais de 30 dias; qualquer erro é engolido. `acesso_codigo_conferir` (mesma assinatura) marca `usado_em` na linha mais recente daquele telefone quando consome o código. `plataforma_codigos_enviados(busca, quantas)` devolve também `valendo` (saiu, menos de 10 minutos, não usado), o rótulo e o número do canal (`codigo_canais`, ou "Número da casa") e o nome e o papel de quem tem conta com aquele telefone.
+- **Funções**: `acesso › codigo_pedir` (envio direto) anota depois de guardar o hash, com o erro do último número tentado quando não sai; `whatsapp-webhook` anota a resposta a quem chamou com o pedido (`modo = 'pedido'`). O caminho "ela chama a MIMO" só gera código no webhook, então é lá que ele aparece.
+- **Tela**: `components/plataforma/CodigosEnviados.jsx`, abaixo de `CodigoDeEntrada` em Mensagens › Código de entrada.
+

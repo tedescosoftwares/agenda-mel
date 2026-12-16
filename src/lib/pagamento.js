@@ -5,7 +5,7 @@ import { supabase, isDemo } from './supabase'
 // é só rótulo e transporte.
 
 // modos, políticas, textos e formatCents vivem em packages/core (compartilhado com o app)
-export { MODOS, SINAIS, POLITICAS, POLITICAS_DO_SALAO, SINAL_TERMO_VERSAO, CREDITO_DIAS, TERMOS_VERSAO, TAXA_PIX_TEXTO, textoPolitica, textoSinal, COMO_FUNCIONA, formatCents } from '../../packages/core/pagamento.js'
+export { MODOS, SINAIS, POLITICAS, POLITICAS_DO_SALAO, SINAL_TERMO_VERSAO, textoPoliticaDoSalao, valorDoSinal, textoSinalDe, CREDITO_DIAS, TERMOS_VERSAO, TAXA_PIX_TEXTO, textoPolitica, textoSinal, COMO_FUNCIONA, formatCents } from '../../packages/core/pagamento.js'
 
 // chama uma Edge Function com o token da pessoa logada
 export async function chamar(nome, corpo, opcoes = {}) {
@@ -79,13 +79,18 @@ function demoFuncao(nome, corpo) {
     return { ok: true, pagamento_id: 'pg-demo', valor_cents: 4250, sinal_pct: 50, sandbox: true, expira_em: new Date(Date.now() + 14 * 60e3).toISOString(), existente: false,
       copia_cola: '00020126580014br.gov.bcb.pix0136demo-mimo-' + (corpo?.appointment_id ?? 'x') + '5204000053039865406017.505802BR5904MIMO6006Santos62070503***6304ABCD' }
   }
-  // 5.97.0: o Sinal por Pix em teste (a chave "confere" quando é o CPF do demo; o saque "vai para o Asaas")
+  // 5.97.0: o Sinal por Pix em teste (o saque "vai para o Asaas")
   if (nome === 'sinal-pix') return import('./supabase').then(async ({ supabase: db }) => {
     if (corpo?.acao === 'chave_conferir') {
-      const confere = corpo.tipo !== 'CPF' || String(corpo.chave ?? '').replace(/\D/g, '') === '11144477735'
+      // no demo: o CPF do cadastro (ou celular/e-mail) confere; outro CPF é de outra pessoa; a chave aleatória cai na
+      // conferência da Plataforma (como quando o banco não informa o titular)
+      await new Promise((r) => setTimeout(r, 1600))
+      const chave = String(corpo.chave ?? '')
+      await db.rpc('sinal_painel', {})   // garante o estado do demo de pé (é lá que a proposta fica guardada)
+      if (corpo.tipo === 'EVP') { globalThis.__demoSinalPropor?.({ tipo: 'EVP', chave, titular_nome: null, titular_doc: null, situacao: 'analise' }); return { ok: true, analise: true } }
+      const confere = corpo.tipo !== 'CPF' || chave.replace(/\D/g, '') === '11144477735'
       const dono = { titular_nome: confere ? 'Mel Ramos Duarte' : 'Outra Pessoa Silva', titular_doc: confere ? '***.444.777-**' : '***.222.333-**' }
-      await db.rpc('sinal_painel', {})   // garante o estado do demo de pé (é lá que a chave fica guardada)
-      globalThis.__demoSinalChave?.({ tipo: corpo.tipo, chave: String(corpo.chave ?? ''), ...dono, confere, conferida_em: new Date().toISOString() })
+      globalThis.__demoSinalPropor?.({ tipo: corpo.tipo, chave: corpo.tipo === 'CPF' ? chave.replace(/\D/g, '') : chave, ...dono, situacao: confere ? 'conferida' : 'recusada' })
       return { ok: true, confere, ...dono }
     }
     if (corpo?.acao === 'saque_enviar') { await db.rpc('sinal_saque_resolver', { saque: corpo.saque, novo_status: 'aguardando_aprovacao' }); return { ok: true, status: 'aguardando_aprovacao' } }

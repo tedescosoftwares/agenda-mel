@@ -62,4 +62,44 @@
 .sp-tag { font-size: 0.76rem; font-weight: 700; padding: 4px 10px; border-radius: 999px; white-space: nowrap; background: #fff3d6; color: #9a6400; }
 .sp-tag.ok { background: #e2f7ec; color: #0d7a4f; }
 .sp-tag.erro { background: #fde2e8; color: #d4124f; }
-@media (max-width: 640px) { .sp-opcoes, .sp-taxas { grid-template-columns: 1fr; } }
+/* 5.98.0: o valor do sinal (porcentagem livre ou valor fixo) */
+.sp-opcoes.dois { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.sp-seg { display: inline-grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; border-radius: 14px; background: #f5f0f6; justify-self: start; max-width: 100%; }
+.sp-seg button { border: 0; background: transparent; font: inherit; font-size: 0.9rem; font-weight: 600; color: #6f6876; padding: 9px 16px; border-radius: 11px; cursor: pointer; }
+.sp-seg button.on { background: #fff; color: #d4124f; box-shadow: 0 1px 4px rgba(42, 24, 48, 0.12); }
+.sp-valor-linha { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.sp-valor-linha .btn { display: inline-flex; align-items: center; gap: 6px; }
+.sp-num { display: inline-flex; align-items: center; gap: 8px; font-size: 0.95rem; color: #3a2740; font-weight: 600; }
+.sp-num input { font: inherit; font-size: 1.15rem; font-weight: 700; width: 110px; padding: 10px 12px; border-radius: 12px; border: 1.5px solid #e4dbe1; text-align: right; color: #2a1830; }
+.sp-num input:focus { outline: 0; border-color: #f8195e; }
+.sp-num input::placeholder { color: #d3cbd6; font-weight: 500; }
+.sp-atalhos small { font-size: 0.82rem; }
+/* 5.98.0: a chave Pix com registro formal */
+.sp-chave { position: relative; }
+.sp-chave.ocupada > :not(.sp-espera) { opacity: 0.4; pointer-events: none; }
+.sp-espera { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 8px; text-align: center; padding: 20px; border-radius: 20px; color: #d4124f; background: rgba(255, 255, 255, 0.8); }
+.sp-espera strong { font-size: 1rem; color: #2a1830; }
+.sp-espera small { font-size: 0.86rem; color: #6f6876; }
+.sp-passos { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 14px; }
+.sp-passos li { display: inline-flex; align-items: center; gap: 7px; font-size: 0.84rem; font-weight: 600; color: #a39aa8; }
+.sp-passos li span { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font-size: 0.76rem; background: #f1ecf2; color: #8f8796; }
+.sp-passos li.agora { color: #2a1830; }
+.sp-passos li.agora span { background: #f8195e; color: #fff; }
+.sp-passos li.feito { color: #14864a; }
+.sp-passos li.feito span { background: #e2f7ec; color: #0d7a4f; }
+.sp-titular { display: grid; gap: 10px; padding: 14px; border-radius: 16px; border: 1.5px solid #e4dbe1; background: #fcfafc; }
+.sp-titular > strong { display: flex; align-items: center; gap: 7px; font-size: 0.95rem; color: #2a1830; }
+.sp-titular > strong.ok { color: #14864a; }
+.sp-titular dl { margin: 0; display: grid; gap: 0; }
+.sp-titular dl div { display: flex; justify-content: space-between; gap: 14px; padding: 8px 0; border-top: 1px solid #f0eaf1; font-size: 0.9rem; }
+.sp-titular dt { color: #6f6876; }
+.sp-titular dd { margin: 0; font-weight: 600; color: #2a1830; text-align: right; overflow-wrap: anywhere; }
+.sp-ok { margin-left: 6px; font-size: 0.74rem; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: #e2f7ec; color: #0d7a4f; }
+.sp-titular .sp-li { font-weight: 500; font-size: 0.86rem; line-height: 1.45; }
+.sp-aviso { margin: 0; display: flex; align-items: flex-start; gap: 8px; padding: 12px 14px; border-radius: 14px; background: #f3effa; color: #4b3a78; font-size: 0.9rem; line-height: 1.45; }
+.sp-aviso svg { flex: none; margin-top: 2px; }
+.sp-aviso.ruim { background: #fff0f3; color: #a3103f; }
+.sp-aviso.ok { background: #ecf9f1; color: #0d6b45; }
+.sp-rotulo { display: grid; gap: 6px; font-size: 0.88rem; font-weight: 600; color: #3a2740; }
+.sp-rotulo textarea { font: inherit; font-weight: 400; padding: 11px 13px; border-radius: 12px; border: 1.5px solid #e4dbe1; resize: vertical; width: 100%; }
+@media (max-width: 640px) { .sp-opcoes, .sp-opcoes.dois, .sp-taxas { grid-template-columns: 1fr; } .sp-titular dl div { flex-direction: column; gap: 2px; } .sp-titular dd { text-align: left; } .sp-seg { justify-self: stretch; } }

@@ -514,6 +514,21 @@ cartão do contato e o flutuante); no app: `src/components/LinkSuporte.jsx`.
 >
 > **O modo master cria a agenda da dona (5.12.3, migração 310).** Na etapa Profissionais, o cartão "Você também atende?" mostrava o nome de quem estava logado; pelo modo master aparecia a pessoa da MIMO, e `dona_atender` recusava o clique. Agora `dona_atender` aceita também a Plataforma (a ficha criada é sempre a de `salons.owner_id`, nunca a de quem clicou), `salao_dona(salao)` devolve nome e foto da dona, e no modo master o cartão mostra a dona, com "A dona também atende?" e "Sim, criar a agenda dela".
 >
+> **Sinal por Pix: valor livre, política "não devolvo" e chave Pix com registro formal (5.98.0; migração 403). EM TESTE.**
+> Três acertos na tela do salão (`/admin/sinal`) e um na Plataforma:
+> - **Valor do sinal**: porcentagem do serviço (qualquer uma de 1 a 100, com atalhos) ou valor fixo por horário, cada um
+>   com o seu campo e o botão Salvar; a linha "Valendo agora" mostra o que está gravado. Na 5.97.0 o valor fixo **não
+>   gravava** (a tela escrevia direto na tabela de salões, e `sinal_modo`/`sinal_fixo_cents` não têm permissão de escrita):
+>   agora tudo passa por `sinal_regras_salvar`.
+> - **Política "Não devolvo o sinal"** (`sem_devolucao`), ao lado das três de antes. A cliente lê isso antes de pagar e
+>   precisa aceitar; se o cancelamento for do salão, quem devolve é o salão.
+> - **Chave Pix do saque**: só a titular da conta do salão registra. Ela informa a chave, o banco mostra o titular
+>   (aviso de espera na tela), ela confere os dados, marca a declaração de titularidade e registra. **Registrou, travou**:
+>   trocar é um pedido à MIMO, com o motivo; a Plataforma libera (vale para registrar uma chave nova) ou recusa, com o
+>   motivo. Titular de outro CPF/CNPJ: nada é guardado. Banco sem consulta de titular: a chave vai para a conferência
+>   da Plataforma. Tudo fica num histórico (Plataforma › Salões › Sinal por Pix › Chaves Pix).
+> - Ensaio: `supabase/ensaio_sinal_pix_chave_formal.sql`. Publicar: **B** (migração 403), **9** (`sinal-pix`), **A**.
+>
 > **Sinal por Pix recebido pela MIMO e repassado ao salão (5.97.0; migração 402). EM TESTE.**
 > - **Quem vê:** ninguém, até a Plataforma **liberar o salão** (Plataforma › Salões › quadro "Sinal por Pix" › Abrir › lista Salões). Liberado, o painel daquele salão ganha o item **Sinal por Pix**; as clientes só veem o sinal ao marcar **naquele** salão, depois que ele aceitar o termo, tiver a chave conferida e ligar. Tirar a liberação esconde tudo e para os sinais novos, sem mexer no saldo. O Pix antigo (subconta no Asaas, `PIX_LIGADO = false`) continua desligado e intocado.
 > - **Como funciona:** a cliente paga o sinal no app; o Pix é criado na **conta da MIMO** (sem subconta, sem split). Confirmado, vira **saldo do salão**: valor pago, menos a tarifa do Pix (o líquido que o Asaas informa), menos a **taxa da MIMO** gravada no pagamento. O salão **pede o saque** (um por dia, o saldo inteiro) para a **chave Pix dele**, e a **tarifa do saque** é descontada. A Plataforma envia o saque pelo Asaas (a transferência fica esperando **aprovação manual no app do Asaas**), ou marca "já paguei por fora", ou recusa (o valor volta ao saldo).

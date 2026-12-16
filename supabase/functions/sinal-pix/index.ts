@@ -2,8 +2,11 @@
 //
 //   POST { acao, ... }   com o token de quem chama
 //   acao:
-//     chave_conferir  { salao, tipo, chave }   a dona do salão: consulta o titular da chave no Asaas e confere se o
-//                                              CPF/CNPJ é o do cadastro. Grava o resultado (confere ou não).
+//     chave_conferir  { salao, tipo, chave }   a titular do salão: consulta o titular da chave no Asaas e confere se o
+//                                              CPF/CNPJ é o do cadastro. Desde a 403 isso NÃO registra a chave: vira uma
+//                                              proposta, que ela lê, declara e registra (sinal_chave_registrar). Titular
+//                                              de outro documento: recusada. Sem acesso à consulta: vai para a
+//                                              conferência da Plataforma.
 //     saque_enviar    { saque }                a Plataforma: cria a transferência Pix do saque. Ela fica esperando a
 //                                              aprovação no app do Asaas (aprovação manual, de propósito).
 //     saque_conferir  { saque }                a Plataforma: relê a transferência (aprovada e paga? falhou?)
@@ -12,7 +15,7 @@
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import { asaas, chavePai, json, preflight, ErroAsaas } from '../_shared/asaas.ts'
-import { chaveLimpa, titularConfere, corpoDoSaque, situacaoDoSaque, TIPOS_DE_CHAVE } from '../_shared/sinal_pix.ts'
+import { chaveLimpa, titularConfere, corpoDoSaque, situacaoDoSaque, semConsulta, TIPOS_DE_CHAVE } from '../_shared/sinal_pix.ts'
 
 const URL_SUPABASE = Deno.env.get('SUPABASE_URL') ?? ''
 const servico = createClient(URL_SUPABASE, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '', { auth: { persistSession: false } })
@@ -42,6 +45,9 @@ Deno.serve(async (req) => {
       if (ePrep) return json({ erro: ePrep.message }, 403)
       if (!prep?.ok) return json({ erro: prep?.motivo ?? 'Não deu para conferir agora.' }, 400)
 
+      // nada aqui vira a chave do saque: o resultado é só uma proposta, que a dona lê e registra (ou não) na tela
+      const propor = (situacao: string, nome = '', doc = '') =>
+        servico.rpc('sinal_chave_propor', { salao, tipo, chave_: chave, titular_nome_: nome, titular_doc_: doc, situacao, quem: u.user.id })
       // deno-lint-ignore no-explicit-any
       let dono: any = null
       try {
@@ -49,12 +55,20 @@ Deno.serve(async (req) => {
         dono = r?.owner ?? null
       } catch (e) {
         const msg = e instanceof ErroAsaas ? e.message : String(e)
-        const naoAchou = e instanceof ErroAsaas && (e.status === 404 || /n[aã]o encontrad|not found|inv[aá]lid/i.test(msg))
-        return json({ erro: naoAchou ? 'Essa chave Pix não foi encontrada. Confira se digitou certo e se ela está ativa no seu banco.' : `Não deu para consultar a chave agora: ${msg}` }, naoAchou ? 404 : 502)
+        const que = semConsulta(e instanceof ErroAsaas ? e.status : null, msg)
+        if (que === 'nao_achou') return json({ erro: 'Essa chave Pix não foi encontrada. Confira se digitou certo e se ela está ativa no seu banco.' }, 404)
+        if (que === 'tente') return json({ erro: `Não deu para consultar a chave agora. Tente de novo em instantes. (${msg})` }, 502)
+        const { error: eA } = await propor('analise')
+        if (eA) return json({ erro: eA.message }, 500)
+        return json({ ok: true, analise: true })
       }
-      if (!dono?.name && !dono?.cpfCnpj) return json({ erro: 'O banco não informou o titular dessa chave. Tente outra chave.' }, 502)
+      if (!dono?.name && !dono?.cpfCnpj) {
+        const { error: eA } = await propor('analise')
+        if (eA) return json({ erro: eA.message }, 500)
+        return json({ ok: true, analise: true })
+      }
       const confere = titularConfere(tipo, chave, String(prep.documento), dono?.cpfCnpj)
-      const { error: eG } = await servico.rpc('sinal_chave_guardar', { salao, tipo, chave_: chave, titular_nome_: String(dono?.name ?? ''), titular_doc_: String(dono?.cpfCnpj ?? ''), confere, por: 'asaas' })
+      const { error: eG } = await propor(confere ? 'conferida' : 'recusada', String(dono?.name ?? ''), String(dono?.cpfCnpj ?? ''))
       if (eG) return json({ erro: eG.message }, 500)
       return json({ ok: true, confere, titular_nome: dono?.name ?? null, titular_doc: dono?.cpfCnpj ?? null })
     }

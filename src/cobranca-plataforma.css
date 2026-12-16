@@ -44,6 +44,13 @@
 .pc-sinal-saloes small { font-size: 0.8rem; }
 .pc-sinal .switch input:checked + span { background: #ffe1ec; border-color: var(--rosa); }
 .pc-sinal .switch input:checked + span::after { background: var(--rosa); }
+.pc-sinal-motivo { margin: 0; font-size: 0.9rem; line-height: 1.45; }
+.pc-sinal-historico { margin-top: 0.7rem; }
+.pc-sinal-historico summary { cursor: pointer; font-size: 0.85rem; font-weight: 600; color: var(--tinta-suave, #6f6876); }
+.pc-sinal-historico ul { list-style: none; margin: 0.5rem 0 0; padding: 0; display: grid; }
+.pc-sinal-historico li { display: grid; gap: 0.15rem; padding: 0.5rem 0; border-top: 1px solid var(--fio); font-size: 0.86rem; }
+.pc-sinal-historico li > div { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; }
+.pc-sinal-historico small { font-size: 0.8rem; overflow-wrap: anywhere; }
 @media (max-width: 620px) { .pc-sinal-campos { grid-template-columns: 1fr 1fr; } }
 
 /* 5.95.0: Plataforma › Mensagens › Código de entrada: os códigos enviados */

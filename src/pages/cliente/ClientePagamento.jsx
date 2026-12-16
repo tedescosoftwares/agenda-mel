@@ -6,7 +6,7 @@ import ClienteShell from '../../components/ClienteShell'
 import { supabase } from '../../lib/supabase'
 import { useAuth } from '../../context/AuthContext'
 import { useDialogo } from '../../context/DialogoContext'
-import { chamar, formatCents, COMO_FUNCIONA, POLITICAS, CREDITO_DIAS, TERMOS_VERSAO, SINAL_TERMO_VERSAO, TAXA_PIX_TEXTO } from '../../lib/pagamento'
+import { chamar, formatCents, COMO_FUNCIONA, POLITICAS, CREDITO_DIAS, TERMOS_VERSAO, SINAL_TERMO_VERSAO, TAXA_PIX_TEXTO, valorDoSinal, textoPoliticaDoSalao } from '../../lib/pagamento'
 import { formatDataLonga } from '../../lib/booking'
 
 // A tela do PIX (090, 096). Em ordem: o resumo do que ela está pagando
@@ -129,12 +129,15 @@ export default function ClientePagamento() {
 
   // a prévia do que ela vai pagar: o banco confirma na hora de gerar
   const total = a?.price_cents ?? 0
-  const pct = pg?.sinal_pct ?? regras?.sinal_pct ?? 100
-  const agora = pg?.valor_cents ?? (total > 0 ? Math.max(100, Math.round(total * pct / 100)) : 0)
-  const resto = Math.max(0, total - agora)
-  const pol = POLITICAS[regras?.politica] ?? POLITICAS.moderada
   // 5.97.0: o salão deste horário recebe o sinal pela MIMO (devolução combinada com ele)
   const doSalao = regras?.modelo === 'mimo'
+  // 5.98.0: nesse modelo o sinal pode ser um valor fixo ou qualquer porcentagem; a conta é a do banco (sinal só para o
+  // horário que espera o pagamento; pagar depois é o valor inteiro)
+  const previa = doSalao && total > 0 ? (a?.status === 'aguardando_pagamento' ? valorDoSinal(regras, total) : total) : null
+  const pct = pg?.sinal_pct ?? (previa != null ? Math.max(1, Math.min(100, Math.round(previa * 100 / total))) : regras?.sinal_pct ?? 100)
+  const agora = pg?.valor_cents ?? previa ?? (total > 0 ? Math.max(100, Math.round(total * pct / 100)) : 0)
+  const resto = Math.max(0, total - agora)
+  const pol = POLITICAS[regras?.politica] ?? POLITICAS.moderada
   const nomeDoSalao = a?.salons?.name ?? regras?.salao_nome ?? a?.professionals?.name ?? 'o salão'
   const minutos = restante != null ? `${String(Math.floor(restante / 60)).padStart(2, '0')}:${String(restante % 60).padStart(2, '0')}` : null
   const voltar = estado === 'pago' ? `/cliente/agendamento/${appt}` : `/cliente/agendamento/${appt}`
@@ -150,7 +153,7 @@ export default function ClientePagamento() {
         <div className="resumo-linha pag-item"><span>{a.service_name ?? a.services?.name}</span><span>{formatCents(total)}</span></div>
       )}
       <div className="resumo-linha"><span className="muted">Total dos serviços</span><strong>{formatCents(total)}</strong></div>
-      <div className="resumo-linha resumo-total"><span>{pct < 100 ? `Sinal de ${pct}%, agora por PIX` : 'Agora por PIX'}</span><strong>{formatCents(agora)}</strong></div>
+      <div className="resumo-linha resumo-total"><span>{pct < 100 ? (doSalao && regras?.sinal_modo === 'fixo' ? 'Sinal, agora por PIX' : `Sinal de ${pct}%, agora por PIX`) : 'Agora por PIX'}</span><strong>{formatCents(agora)}</strong></div>
       {resto > 0 && <p className="muted pag-resto">O restante, {formatCents(resto)}, você acerta no atendimento.</p>}
     </div>
   )
@@ -170,7 +173,7 @@ export default function ClientePagamento() {
           <ul>
             <li>Este {pct < 100 ? 'sinal' : 'pagamento'} de <strong>{formatCents(agora)}</strong> é para <strong>{nomeDoSalao}</strong>. A MIMO só processa o pagamento.</li>
             <li>A vaga fica guardada por 15 minutos enquanto o PIX não cai; caiu, o horário está confirmado.</li>
-            <li><strong>Cancelamento e devolução são tratados direto com {nomeDoSalao}</strong>, conforme a política dele: devolve a quem cancela até <strong>{pol.horas} h antes</strong>. A MIMO não devolve valores.</li>
+            <li><strong>Cancelamento e devolução são tratados direto com {nomeDoSalao}</strong>, conforme a política dele: <strong>{textoPoliticaDoSalao(regras?.politica, nomeDoSalao)}</strong> A MIMO não devolve valores.</li>
             <li>Remarcar leva o sinal junto para o novo horário.</li>
             {resto > 0 && <li>O restante, {formatCents(resto)}, é pago no atendimento, direto com a profissional.</li>}
           </ul>

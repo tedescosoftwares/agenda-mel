@@ -22,12 +22,32 @@ export const TERMOS_VERSAO = '2026-09-17'
 export const TAXA_PIX_TEXTO = 'até R$ 1,99'
 // 5.97.0 (migração 402): o sinal recebido pela MIMO e repassado ao salão. A versão do termo que o salão aceita ao
 // ativar e das condições que a cliente aceita antes de pagar; mude quando o texto mudar.
-export const SINAL_TERMO_VERSAO = 'sinal-2026-12'
-// a política, contada no modelo em que é o salão quem devolve
+export const SINAL_TERMO_VERSAO = 'sinal-2026-12b'
+// a política, contada no modelo em que é o salão quem devolve. 'sem_devolucao' (5.98.0, migração 403) só existe aqui.
 export const POLITICAS_DO_SALAO = {
   flexivel: { rotulo: 'Flexível', horas: 6, explica: 'Você devolve o sinal a quem cancelar até 6 h antes.' },
   moderada: { rotulo: 'Moderada', horas: 12, explica: 'Você devolve o sinal a quem cancelar até 12 h antes.' },
   rigorosa: { rotulo: 'Rigorosa', horas: 24, explica: 'Você devolve o sinal a quem cancelar até 24 h antes.' },
+  sem_devolucao: { rotulo: 'Não devolvo o sinal', horas: null, explica: 'Quem cancelar ou faltar não recebe o sinal de volta. Se o cancelamento for seu, você devolve.' },
+}
+// a política do salão, contada para a cliente antes de ela pagar
+export function textoPoliticaDoSalao(p, nome = 'o salão') {
+  const pol = POLITICAS_DO_SALAO[p] ?? POLITICAS_DO_SALAO.moderada
+  return pol.horas == null
+    ? `${nome} não devolve o sinal se você cancelar ou faltar.`
+    : `${nome} devolve o sinal a quem cancela até ${pol.horas} h antes.`
+}
+// quanto é o sinal de um serviço (a mesma conta do banco, pagamento_preparar): valor fixo ou porcentagem,
+// nunca menos de R$ 1,00 nem mais que o serviço
+export function valorDoSinal(regras, totalCents) {
+  const total = Math.max(0, Math.round(Number(totalCents) || 0))
+  if (total <= 0) return 0
+  if (regras?.sinal_modo === 'fixo' && Number(regras?.sinal_fixo_cents) > 0) return Math.min(total, Math.max(100, Math.round(Number(regras.sinal_fixo_cents))))
+  return Math.min(total, Math.max(100, Math.round(total * Number(regras?.sinal_pct ?? 100) / 100)))
+}
+export function textoSinalDe(regras) {
+  if (regras?.sinal_modo === 'fixo' && Number(regras?.sinal_fixo_cents) > 0) return `um sinal de ${formatCents(regras.sinal_fixo_cents)}`
+  return textoSinal(Number(regras?.sinal_pct ?? 100))
 }
 
 // a mesma regra, contada para a cliente

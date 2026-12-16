@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import ClienteShell from '../../components/ClienteShell'
 import AvaliarModal from '../../components/AvaliarModal'
-import { formatCents } from '../../lib/pagamento'
+import { formatCents, textoPoliticaDoSalao } from '../../lib/pagamento'
 import { supabase } from '../../lib/supabase'
 import { useAuth } from '../../context/AuthContext'
 import { useDialogo } from '../../context/DialogoContext'
@@ -94,7 +94,7 @@ export default function ClienteAgendamento() {
     let textoPago = ''
     // 5.97.0 (402): sinal recebido pela MIMO e repassado ao salão: quem devolve é o salão
     if (a.pago_cents > 0 && dinheiro?.modelo === 'mimo') {
-      textoPago = ` O sinal de ${formatCents(a.pago_cents)} foi pago para ${dinheiro.salao ?? 'o salão'}: a devolução é combinada direto com ele (política de ${dinheiro.horas} h). Se preferir, remarque: o sinal vai junto.`
+      textoPago = ` O sinal de ${formatCents(a.pago_cents)} foi pago para ${dinheiro.salao ?? 'o salão'}: a devolução é combinada direto com ele. ${textoPoliticaDoSalao(dinheiro.politica, dinheiro.salao ?? 'O salão')} Se preferir, remarque: o sinal vai junto.`
     } else if (a.pago_cents > 0 && dinheiro) {
       textoPago = dinheiro.dentro_do_prazo
         ? ` ${formatCents(dinheiro.volta_cents)} voltam para a sua conta em até 1 dia útil${dinheiro.taxa_cents > 0 ? ` (a taxa do PIX, ${formatCents(dinheiro.taxa_cents)}, não é devolvida)` : ''}. Se preferir, remarque: o sinal vai junto.`

@@ -12,7 +12,7 @@ import { precoEscrito, prefixoAPartir, ehAPartir, AVISO_A_PARTIR } from '../../.
 import { formatDataLonga } from '../../lib/booking'
 import { Check, Sparkles, Repeat, Plus, Users, Hourglass, Search, BadgePercent } from 'lucide-react'
 import { useCategorias, agruparPorCategoria, bate } from '../../lib/categorias'
-import { textoSinal, formatCents, textoPolitica } from '../../lib/pagamento'
+import { formatCents, textoPolitica, textoPoliticaDoSalao, valorDoSinal, textoSinalDe } from '../../lib/pagamento'
 
 // O fluxo de marcar, dentro do app: serviço → data → hora → confirmar.
 // Cada passo é uma rota, e o que já foi escolhido viaja na URL
@@ -665,15 +665,15 @@ export function AgendarConfirmar() {
           {pagamento.modo === 'obrigatorio' ? (
             <>
               <strong>Reserva com pagamento</strong>
-              <span className="muted">Aqui o horário só fica guardado depois do PIX: {textoSinal(pagamento.sinal_pct)}, {formatCents(Math.round(totalComDesconto * 100 * pagamento.sinal_pct / 100))} agora, pelo app. Você tem 15 minutos para pagar.</span>
+              <span className="muted">Aqui o horário só fica guardado depois do PIX: {textoSinalDe(pagamento)}, {formatCents(valorDoSinal(pagamento, Math.round(totalComDesconto * 100)))} agora, pelo app. Você tem 15 minutos para pagar.</span>
             </>
           ) : (
             <label className="pag-escolha-check">
               <input type="checkbox" checked={querPagar} onChange={(e) => setQuerPagar(e.target.checked)} />
-              <span><strong>Pagar agora pelo app</strong><span className="muted">{textoSinal(pagamento.sinal_pct)}, {formatCents(Math.round(totalComDesconto * 100 * pagamento.sinal_pct / 100))} por PIX. Sem obrigação: dá para pagar no atendimento.</span></span>
+              <span><strong>Pagar agora pelo app</strong><span className="muted">{textoSinalDe(pagamento)}, {formatCents(valorDoSinal(pagamento, Math.round(totalComDesconto * 100)))} por PIX. Sem obrigação: dá para pagar no atendimento.</span></span>
             </label>
           )}
-          {(pagamento.modo === 'obrigatorio' || querPagar) && <span className="muted pag-politica">{textoPolitica(pagamento.politica)}</span>}
+          {(pagamento.modo === 'obrigatorio' || querPagar) && <span className="muted pag-politica">{pagamento.modelo === 'mimo' ? `${textoPoliticaDoSalao(pagamento.politica, pagamento.salao_nome || 'O salão')} A devolução é tratada direto com o salão.` : textoPolitica(pagamento.politica)}</span>}
         </div>
       )}
 

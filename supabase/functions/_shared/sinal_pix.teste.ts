@@ -1,6 +1,6 @@
 // node --experimental-strip-types supabase/functions/_shared/sinal_pix.teste.ts
 import assert from 'node:assert/strict'
-import { chaveLimpa, titularConfere, corpoDoSaque, situacaoDoSaque } from './sinal_pix.ts'
+import { chaveLimpa, titularConfere, corpoDoSaque, situacaoDoSaque, semConsulta } from './sinal_pix.ts'
 
 let n = 0
 const t = (nome: string, f: () => void) => { f(); n++; console.log('ok', nome) }
@@ -45,5 +45,15 @@ t('status da transferência', () => {
   assert.equal(situacaoDoSaque('DONE'), 'pago')
   for (const s of ['FAILED', 'CANCELLED', 'cancelled']) assert.equal(situacaoDoSaque(s), 'falhou')
   for (const s of ['PENDING', 'BANK_PROCESSING', 'BLOCKED', '', null]) assert.equal(situacaoDoSaque(s), 'aguardando_aprovacao')
+})
+t('a consulta do titular falhou: não achou, vai para análise, ou tenta de novo', () => {
+  assert.equal(semConsulta(404, 'qualquer'), 'nao_achou')
+  assert.equal(semConsulta(400, 'Chave Pix não encontrada.'), 'nao_achou')
+  assert.equal(semConsulta(400, 'A chave informada é inválida'), 'nao_achou')
+  assert.equal(semConsulta(403, 'Você não possui permissão para utilizar este recurso'), 'analise')
+  assert.equal(semConsulta(401, ''), 'analise')
+  assert.equal(semConsulta(500, 'erro interno'), 'tente')
+  assert.equal(semConsulta(429, 'muitas requisições'), 'tente')
+  assert.equal(semConsulta(null, 'fetch failed'), 'tente')
 })
 console.log(n, 'casos')

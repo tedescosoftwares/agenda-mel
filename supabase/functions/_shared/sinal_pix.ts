@@ -34,6 +34,17 @@ export function titularConfere(tipo: string, chave: string, docDoCadastro: strin
   return visiveis >= 4
 }
 
+// 5.98.0 (403): a consulta do titular no banco falhou. O que dizer à dona?
+//   'nao_achou'  a chave não existe (ou foi digitada errado)
+//   'analise'    a conta da MIMO não pode consultar titulares (401/403): a chave vai para a conferência da Plataforma
+//   'tente'      falha passageira: ela tenta de novo
+export function semConsulta(status: number | null | undefined, msg: unknown): 'nao_achou' | 'analise' | 'tente' {
+  const m = String(msg ?? '')
+  if (status === 404 || /n[aã]o (foi )?encontrad|not found|inv[aá]lid/i.test(m)) return 'nao_achou'
+  if (status === 401 || status === 403) return 'analise'
+  return 'tente'
+}
+
 // a transferência do saque: o valor já sem a tarifa, para a chave que o salão cadastrou
 export function corpoDoSaque(q: { id: string; liquido_cents: number; chave_tipo: string; chave: string; salao?: string | null }) {
   return {

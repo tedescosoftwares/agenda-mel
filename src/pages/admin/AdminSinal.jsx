@@ -1,41 +1,44 @@
 import { useCallback, useEffect, useState } from 'react'
-import { BadgeCheck, CircleAlert, KeyRound, LoaderCircle, QrCode, ShieldCheck, Wallet } from 'lucide-react'
+import { BadgeCheck, CircleAlert, Clock, KeyRound, LoaderCircle, Lock, QrCode, ShieldCheck, Wallet } from 'lucide-react'
 import AdminShell from '../../components/AdminShell'
 import { useAuth } from '../../context/AuthContext'
 import { useDialogo } from '../../context/DialogoContext'
-import { supabase, isDemo } from '../../lib/supabase'
-import { chamar, formatCents, POLITICAS_DO_SALAO, SINAL_TERMO_VERSAO } from '../../lib/pagamento'
+import { supabase } from '../../lib/supabase'
+import { chamar, formatCents, valorDoSinal, POLITICAS_DO_SALAO, SINAL_TERMO_VERSAO } from '../../lib/pagamento'
 import '../../sinal-pix.css'
 
 // Sinal por Pix (5.97.0, migração 402). EM TESTE: só aparece para o salão que a Plataforma liberou.
 // A cliente paga o sinal pelo app; o Pix entra na conta da MIMO e vira saldo do salão (menos a tarifa do Pix e a taxa
 // da MIMO). O salão pede o saque, um por dia, para a chave Pix dele (mesmo CPF/CNPJ do cadastro). Cancelou: a
 // devolução é combinada entre o salão e a cliente; a MIMO não devolve.
+// 5.98.0 (migração 403): o valor do sinal é livre (qualquer porcentagem ou valor fixo), existe a política "não devolvo",
+// e a chave Pix do saque tem registro único: a titular informa, o banco mostra o titular, ela declara e registra.
+// Registrou, travou: trocar é um pedido à MIMO, com o motivo.
 const TIPOS = [['CPF', 'CPF'], ['CNPJ', 'CNPJ'], ['PHONE', 'Celular'], ['EMAIL', 'E-mail'], ['EVP', 'Chave aleatória']]
 const EXEMPLO = { CPF: '000.000.000-00', CNPJ: '00.000.000/0000-00', PHONE: '(13) 99999-0000', EMAIL: 'voce@email.com', EVP: 'a chave aleatória, com os traços' }
 const MODOS = [['obrigatorio', 'Só com sinal', 'O horário só fica guardado depois que o Pix cai.'], ['opcional', 'A cliente escolhe', 'Ela pode pagar pelo app ou acertar com você no atendimento.'], ['nao', 'Não cobrar agora', 'O sinal fica pausado; o saldo e o saque continuam.']]
 const SAQUE = { solicitado: ['Pedido', 'espera'], aguardando_aprovacao: ['Sendo enviado', 'espera'], pago: ['Enviado', 'ok'], falhou: ['Não saiu', 'erro'], recusado: ['Não enviado', 'erro'] }
 const docBonito = (d) => (String(d ?? '').length === 14 ? String(d).replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/, '$1.$2.$3/$4-$5') : String(d ?? '').replace(/^(\d{3})(\d{3})(\d{3})(\d{2})$/, '$1.$2.$3-$4'))
 const quando = (v) => new Date(v).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })
+const quandoCompleto = (v) => new Date(v).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })
+const chaveBonita = (tipo, chave) => (tipo === 'CPF' || tipo === 'CNPJ' ? docBonito(String(chave ?? '').replace(/\D/g, '')) : String(chave ?? ''))
+const paraCents = (t) => Math.round(Number(String(t ?? '').replace(/\./g, '').replace(',', '.')) * 100)
+const emReais = (c) => (Number(c ?? 0) / 100).toFixed(2).replace('.', ',')
 const dia = (v) => (v ? new Date(String(v).slice(0, 10) + 'T12:00').toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }) : '')
 
 export default function AdminSinal() {
   const { salao } = useAuth()
-  const { confirmar, avisar } = useDialogo()
+  const { confirmar } = useDialogo()
   const [d, setD] = useState(null)
   const [erro, setErro] = useState('')
   const [indo, setIndo] = useState('')
   const [li, setLi] = useState(false)
-  const [chave, setChave] = useState({ tipo: 'CPF', valor: '' })
-  const [trocando, setTrocando] = useState(false)
-  const [fixo, setFixo] = useState('')
 
   const ler = useCallback(() => {
     if (!salao?.id) return
     supabase.rpc('sinal_painel', { salao: salao.id }).then(({ data, error }) => {
       if (error) { setD({ liberado: false }); return }
       setD(data ?? { liberado: false })
-      if (data?.sinal?.sinal_fixo_cents) setFixo(String(data.sinal.sinal_fixo_cents / 100).replace('.', ','))
     })
   }, [salao?.id])
   useEffect(() => { ler() }, [ler])
@@ -45,18 +48,8 @@ export default function AdminSinal() {
 
   const aceitar = () => fazer('termo', () => rpc('sinal_termo_aceitar', { salao: salao.id, versao: SINAL_TERMO_VERSAO }))
   const ligar = (v) => fazer('ligar', () => rpc('sinal_ativar', { salao: salao.id, ligar: v }))
-  const conferir = () => fazer('chave', async () => {
-    const r = await chamar('sinal-pix', { acao: 'chave_conferir', salao: salao.id, tipo: chave.tipo, chave: chave.valor })
-    setTrocando(false); setChave((c) => ({ ...c, valor: '' }))
-    await ler()
-    if (r?.confere === false) await avisar({ titulo: 'Essa chave é de outro CPF ou CNPJ', texto: `O titular é ${r.titular_nome || 'outra pessoa'} (${r.titular_doc || 'documento não informado'}). O saque só sai para uma chave do mesmo CPF ou CNPJ do cadastro do salão.` })
-  })
-  const salvarSinal = (novo) => fazer('sinal', async () => {
-    const { error } = await supabase.from('salons').update(novo).eq('id', salao.id)
-    if (error) throw new Error(error.message)
-    if (isDemo) globalThis.__demoSinalRegras?.(novo)   // no demo a tabela de salões é de mentira: o estado do sinal mora no demo.js
-    ler()
-  })
+  // as regras do sinal passam pela função do banco (a tabela de salões não deixa gravar o valor fixo direto)
+  const salvarSinal = (novo) => fazer('sinal', () => rpc('sinal_regras_salvar', { salao: salao.id, regras: novo }))
   const sacar = async () => {
     const liquido = d.saldo_cents - d.saque_tarifa_cents
     const ok = await confirmar({ titulo: `Sacar ${formatCents(d.saldo_cents)}?`, texto: `Vão ${formatCents(liquido)} por Pix para a sua chave (${d.chave.titular_nome || 'titular conferido'}). A tarifa do saque, ${formatCents(d.saque_tarifa_cents)}, é descontada. É um saque por dia, e o envio passa pela conferência da MIMO.`, ok: 'Pedir o saque' })
@@ -84,7 +77,7 @@ export default function AdminSinal() {
           <span className="sp-icone"><QrCode size={20} /></span>
           <div className="sp-estado-texto">
             <strong>{cobrando ? 'O sinal está sendo cobrado' : d.ativo && s.pagamento_modo === 'nao' ? 'Ligado, mas sem cobrar agora' : 'Desligado'}</strong>
-            <small>{!d.termo_aceito_em ? 'Falta aceitar o termo, logo abaixo.' : !d.chave?.confere ? 'Falta cadastrar a chave Pix para o saque.' : cobrando ? `Hoje: ${s.sinal_modo === 'fixo' && s.sinal_fixo_cents ? formatCents(s.sinal_fixo_cents) : `${s.sinal_pct}% do serviço`}, ${s.pagamento_modo === 'obrigatorio' ? 'obrigatório' : 'opcional'}.` : 'Ligue para as clientes verem o sinal ao marcar.'}</small>
+            <small>{!d.termo_aceito_em ? 'Falta aceitar o termo, logo abaixo.' : !d.chave?.confere ? 'Falta registrar a chave Pix do saque.' : cobrando ? `Hoje: ${s.sinal_modo === 'fixo' && s.sinal_fixo_cents ? `${formatCents(s.sinal_fixo_cents)} por horário` : s.sinal_pct >= 100 ? 'o valor inteiro do serviço' : `${s.sinal_pct}% do serviço`}, ${s.pagamento_modo === 'obrigatorio' ? 'obrigatório' : 'opcional'}.` : 'Ligue para as clientes verem o sinal ao marcar.'}</small>
           </div>
           <label className="switch" title={d.ativo ? 'Desligar' : 'Ligar'}><input type="checkbox" checked={Boolean(d.ativo)} disabled={!!indo || (!d.ativo && !pronto)} onChange={(e) => ligar(e.target.checked)} aria-label="Cobrar sinal por Pix" data-teste="sinal-chave-geral" /><span></span></label>
         </section>
@@ -96,7 +89,7 @@ export default function AdminSinal() {
               <li>A MIMO <b>apenas intermedia</b> o pagamento entre a cliente e o seu salão. O serviço, a política de cancelamento e <b>qualquer devolução são responsabilidade do salão</b>.</li>
               <li>Se a cliente cancelar, <b>a devolução é combinada e feita por você, direto com ela</b>. A MIMO não devolve valores.</li>
               <li>De cada sinal saem a <b>tarifa do Pix</b> (cobrada pela instituição de pagamento) e a <b>taxa da MIMO que estiver valendo no momento do pagamento</b>, mostrada nesta tela. A taxa pode mudar; a nova vale só para os pagamentos feitos depois da mudança.</li>
-              <li>O saque é por Pix, <b>no máximo um por dia</b>, para uma chave cujo titular tenha o <b>mesmo CPF ou CNPJ do cadastro do salão</b>. A tarifa do saque é descontada do valor sacado.</li>
+              <li>O saque é por Pix, <b>no máximo um por dia</b>, para a chave registrada. A chave é registrada <b>uma vez só</b>, pela titular da conta, e o titular dela tem de ter o <b>mesmo CPF ou CNPJ do cadastro do salão</b>. <b>Trocar a chave depende de pedido e análise da MIMO.</b> A tarifa do saque é descontada do valor sacado.</li>
               <li>Se um pagamento for contestado ou devolvido pelo banco, o valor sai do seu saldo; se o saldo não cobrir, você devolve a diferença à MIMO.</li>
               <li>Os tributos sobre o que você recebe são de sua responsabilidade.</li>
             </ol>
@@ -105,34 +98,7 @@ export default function AdminSinal() {
           </section>
         )}
 
-        {d.termo_aceito_em && (
-          <section className="sp-cartao" data-teste="sinal-chave">
-            <h2><KeyRound size={18} /> Chave Pix do saque</h2>
-            <p className="sp-regra"><CircleAlert size={16} /> <span>A chave tem de ser <b>do mesmo {d.documento_tipo ?? 'CPF ou CNPJ'} do cadastro do salão{d.documento ? `: ${docBonito(d.documento)}` : ''}</b>. Chave de outra pessoa ou de outra empresa não é aceita, e o saque não sai.</span></p>
-            {!d.documento && <div className="alert alert-error">O cadastro do salão está sem CPF ou CNPJ. Preencha em Ajustes › Dados do salão antes de cadastrar a chave.</div>}
-            {d.chave && !trocando ? (
-              <div className={'sp-chave-atual' + (d.chave.confere ? ' ok' : ' ruim')}>
-                {d.chave.confere ? <BadgeCheck size={20} /> : <CircleAlert size={20} />}
-                <div>
-                  <strong>{TIPOS.find(([k]) => k === d.chave.tipo)?.[1]}: {d.chave.tipo === 'CPF' || d.chave.tipo === 'CNPJ' ? docBonito(String(d.chave.chave).replace(/\D/g, '')) : d.chave.chave}</strong>
-                  <small>Titular: {d.chave.titular_nome || 'não informado'}{d.chave.titular_doc ? ` · ${d.chave.titular_doc}` : ''}</small>
-                  <small>{d.chave.confere ? 'Conferida: é do mesmo CPF/CNPJ do cadastro.' : 'Não confere com o CPF/CNPJ do cadastro. Cadastre outra chave.'}</small>
-                </div>
-                <button type="button" className="btn btn-ghost btn-mini" onClick={() => setTrocando(true)} disabled={!!indo}>Trocar</button>
-              </div>
-            ) : (
-              <form className="sp-chave-form" onSubmit={(e) => { e.preventDefault(); conferir() }}>
-                <div className="sp-chips">{TIPOS.map(([k, r]) => <button key={k} type="button" className={chave.tipo === k ? 'on' : ''} onClick={() => setChave({ tipo: k, valor: '' })}>{r}</button>)}</div>
-                <input value={chave.valor} onChange={(e) => setChave((c) => ({ ...c, valor: e.target.value }))} placeholder={EXEMPLO[chave.tipo]} inputMode={chave.tipo === 'EMAIL' || chave.tipo === 'EVP' ? 'text' : 'numeric'} aria-label="Chave Pix" data-teste="sinal-chave-valor" />
-                <div className="sp-acoes">
-                  <button className="btn btn-primary" disabled={!!indo || !chave.valor.trim() || !d.documento} data-teste="sinal-conferir">{indo === 'chave' ? <LoaderCircle size={15} className="girando" /> : null} Conferir a chave</button>
-                  {trocando && <button type="button" className="btn btn-ghost" onClick={() => setTrocando(false)}>Cancelar</button>}
-                </div>
-                <small className="muted">A gente consulta o titular da chave no banco e mostra aqui antes de valer. São até 5 conferências por dia.</small>
-              </form>
-            )}
-          </section>
-        )}
+        {d.termo_aceito_em && <ChaveDoSaque d={d} salao={salao} setD={setD} ler={ler} setErro={setErro} />}
 
         {pronto && (
           <section className="sp-cartao" data-teste="sinal-regras">
@@ -140,16 +106,10 @@ export default function AdminSinal() {
             <div className="sp-opcoes">{MODOS.map(([k, r, ex]) => <button key={k} type="button" className={s.pagamento_modo === k ? 'on' : ''} disabled={!!indo} onClick={() => salvarSinal({ pagamento_modo: k })}><strong>{r}</strong><span>{ex}</span></button>)}</div>
             {s.pagamento_modo !== 'nao' && (
               <>
-                <div className="sp-campo"><span>Valor do sinal</span>
-                  <div className="sp-chips">
-                    {[30, 50, 100].map((p) => <button key={p} type="button" className={s.sinal_modo !== 'fixo' && s.sinal_pct === p ? 'on' : ''} disabled={!!indo} onClick={() => salvarSinal({ sinal_modo: 'pct', sinal_pct: p })}>{p === 100 ? 'O valor inteiro' : `${p}% do serviço`}</button>)}
-                    <button type="button" className={s.sinal_modo === 'fixo' ? 'on' : ''} disabled={!!indo} onClick={() => { const c = Math.round(Number(String(fixo).replace(',', '.')) * 100); if (c >= 100) salvarSinal({ sinal_modo: 'fixo', sinal_fixo_cents: c }); else setErro('Diga o valor fixo do sinal (a partir de R$ 1,00).') }}>Valor fixo</button>
-                    <label className="sp-fixo">R$ <input value={fixo} inputMode="decimal" placeholder="20,00" onChange={(e) => setFixo(e.target.value.replace(/[^0-9,.]/g, ''))} aria-label="Valor fixo do sinal" /></label>
-                  </div>
-                </div>
+                <ValorDoSinal s={s} salvar={salvarSinal} indo={indo} setErro={setErro} />
                 <div className="sp-campo"><span>Sua política de devolução <small>(aparece para a cliente antes de ela pagar)</small></span>
-                  <div className="sp-opcoes">{Object.entries(POLITICAS_DO_SALAO).map(([k, p]) => <button key={k} type="button" className={(s.politica ?? 'moderada') === k ? 'on' : ''} disabled={!!indo} onClick={() => salvarSinal({ politica_cancelamento: k })}><strong>{p.rotulo}</strong><span>{p.explica}</span></button>)}</div>
-                  <small className="muted">Hoje: {pol.explica} A devolução é feita por você, por fora do app; a MIMO só avisa as duas partes quando há cancelamento.</small>
+                  <div className="sp-opcoes dois" data-teste="sinal-politicas">{Object.entries(POLITICAS_DO_SALAO).map(([k, p]) => <button key={k} type="button" className={(s.politica ?? 'moderada') === k ? 'on' : ''} disabled={!!indo} onClick={() => salvarSinal({ politica_cancelamento: k })}><strong>{p.rotulo}</strong><span>{p.explica}</span></button>)}</div>
+                  <small className="muted">Valendo agora: <b>{pol.rotulo}</b>. {pol.horas == null ? 'A cliente lê, antes de pagar, que o sinal não volta se ela cancelar ou faltar, e precisa aceitar.' : 'A devolução é feita por você, por fora do app.'} A MIMO só avisa as duas partes quando há cancelamento.</small>
                 </div>
               </>
             )}
@@ -203,3 +163,175 @@ export default function AdminSinal() {
     </AdminShell>
   )
 }
+
+// O valor do sinal: porcentagem do serviço (qualquer uma, de 1 a 100) ou um valor fixo por horário. Nada vale antes
+// do "Salvar"; a linha "Valendo agora" mostra sempre o que está gravado.
+function ValorDoSinal({ s, salvar, indo, setErro }) {
+  const fixoSalvo = s.sinal_modo === 'fixo' && s.sinal_fixo_cents > 0
+  const [jeito, setJeito] = useState(fixoSalvo ? 'fixo' : 'pct')
+  const [pct, setPct] = useState(String(s.sinal_pct ?? 50))
+  const [fixo, setFixo] = useState(s.sinal_fixo_cents ? emReais(s.sinal_fixo_cents) : '')
+  useEffect(() => { setJeito(fixoSalvo ? 'fixo' : 'pct'); setPct(String(s.sinal_pct ?? 50)); setFixo(s.sinal_fixo_cents ? emReais(s.sinal_fixo_cents) : '') }, [fixoSalvo, s.sinal_pct, s.sinal_fixo_cents])
+  const nPct = Number(pct)
+  const cFixo = paraCents(fixo)
+  const mudou = jeito === 'pct' ? fixoSalvo || nPct !== s.sinal_pct : !fixoSalvo || cFixo !== s.sinal_fixo_cents
+  const gravarPct = (n) => {
+    if (!(Number.isInteger(n) && n >= 1 && n <= 100)) { setErro('A porcentagem do sinal é um número inteiro de 1 a 100.'); return }
+    salvar({ sinal_modo: 'pct', sinal_pct: n })
+  }
+  const gravar = () => {
+    if (jeito === 'pct') { gravarPct(nPct); return }
+    if (!(cFixo >= 100)) { setErro('Diga o valor fixo do sinal, a partir de R$ 1,00.'); return }
+    salvar({ sinal_modo: 'fixo', sinal_fixo_cents: cFixo })
+  }
+  const exemplo = valorDoSinal(s, 10000)
+  return (
+    <div className="sp-campo" data-teste="sinal-valor"><span>Valor do sinal</span>
+      <div className="sp-seg" role="radiogroup" aria-label="Como calcular o sinal">
+        <button type="button" role="radio" aria-checked={jeito === 'pct'} className={jeito === 'pct' ? 'on' : ''} onClick={() => setJeito('pct')} data-teste="sinal-jeito-pct">Porcentagem do serviço</button>
+        <button type="button" role="radio" aria-checked={jeito === 'fixo'} className={jeito === 'fixo' ? 'on' : ''} onClick={() => setJeito('fixo')} data-teste="sinal-jeito-fixo">Valor fixo</button>
+      </div>
+      <form className="sp-valor-linha" onSubmit={(e) => { e.preventDefault(); gravar() }}>
+        {jeito === 'pct' ? (
+          <label className="sp-num"><input value={pct} inputMode="numeric" maxLength={3} onChange={(e) => setPct(e.target.value.replace(/\D/g, ''))} aria-label="Porcentagem do sinal" data-teste="sinal-pct-campo" /> <span>% do serviço</span></label>
+        ) : (
+          <label className="sp-num"><span>R$</span> <input value={fixo} inputMode="decimal" placeholder="20,00" maxLength={9} onChange={(e) => setFixo(e.target.value.replace(/[^0-9,]/g, ''))} aria-label="Valor fixo do sinal" data-teste="sinal-fixo-campo" /> <span>por horário</span></label>
+        )}
+        <button className="btn btn-primary" disabled={!!indo || !mudou} data-teste="sinal-valor-salvar">{indo === 'sinal' ? <LoaderCircle size={15} className="girando" /> : null} Salvar</button>
+      </form>
+      {jeito === 'pct' && <div className="sp-chips sp-atalhos"><small className="muted">Atalhos:</small>{[20, 30, 50, 100].map((p) => <button key={p} type="button" className={!fixoSalvo && s.sinal_pct === p ? 'on' : ''} disabled={!!indo} onClick={() => { setPct(String(p)); gravarPct(p) }}>{p === 100 ? 'O valor inteiro' : `${p}%`}</button>)}</div>}
+      <small className="muted" data-teste="sinal-valendo">Valendo agora: <b>{fixoSalvo ? `${formatCents(s.sinal_fixo_cents)} por horário` : s.sinal_pct >= 100 ? 'o valor inteiro do serviço' : `${s.sinal_pct}% do serviço`}</b>. Num serviço de R$ 100,00, a cliente paga {formatCents(exemplo)} ao marcar.{fixoSalvo ? ' Se o serviço custar menos que o sinal, ela paga o valor do serviço.' : ''}{mudou ? ' O que você mudou acima ainda não foi salvo.' : ''}</small>
+    </div>
+  )
+}
+
+// A chave Pix do saque, com registro formal (403):
+//   1. a titular informa a chave  2. o banco diz quem é o titular  3. ela declara que a chave é dela e registra.
+// Registrou, travou. Trocar é um pedido à MIMO, com o motivo; liberado, vale para registrar uma chave nova.
+function ChaveDoSaque({ d, salao, setD, ler, setErro }) {
+  const { avisar, confirmar } = useDialogo()
+  const [tipo, setTipo] = useState('CPF')
+  const [valor, setValor] = useState('')
+  const [ocupado, setOcupado] = useState(null)   // { titulo, texto }: o aviso de espera por cima do quadro
+  const [declaro, setDeclaro] = useState(false)
+  const [pedindo, setPedindo] = useState(false)
+  const [motivo, setMotivo] = useState('')
+  const p = d.proposta
+  const t = d.troca
+  const registrada = d.chave?.confere ? d.chave : null
+  const podeInformar = d.eh_titular && (!registrada || d.troca_liberada)
+  const passo = p ? 3 : ocupado ? 2 : 1
+
+  const fazer = async (aviso, f) => { setOcupado(aviso); setErro(''); try { await f() } catch (e) { setErro(e.message) } finally { setOcupado(null) } }
+  const rpc = async (nome, args) => { const { data, error } = await supabase.rpc(nome, args); if (error) throw new Error(error.message); if (data?.liberado !== undefined) setD(data); return data }
+
+  const consultar = () => fazer({ titulo: 'Consultando o titular da chave no banco…', texto: 'Leva alguns segundos. Não feche esta tela.' }, async () => {
+    const r = await chamar('sinal-pix', { acao: 'chave_conferir', salao: salao.id, tipo, chave: valor })
+    setDeclaro(false)
+    await ler()
+    if (r?.confere === false) await avisar({ titulo: 'Essa chave é de outro CPF ou CNPJ', texto: `O titular é ${r.titular_nome || 'outra pessoa'} (${r.titular_doc || 'documento não informado'}). A chave do saque tem de ser do mesmo CPF ou CNPJ do cadastro do salão. Nada foi registrado.` })
+    else setValor('')
+  })
+  const registrar = () => fazer(p?.situacao === 'analise' ? { titulo: 'Enviando para a conferência da MIMO…', texto: 'Só um instante.' } : { titulo: 'Registrando a conta para o saque…', texto: 'Só um instante. Não feche esta tela.' }, async () => {
+    const r = await rpc('sinal_chave_registrar', { salao: salao.id, declaro })
+    setDeclaro(false)
+    if (r?.venceu) await avisar({ titulo: 'A conferência venceu', texto: 'Passaram mais de 30 minutos desde a consulta ao banco. Informe a chave de novo.' })
+  })
+  const desistir = () => fazer({ titulo: 'Só um instante…', texto: '' }, async () => { await rpc('sinal_chave_desistir', { salao: salao.id }); setDeclaro(false) })
+  const pedirTroca = async () => {
+    if (motivo.trim().length < 10) { setErro('Conte o motivo da troca (pelo menos uma frase).'); return }
+    if (!(await confirmar({ titulo: 'Pedir a troca da chave Pix?', texto: 'O pedido vai para a análise da MIMO. Enquanto ele não for liberado e a chave nova registrada, os saques continuam indo para a chave atual.', ok: 'Enviar o pedido' }))) return
+    fazer({ titulo: 'Enviando o pedido de troca…', texto: 'Só um instante.' }, async () => { await rpc('sinal_chave_troca_pedir', { salao: salao.id, motivo_: motivo.trim() }); setPedindo(false); setMotivo('') })
+  }
+
+  return (
+    <section className={'sp-cartao sp-chave' + (ocupado ? ' ocupada' : '')} data-teste="sinal-chave" aria-busy={Boolean(ocupado)}>
+      <h2><KeyRound size={18} /> Chave Pix do saque</h2>
+
+      {registrada && (
+        <div className="sp-chave-atual ok" data-teste="sinal-chave-registrada">
+          <Lock size={20} />
+          <div>
+            <strong>{TIPOS.find(([k]) => k === registrada.tipo)?.[1]}: {chaveBonita(registrada.tipo, registrada.chave)}</strong>
+            <small>Titular: {registrada.titular_nome || 'conferido pela MIMO'}{registrada.titular_doc ? ` · ${registrada.titular_doc}` : ''}</small>
+            <small>Registrada{registrada.registrada_em ? ` em ${quandoCompleto(registrada.registrada_em)}` : ''}. Os saques só saem para esta chave.</small>
+          </div>
+        </div>
+      )}
+
+      {registrada && !d.troca_liberada && (
+        <>
+          {t?.status === 'pedido' && <p className="sp-aviso" data-teste="sinal-troca-pedida"><Clock size={16} /> <span><b>Troca pedida em {quando(t.pedido_em)}.</b> A MIMO está analisando. Até a resposta, os saques continuam indo para a chave acima.</span></p>}
+          {t?.status === 'recusado' && <p className="sp-aviso ruim"><CircleAlert size={16} /> <span><b>A MIMO não liberou a troca pedida em {quando(t.pedido_em)}.</b> {t.nota}</span></p>}
+          {!d.eh_titular ? <small className="muted">Só a titular da conta do salão pode pedir a troca da chave.</small> : t?.status === 'pedido' ? null : !pedindo ? (
+            <div><button type="button" className="btn btn-ghost btn-mini" onClick={() => setPedindo(true)} data-teste="sinal-troca-abrir">Pedir a troca da chave</button></div>
+          ) : (
+            <form className="sp-chave-form" onSubmit={(e) => { e.preventDefault(); pedirTroca() }} data-teste="sinal-troca-form">
+              <label className="sp-rotulo">Por que você precisa trocar a chave?
+                <textarea value={motivo} maxLength={400} rows={3} placeholder="Ex.: mudei de banco e encerrei a conta antiga." onChange={(e) => setMotivo(e.target.value)} /></label>
+              <small className="muted">A troca não é automática: o pedido passa pela análise da MIMO. Liberada, você registra a chave nova (do mesmo {d.documento_tipo ?? 'CPF ou CNPJ'} do cadastro), com a mesma conferência.</small>
+              <div className="sp-acoes"><button className="btn btn-primary">Enviar o pedido</button><button type="button" className="btn btn-ghost" onClick={() => { setPedindo(false); setMotivo('') }}>Cancelar</button></div>
+            </form>
+          )}
+        </>
+      )}
+
+      {registrada && d.troca_liberada && <p className="sp-aviso ok"><BadgeCheck size={16} /> <span><b>A MIMO liberou a troca.</b> Registre a chave nova abaixo. A chave acima continua valendo até a nova ser registrada.</span></p>}
+
+      {(!registrada || d.troca_liberada) && (
+        <>
+          <p className="sp-regra"><CircleAlert size={16} /> <span>A chave tem de ser <b>do mesmo {d.documento_tipo ?? 'CPF ou CNPJ'} do cadastro do salão{d.documento ? `: ${docBonito(d.documento)}` : ''}</b>. Chave de outra pessoa ou de outra empresa não é aceita. O registro é feito <b>uma vez só</b>: depois, trocar depende de pedido e análise da MIMO.</span></p>
+          {!d.documento && <div className="alert alert-error">O cadastro do salão está sem CPF ou CNPJ. Preencha em Ajustes › Dados do salão antes de registrar a chave.</div>}
+          {!d.eh_titular ? <p className="muted">Só a titular da conta do salão registra a chave Pix do saque. Peça para ela entrar com a conta dela.</p> : (
+            <>
+              <ol className="sp-passos" aria-label="Passos do registro">
+                {['Informar a chave', 'Conferir o titular no banco', 'Declarar e registrar'].map((r, i) => <li key={r} className={passo === i + 1 ? 'agora' : passo > i + 1 ? 'feito' : ''}><span>{i + 1}</span> {r}</li>)}
+              </ol>
+
+              {p?.declarada_em ? (
+                <div className="sp-titular" data-teste="sinal-chave-analise">
+                  <strong><Clock size={16} /> Chave em conferência pela MIMO</strong>
+                  <dl><div><dt>Chave</dt><dd>{TIPOS.find(([k]) => k === p.tipo)?.[1]}: {chaveBonita(p.tipo, p.chave)}</dd></div><div><dt>Enviada em</dt><dd>{quandoCompleto(p.declarada_em)}</dd></div></dl>
+                  <small className="muted">O banco não mostrou o titular desta chave, então a equipe da MIMO confere antes de ela valer. Você recebe um aviso com a resposta.</small>
+                  <div className="sp-acoes"><button type="button" className="btn btn-ghost btn-mini" onClick={desistir}>Cancelar e informar outra chave</button></div>
+                </div>
+              ) : p ? (
+                <div className="sp-titular" data-teste="sinal-chave-proposta">
+                  {p.situacao === 'conferida'
+                    ? <strong className="ok"><BadgeCheck size={16} /> O banco encontrou o titular. Confira os dados.</strong>
+                    : <strong><CircleAlert size={16} /> O banco não mostrou o titular desta chave</strong>}
+                  <dl>
+                    <div><dt>Chave</dt><dd>{TIPOS.find(([k]) => k === p.tipo)?.[1]}: {chaveBonita(p.tipo, p.chave)}</dd></div>
+                    {p.situacao === 'conferida' && <><div><dt>Titular</dt><dd>{p.titular_nome || 'não informado'}</dd></div><div><dt>Documento do titular</dt><dd>{p.titular_doc || 'não informado'}</dd></div><div><dt>Cadastro do salão</dt><dd>{d.documento ? docBonito(d.documento) : ''} <b className="sp-ok">confere</b></dd></div></>}
+                  </dl>
+                  {p.situacao !== 'conferida' && <small className="muted">Por isso ela vai para a conferência da equipe da MIMO antes de valer. Se não for do mesmo {d.documento_tipo ?? 'CPF ou CNPJ'} do cadastro, não será aceita.</small>}
+                  <label className="sp-li"><input type="checkbox" checked={declaro} onChange={(e) => setDeclaro(e.target.checked)} data-teste="sinal-declaro" /> <span>Declaro que esta chave Pix é de minha titularidade, no mesmo {d.documento_tipo ?? 'CPF ou CNPJ'} do cadastro do salão, e autorizo a MIMO a enviar para ela os saques do Sinal por Pix. Sei que o registro é feito uma vez só e que a troca depende de pedido e análise da MIMO.</span></label>
+                  <div className="sp-acoes">
+                    <button type="button" className="btn btn-primary" disabled={!declaro || Boolean(ocupado)} onClick={registrar} data-teste="sinal-registrar">{p.situacao === 'conferida' ? 'Registrar esta chave' : 'Enviar para a conferência'}</button>
+                    <button type="button" className="btn btn-ghost" onClick={desistir} disabled={Boolean(ocupado)}>Informar outra chave</button>
+                  </div>
+                </div>
+              ) : (
+                <form className="sp-chave-form" onSubmit={(e) => { e.preventDefault(); consultar() }}>
+                  <div className="sp-chips">{TIPOS.map(([k, r]) => <button key={k} type="button" className={tipo === k ? 'on' : ''} onClick={() => { setTipo(k); setValor('') }}>{r}</button>)}</div>
+                  <input value={valor} onChange={(e) => setValor(e.target.value)} placeholder={EXEMPLO[tipo]} inputMode={tipo === 'EMAIL' || tipo === 'EVP' ? 'text' : 'numeric'} aria-label="Chave Pix" data-teste="sinal-chave-valor" />
+                  <div className="sp-acoes"><button className="btn btn-primary" disabled={Boolean(ocupado) || !valor.trim() || !d.documento || !podeInformar} data-teste="sinal-conferir">Consultar o titular</button></div>
+                  <small className="muted">A consulta mostra o nome e o documento do titular. Nada é registrado antes de você conferir e declarar. São até 5 consultas por dia.</small>
+                </form>
+              )}
+            </>
+          )}
+        </>
+      )}
+
+      {ocupado && (
+        <div className="sp-espera" role="status" aria-live="polite" data-teste="sinal-espera">
+          <LoaderCircle size={34} className="girando" />
+          <strong>{ocupado.titulo}</strong>
+          {ocupado.texto && <small>{ocupado.texto}</small>}
+        </div>
+      )}
+    </section>
+  )
+}
+

@@ -7,7 +7,7 @@ import { formatPreco, formatDuracao } from '../../lib/format'
 import { agruparPorCategoria, capaPadrao } from '../../lib/categorias'
 import { imagemDaCategoria } from '../../lib/catalogo'
 import { temPino, linksDeRota } from '../../lib/geo'
-import { MODOS, textoSinal, POLITICAS } from '../../lib/pagamento'
+import { MODOS, textoSinalDe, textoPoliticaDoSalao, POLITICAS } from '../../lib/pagamento'
 import { precoEscrito, situacaoAgora, precoDoServico, duracaoDoServico, quemFaz, menorPrecoDaCasa, horaCurta, primeiroNome } from '../../../packages/core/salao.js'
 import '../../salao-pagina.css'
 
@@ -380,8 +380,8 @@ export default function PaginaSalao({ pg, cats, modo = 'cliente', onAgendar, onC
                   <Wallet size={18} />
                   <div>
                     <span className="sal-dado-rotulo">Pagamento</span>
-                    <span>{textoSinal(pag.sinal_pct)} por PIX ao marcar{pag.modo === 'opcional' ? ' (opcional)' : ''}.</span>
-                    {politica && <span className="muted">Cancelamento {politica.rotulo.toLowerCase()}: devolve até {politica.horas} h antes.</span>}
+                    <span>{textoSinalDe(pag)} por PIX ao marcar{pag.modo === 'opcional' ? ' (opcional)' : ''}.</span>
+                    {pag.modelo === 'mimo' ? <span className="muted">{textoPoliticaDoSalao(pag.politica, 'O salão')}</span> : politica && <span className="muted">Cancelamento {politica.rotulo.toLowerCase()}: devolve até {politica.horas} h antes.</span>}
                   </div>
                 </div>
               )}

@@ -52,7 +52,7 @@ begin
   exception when others then if sqlerrm not like 'Cadastre uma chave Pix%' then raise; end if; end;
   r := public.sinal_chave_preparar(sal);
   if not (r ->> 'ok')::boolean or r ->> 'documento' <> '11144477735' then raise exception 'B: preparar a chave: %', r; end if;
-  if has_function_privilege('authenticated', 'public.sinal_chave_guardar(uuid,text,text,text,text,boolean,text)', 'execute')
+  if has_function_privilege('authenticated', 'public.sinal_chave_propor(uuid,text,text,text,text,text,uuid)', 'execute')
      or has_function_privilege('authenticated', 'public.sinal_saldo(uuid)', 'execute') or has_function_privilege('anon', 'public.sinal_painel(uuid)', 'execute') then
     raise exception 'B: a dona consegue gravar a chave direto (ou há função aberta demais)'; end if;
   raise notice 'B só a Plataforma libera; para ligar a dona precisa aceitar o termo e ter a chave conferida';
@@ -73,11 +73,13 @@ begin
   select id into a3 from public.appointments where client_id = cli and date = current_date + 40 and start_time = '11:07';
 
   -- C: chave de outra pessoa não liga; chave no mesmo CPF liga
-  perform public.sinal_chave_guardar(sal, 'EMAIL', 'outra@exemplo.com', 'Outra Pessoa', '***.222.333-**', false, 'asaas');
+  perform public.sinal_chave_propor(sal, 'EMAIL', 'outra@exemplo.com', 'Outra Pessoa', '***.222.333-**', 'recusada', dona);
   perform set_config('request.jwt.claim.sub', dona::text, true);
   begin perform public.sinal_ativar(sal, true); raise exception 'C: ligou com chave de outra pessoa';
   exception when others then if sqlerrm not like 'Cadastre uma chave Pix%' then raise; end if; end;
-  perform public.sinal_chave_guardar(sal, 'CPF', '11144477735', 'Marina Ensaio', '***.444.777-**', true, 'asaas');
+  -- desde a 403: o banco conferiu o titular, a dona declara e registra
+  perform public.sinal_chave_propor(sal, 'CPF', '11144477735', 'Marina Ensaio', '***.444.777-**', 'conferida', dona);
+  perform public.sinal_chave_registrar(sal, true);
   r := public.sinal_ativar(sal, true);
   if not (r ->> 'no_ar')::boolean or public.sinal_modelo_do_salao(sal) <> 'mimo' then raise exception 'C: não ligou: %', r; end if;
   r := public.pagamento_do_salao(sal);

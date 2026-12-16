@@ -1629,3 +1629,9 @@ Só front. `CopilotoAbordagem.jsx`: componente `Selo` (`pa-selo enviado|entregue
 - **Funções**: `_shared/remetente_mimo.ts` (`escolherRemetente` puro e `remetenteDaMimo`: comercial `open`, senão casa `open`, senão nulo); `enviar-whatsapp` drena a fila nova depois da dos salões, dentro de um `try` (sem a migração nada acontece); `assinatura-metodo` usa o mesmo módulo (à mão, sem número conectado, ainda tenta pela casa e mostra o erro).
 - **Tela**: `AvisosAutomaticos` em `CobrancaDosSaloes.jsx`, no lado de Plataforma › Salões; o estado da casa vem do `assistente › instancias` que a lista já consulta, o do comercial de `comercial › estado`.
 
+## Evolução 5.94.0 — histórico das cobranças enviadas
+
+- **Migração 399**: `cobrancas_avisos.texto`; `plataforma_cobranca_registrar` ganhou `texto_` (a de 6 argumentos é removida); `plataforma_cobranca_historico(salao default null, quantas default 100)` devolve uma lista única, por `em` decrescente: as linhas de `cobrancas_avisos` (origem `manual`) e as de `cobranca_whats_fila` agrupadas pelo aviso (`automatico`: o texto e o `cobranca_pix_codigo` viram uma linha). Campos: salão, dona, `telefone_final`, tipo, status, erro, remetente, `enviado_por`, texto, código, e da cobrança ligada `valor_cents`, `pix_status`, `pix_vencimento`, `pix_pago_em`.
+- **`assinatura-metodo`**: a ação `cobrar` manda `texto_` ao registrar.
+- **Tela**: `HistoricoDeCobrancas` em `CobrancaDosSaloes.jsx`; abre pelo quadro "Avisos no WhatsApp" (todos) ou pela linha "Cobrança enviada…" do salão (só ele). O telefone inteiro não vai para a tela.
+

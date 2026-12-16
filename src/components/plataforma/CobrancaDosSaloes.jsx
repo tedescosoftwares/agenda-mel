@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Send, QrCode, MessageCircle, LoaderCircle, TriangleAlert, Check } from 'lucide-react'
+import { Send, QrCode, MessageCircle, LoaderCircle, TriangleAlert, Check, Copy, History } from 'lucide-react'
 import Portal from '../Portal'
 import { supabase, isDemo } from '../../lib/supabase'
 import { useDialogo } from '../../context/DialogoContext'
@@ -38,7 +38,7 @@ export function situacaoDoPlano(c, agora = Date.now()) {
 }
 
 // as linhas do plano dentro do cartão do salão
-export function PlanoDoSalao({ c }) {
+export function PlanoDoSalao({ c, onHistorico }) {
   const s = situacaoDoPlano(c)
   if (!s) return null
   const a = c.ultimo_aviso
@@ -48,7 +48,7 @@ export function PlanoDoSalao({ c }) {
       {c.mensalidade_cents != null && (
         <span className="muted">Mensalidade {reais(c.mensalidade_cents)}{c.pix ? ` · Pix de ${reais(c.pix.total_cents)} ${c.pix.pronto ? 'aguardando' : 'sendo gerado'}, vence ${dia(c.pix.vencimento + 'T12:00')}` : ''}{c.ultimo_pagamento ? ` · último pagamento ${dia(c.ultimo_pagamento)}` : ''}</span>
       )}
-      {a && <span className={'pc-aviso' + (a.whatsapp === 'enviado' ? '' : ' falhou')} data-teste="ultima-cobranca">Cobrança enviada {haQuanto(a.em)} · {a.com_pix ? 'com Pix' : 'sem Pix'}{a.whatsapp === 'enviado' ? '' : a.whatsapp === 'sem_telefone' ? ' · só no app (sem telefone)' : ' · o WhatsApp não saiu'}{Number(c.avisos) > 1 ? ` · ${c.avisos} no total` : ''}</span>}
+      {a && <button type="button" className={'pc-aviso' + (a.whatsapp === 'enviado' ? '' : ' falhou')} onClick={onHistorico} title="Ver o que saiu para este salão" data-teste="ultima-cobranca">Cobrança enviada {haQuanto(a.em)} · {a.com_pix ? 'com Pix' : 'sem Pix'}{a.whatsapp === 'enviado' ? '' : a.whatsapp === 'sem_telefone' ? ' · só no app (sem telefone)' : ' · o WhatsApp não saiu'}{Number(c.avisos) > 1 ? ` · ${c.avisos} no total` : ''} ›</button>}
     </>
   )
 }
@@ -148,7 +148,7 @@ export function CobrarVencidos({ saloes, cob, onFechar, onFeito }) {
 // 5.93.0 (migração 398): a chave dos avisos automáticos de mensalidade pelo WhatsApp. Nasce desligada: só sai se a
 // Plataforma ligar, e só enquanto um número da MIMO estiver conectado (o comercial; sem ele, o da casa).
 //   casa  o estado do número da casa ({ estado }), que a lista de Salões já consulta
-export function AvisosAutomaticos({ casa }) {
+export function AvisosAutomaticos({ casa, onHistorico }) {
   const { confirmar } = useDialogo()
   const [cfg, setCfg] = useState(null)
   const [comercial, setComercial] = useState(undefined)   // undefined = ainda consultando
@@ -195,7 +195,80 @@ export function AvisosAutomaticos({ casa }) {
       {ligado && !consultando && !comOk && !casaOk && <p className="pc-nota aviso"><TriangleAlert size={13} /> Enquanto nenhum número estiver conectado, os avisos esperam na fila; depois de 24 horas esperando, são cancelados (no app eles já saíram).</p>}
       {ligado && <p className="pc-nota">{plural(Number(cfg.na_fila ?? 0), 'na fila', 'na fila')} · {plural(Number(cfg.enviados_7d ?? 0), 'enviado', 'enviados')} em 7 dias{Number(cfg.falhas_7d ?? 0) > 0 ? ` · ${plural(Number(cfg.falhas_7d), 'não saiu', 'não saíram')}` : ''}{cfg.ultimo_envio ? ` · último ${haQuanto(cfg.ultimo_envio)}` : ''}</p>}
       {!ligado && <p className="pc-nota">Avisos: teste acaba em 2 dias, teste acabou, Pix pronto e painel pausado. Nunca das 21h às 8h.</p>}
+      <button type="button" className="btn btn-ghost btn-block plat-btn-suave pc-hist-abrir" onClick={onHistorico} data-teste="abrir-historico"><History size={14} /> Ver o que saiu e para quem</button>
     </div>
+  )
+}
+
+// 5.94.0 (migração 399): o que saiu de cobrança, para quem, e o código do Pix de cada uma. Junta a cobrança feita à
+// mão e os avisos automáticos que foram para o WhatsApp. salao = só as de um salão; sem ele, as de todos.
+const TIPO_DO_AVISO = {
+  com_pix: 'À mão · com Pix', sem_pix: 'À mão · sem Pix',
+  teste_acabando: 'Automático · teste acaba em 2 dias', modo_leitura: 'Automático · venceu',
+  painel_bloqueado: 'Automático · painel pausado', cobranca_pix: 'Automático · Pix pronto',
+}
+const SAIU = {
+  enviado: ['WhatsApp enviado', 'menta'], falhou: ['O WhatsApp não saiu', 'carmim'], sem_telefone: ['Sem telefone: só no app', 'ambar'],
+  na_fila: ['Na fila', 'ambar'], enviando: ['Saindo', 'ambar'], cancelado: ['Cancelado', 'cinza'],
+}
+const PIX_AGORA = { aguardando: 'aguardando pagamento', a_criar: 'sendo gerado', pago: 'pago', cancelado: 'cancelado', expirado: 'expirou', falhou: 'falhou' }
+const quando = (v) => new Date(v).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })
+
+export function HistoricoDeCobrancas({ salao = null, nome = null, onFechar }) {
+  const [lista, setLista] = useState(null)
+  const [erro, setErro] = useState('')
+  const [copiado, setCopiado] = useState('')
+  useEffect(() => {
+    let vivo = true
+    supabase.rpc('plataforma_cobranca_historico', { salao, quantas: 100 }).then(({ data, error }) => {
+      if (!vivo) return
+      if (error) setErro(error.message)
+      setLista(Array.isArray(data) ? data : [])
+    })
+    return () => { vivo = false }
+  }, [salao])
+  async function copiar(h) {
+    try { await navigator.clipboard.writeText(h.codigo); setCopiado(h.id); setTimeout(() => setCopiado((v) => (v === h.id ? '' : v)), 2000) } catch { setErro('Não deu para copiar: selecione o código e copie à mão.') }
+  }
+  return (
+    <Portal><div className="modal-fundo plat-modal-fundo" onClick={onFechar}>
+      <div className="modal-caixa plat-modal pc-cobrar pc-hist" onClick={(e) => e.stopPropagation()} data-teste="historico-de-cobrancas">
+        <h3>{nome ? `Cobranças enviadas a ${nome}` : 'Cobranças enviadas'}</h3>
+        <p className="muted pc-hist-sub">As feitas à mão e os avisos automáticos que foram para o WhatsApp, da mais recente para a mais antiga.</p>
+        {erro && <div className="alert alert-error">{erro}</div>}
+        {!lista ? <p className="muted">Carregando…</p> : lista.length === 0 ? <p className="muted">Nenhuma cobrança enviada ainda.</p> : (
+          <ul className="pc-hist-lista">
+            {lista.map((h) => {
+              const [rot, tom] = SAIU[h.status] ?? [h.status, 'cinza']
+              return (
+                <li key={h.origem + h.id} data-teste="historico-linha">
+                  <div className="pc-hist-topo">
+                    <b>{h.salao}</b>
+                    <span className="muted">{h.dona || 'sem dona'}{h.telefone_final ? ` · WhatsApp final ${h.telefone_final}` : ' · sem telefone'}</span>
+                    <time className="muted">{quando(h.em)}</time>
+                  </div>
+                  <div className="pc-hist-etiquetas">
+                    <Pilula tom={h.origem === 'manual' ? 'rosa' : 'roxo'}>{TIPO_DO_AVISO[h.tipo] ?? h.tipo}</Pilula>
+                    <Pilula tom={tom}>{rot}</Pilula>
+                    {h.remetente && <small className="muted">pelo número {h.remetente === 'comercial' ? 'comercial' : 'da casa'}</small>}
+                    {h.enviado_por && <small className="muted">por {h.enviado_por}</small>}
+                  </div>
+                  {h.erro && h.status !== 'enviado' && <small className="pc-hist-erro">{h.erro}</small>}
+                  {h.codigo && (
+                    <div className="pc-hist-pix">
+                      <small className="muted"><QrCode size={12} /> Pix{h.valor_cents != null ? ` de ${reais(h.valor_cents)}` : ''}{h.pix_status ? ` · ${PIX_AGORA[h.pix_status] ?? h.pix_status}${h.pix_status === 'pago' && h.pix_pago_em ? ` em ${dia(h.pix_pago_em)}` : ''}` : ''}</small>
+                      <div><code data-teste="historico-codigo">{h.codigo}</code><button type="button" className="btn btn-ghost btn-mini" onClick={() => copiar(h)}>{copiado === h.id ? <><Check size={13} /> Copiado</> : <><Copy size={13} /> Copiar</>}</button></div>
+                    </div>
+                  )}
+                  {h.texto && <details className="pc-hist-texto"><summary>Ver a mensagem</summary><p>{h.texto}</p></details>}
+                </li>
+              )
+            })}
+          </ul>
+        )}
+        <div className="modal-acoes"><button className="btn btn-ghost" onClick={onFechar}>Fechar</button></div>
+      </div>
+    </div></Portal>
   )
 }
 

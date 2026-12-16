@@ -327,7 +327,7 @@ Deno.serve(async (req) => {
         }
         whatsapp = erro ? 'falhou' : 'enviado'
       }
-      const { error: eReg } = await quem.rpc('plataforma_cobranca_registrar', { salao, com_pix_: comPix, cobranca: pix?.id ?? null, whatsapp_: whatsapp, erro_: erro, remetente_: remetente })
+      const { error: eReg } = await quem.rpc('plataforma_cobranca_registrar', { salao, com_pix_: comPix, cobranca: pix?.id ?? null, whatsapp_: whatsapp, erro_: erro, remetente_: remetente, texto_: texto })
       return json({
         ok: true, whatsapp, erro, remetente, anotado: !eReg, erro_ao_anotar: eReg?.message ?? null,
         pix: pix ? { total_cents: pix.total_cents, vencimento: pix.vencimento } : null,

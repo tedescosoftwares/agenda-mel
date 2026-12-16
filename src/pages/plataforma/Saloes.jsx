@@ -18,7 +18,7 @@ import NovoCadastro from '../../components/plataforma/NovoCadastro'
 import { Scissors, Users as UsersLucide, Clock, Image as ImageIcon, Send, Copy, LogIn } from 'lucide-react'
 import { urlDoAmbiente } from '../../lib/ambiente'
 import { useInstalacoesPro, IndicadorInstalacao } from '../../components/plataforma/InstalacoesPro'
-import { PlanoDoSalao, CobrarVencidos, AvisosAutomaticos, VENCIDAS } from '../../components/plataforma/CobrancaDosSaloes'
+import { PlanoDoSalao, CobrarVencidos, AvisosAutomaticos, HistoricoDeCobrancas, VENCIDAS } from '../../components/plataforma/CobrancaDosSaloes'
 
 // Salões e autônomas: a lista de unidades com tamanho e ações, o
 // checklist de implantação de quem ainda não começou, e o ranking do
@@ -46,6 +46,7 @@ export default function Saloes() {
   const [cob, setCob] = useState(null)   // { [salon_id]: { fase, ate, mensalidade_cents, pix, ultimo_aviso, ... } }
   const [plano, setPlano] = useState('todos')   // todos | vencidos | teste | em_dia
   const [cobrar, setCobrar] = useState(null)   // os salões da janela de cobrar
+  const [historico, setHistorico] = useState(null)   // 5.94.0: null = fechado; { salao, nome } (salao nulo = de todos)
   const carregarCob = () => supabase.rpc('plataforma_saloes_cobranca').then(({ data, error }) => setCob(error ? null : data ?? {}), () => setCob(null))
   // do mais recente para o mais antigo (a função do banco devolve na ordem do cadastro)
   const carregar = () => { carregarCob(); return supabase.rpc('plataforma_saloes').then(({ data, error }) => { if (error) setErro(error.message); setLista((data ?? []).map((x, i) => [x, i]).sort((a, b) => (String(b[0].desde ?? '') > String(a[0].desde ?? '') ? 1 : String(b[0].desde ?? '') < String(a[0].desde ?? '') ? -1 : b[1] - a[1])).map((x) => x[0])) }) }
@@ -155,7 +156,7 @@ export default function Saloes() {
                       <span className="muted"><User size={13} /> {s.dona || 'sem dona ainda'}{s.dona_email ? ` · ${s.dona_email}` : ''}</span>
                       <span className="muted"><MapPin size={13} /> {s.cidade || 'sem cidade'}</span>
                       <span className="muted">▦ Código: {s.codigo} · cadastro em {diaBr(s.desde)} · {s.ultimo_atendimento ? `último atendimento ${diaBr(s.ultimo_atendimento)}` : 'ainda sem atendimento'}</span>
-                      <PlanoDoSalao c={cob?.[s.id]} />
+                      <PlanoDoSalao c={cob?.[s.id]} onHistorico={() => setHistorico({ salao: s.id, nome: s.nome })} />
                       <WhatsDoSalao id={s.id} situacao={situacaoDo(s)} dado={whats?.[s.id]} />
                       {instalacoes.dados?.[s.id] && <span className="muted">MIMO Pro: dona <IndicadorInstalacao sistemas={instalacoes.dados[s.id].dona} /> · equipe {instalacoes.dados[s.id].instaladas}/{instalacoes.dados[s.id].total}</span>}
                     </div>
@@ -187,7 +188,7 @@ export default function Saloes() {
             <Mensalidades abertas onMudou={carregar} />
           </Painel>
           {cob && <Painel titulo="Avisos no WhatsApp" sub="Os avisos automáticos de mensalidade, pelo número da MIMO">
-            <AvisosAutomaticos casa={casa} />
+            <AvisosAutomaticos casa={casa} onHistorico={() => setHistorico({ salao: null, nome: null })} />
           </Painel>}
           <Painel Icon={PulsoIcon} titulo="Implantação" sub={`${implantacao.length} em implantação`}>
             {implantacao.length === 0 ? <Vazio>Todas as unidades já atendem.</Vazio> : implantacao.slice(0, 2).map((s) => (
@@ -216,6 +217,7 @@ export default function Saloes() {
         </aside>
       </div>
 
+      {historico && <HistoricoDeCobrancas salao={historico.salao} nome={historico.nome} onFechar={() => setHistorico(null)} />}
       {cobrar && <CobrarVencidos saloes={cobrar} cob={cob} onFechar={() => setCobrar(null)} onFeito={carregarCob} />}
       {apagar && <ApagarModal tipo="salao" ids={apagar} onFechar={() => setApagar(null)} onApagado={() => { setSel(new Set()); carregar() }} />}
       {cadastro && <NovoCadastro onFechar={fecharCadastro} onCriado={(r) => { fecharCadastro(); navigate(`/plataforma/saloes/${r.salao_id}/montar/servicos`) }} />}

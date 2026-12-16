@@ -768,6 +768,18 @@ const RPC = {
     const corte = Date.now() - Math.max(1, Math.min(dias_ ?? 30, 365)) * 864e5
     return todos.filter((s2) => new Date(s2.criado_em).getTime() >= corte)
   },
+  // 5.94.0: o histórico do que saiu de cobrança (à mão e automático), com o código do Pix
+  plataforma_cobranca_historico: ({ salao } = {}) => {
+    const pix = '00020126580014br.gov.bcb.pix0136demo-mimo-assinatura5204000053039865406049.905802BR5904MIMO6006Santos62070503***6304ABCD'
+    const ha = (h) => new Date(Date.now() - h * 3600e3).toISOString()
+    return [
+      { id: 'h1', origem: 'manual', em: ha(2), salon_id: 's6', salao: 'Agenda Mel', dona: 'Paula Ramos', telefone_final: '0115', tipo: 'com_pix', status: 'enviado', erro: null, remetente: 'comercial', enviado_por: 'Equipe MIMO', codigo: pix, valor_cents: 4990, pix_status: 'aguardando', pix_vencimento: mais(1), pix_pago_em: null, texto: 'Oi, Paula! Aqui é da MIMO. 💗\n\nO teste grátis de Agenda Mel acabou. A agenda está em modo leitura.\n\nPara facilitar, a próxima mensagem é o Pix copia e cola.' },
+      { id: 'h2', origem: 'automatico', em: ha(26), salon_id: 's6', salao: 'Agenda Mel', dona: 'Paula Ramos', telefone_final: '0115', tipo: 'cobranca_pix', status: 'enviado', erro: null, remetente: 'comercial', enviado_por: null, codigo: pix, valor_cents: 4990, pix_status: 'aguardando', pix_vencimento: mais(1), pix_pago_em: null, texto: '*Sua mensalidade está pronta para pagar*\n\nAgenda Mel: R$ 49,90 por Pix até amanhã.' },
+      { id: 'h3', origem: 'manual', em: ha(30), salon_id: 's2', salao: 'Espaço Bela', dona: 'Renata Alves', telefone_final: null, tipo: 'sem_pix', status: 'sem_telefone', erro: null, remetente: null, enviado_por: 'Equipe MIMO', codigo: null, valor_cents: null, pix_status: null, pix_vencimento: null, pix_pago_em: null, texto: 'Oi, Renata! Aqui é da MIMO. 💗\n\nA mensalidade de Espaço Bela venceu.' },
+      { id: 'h4', origem: 'automatico', em: ha(52), salon_id: 's6', salao: 'Agenda Mel', dona: 'Paula Ramos', telefone_final: '0115', tipo: 'teste_acabando', status: 'falhou', erro: 'o número não tem WhatsApp', remetente: 'casa', enviado_por: null, codigo: null, valor_cents: null, pix_status: null, pix_vencimento: null, pix_pago_em: null, texto: '*Seu teste grátis acaba em 2 dias*\n\nAgenda Mel: faltam 2 dias.' },
+      { id: 'h5', origem: 'manual', em: ha(24 * 40), salon_id: SALAO, salao: 'Studio Mel', dona: 'Mel Tedesco', telefone_final: '0001', tipo: 'com_pix', status: 'enviado', erro: null, remetente: 'casa', enviado_por: 'Equipe MIMO', codigo: pix, valor_cents: 5980, pix_status: 'pago', pix_vencimento: mais(-38), pix_pago_em: mais(-39) + 'T15:00:00-03:00', texto: null },
+    ].filter((h) => !salao || h.salon_id === salao)
+  },
   // 5.93.0: a chave dos avisos automáticos de mensalidade pelo WhatsApp
   plataforma_cobranca_config: () => ({ whatsapp_auto: globalThis.__demoAvisosZap === true, atualizado_em: null, na_fila: globalThis.__demoAvisosZap ? 1 : 0, esperando_numero: 0, enviados_7d: globalThis.__demoAvisosZap ? 4 : 0, falhas_7d: 0, ultimo_envio: globalThis.__demoAvisosZap ? new Date(Date.now() - 3 * 3600e3).toISOString() : null }),
   plataforma_cobranca_config_salvar: ({ ligar } = {}) => { globalThis.__demoAvisosZap = ligar === true; return { whatsapp_auto: ligar === true, atualizado_em: new Date().toISOString(), na_fila: ligar ? 1 : 0, esperando_numero: 0, enviados_7d: ligar ? 4 : 0, falhas_7d: 0, ultimo_envio: ligar ? new Date(Date.now() - 3 * 3600e3).toISOString() : null } },

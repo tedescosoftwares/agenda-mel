@@ -91,6 +91,12 @@ function demoFuncao(nome, corpo) {
     const mes = 4990 + Math.max(0, Math.min(agendas, 10) - 3) * 990
     const totalDe = (inicial) => Math.floor((mes * meses * (100 - (meses === 12 ? 15 : meses === 6 ? 10 : inicial ? 20 : 0))) / 100)
     const emDias = (n) => new Date(Date.now() + n * 86400e3).toISOString().slice(0, 10)
+    // 5.92.0: a Plataforma cobra o salão vencido (o demo responde como se o WhatsApp tivesse saído; sem telefone, só no app)
+    if (corpo?.acao === 'cobrar') {
+      const semTel = corpo.salao === 's2'
+      globalThis.__demoCobrou = { ...(globalThis.__demoCobrou ?? {}), [corpo.salao]: { em: new Date().toISOString(), com_pix: corpo.com_pix === true, whatsapp: semTel ? 'sem_telefone' : 'enviado' } }
+      return { ok: true, whatsapp: semTel ? 'sem_telefone' : 'enviado', erro: null, remetente: 'comercial', anotado: true, pix: corpo.com_pix ? { total_cents: 4990, vencimento: emDias(3) } : null }
+    }
     if (corpo?.acao === 'inicio_pix') return { ok: true, cobranca: { id: 'cm-inicial', status: 'aguardando', metodo: 'pix', meses, copia_cola: qr, total_cents: totalDe(true), vencimento: emDias(0), cancelar_em: emDias(3), sandbox: true }, acesso: { fase: 'configurando', tipo: 'salao', ativacao_pendente: true } }
     if (corpo?.acao === 'inicio_cartao') return { ok: true, cobranca: { id: 'cm-inicial', status: 'CONFIRMED', metodo: 'cartao', total_cents: 5576 }, cartao: { final: '4242', bandeira: 'VISA' }, acesso: { ...acesso, fase: 'ativa', teste: false, ate: new Date(Date.now() + 30 * 86400e3).toISOString(), metodo: 'cartao', recorrente: false } }
     if (corpo?.acao === 'inicio_conferir') return { ok: true, estado: { desconto_pct: 20, valor_cents: 6970, oferta_cents: 5576, cobranca: { id: 'cm-inicial', status: 'pago', metodo: 'pix', total_cents: 5576 } }, acesso: { ...acesso, fase: 'ativa', teste: false, ate: new Date(Date.now() + 30 * 86400e3).toISOString(), metodo: 'pix', recorrente: false } }

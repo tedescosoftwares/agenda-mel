@@ -19,6 +19,7 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import { asaas, chavePai, ESTORNADA, acharCobrancaMimoPorRef, pixDaCobrancaMimo, garantirClienteMimo, tokenizarCartao, cobrarCartaoAvulso, cobrarPixMimo, criarAutorizacaoPixAutomatico, situacaoAutorizacaoPixAutomatico, cancelarAutorizacaoPixAutomatico, obterCobrancaMimo, baixarCobrancaMimoSandbox, apagarCobrancaMimo, AMBIENTE, PAGO, AUTORIZADA, AUTORIZACAO_MORTA, json, preflight, ErroAsaas } from '../_shared/asaas.ts'
 import { criarNoAsaas } from '../_shared/cobranca_mimo.ts'
+import { enviarPor } from '../_shared/canais.ts'
 
 const URL_SUPABASE = Deno.env.get('SUPABASE_URL') ?? ''
 const servico = createClient(URL_SUPABASE, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '', { auth: { persistSession: false } })
@@ -97,6 +98,45 @@ Deno.serve(async (req) => {
     if (!q?.copiaCola) return null
     await servico.rpc('cobranca_mimo_atualizar', { cobranca: ab.id, dados: { status: 'aguardando', cobranca_id: String(p.id), copia_cola: q.copiaCola, link_url: p.invoiceUrl ?? null } })
     return { status: 'aguardando', cobranca_id: String(p.id), copia_cola: q.copiaCola, imagem: q.imagem, link_url: p.invoiceUrl ?? null }
+  }
+  // O Pix da renovação (a "mensalidade"): reaproveita a cobrança aberta se ela ainda vale, senão cria no Asaas.
+  // Quem usa: "Renovar por Pix" do painel e a cobrança disparada pela Plataforma (5.92.0).
+  // deno-lint-ignore no-explicit-any
+  async function pixDaRenovacao(meses: number): Promise<{ erro?: string; cobranca?: any }> {
+    const { data: ab, error } = await quem.rpc('cobranca_manual_abrir', meses === 1 ? { salao, metodo_: 'pix' } : { salao, metodo_: 'pix', meses_: meses })
+    if (error) return { erro: error.message }
+    await apagarAnteriores(ab)
+    if (ab?.cobranca_id && ab?.copia_cola && await cobrancaViva(ab.cobranca_id)) return { cobranca: { ...ab, sandbox } }
+
+    const ja = await jaNoAsaas(ab)
+    if (ja) return { cobranca: { ...ab, ...ja, sandbox } }
+    const customer = await clienteDaqui()
+    const hoje = new Date(Date.now() - 3 * 3600e3).toISOString().slice(0, 10)
+    const r = await cobrarPixMimo({
+      customer,
+      valorCents: Number(ab.total_cents),
+      descricao: descricaoDoPlano(Number(ab.meses ?? 1), false, Number(ab.desconto_pct ?? 0)),
+      ref: `mimo:${ab.id}`,
+      vencimento: String(ab.vencimento ?? '') > hoje ? String(ab.vencimento) : hoje,
+    })
+    await servico.rpc('cobranca_mimo_atualizar', {
+      cobranca: ab.id,
+      dados: { status: 'aguardando', cobranca_id: r.id, copia_cola: r.copiaCola, link_url: r.link, customer_id: customer, tentativa: true },
+    })
+    return { cobranca: { ...ab, status: 'aguardando', cobranca_id: r.id, copia_cola: r.copiaCola, imagem: r.imagem, link_url: r.link, sandbox } }
+  }
+  // de que número sai a cobrança: o comercial da MIMO, se estiver conectado; senão, o da casa
+  async function remetenteDaCobranca(): Promise<{ nome: string; instancia: string | null }> {
+    try {
+      const { data: cfg } = await servico.from('comercial_config').select('numero, instancia').eq('id', 1).maybeSingle()
+      const base = (Deno.env.get('EVOLUTION_URL') ?? '').replace(/\/$/, ''), chave = Deno.env.get('EVOLUTION_API_KEY') ?? ''
+      if (cfg?.numero && cfg?.instancia && base && chave) {
+        const r = await fetch(`${base}/instance/connectionState/${encodeURIComponent(cfg.instancia)}`, { headers: { apikey: chave }, signal: AbortSignal.timeout(8000) })
+        const j = r.ok ? await r.json().catch(() => null) : null
+        if (j?.instance?.state === 'open') return { nome: 'comercial', instancia: String(cfg.instancia) }
+      }
+    } catch { /* sem resposta: vai pelo número da casa */ }
+    return { nome: 'casa', instancia: null }
   }
   function descricaoDoPlano(meses: number, inicial: boolean, pct: number) {
     const plano = meses === 12 ? 'Plano anual' : meses === 6 ? 'Plano semestral' : inicial ? 'Primeira mensalidade' : 'Mensalidade'
@@ -250,28 +290,54 @@ Deno.serve(async (req) => {
     // existe (mesmo plano, no prazo) ou abre outra e lista as anteriores, que saem do Asaas aqui. Vence no dia X
     // (o fim do período atual) ou, para quem já passou do prazo, em 3 dias.
     if (corpo.acao === 'renovar_pix') {
-      const meses = mesesDoPedido()
-      const { data: ab, error } = await quem.rpc('cobranca_manual_abrir', meses === 1 ? { salao, metodo_: 'pix' } : { salao, metodo_: 'pix', meses_: meses })
-      if (error) return json({ erro: error.message }, 400)
-      await apagarAnteriores(ab)
-      if (ab?.cobranca_id && ab?.copia_cola && await cobrancaViva(ab.cobranca_id)) return json({ ok: true, cobranca: { ...ab, sandbox }, acesso: await acesso() })
+      const r = await pixDaRenovacao(mesesDoPedido())
+      if (r.erro) return json({ erro: r.erro }, 400)
+      return json({ ok: true, cobranca: r.cobranca, acesso: await acesso() })
+    }
 
-      const ja = await jaNoAsaas(ab)
-      if (ja) return json({ ok: true, cobranca: { ...ab, ...ja, sandbox }, acesso: await acesso() })
-      const customer = await clienteDaqui()
-      const hoje = new Date(Date.now() - 3 * 3600e3).toISOString().slice(0, 10)
-      const r = await cobrarPixMimo({
-        customer,
-        valorCents: Number(ab.total_cents),
-        descricao: descricaoDoPlano(Number(ab.meses ?? 1), false, Number(ab.desconto_pct ?? 0)),
-        ref: `mimo:${ab.id}`,
-        vencimento: String(ab.vencimento ?? '') > hoje ? String(ab.vencimento) : hoje,
+    // 5.92.0 (migração 397): a Plataforma cobra o salão vencido. Com Pix, garante o Pix da mensalidade (o mesmo
+    // do "Renovar por Pix" do painel) e manda o código numa segunda mensagem, sozinho, para copiar fácil. O WhatsApp
+    // sai do número comercial da MIMO se ele estiver conectado; senão, do número da casa. O banco escreve o texto
+    // padrão, confere se o salão está mesmo vencido e anota o aviso (e avisa a dona também no app).
+    if (corpo.acao === 'cobrar') {
+      const { data: plat } = await quem.rpc('eh_plataforma')
+      if (plat !== true) return json({ erro: 'só a Plataforma dispara cobrança' }, 403)
+      const comPix = corpo.com_pix === true
+      const { data: previa, error: ePrevia } = await quem.rpc('plataforma_cobranca_texto', { salao, com_pix: comPix })
+      if (ePrevia) return json({ erro: ePrevia.message }, 400)
+      if (!previa?.pode) return json({ erro: previa?.motivo ?? 'Este salão não está vencido.' }, 400)
+      const texto = String(corpo.texto ?? '').trim().slice(0, 1500) || String(previa.texto ?? '')
+      if (!texto) return json({ erro: 'a mensagem está vazia' }, 400)
+
+      // deno-lint-ignore no-explicit-any
+      let pix: any = null
+      if (comPix) {
+        // o plano da cobrança que já está aberta (para não trocar o que a dona escolheu); sem nenhuma, o mensal
+        const { data: aberta } = await servico.from('cobrancas_mimo').select('meses').eq('salon_id', salao).eq('tipo', 'renovacao').in('status', ['a_criar', 'aguardando']).order('criado_em', { ascending: false }).limit(1).maybeSingle()
+        const r = await pixDaRenovacao([1, 6, 12].includes(Number(aberta?.meses)) ? Number(aberta?.meses) : 1)
+        if (r.erro) return json({ erro: `Não deu para gerar o Pix: ${r.erro}` }, 400)
+        if (!r.cobranca?.copia_cola) return json({ erro: 'O Asaas não devolveu o código do Pix. Tente de novo em instantes.' }, 502)
+        pix = r.cobranca
+      }
+
+      const { data: tel } = await quem.rpc('plataforma_cobranca_telefone', { salao })
+      let whatsapp = 'sem_telefone', erro: string | null = null, remetente: string | null = null
+      if (tel) {
+        const rem = await remetenteDaCobranca()
+        remetente = rem.nome
+        const r1 = await enviarPor('evolution', { telefone: String(tel), corpo: texto, identificador: rem.instancia })
+        if (!r1.ok) erro = r1.erro
+        else if (pix) {
+          const r2 = await enviarPor('evolution', { telefone: String(tel), corpo: String(pix.copia_cola), identificador: rem.instancia, atraso: 900 })
+          if (!r2.ok) erro = `a mensagem saiu, mas o código do Pix não: ${r2.erro}`
+        }
+        whatsapp = erro ? 'falhou' : 'enviado'
+      }
+      const { error: eReg } = await quem.rpc('plataforma_cobranca_registrar', { salao, com_pix_: comPix, cobranca: pix?.id ?? null, whatsapp_: whatsapp, erro_: erro, remetente_: remetente })
+      return json({
+        ok: true, whatsapp, erro, remetente, anotado: !eReg, erro_ao_anotar: eReg?.message ?? null,
+        pix: pix ? { total_cents: pix.total_cents, vencimento: pix.vencimento } : null,
       })
-      await servico.rpc('cobranca_mimo_atualizar', {
-        cobranca: ab.id,
-        dados: { status: 'aguardando', cobranca_id: r.id, copia_cola: r.copiaCola, link_url: r.link, customer_id: customer, tentativa: true },
-      })
-      return json({ ok: true, cobranca: { ...ab, status: 'aguardando', cobranca_id: r.id, copia_cola: r.copiaCola, imagem: r.imagem, link_url: r.link, sandbox }, acesso: await acesso() })
     }
 
     if (corpo.acao === 'renovar_cartao') {

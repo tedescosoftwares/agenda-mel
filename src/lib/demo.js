@@ -768,6 +768,20 @@ const RPC = {
     const corte = Date.now() - Math.max(1, Math.min(dias_ ?? 30, 365)) * 864e5
     return todos.filter((s2) => new Date(s2.criado_em).getTime() >= corte)
   },
+  // 5.92.0: a situação do plano de cada salão do demo e a cobrança dos vencidos
+  plataforma_saloes_cobranca: () => ({
+    [SALAO]: { fase: 'em_dia', teste: false, ate: mais(18) + 'T12:00:00-03:00', mensalidade_cents: 5980, tem_telefone: true, telefone_final: '0001', pix: null, ultimo_pagamento: mais(-12) + 'T12:00:00-03:00', avisos: 0, ultimo_aviso: null },
+    s6: { fase: 'vencido', teste: true, ate: mais(-3) + 'T12:00:00-03:00', mensalidade_cents: 4990, tem_telefone: true, telefone_final: '0115', pix: { total_cents: 4990, vencimento: mais(1), pronto: true }, ultimo_pagamento: null, avisos: globalThis.__demoCobrou?.s6 ? 2 : 1, ultimo_aviso: globalThis.__demoCobrou?.s6 ?? { em: new Date(Date.now() - 26 * 3600e3).toISOString(), com_pix: true, whatsapp: 'enviado' } },
+    s2: { fase: 'pausado', teste: false, ate: mais(-12) + 'T12:00:00-03:00', mensalidade_cents: 4990, tem_telefone: false, telefone_final: null, pix: null, ultimo_pagamento: mais(-42) + 'T12:00:00-03:00', avisos: globalThis.__demoCobrou?.s2 ? 1 : 0, ultimo_aviso: globalThis.__demoCobrou?.s2 ?? null },
+    s3: { fase: 'gratis', teste: false, ate: null, mensalidade_cents: null, tem_telefone: true, telefone_final: '0003', pix: null, ultimo_pagamento: null, avisos: 0, ultimo_aviso: null },
+    s4: { fase: 'gratis', teste: false, ate: null, mensalidade_cents: null, tem_telefone: true, telefone_final: '0004', pix: null, ultimo_pagamento: null, avisos: 0, ultimo_aviso: null },
+  }),
+  plataforma_cobranca_texto: ({ salao, com_pix } = {}) => {
+    const s = { s6: ['Agenda Mel', 'Paula', 'O teste grátis de Agenda Mel acabou no dia ' + mais(-3).slice(8, 10) + '/' + mais(-3).slice(5, 7) + '. A agenda está em modo leitura: os horários já marcados continuam valendo, mas as clientes não conseguem marcar novos.'], s2: ['Espaço Bela', 'Renata', 'A mensalidade de Espaço Bela venceu no dia ' + mais(-12).slice(8, 10) + '/' + mais(-12).slice(5, 7) + '. O painel está pausado. Nada foi apagado: a agenda, as clientes e o histórico continuam guardados.'] }[salao]
+    if (!s) return { pode: false, fase: 'em_dia', motivo: 'A mensalidade está em dia.' }
+    return { pode: true, fase: salao === 's2' ? 'pausado' : 'vencido', salao: s[0], dona: s[1], tem_telefone: salao !== 's2', telefone_final: salao === 's2' ? null : '0115', mensalidade_cents: 4990,
+      texto: `Oi, ${s[1]}! Aqui é da MIMO. 💗\n\n${s[2]}\n\n` + (com_pix ? 'Para voltar ao normal, a mensalidade é de R$ 49,90. Para facilitar, a próxima mensagem é o Pix copia e cola: é só copiar e colar no app do banco. Assim que o pagamento cair, a agenda volta sozinha.' : 'Para voltar ao normal, é só pagar a mensalidade de R$ 49,90 pelo painel, em Plano e mensalidade:\nhttps://pro.mimo.com.vc/admin/assinatura') + '\n\nQualquer dúvida, é só responder por aqui.' }
+  },
   plataforma_saloes: () => [
     { id: SALAO, nome: 'Studio Mel', tipo: 'salao', slug: 'studio-mel', codigo: 'MEL2K5', cidade: 'Santos', ativo: true, dona: 'Mel Tedesco', dona_email: 'mel@exemplo.com', profissionais: 4, clientes: 128, servicos: 8, tem_horario: true, atendimentos: 1240, atendimentos_mes: 96, ultimo_atendimento: mais(0), desde: '2024-11-01' },
     { id: 's6', nome: 'Agenda Mel', tipo: 'salao', slug: 'agenda-mel', codigo: 'HXUHH8', cidade: 'Itanhaém', ativo: true, dona: 'Projeto Tedesco Softwares', dona_email: 'ts@exemplo.com', profissionais: 0, clientes: 0, servicos: 0, tem_horario: true, atendimentos: 0, atendimentos_mes: 0, ultimo_atendimento: null, desde: '2025-08-30' },

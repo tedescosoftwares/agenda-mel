@@ -1613,3 +1613,11 @@ Só front. `CopilotoAbordagem.jsx`: componente `Selo` (`pa-selo enviado|entregue
 - Plataforma › Pessoas: o cartão e o filtro contam `profiles.role = 'profissional'`. Rótulo: "profissionais com login". A dona que atende tem papel `admin`.
 - Nenhuma conta mudou.
 
+## Evolução 5.92.0 — Plataforma › Salões: vencidos e cobrança
+
+- **Achado**: `notificar` chama `enfileirar_whatsapp` com `prof` e `appt` tirados da carga; os avisos de assinatura (`teste_acabando`, `modo_leitura`, `painel_bloqueado`, `cobranca_pix`) só levam `salon_id`, então `enfileirar_whatsapp` devolve nulo. Esses avisos saem no app e no push; `email_regras` não tem linha para eles.
+- **Migração 397**: tabela `cobrancas_avisos` (fechada); `fase_de_cobranca(salao)` = gratis, configurando, teste, em_dia, vencido (a fase `leitura` do acesso), pausado (`bloqueado`) ou cancelou (`assinaturas.situacao = 'cancelada'`); `telefone_de_cobranca` (dona, depois WhatsApp e telefone do salão); `plataforma_saloes_cobranca()` (um objeto por salão para a lista); `plataforma_cobranca_texto(salao, com_pix)` (texto padrão, `pode` e `motivo`); `plataforma_cobranca_telefone`; `plataforma_cobranca_registrar` (anota e chama `notificar` com `cobranca_lembrete`).
+- **`assinatura-metodo`**: `pixDaRenovacao(meses)` concentra o que o `renovar_pix` fazia; ação `cobrar` (só Plataforma): texto do banco ou o enviado, Pix quando `com_pix` (no plano da cobrança aberta, senão mensal), envio pela Evolution (instância comercial se `open`, senão a da casa), segunda mensagem com o copia e cola, registro.
+- **Tela**: `components/plataforma/CobrancaDosSaloes.jsx` (`situacaoDoPlano`, `PlanoDoSalao`, `CobrarVencidos`), `cobranca-plataforma.css`. `Saloes.jsx` ordena por `desde` decrescente, filtra por plano e abre a janela. Sem a migração, `plataforma_saloes_cobranca` falha e a lista fica como antes.
+- **Limites**: nada é enviado sozinho; o Pix segue a regra da 234 (vale até 3 dias depois do vencimento); se o salão não tem CPF/CNPJ o Pix não é gerado e a tela mostra o erro (dá para mandar sem Pix).
+

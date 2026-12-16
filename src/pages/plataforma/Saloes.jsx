@@ -18,6 +18,7 @@ import NovoCadastro from '../../components/plataforma/NovoCadastro'
 import { Scissors, Users as UsersLucide, Clock, Image as ImageIcon, Send, Copy, LogIn } from 'lucide-react'
 import { urlDoAmbiente } from '../../lib/ambiente'
 import { useInstalacoesPro, IndicadorInstalacao } from '../../components/plataforma/InstalacoesPro'
+import { PlanoDoSalao, CobrarVencidos, VENCIDAS } from '../../components/plataforma/CobrancaDosSaloes'
 
 // Salões e autônomas: a lista de unidades com tamanho e ações, o
 // checklist de implantação de quem ainda não começou, e o ranking do
@@ -40,8 +41,15 @@ export default function Saloes() {
   const fecharCadastro = () => { setCadastro(false); if (q.get('novo')) { q.delete('novo'); setQ(q, { replace: true }) } }
   const [salvando, setSalvando] = useState(false)
 
-  const carregar = () => supabase.rpc('plataforma_saloes').then(({ data, error }) => { if (error) setErro(error.message); setLista(data ?? []) })
-  useEffect(() => { carregar() }, [])
+  // 5.92.0 (migração 397): a situação do plano de cada salão (teste, em dia, vencido...) e o último aviso de cobrança.
+  // Sem a migração a chamada falha e a lista segue como antes, sem as etiquetas do plano.
+  const [cob, setCob] = useState(null)   // { [salon_id]: { fase, ate, mensalidade_cents, pix, ultimo_aviso, ... } }
+  const [plano, setPlano] = useState('todos')   // todos | vencidos | teste | em_dia
+  const [cobrar, setCobrar] = useState(null)   // os salões da janela de cobrar
+  const carregarCob = () => supabase.rpc('plataforma_saloes_cobranca').then(({ data, error }) => setCob(error ? null : data ?? {}), () => setCob(null))
+  // do mais recente para o mais antigo (a função do banco devolve na ordem do cadastro)
+  const carregar = () => { carregarCob(); return supabase.rpc('plataforma_saloes').then(({ data, error }) => { if (error) setErro(error.message); setLista((data ?? []).map((x, i) => [x, i]).sort((a, b) => (String(b[0].desde ?? '') > String(a[0].desde ?? '') ? 1 : String(b[0].desde ?? '') < String(a[0].desde ?? '') ? -1 : b[1] - a[1])).map((x) => x[0])) }) }
+  useEffect(() => { carregar() }, []) // eslint-disable-line react-hooks/exhaustive-deps
   // 4.12: o WhatsApp de cada salão, ao vivo (a Evolution responde por todos de uma vez). Se ela não responder, a lista
   // segue sem a etiqueta: é informação a mais, não trava a tela.
   const [whats, setWhats] = useState(null)   // { [salon_id]: { situacao, numero, caiu_em } }
@@ -51,13 +59,19 @@ export default function Saloes() {
   }, [])
   const situacaoDo = (s) => (whats ? whats[s.id]?.situacao ?? 'sem_canal' : null)
 
+  const faseDe = (s) => cob?.[s.id]?.fase ?? null
+  const noPlano = (s) => plano === 'todos' || (plano === 'vencidos' ? VENCIDAS.has(faseDe(s)) : faseDe(s) === plano)
   const t = busca.trim().toLowerCase()
-  const vis = useMemo(() => (lista ?? []).filter((s) => (!soAtivos || s.ativo) && (!semAtendimento || s.atendimentos === 0) && (!soCaidos || FORA_DO_AR.has(whats?.[s.id]?.situacao)) && (tipo === 'todos' || s.tipo === tipo) && (!t || s.nome.toLowerCase().includes(t) || (s.dona || '').toLowerCase().includes(t) || (s.cidade || '').toLowerCase().includes(t) || (s.codigo || '').toLowerCase() === t)), [lista, t, tipo, soAtivos, semAtendimento, soCaidos, whats])
+  const vis = useMemo(() => (lista ?? []).filter((s) => (!soAtivos || s.ativo) && noPlano(s) && (!semAtendimento || s.atendimentos === 0) && (!soCaidos || FORA_DO_AR.has(whats?.[s.id]?.situacao)) && (tipo === 'todos' || s.tipo === tipo) && (!t || s.nome.toLowerCase().includes(t) || (s.dona || '').toLowerCase().includes(t) || (s.cidade || '').toLowerCase().includes(t) || (s.codigo || '').toLowerCase() === t)), [lista, t, tipo, soAtivos, semAtendimento, soCaidos, whats, plano, cob])
   const alternar = (id) => setSel((x) => { const n = new Set(x); if (n.has(id)) n.delete(id); else n.add(id); return n })
   const todosVis = vis.length > 0 && vis.every((s) => sel.has(s.id))
   const ativos = (lista ?? []).filter((s) => s.ativo)
   const implantacao = ativos.filter((s) => s.atendimentos === 0)
   const caidos = ativos.filter((s) => FORA_DO_AR.has(whats?.[s.id]?.situacao))
+  const vencidos = ativos.filter((s) => VENCIDAS.has(faseDe(s)))
+  const emTeste = ativos.filter((s) => faseDe(s) === 'teste')
+  const emDia = ativos.filter((s) => faseDe(s) === 'em_dia')
+  const selVencidos = (lista ?? []).filter((s) => sel.has(s.id) && VENCIDAS.has(faseDe(s)))
   const top = [...ativos].sort((a, b) => b.atendimentos_mes - a.atendimentos_mes).slice(0, 3)
   const maxMes = Math.max(1, ...top.map((s) => s.atendimentos_mes))
 
@@ -104,6 +118,11 @@ export default function Saloes() {
               {[['todos', 'Todos'], ['salao', 'Salões'], ['autonoma', 'Autônomas']].map(([k, r]) => <button key={k} className={'plat-chip' + (tipo === k ? ' ativo' : '')} onClick={() => setTipo(k)}>{r}</button>)}
               <button className={'plat-chip' + (soAtivos ? ' ativo' : '')} onClick={() => setSoAtivos((v) => !v)}>● {soAtivos ? 'Ativos' : 'Todos os status'}</button>
               <button className={'plat-chip' + (semAtendimento ? ' ativo' : '')} onClick={() => setSemAtendimento((v) => !v)}>Sem atendimento</button>
+              {cob && <>
+                <button className={'plat-chip plat-chip-alerta' + (plano === 'vencidos' ? ' ativo' : '')} onClick={() => setPlano((v) => (v === 'vencidos' ? 'todos' : 'vencidos'))} data-teste="filtro-vencidos">Vencidos ({vencidos.length})</button>
+                <button className={'plat-chip' + (plano === 'teste' ? ' ativo' : '')} onClick={() => setPlano((v) => (v === 'teste' ? 'todos' : 'teste'))}>Em teste ({emTeste.length})</button>
+                <button className={'plat-chip' + (plano === 'em_dia' ? ' ativo' : '')} onClick={() => setPlano((v) => (v === 'em_dia' ? 'todos' : 'em_dia'))}>Em dia ({emDia.length})</button>
+              </>}
               {(caidos.length > 0 || soCaidos) && <button className={'plat-chip plat-chip-alerta' + (soCaidos ? ' ativo' : '')} onClick={() => setSoCaidos((v) => !v)}>WhatsApp caído ({caidos.length})</button>}
             </div>
           </div>
@@ -119,6 +138,7 @@ export default function Saloes() {
             {sel.size > 0 && (
               <div className="plat-sel-barra">
                 <strong>{sel.size} {sel.size === 1 ? 'selecionado' : 'selecionados'}</strong>
+                {selVencidos.length > 0 && <button className="btn btn-ghost btn-mini pc-cobrar-btn" onClick={() => setCobrar(selVencidos)} data-teste="cobrar-selecionados"><Send size={13} /> Cobrar {selVencidos.length === 1 ? 'o vencido' : `os ${selVencidos.length} vencidos`}</button>}
                 <button className="btn btn-perigo btn-mini" onClick={() => setApagar([...sel])}><Trash2 size={13} /> Apagar</button>
                 <button className="plat-link" onClick={() => setSel(new Set())}>Limpar seleção</button>
               </div>
@@ -131,9 +151,10 @@ export default function Saloes() {
                     <span className={'plat-logo ' + (s.tipo === 'autonoma' ? 'roxo' : 'rosa')}>{s.tipo === 'autonoma' ? <UsersIcon /> : <PredioIcon />}</span>
                     <div className="plat-unidade-info">
                       <div className="plat-unidade-nome"><Link to={`/plataforma/saloes/${s.id}`}><strong>{s.nome}</strong></Link><Pilula>{s.tipo === 'autonoma' ? 'Autônoma' : 'Salão'}</Pilula><Pilula>{!s.ativo ? 'Desativado' : s.atendimentos === 0 ? 'Implantação' : s.tipo === 'autonoma' ? 'Ativa' : 'Ativo'}</Pilula></div>
-                      <span className="muted"><User size={13} /> {s.dona || 'sem dona ainda'}</span>
+                      <span className="muted"><User size={13} /> {s.dona || 'sem dona ainda'}{s.dona_email ? ` · ${s.dona_email}` : ''}</span>
                       <span className="muted"><MapPin size={13} /> {s.cidade || 'sem cidade'}</span>
-                      <span className="muted">▦ Código: {s.codigo}</span>
+                      <span className="muted">▦ Código: {s.codigo} · cadastro em {diaBr(s.desde)} · {s.ultimo_atendimento ? `último atendimento ${diaBr(s.ultimo_atendimento)}` : 'ainda sem atendimento'}</span>
+                      <PlanoDoSalao c={cob?.[s.id]} />
                       <WhatsDoSalao id={s.id} situacao={situacaoDo(s)} dado={whats?.[s.id]} />
                       {instalacoes.dados?.[s.id] && <span className="muted">MIMO Pro: dona <IndicadorInstalacao sistemas={instalacoes.dados[s.id].dona} /> · equipe {instalacoes.dados[s.id].instaladas}/{instalacoes.dados[s.id].total}</span>}
                     </div>
@@ -144,6 +165,7 @@ export default function Saloes() {
                     </div>
                     <div className="plat-unidade-acoes">
                       <Link to={`/plataforma/saloes/${s.id}`} className="btn btn-primary">Ver detalhes <SetaIcon /></Link>
+                      {VENCIDAS.has(faseDe(s)) && <button type="button" className="btn btn-ghost pc-cobrar-btn" onClick={() => setCobrar([s])} data-teste="cobrar-salao"><Send size={14} /> Cobrar</button>}
                       <div>
                         <Link to={`/plataforma/saloes/${s.id}`} className="plat-btn-ico" title="Editar"><Pencil size={15} /></Link>
                         <Link to={`/plataforma/saloes/${s.id}?aba=equipe`} className="plat-btn-ico" title="Equipe"><TeamIcon /></Link>
@@ -190,6 +212,7 @@ export default function Saloes() {
         </aside>
       </div>
 
+      {cobrar && <CobrarVencidos saloes={cobrar} cob={cob} onFechar={() => setCobrar(null)} onFeito={carregarCob} />}
       {apagar && <ApagarModal tipo="salao" ids={apagar} onFechar={() => setApagar(null)} onApagado={() => { setSel(new Set()); carregar() }} />}
       {cadastro && <NovoCadastro onFechar={fecharCadastro} onCriado={(r) => { fecharCadastro(); navigate(`/plataforma/saloes/${r.salao_id}/montar/servicos`) }} />}
       {novo && (
@@ -216,6 +239,8 @@ export default function Saloes() {
     </Shell>
   )
 }
+
+const diaBr = (d) => (d ? new Date(String(d).slice(0, 10) + 'T12:00').toLocaleDateString('pt-BR') : '?')
 
 // 4.12: a etiqueta do WhatsApp na linha do salão; leva para a aba WhatsApp dele
 function WhatsDoSalao({ id, situacao, dado }) {

@@ -11,7 +11,7 @@ export default function Pessoa() {
     <Cabecalho titulo={p?.nome || 'Ficha da pessoa'} sub="Cadastro, instalação e vínculos com salões." direita={<Link className="plat-link" to="/plataforma/pessoas">← Todas as pessoas</Link>} />
     {!p ? <Vazio>{erro ? 'Não foi possível consultar a ficha.' : 'Ficha ainda não disponível.'}</Vazio> : <>
       <Painel titulo="Cadastro">
-        <dl className="plat-ficha">{[['Nome',p.nome],['E-mail',p.email],['Telefone',p.telefone],['Papel',p.papel]].map(([k,v]) => <div key={k}><dt>{k}</dt><dd>{v || '—'}</dd></div>)}<div><dt>MIMO Pro</dt><dd><AppDaPessoa detalhe={p} /></dd></div></dl>
+        <dl className="plat-ficha">{[['Nome',p.nome],['E-mail',p.email],['Telefone',p.telefone],['Papel',p.papel]].map(([k,v]) => <div key={k}><dt>{k}</dt><dd>{v || '—'}</dd></div>)}<div><dt>{p.papel === 'cliente' ? 'App da cliente' : 'MIMO Pro'}</dt><dd><AppDaPessoa detalhe={p} /></dd></div></dl>
       </Painel>
       <Painel titulo="Salões e agendas vinculadas"><DestinosPessoa destinos={p.destinos} /></Painel>
     </>}

@@ -5,7 +5,7 @@ import { lerConvite, limparConvite } from '../lib/convite'
 import { AMBIENTE, ambienteDoPapel, urlDoAmbiente } from '../lib/ambiente'
 import { contaSocial, guardarContaErrada } from '../lib/oauth'
 import { conferirPush, soltarPush, novaChanceDeConferir } from '../lib/push'
-import { observarInstalacaoPro } from '../lib/instalacaoPro'
+import { observarInstalacaoPro, observarInstalacaoCliente } from '../lib/instalacaoPro'
 
 // 4.94: o modo master. A equipe da MIMO (conta da Plataforma) abre o painel de um salão numa aba própria, com
 // /admin?mestre=<id do salão>. A aba guarda o salão (sessionStorage: vale só para ela) e este contexto passa a
@@ -316,6 +316,11 @@ export function AuthProvider({ children }) {
   useEffect(() => {
     if (AMBIENTE !== 'pro' || !session?.user?.id || profile?.id !== session.user.id || !['admin', 'profissional'].includes(profile?.role)) return
     return observarInstalacaoPro(session.user.id)
+  }, [session?.user?.id, profile?.id, profile?.role])
+  // 5.91.0: o mesmo para o app da cliente. Quem já tinha instalado entra na conta ao abrir pelo ícone.
+  useEffect(() => {
+    if (AMBIENTE !== 'cliente' || !session?.user?.id || profile?.id !== session.user.id || profile?.role !== 'cliente') return
+    return observarInstalacaoCliente(session.user.id)
   }, [session?.user?.id, profile?.id, profile?.role])
 
   // a admin com mais de um salão escolhe em qual está trabalhando

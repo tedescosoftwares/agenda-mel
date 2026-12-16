@@ -1599,3 +1599,11 @@ Só front. `CopilotoAbordagem.jsx`: componente `Selo` (`pa-selo enviado|entregue
 - **Telas** (`NumerosDeVendas`, `ComercialGuia`, `WhatsAppGuia`, `NumerosDoGuia`, `DisparoGuia`, `Abordagem`): mandam `novo: true` quando a pessoa toca em Conectar com um pareamento daquele número ainda na tela. Nada muda na aparência.
 - **O que se perde ao recomeçar**: o que a Evolution guardava daquela instância (a sessão já estava morta). As conversas ficam no banco da MIMO.
 
+## Evolução 5.91.0 — quem instalou o app da cliente
+
+- **Migração 396**: `instalacoes_cliente (user_id, sistema, evidencia, identificada_em)`, chave `(user_id, sistema)`, RLS ligada e sem acesso direto. `registrar_instalacao_cliente(sistema_, evidencia_)` devolve `true` (anotado ou já estava) ou `false` (sem login, papel diferente de `cliente`, valor inválido). `plataforma_pessoas_detalhes` ganhou `sistemas_cliente`: lista para quem é cliente (`[]` = não identificado), nulo para os outros papéis.
+- **App**: `src/lib/instalacaoPro.js` tem uma observação só (`observar(conta, funcao)`) com duas saídas, `observarInstalacaoPro` e `observarInstalacaoCliente`. O `AuthContext` liga a segunda no ambiente `cliente`, só para perfil `cliente`.
+- **Evidência**: evento `appinstalled` ou app aberto em modo `standalone`. Quem instalou antes desta versão é anotado ao abrir pelo ícone. A primeira evidência de cada sistema não é sobrescrita.
+- **Plataforma › Pessoas**: coluna "App" (era "MIMO Pro"); `AppDaPessoa` mostra `sistemas_cliente` quando a pessoa não tem `sistemas` do Pro; filtros `cliente_app` e `cliente_sem_app`. Sem a migração o campo não vem e a coluna mostra o traço de antes. No demo, `plataforma_pessoas_detalhes` passou a responder.
+- **Não faz**: não detecta desinstalação, não reconstrói instalações de quem não abriu o app, não guarda IP nem aparelho além do sistema (ios, android, computador).
+

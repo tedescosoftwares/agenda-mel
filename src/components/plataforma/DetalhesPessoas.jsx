@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { supabase, isDemo } from '../../lib/supabase'
+import { supabase } from '../../lib/supabase'
 import { IndicadorInstalacao } from './InstalacoesPro'
 
 export function useDetalhesPessoas(ids) {
@@ -8,7 +8,7 @@ export function useDetalhesPessoas(ids) {
   const [estado, setEstado] = useState({ chave: '', dados: {}, erro: false })
   useEffect(() => {
     let ativo = true
-    if (!chave || isDemo) return
+    if (!chave) return
     supabase.rpc('plataforma_pessoas_detalhes', { contas_: chave.split(',') })
       .then(({ data, error }) => { if (ativo) setEstado({ chave, dados: data || {}, erro: Boolean(error || !data) }) })
       .catch(() => { if (ativo) setEstado({ chave, dados: {}, erro: true }) })
@@ -31,7 +31,9 @@ export function linkPessoa(id, detalhe) {
 }
 export function AppDaPessoa({ detalhe, erro }) {
   if (erro) return <span className="muted">Indisponível</span>
-  if (!detalhe || detalhe.sistemas === null) return <span className="muted">—</span>
+  if (!detalhe) return <span className="muted">—</span>
+  // 5.91.0: para a cliente, o app dela (migração 396). Sem a migração o campo não vem e fica o traço de antes.
+  if (detalhe.sistemas === null || detalhe.sistemas === undefined) return Array.isArray(detalhe.sistemas_cliente) ? <IndicadorInstalacao sistemas={detalhe.sistemas_cliente} /> : <span className="muted">—</span>
   return <div><IndicadorInstalacao sistemas={detalhe.sistemas} />{detalhe.push_aparelhos !== undefined && <small style={{display:'block'}}><Link className="plat-link" to={'/plataforma/mensagens?aba=push&pessoa='+detalhe.id}>{Number(detalhe.push_aparelhos)>0 ? (Number(detalhe.push_pro_confirmado)>0?detalhe.push_pro_confirmado+' push Pro':detalhe.push_aparelhos+' push legado') : 'Sem push'} →</Link></small>}</div>
 }
 const papeis = { dona: 'Dona', profissional: 'Profissional', admin: 'Administração', recepcao: 'Recepção', cliente: 'Cliente' }

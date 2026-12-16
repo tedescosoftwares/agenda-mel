@@ -47,6 +47,8 @@ export default function Pessoas() {
     : filtro === 'dona_autonoma' ? p.negocio === 'autonoma'
     : filtro === 'app_instalado' ? Boolean(detalhes.dados[p.id]?.sistemas?.length)
     : filtro === 'app_nao_identificado' ? Array.isArray(detalhes.dados[p.id]?.sistemas) && !detalhes.dados[p.id].sistemas.length
+    : filtro === 'cliente_app' ? Boolean(detalhes.dados[p.id]?.sistemas_cliente?.length)
+    : filtro === 'cliente_sem_app' ? Array.isArray(detalhes.dados[p.id]?.sistemas_cliente) && !detalhes.dados[p.id].sistemas_cliente.length
     : filtro === 'nunca_atendeu' ? p.papel === 'cliente' && !p.atendimentos
     : p.papel === filtro), [lista, filtro, detalhes.dados])
   const paginas = Math.max(1, Math.ceil(vis.length / POR_PAGINA))
@@ -78,7 +80,7 @@ export default function Pessoas() {
             <div className="plat-filtros dentro">
               <div className="plat-busca-local"><SearchIcon /><input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar por nome, e-mail ou telefone…" /></div>
               <div className="plat-chips">
-                {[['todos', `Todos ${(lista ?? []).length}`], ['cliente', `Clientes ${n((p) => p.papel === 'cliente')}`], ['profissional', `Profissionais ${n((p) => p.papel === 'profissional')}`], ['admin', `Admins ${n((p) => p.papel === 'admin')}`], ['dona_salao', `Donas de salão ${n((p) => p.negocio === 'salao')}`], ['dona_autonoma', `Autônomas ${n((p) => p.negocio === 'autonoma')}`], ['sem_vinculo', `Sem vínculo ${n((p) => p.papel === 'cliente' && p.vinculos === 0)}`], ['nunca_atendeu', 'Clientes sem atendimento'], ['recentes', 'Recentes'], ['app_instalado', 'MIMO Pro instalado'], ['app_nao_identificado', 'Instalação não identificada']].map(([k, r]) => (
+                {[['todos', `Todos ${(lista ?? []).length}`], ['cliente', `Clientes ${n((p) => p.papel === 'cliente')}`], ['profissional', `Profissionais ${n((p) => p.papel === 'profissional')}`], ['admin', `Admins ${n((p) => p.papel === 'admin')}`], ['dona_salao', `Donas de salão ${n((p) => p.negocio === 'salao')}`], ['dona_autonoma', `Autônomas ${n((p) => p.negocio === 'autonoma')}`], ['sem_vinculo', `Sem vínculo ${n((p) => p.papel === 'cliente' && p.vinculos === 0)}`], ['nunca_atendeu', 'Clientes sem atendimento'], ['recentes', 'Recentes'], ['cliente_app', `Clientes com app ${n((p) => detalhes.dados[p.id]?.sistemas_cliente?.length)}`], ['cliente_sem_app', 'Clientes sem app identificado'], ['app_instalado', 'MIMO Pro instalado'], ['app_nao_identificado', 'MIMO Pro não identificado']].map(([k, r]) => (
                   <button key={k} className={'plat-chip' + (filtro === k ? ' ativo' : '')} onClick={() => { setFiltro(k); setPagina(1) }}>{r}</button>
                 ))}
               </div>
@@ -93,7 +95,7 @@ export default function Pessoas() {
             )}
             <div className="plat-tabela-wrap">
             <table className="plat-tabela">
-              <thead><tr><th className="plat-sel-col"><input type="checkbox" checked={todosPag} onChange={marcarPag} aria-label="Selecionar esta página" /></th><th>Nome</th><th>Papel</th><th>Contato</th><th>Vínculo principal</th><th>Ficha</th><th>MIMO Pro</th><th>Última atividade</th><th>Status</th><th aria-label="Ações" /></tr></thead>
+              <thead><tr><th className="plat-sel-col"><input type="checkbox" checked={todosPag} onChange={marcarPag} aria-label="Selecionar esta página" /></th><th>Nome</th><th>Papel</th><th>Contato</th><th>Vínculo principal</th><th>Ficha</th><th>App</th><th>Última atividade</th><th>Status</th><th aria-label="Ações" /></tr></thead>
               <tbody>
                 {!lista ? <tr><td colSpan={10}><Vazio>Carregando…</Vazio></td></tr> : pag.length === 0 ? <tr><td colSpan={10}><Vazio>Ninguém com esse filtro.</Vazio></td></tr> : pag.map((p) => (
                   <tr key={p.id} className={sel.has(p.id) ? 'selecionado' : ''}>

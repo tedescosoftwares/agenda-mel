@@ -18,6 +18,7 @@ import NovoCadastro from '../../components/plataforma/NovoCadastro'
 import { Scissors, Users as UsersLucide, Clock, Image as ImageIcon, Send, Copy, LogIn } from 'lucide-react'
 import { urlDoAmbiente } from '../../lib/ambiente'
 import { useInstalacoesPro, IndicadorInstalacao } from '../../components/plataforma/InstalacoesPro'
+import SinalPixPlataforma from '../../components/plataforma/SinalPixPlataforma'
 import { PlanoDoSalao, CobrarVencidos, AvisosAutomaticos, HistoricoDeCobrancas, VENCIDAS } from '../../components/plataforma/CobrancaDosSaloes'
 
 // Salões e autônomas: a lista de unidades com tamanho e ações, o
@@ -192,6 +193,8 @@ export default function Saloes() {
           {cob && <Painel titulo="Avisos no WhatsApp" sub="Os avisos automáticos de mensalidade, pelo número da MIMO">
             <AvisosAutomaticos casa={casa} onHistorico={() => setHistorico({ salao: null, nome: null })} />
           </Painel>}
+          {/* 5.97.0: em teste; sem a migração 402 o quadro não desenha nada */}
+          <SinalPixPlataforma />
           <Painel Icon={PulsoIcon} titulo="Implantação" sub={`${implantacao.length} em implantação`}>
             {implantacao.length === 0 ? <Vazio>Todas as unidades terminaram de configurar.</Vazio> : implantacao.slice(0, 2).map((s) => (
               <div key={s.id} className="plat-implantacao">

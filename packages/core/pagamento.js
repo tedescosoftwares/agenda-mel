@@ -20,6 +20,15 @@ export const CREDITO_DIAS = 30
 // quando o texto mudar, para saber o que cada uma leu
 export const TERMOS_VERSAO = '2026-09-17'
 export const TAXA_PIX_TEXTO = 'até R$ 1,99'
+// 5.97.0 (migração 402): o sinal recebido pela MIMO e repassado ao salão. A versão do termo que o salão aceita ao
+// ativar e das condições que a cliente aceita antes de pagar; mude quando o texto mudar.
+export const SINAL_TERMO_VERSAO = 'sinal-2026-12'
+// a política, contada no modelo em que é o salão quem devolve
+export const POLITICAS_DO_SALAO = {
+  flexivel: { rotulo: 'Flexível', horas: 6, explica: 'Você devolve o sinal a quem cancelar até 6 h antes.' },
+  moderada: { rotulo: 'Moderada', horas: 12, explica: 'Você devolve o sinal a quem cancelar até 12 h antes.' },
+  rigorosa: { rotulo: 'Rigorosa', horas: 24, explica: 'Você devolve o sinal a quem cancelar até 24 h antes.' },
+}
 
 // a mesma regra, contada para a cliente
 export function textoPolitica(p) {

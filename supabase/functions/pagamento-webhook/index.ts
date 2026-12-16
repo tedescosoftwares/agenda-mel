@@ -10,6 +10,7 @@
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import { obterCobranca, situacaoCobrancaMimo, situacaoDaSubconta, AMBIENTE, PAGO, ESTORNADA, json } from '../_shared/asaas.ts'
+import { situacaoDoSaque } from '../_shared/sinal_pix.ts'
 
 const servico = createClient(Deno.env.get('SUPABASE_URL') ?? '', Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '', { auth: { persistSession: false } })
 
@@ -56,6 +57,33 @@ Deno.serve(async (req) => {
       return json({ ok: true, mimo: st })
     }
     // 3.99 (248): respostas extras da assistente, cobradas na conta-pai, referência respostas:<id>
+    // 5.97.0 (migração 402): o sinal recebido pela MIMO (cobrança na conta da MIMO, ref "sinal:<pagamento>")
+    if (ref.startsWith('sinal:')) {
+      const id = ref.slice('sinal:'.length)
+      const { data: linha } = await servico.from('pagamentos').select('id, status, cobranca_id, modelo').eq('id', id).maybeSingle()
+      if (!linha || linha.modelo !== 'mimo') return json({ ok: true, ignorado: 'sinal desconhecido' })
+      let sit
+      try { sit = await situacaoCobrancaMimo(cobranca) } catch (e) { return json({ erro: 'não deu para conferir: ' + String(e) }, 500) }
+      const st = sit.status
+      if (PAGO.has(st) && (st !== 'RECEIVED_IN_CASH' || AMBIENTE !== 'producao')) {
+        const liquido = sit.real?.netValue != null ? Math.round(Number(sit.real.netValue) * 100) : null
+        const quando = sit.real?.paymentDate ? new Date(sit.real.paymentDate + 'T12:00:00-03:00').toISOString() : new Date().toISOString()
+        const { data: r, error } = await servico.rpc('confirmar_pagamento', { pagamento: linha.id, cobranca, liquido, quando })
+        if (error) return json({ erro: error.message }, 500)
+        return json({ ok: true, sinal: r })
+      }
+      // a MIMO devolveu o Pix (contestação, engano): sai do saldo do salão
+      if (ESTORNADA.has(st)) {
+        await servico.from('pagamentos').update({ status: 'estornado', estornado_em: new Date().toISOString(), baixa_no_provedor_em: new Date().toISOString(), atualizado_em: new Date().toISOString() })
+          .eq('id', linha.id).in('status', ['pago', 'estorno_pendente'])
+        return json({ ok: true, sinal: 'estornado' })
+      }
+      if (sit.apagada || tipo === 'PAYMENT_OVERDUE') {
+        await servico.from('pagamentos').update({ status: linha.status === 'aguardando' ? 'cancelado' : linha.status, baixa_no_provedor_em: new Date().toISOString(), atualizado_em: new Date().toISOString() }).eq('id', linha.id)
+        return json({ ok: true, sinal: 'baixado' })
+      }
+      return json({ ok: true, sinal: st })
+    }
     if (ref.startsWith('respostas:')) {
       const id = ref.slice('respostas:'.length)
       const { data: linha } = await servico.from('respostas_compras').select('id, status, cobranca_id').eq('id', id).maybeSingle()
@@ -142,6 +170,20 @@ Deno.serve(async (req) => {
   }
 
   // Pix Automático (128/130): a autorização ativou = o primeiro mês foi pago; recusou/expirou = morreu
+  // 5.97.0 (migração 402): a transferência do saque do salão foi paga, falhou ou foi cancelada no Asaas
+  if (tipo.startsWith('TRANSFER_')) {
+    const tr = ev.transfer ?? {}
+    const ref = String(tr.externalReference ?? '')
+    const idTr = String(tr.id ?? '')
+    let saque: string | null = ref.startsWith('saque:') ? ref.slice('saque:'.length) : null
+    if (!saque && idTr) saque = (await servico.from('sinal_saques').select('id').eq('transfer_id', idTr).maybeSingle()).data?.id ?? null
+    if (!saque || !/^[0-9a-f-]{36}$/i.test(saque)) return json({ ok: true, ignorado: 'transferência que não é saque' })
+    const st = situacaoDoSaque(tr.status)
+    const { error } = await servico.rpc('sinal_saque_resolver', { saque, novo_status: st, transfer: idTr || null, erro_: st === 'falhou' ? String(tr.failReason ?? tr.status ?? 'falhou') : null })
+    if (error) return json({ erro: error.message }, 500)
+    return json({ ok: true, saque: st })
+  }
+
   if (tipo.startsWith('PIX_AUTOMATIC_RECURRING_AUTHORIZATION_')) {
     const aut = ev.authorization ?? {}
     const id = String(aut.id ?? '')

@@ -26,6 +26,7 @@ import Configurar from '../pages/admin/Configurar'
 import AdminAssinatura from '../pages/admin/AdminAssinatura'
 import AdminPromocoes from '../pages/admin/AdminPromocoes'
 import AdminReceber from '../pages/admin/AdminReceber'
+import AdminSinal from '../pages/admin/AdminSinal'
 import AdminParceria from '../pages/admin/AdminParceria'
 import AdminPdv from '../pages/admin/AdminPdv'
 import AdminRepasses from '../pages/admin/AdminRepasses'
@@ -72,6 +73,7 @@ export default function RotasAdmin() {
       <Route path="configurar" element={<A><Configurar para="admin" /></A>} />
       <Route path="assinatura" element={<A><AdminAssinatura /></A>} />
       <Route path="promocoes" element={<A><AdminPromocoes /></A>} />
+      <Route path="sinal" element={<A><AdminSinal /></A>} />
       <Route path="receber" element={PIX_LIGADO ? <A><AdminReceber /></A> : <Navigate to="/admin/ajustes" replace />} />
       <Route path="pdv" element={<A><AdminPdv /></A>} />
       <Route path="repasses" element={<A><AdminRepasses /></A>} />

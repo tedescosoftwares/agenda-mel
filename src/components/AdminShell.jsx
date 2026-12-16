@@ -23,6 +23,7 @@ import { lerTema, aplicarTema, trocarTema, ouvirTema } from '../lib/tema'
 // O Menu abre uma folha com todo o resto do painel em círculos (os mesmos da Home), para qualquer tela ficar
 // a dois toques de qualquer outra. No computador nada disso aparece: o menu lateral já mostra tudo.
 import { PIX_LIGADO } from '../lib/pixLigado'
+import { useSinalLiberado } from '../lib/sinalPix'
 
 const TABS = [
   { to: '/admin', end: true, label: 'Início', Icon: HomeIcon },
@@ -79,9 +80,12 @@ function AdminShellDoPainel({ children, amplo = false, primeiroAcesso = false })
   const recepcao = papelNoSalao === 'recepcao'
   const daRecepcao = (m) => ['/admin/agenda', '/admin/clientes', '/admin/guia', '/admin/link'].includes(m.to)
   // 4.31: a "Minha agenda" saiu do menu; a dona que atende já tem a coluna dela na Agenda
-  const nav = recepcao ? [...DESKTOP_NAV.filter(daRecepcao), { to: '/admin/fechar-dia', label: 'Fechar o dia', Icon: Clock }] : DESKTOP_NAV
+  // 5.97.0: o Sinal por Pix está em teste: o item só aparece para o salão que a Plataforma liberou
+  const sinalLiberado = useSinalLiberado(recepcao ? null : salao?.id)
+  const comSinal = (lista) => { if (!sinalLiberado) return lista; const i = lista.findIndex((m) => m.to === '/admin/promocoes'); const item = { to: '/admin/sinal', label: 'Sinal por Pix', Icon: WalletCards }; return i < 0 ? [...lista, item] : [...lista.slice(0, i), item, ...lista.slice(i)] }
+  const nav = recepcao ? [...DESKTOP_NAV.filter(daRecepcao), { to: '/admin/fechar-dia', label: 'Fechar o dia', Icon: Clock }] : comSinal(DESKTOP_NAV)
   const navigate = useNavigate()
-  const menu = recepcao ? [{ to: '/admin/fechar-dia', label: 'Fechar o dia', Icon: Clock }, ...MENU.filter(daRecepcao)] : MENU
+  const menu = recepcao ? [{ to: '/admin/fechar-dia', label: 'Fechar o dia', Icon: Clock }, ...MENU.filter(daRecepcao)] : comSinal(MENU)
   const abas = recepcao ? TABS.filter((t) => t === null || t === 'menu' || t.to !== '/admin') : TABS
   const [menuAberto, setMenuAberto] = useState(false)
   useEffect(() => { setMenuAberto(false) }, [pathname])

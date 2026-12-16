@@ -1653,3 +1653,14 @@ Só front. `CopilotoAbordagem.jsx`: componente `Selo` (`pa-selo enviado|entregue
 - `Saloes.jsx`: `configurado(s)` = `servicos > 0`, `tem_horario` e `profissionais > 0` (campos que `plataforma_saloes` já devolve). Etiqueta: Desativado; Implantação (não configurado); "Pronto · sem atendimento" (configurado, `atendimentos = 0`); Ativo/Ativa. O quadro lateral lista os não configurados.
 - Antes a etiqueta e o quadro usavam `atendimentos === 0`.
 
+## Evolução 5.97.0 — sinal por Pix recebido pela MIMO (em teste)
+
+- **Modelo**: `pagamentos.modelo` = `subconta` (o Pix de antes: subconta do salão no Asaas, estorno automático; segue desligado) ou `mimo` (cobrança na conta-pai, saldo do salão na MIMO, saque sob pedido, sem devolução automática). `sinal_modelo_do_salao(salao)` devolve `mimo` quando `sinal_contas` tem `liberado`, `ativo`, `chave_confere` e `termo_aceito_em`; senão `subconta` se houver `contas_de_recebimento.conta_id`; senão nulo.
+- **Visibilidade**: `sinal_liberado(salao)` (admin do salão + liberado) controla o item de menu (`useSinalLiberado`, `AdminShell`). A cliente só vê o sinal porque `pagamento_do_salao.modo` deixa de ser `nao` para aquele salão.
+- **Taxa**: `sinal_config` (`taxa_modo`, `taxa_pct`, `taxa_fixo_cents`, `saque_tarifa_cents`); `sinal_taxa_de(valor)` é chamada em `pagamento_preparar` e gravada em `pagamentos.mimo_cents`.
+- **Saldo**: `sinal_saldo(salao)` = soma de `liquido_cents - mimo_cents` dos pagamentos `mimo` com status `pago`, menos os saques que não falharam nem foram recusados.
+- **Saque**: `sinal_saques` com índice único (salão, dia) para os não falhados; `sinal_saque_pedir` leva o saldo inteiro e exige saldo maior que a tarifa; `sinal_saque_travar` evita envio duplo; `sinal_saque_resolver` (Plataforma ou `service_role`) muda a situação e avisa a dona em `pago` e `recusado`.
+- **Cancelamento**: `agenda_estorno_ao_cancelar`, para `modelo = 'mimo'`, marca `devolucao_com_salao_em`, mantém `pago` e notifica (`sinal_com_o_salao` para a cliente, `sinal_cancelado` para a dona). A troca de horário (`remarcado_para`) continua levando o sinal.
+- **Funções**: `sinal-pix` (`chave_conferir`: `GET /pix/addressKeys/external`; `saque_enviar`: `POST /transfers`; `saque_conferir`: `GET /transfers/{id}`); `pagamento-criar` cria a cobrança com `chavePai()` e `externalReference = sinal:<id>`; `pagamento-webhook` confirma por esse prefixo e trata `TRANSFER_*`; `pagamento-cuidar` usa `chavePai()` para pagamentos `mimo`.
+- **Aprovação manual**: a transferência criada pela API fica pendente até ser aprovada no app do Asaas (conta sem IP fixo cadastrado). O automático exigiria IP fixo (a VPS) e o webhook de validação de saque.
+

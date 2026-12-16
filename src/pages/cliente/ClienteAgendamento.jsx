@@ -92,7 +92,10 @@ export default function ClienteAgendamento() {
   async function cancelar() {
     const troca = Boolean(a.remarca_de) && a.status === 'pendente'
     let textoPago = ''
-    if (a.pago_cents > 0 && dinheiro) {
+    // 5.97.0 (402): sinal recebido pela MIMO e repassado ao salão: quem devolve é o salão
+    if (a.pago_cents > 0 && dinheiro?.modelo === 'mimo') {
+      textoPago = ` O sinal de ${formatCents(a.pago_cents)} foi pago para ${dinheiro.salao ?? 'o salão'}: a devolução é combinada direto com ele (política de ${dinheiro.horas} h). Se preferir, remarque: o sinal vai junto.`
+    } else if (a.pago_cents > 0 && dinheiro) {
       textoPago = dinheiro.dentro_do_prazo
         ? ` ${formatCents(dinheiro.volta_cents)} voltam para a sua conta em até 1 dia útil${dinheiro.taxa_cents > 0 ? ` (a taxa do PIX, ${formatCents(dinheiro.taxa_cents)}, não é devolvida)` : ''}. Se preferir, remarque: o sinal vai junto.`
         : ` Como faltam menos de ${dinheiro.horas} h, o sinal de ${formatCents(a.pago_cents)} não volta, mas vira crédito com ${dinheiro.salao ?? 'a profissional'} até ${formatDiaCurto(dinheiro.credito_ate_se_cancelar)}. Remarcar leva o sinal junto e já entra confirmado.`
@@ -144,6 +147,7 @@ export default function ClienteAgendamento() {
           <span>
             {a.status === 'aguardando_pagamento' ? <><strong>Aguardando o PIX</strong><span className="muted">A vaga fica guardada por 15 minutos.</span></>
               : pagamento?.status === 'estorno_pendente' || pagamento?.status === 'estornado' ? <><strong>{pagamento.status === 'estornado' ? 'Devolvido' : pagamento.tentativas_estorno >= 3 ? 'Devolução atrasada' : 'Devolução a caminho'}</strong><span className="muted">{formatCents(pagamento.estorno_cents ?? pagamento.valor_cents)} {pagamento.status === 'estornado' ? 'voltaram' : 'voltam'} para a sua conta.{pagamento.status !== 'estornado' && pagamento.tentativas_estorno >= 3 ? ' Já avisamos a profissional.' : ''}</span></>
+              : dinheiro?.modelo === 'mimo' && a.status === 'cancelado' && pagamento?.status === 'pago' ? <><strong>Sinal pago ao salão: {formatCents(pagamento.valor_cents)}</strong><span className="muted">A devolução é combinada direto com {dinheiro.salao ?? 'o salão'}. A MIMO só processou o pagamento.</span></>
               : pagamento?.status === 'credito' ? <><strong>Sinal virou crédito: {formatCents(pagamento.valor_cents)}</strong><span className="muted">Vale até {formatDiaCurto(pagamento.credito_ate)} para marcar de novo com {dinheiro?.salao ?? 'a profissional'}. Entra como sinal, sem pagar de novo.</span></>
               : pagamento?.status === 'retido' ? <><strong>Sinal retido</strong><span className="muted">{pagamento.motivo_estorno?.includes('venceu') ? `O crédito de ${formatCents(pagamento.valor_cents)} passou dos 30 dias sem uso e ficou com a profissional.` : `Cancelado em cima da hora: ${formatCents(pagamento.valor_cents)} ficaram com a profissional.`}</span></>
               : a.pago_cents > 0 && fechado ? <><strong>Atendimento pago</strong><span className="muted">{a.pago_cents < (a.price_cents ?? 0) ? `Sinal de ${formatCents(a.pago_cents)} pelo app e o restante acertado no salão.` : `${formatCents(a.pago_cents)} pagos pelo app.`}</span></>

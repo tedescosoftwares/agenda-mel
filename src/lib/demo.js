@@ -98,6 +98,57 @@ const vinculos = [
   ['pr2', 'sv6'], ['pr2', 'sv7'], ['pr3', 'sv4'], ['pr4', 'sv8'],
 ].map(([professional_id, service_id]) => ({ professional_id, service_id }))
 
+// 5.97.0: o Sinal por Pix em teste, no demo. localStorage mimo-demo-sinal: "novo" (liberado, sem termo), "pronto"
+// (cobrando, com saldo e histórico); sem a chave, liberado e pronto também (para a tela aparecer no demo do salão).
+let _sinal = null
+function demoSinal() {
+  if (_sinal) return _sinal
+  let modo = 'pronto'
+  try { modo = localStorage.getItem('mimo-demo-sinal') || 'pronto' } catch { /* sem armazenamento */ }
+  const pronto = modo !== 'novo' && modo !== 'fechado'
+  const ha = (h) => new Date(Date.now() - h * 3600e3).toISOString()
+  _sinal = {
+    liberado: modo !== 'fechado', ativo: pronto, no_ar: pronto, termo_aceito_em: pronto ? ha(200) : null,
+    chave: pronto ? { tipo: 'CPF', chave: '11144477735', titular_nome: 'Mel Ramos Duarte', titular_doc: '***.444.777-**', confere: true, conferida_em: ha(199) } : null,
+    config: { taxa_modo: 'pct', taxa_pct: 5, taxa_fixo_cents: 200, saque_tarifa_cents: 200 },
+    saldo_cents: pronto ? 13455 : 0, outros: {},
+    sinal: { pagamento_modo: pronto ? 'obrigatorio' : 'nao', sinal_modo: 'pct', sinal_pct: 30, sinal_fixo_cents: null, politica: 'moderada' },
+    saques: pronto ? [{ id: 'sq1', salon_id: 's1', salao: 'Studio Mel', valor_cents: 8720, tarifa_cents: 200, liquido_cents: 8520, status: 'pago', chave_tipo: 'CPF', chave: '11144477735', titular_nome: 'Mel Ramos Duarte', solicitado_em: ha(72), resolvido_em: ha(70), nota: null, erro: null, transfer_id: 'tra_demo' }] : [],
+    extrato: pronto ? [
+      { id: 'e1', status: 'pago', quando: ha(3), valor_cents: 4500, tarifa_pix_cents: 199, taxa_mimo_cents: 225, liquido_cents: 4076, cancelado: false, cliente: 'Juliana Silva', servico: 'Escova modelada', dia: null, hora: null },
+      { id: 'e2', status: 'pago', quando: ha(20), valor_cents: 6000, tarifa_pix_cents: 199, taxa_mimo_cents: 300, liquido_cents: 5501, cancelado: true, cliente: 'Carla Mendes', servico: 'Progressiva', dia: null, hora: null },
+      { id: 'e3', status: 'pago', quando: ha(28), valor_cents: 4300, tarifa_pix_cents: 199, taxa_mimo_cents: 215, liquido_cents: 3886, cancelado: false, cliente: 'Mariana Souza', servico: 'Corte e hidratação', dia: null, hora: null },
+      { id: 'e4', status: 'estornado', quando: ha(50), valor_cents: 3000, tarifa_pix_cents: 199, taxa_mimo_cents: 150, liquido_cents: 2651, cancelado: false, cliente: 'Beatriz Costa', servico: 'Manicure', dia: null, hora: null },
+    ] : [],
+  }
+  // "saque": a dona acabou de pedir o saque do saldo todo (para a Plataforma ter o que enviar)
+  if (modo === 'saque') {
+    _sinal.saques.unshift({ id: 'sq2', salon_id: 's1', salao: 'Studio Mel', valor_cents: 13455, tarifa_cents: 200, liquido_cents: 13255, status: 'solicitado', chave_tipo: 'CPF', chave: '11144477735', titular_nome: 'Mel Ramos Duarte', solicitado_em: ha(1), resolvido_em: null, nota: null, erro: null, transfer_id: null })
+    _sinal.saldo_cents = 0
+  }
+  return _sinal
+}
+function painelDoSinal() {
+  const x = demoSinal()
+  globalThis.__demoSinalChave = (c) => { x.chave = c; x.ativo = x.ativo && c.confere; x.no_ar = x.ativo && c.confere }
+  globalThis.__demoSinalRegras = (n) => { if (n.pagamento_modo) x.sinal.pagamento_modo = n.pagamento_modo; if (n.sinal_modo) x.sinal.sinal_modo = n.sinal_modo; if (n.sinal_pct) x.sinal.sinal_pct = n.sinal_pct; if (n.sinal_fixo_cents) x.sinal.sinal_fixo_cents = n.sinal_fixo_cents; if (n.politica_cancelamento) x.sinal.politica = n.politica_cancelamento }
+  if (!x.liberado) return { liberado: false }
+  const jaHoje = x.saques.some((q) => q.status !== 'falhou' && q.status !== 'recusado' && new Date(q.solicitado_em).toDateString() === new Date().toDateString())
+  const motivo = !x.chave?.confere ? 'Cadastre e confira a chave Pix primeiro.' : jaHoje ? 'Você já pediu um saque hoje. É um por dia.' : x.saldo_cents <= x.config.saque_tarifa_cents ? 'O saldo precisa ser maior que a tarifa do saque.' : null
+  return { liberado: true, ativo: x.ativo, no_ar: x.no_ar, termo_versao: 'sinal-2026-12', termo_aceito_em: x.termo_aceito_em, documento: '11144477735', documento_tipo: 'CPF', chave: x.chave,
+    taxa: { modo: x.config.taxa_modo, pct: x.config.taxa_pct, fixo_cents: x.config.taxa_fixo_cents }, saque_tarifa_cents: x.config.saque_tarifa_cents,
+    saldo_cents: x.saldo_cents, pode_sacar: !motivo, motivo_saque: motivo, sinal: x.sinal, saques: x.saques, extrato: x.extrato }
+}
+function sinalDaPlataforma() {
+  const x = demoSinal()
+  return { config: { ...x.config, atualizado_em: null }, saldo_total_cents: x.saldo_cents,
+    saloes: [
+      { id: 's1', nome: 'Studio Mel', liberado: x.liberado, ativo: x.ativo, termo_aceito_em: x.termo_aceito_em, chave_tipo: x.chave?.tipo ?? null, chave_confere: Boolean(x.chave?.confere), titular_nome: x.chave?.titular_nome ?? null, no_ar: x.no_ar, saldo_cents: x.saldo_cents },
+      { id: 's2', nome: 'Espaço Bela', liberado: x.outros.s2 === true, ativo: false, termo_aceito_em: null, chave_tipo: null, chave_confere: false, titular_nome: null, no_ar: false, saldo_cents: 0 },
+      { id: 's6', nome: 'Agenda Mel', liberado: x.outros.s6 === true, ativo: false, termo_aceito_em: null, chave_tipo: null, chave_confere: false, titular_nome: null, no_ar: false, saldo_cents: 0 },
+    ], saques: x.saques }
+}
+
 const clientes = [
   { id: 'c1', full_name: 'Juliana Silva', phone: '(11) 98790-0115', role: 'cliente', accepts_reminders: true, referral_code: 'JULIANA10', nascimento: '1994-08-23', created_at: '2025-01-10', primeiro_acesso_em: '2025-01-10', aceitou_termos_em: '2025-01-10', termos_versao: '2026-09-10' },
   { id: 'c2', full_name: 'Carla Mendes', phone: '(13) 99999-0002', role: 'cliente', accepts_reminders: true, created_at: '2025-02-01' },
@@ -394,7 +445,7 @@ const RPC = {
   capas_do_salao: () => [{ categoria_id: 'ct2', imagens: [PROMO_IMG('#FF2D7A', '#AA4CFF', ''), PROMO_IMG('#AA4CFF', '#FF7BAA', '')] }],
   escolher_preferida: () => null,
   destaques_para_mim: () => servicos.filter((s) => s.destaque && s.active).map((s) => ({ ...s, salon_id: SALAO, salao: 'Studio Mel', quem: vinculos.filter((v) => v.service_id === s.id).map((v) => ({ id: v.professional_id, name: profissionais.find((p) => p.id === v.professional_id)?.name ?? '' })) })),
-  pagamento_do_salao: () => ({ modo: 'opcional', sinal_pct: 50, politica: 'moderada', estorno_horas: 12, credito_dias: 30, carencia_min: 60 }),
+  pagamento_do_salao: () => ({ modo: 'opcional', sinal_pct: 50, politica: 'moderada', estorno_horas: 12, credito_dias: 30, carencia_min: 60, ...(demoSinal().no_ar ? { modelo: 'mimo', salao_nome: 'Studio Mel' } : {}) }),
   meu_credito: () => null,
   regras_do_agendamento: () => ({ politica: 'moderada', horas: 12, credito_dias: 30, limite: mais(8) + 'T22:30:00', dentro_do_prazo: true, pago_cents: 3000, taxa_cents: 199, volta_cents: 2801, credito_ate: null, credito_ate_se_cancelar: mais(39), salao: 'Studio Mel', salon_id: SALAO }),
   financeiro_do_salao: () => ({ mes: mais(0).slice(0, 7), recebido_cents: 184000, recebido_anterior_cents: 152000, taxas_cents: 5771, mimo_cents: 0, liquido_cents: 178229, pagamentos: 29, clientes: 21, devolvido_cents: 9801, a_devolver_cents: 0, devolucoes_paradas: 0, retido_cents: 3500, creditos_cents: 7000, creditos: 2, a_receber_cents: 96000, aguardando: 1, saldo_cents: 141230, saldo_em: new Date().toISOString(),
@@ -768,6 +819,17 @@ const RPC = {
     const corte = Date.now() - Math.max(1, Math.min(dias_ ?? 30, 365)) * 864e5
     return todos.filter((s2) => new Date(s2.criado_em).getTime() >= corte)
   },
+  // 5.97.0: o Sinal por Pix recebido pela MIMO (em teste). O estado do demo mora em demoSinal(), mais abaixo.
+  sinal_liberado: () => demoSinal().liberado,
+  sinal_painel: () => painelDoSinal(),
+  sinal_termo_aceitar: () => { demoSinal().termo_aceito_em = new Date().toISOString(); return painelDoSinal() },
+  sinal_ativar: ({ ligar } = {}) => { const x = demoSinal(); x.ativo = ligar === true; x.no_ar = x.ativo && Boolean(x.termo_aceito_em) && Boolean(x.chave?.confere); return painelDoSinal() },
+  sinal_saque_pedir: () => { const x = demoSinal(); x.saques.unshift({ id: 'sq' + Date.now(), salon_id: SALAO, salao: 'Studio Mel', valor_cents: x.saldo_cents, tarifa_cents: 200, liquido_cents: x.saldo_cents - 200, status: 'solicitado', chave_tipo: x.chave.tipo, chave: x.chave.chave, titular_nome: x.chave.titular_nome, solicitado_em: new Date().toISOString(), resolvido_em: null, nota: null, erro: null, transfer_id: null }); x.saldo_cents = 0; return painelDoSinal() },
+  plataforma_sinal: () => sinalDaPlataforma(),
+  plataforma_sinal_config_salvar: ({ cfg } = {}) => { Object.assign(demoSinal().config, cfg ?? {}); return sinalDaPlataforma() },
+  plataforma_sinal_liberar: ({ salao, ligar } = {}) => { const x = demoSinal(); if (salao === SALAO) x.liberado = ligar === true; else x.outros[salao] = ligar === true; return sinalDaPlataforma() },
+  plataforma_sinal_chave_confirmar: () => sinalDaPlataforma(),
+  sinal_saque_resolver: ({ saque, novo_status, nota_ } = {}) => { const x = demoSinal(); const q = x.saques.find((s) => s.id === saque); if (q) { if (novo_status === 'recusado') x.saldo_cents += q.valor_cents; q.status = novo_status; q.nota = nota_ ?? q.nota; q.resolvido_em = new Date().toISOString() } return { ok: true, status: novo_status } },
   // 5.95.0: os códigos de entrada que saíram pelo WhatsApp (de que número, para quem, por quê)
   plataforma_codigos_enviados: ({ busca } = {}) => {
     const ha = (m) => new Date(Date.now() - m * 60e3).toISOString()

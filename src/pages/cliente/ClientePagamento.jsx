@@ -6,7 +6,7 @@ import ClienteShell from '../../components/ClienteShell'
 import { supabase } from '../../lib/supabase'
 import { useAuth } from '../../context/AuthContext'
 import { useDialogo } from '../../context/DialogoContext'
-import { chamar, formatCents, COMO_FUNCIONA, POLITICAS, CREDITO_DIAS, TERMOS_VERSAO, TAXA_PIX_TEXTO } from '../../lib/pagamento'
+import { chamar, formatCents, COMO_FUNCIONA, POLITICAS, CREDITO_DIAS, TERMOS_VERSAO, SINAL_TERMO_VERSAO, TAXA_PIX_TEXTO } from '../../lib/pagamento'
 import { formatDataLonga } from '../../lib/booking'
 
 // A tela do PIX (090, 096). Em ordem: o resumo do que ela está pagando
@@ -66,12 +66,12 @@ export default function ClientePagamento() {
   const gerar = useCallback(async () => {
     setErro(''); setEstado('gerando')
     try {
-      const r = await chamar('pagamento-criar', { appointment_id: appt, aceite: true, termos_versao: TERMOS_VERSAO })
+      const r = await chamar('pagamento-criar', { appointment_id: appt, aceite: true, termos_versao: regras?.modelo === 'mimo' ? SINAL_TERMO_VERSAO : TERMOS_VERSAO })
       if (r?.ok === false && r.motivo === 'sem_cpf') { setEstado('cpf'); return }
       if (r?.ok === false) { setErro(r.motivo); setEstado('erro'); return }
       setPg(r); setEstado('aguardando')
     } catch (e) { setErro(e.message); setEstado('erro') }
-  }, [appt])
+  }, [appt, regras?.modelo])
 
   // o QR, desenhado aqui mesmo a partir do copia e cola
   useEffect(() => {
@@ -133,6 +133,9 @@ export default function ClientePagamento() {
   const agora = pg?.valor_cents ?? (total > 0 ? Math.max(100, Math.round(total * pct / 100)) : 0)
   const resto = Math.max(0, total - agora)
   const pol = POLITICAS[regras?.politica] ?? POLITICAS.moderada
+  // 5.97.0: o salão deste horário recebe o sinal pela MIMO (devolução combinada com ele)
+  const doSalao = regras?.modelo === 'mimo'
+  const nomeDoSalao = a?.salons?.name ?? regras?.salao_nome ?? a?.professionals?.name ?? 'o salão'
   const minutos = restante != null ? `${String(Math.floor(restante / 60)).padStart(2, '0')}:${String(restante % 60).padStart(2, '0')}` : null
   const voltar = estado === 'pago' ? `/cliente/agendamento/${appt}` : `/cliente/agendamento/${appt}`
 
@@ -160,7 +163,27 @@ export default function ClientePagamento() {
 
       {estado === 'carregando' && <p className="carregando">Carregando…</p>}
 
-      {estado === 'resumo' && a && (
+      {/* 5.97.0 (migração 402): sinal recebido pela MIMO e repassado ao salão. A MIMO não devolve: a cliente fica sabendo antes de pagar. */}
+      {estado === 'resumo' && a && doSalao && (
+        <div className="card pag-termos" data-teste="pag-termos-salao">
+          <strong>Antes de pagar, combinado é combinado</strong>
+          <ul>
+            <li>Este {pct < 100 ? 'sinal' : 'pagamento'} de <strong>{formatCents(agora)}</strong> é para <strong>{nomeDoSalao}</strong>. A MIMO só processa o pagamento.</li>
+            <li>A vaga fica guardada por 15 minutos enquanto o PIX não cai; caiu, o horário está confirmado.</li>
+            <li><strong>Cancelamento e devolução são tratados direto com {nomeDoSalao}</strong>, conforme a política dele: devolve a quem cancela até <strong>{pol.horas} h antes</strong>. A MIMO não devolve valores.</li>
+            <li>Remarcar leva o sinal junto para o novo horário.</li>
+            {resto > 0 && <li>O restante, {formatCents(resto)}, é pago no atendimento, direto com a profissional.</li>}
+          </ul>
+          <label className="pag-escolha-check">
+            <input type="checkbox" checked={aceite} onChange={(e) => setAceite(e.target.checked)} />
+            <span><strong>Li e aceito as condições</strong> <span className="muted">de pagamento e de devolução descritas acima.</span></span>
+          </label>
+          <button type="button" className="btn btn-primary btn-block" disabled={!aceite} onClick={gerar}>Gerar o PIX de {formatCents(agora)}</button>
+          <button type="button" className="link-ver pag-desistir" onClick={desistir}>Desistir do horário</button>
+        </div>
+      )}
+
+      {estado === 'resumo' && a && !doSalao && (
         <div className="card pag-termos">
           <strong>Antes de pagar, combinado é combinado</strong>
           <ul>

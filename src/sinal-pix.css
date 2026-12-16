@@ -1,0 +1,65 @@
+/* 5.97.0: Sinal por Pix (painel do salão). Modo escuro: nada aqui; o painel escurece por inversão (ver retornos.css). */
+.sp { display: grid; gap: 16px; max-width: 860px; }
+.sp-cab h1 { margin: 0 0 4px; display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+.sp-cab p { margin: 0; }
+.sp-teste { font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; padding: 4px 10px; border-radius: 999px; background: #fff3d6; color: #9a6400; }
+.sp-icone { width: 42px; height: 42px; border-radius: 14px; flex: none; display: grid; place-items: center; color: #fff; background: linear-gradient(135deg, #ff4d8d, #d4124f); }
+.sp-estado { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; background: #fff; border: 1px solid #ece7ee; border-radius: 20px; padding: 14px 16px; }
+.sp-estado.ligado { border-color: #f6dfe9; background: linear-gradient(135deg, #fff5f8, #faf5ff); }
+.sp-estado:not(.ligado) .sp-icone { background: #b9b1bd; }
+.sp-estado-texto { flex: 1; min-width: 200px; display: grid; gap: 2px; }
+.sp-estado-texto strong { font-size: 1rem; color: #2a1830; }
+.sp-estado-texto small { font-size: 0.86rem; color: #6f6876; line-height: 1.4; }
+.sp .switch input:checked + span { background: #ffe1ec; border-color: #f8195e; }
+.sp .switch input:checked + span::after { background: #f8195e; }
+.sp-cartao { background: #fff; border: 1px solid #ece7ee; border-radius: 20px; padding: 16px; display: grid; gap: 12px; }
+.sp-cartao h2 { margin: 0; font-size: 1.02rem; color: #2a1830; display: flex; align-items: center; gap: 8px; }
+.sp-termo ol { margin: 0; padding-left: 1.2rem; display: grid; gap: 8px; font-size: 0.9rem; line-height: 1.45; color: #3a2740; }
+.sp-li { display: flex; align-items: flex-start; gap: 8px; font-size: 0.9rem; font-weight: 600; color: #2a1830; cursor: pointer; }
+.sp-li input { margin-top: 3px; }
+.sp-termo .btn { justify-self: start; display: inline-flex; align-items: center; gap: 6px; }
+.sp-regra { margin: 0; display: flex; align-items: flex-start; gap: 8px; padding: 12px 14px; border-radius: 14px; background: #fff6e0; color: #7a5200; font-size: 0.92rem; line-height: 1.45; }
+.sp-regra svg { flex: none; margin-top: 2px; }
+.sp-chave-atual { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 12px 14px; border-radius: 14px; border: 1.5px solid #cdebdc; background: #f2fbf6; color: #14864a; }
+.sp-chave-atual.ruim { border-color: #f6b9c6; background: #fff5f7; color: #d4124f; }
+.sp-chave-atual > div { flex: 1; min-width: 200px; display: grid; gap: 2px; }
+.sp-chave-atual strong { color: #2a1830; font-size: 0.95rem; overflow-wrap: anywhere; }
+.sp-chave-atual small { color: #6f6876; font-size: 0.82rem; }
+.sp-chave-form { display: grid; gap: 10px; }
+.sp-chave-form input { font: inherit; padding: 12px 14px; border-radius: 12px; border: 1.5px solid #e4dbe1; width: 100%; }
+.sp-acoes { display: flex; gap: 8px; flex-wrap: wrap; }
+.sp-acoes .btn, .sp-saldo .btn { display: inline-flex; align-items: center; gap: 6px; }
+.sp-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; }
+.sp-chips button { border: 1.5px solid #e4dbe1; background: #fff; color: #3a2740; border-radius: 999px; padding: 8px 13px; font: inherit; font-size: 0.88rem; font-weight: 500; cursor: pointer; }
+.sp-chips button.on { border-color: #f8195e; background: #fff0f5; color: #d4124f; font-weight: 700; }
+.sp-fixo { display: inline-flex; align-items: center; gap: 6px; font-size: 0.88rem; color: #6f6876; }
+.sp-fixo input { font: inherit; width: 84px; padding: 7px 10px; border-radius: 10px; border: 1.5px solid #e4dbe1; }
+.sp-opcoes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.sp-opcoes button { text-align: left; font: inherit; cursor: pointer; display: grid; gap: 3px; align-content: start; padding: 11px 13px; border-radius: 14px; border: 1.5px solid #e4dbe1; background: #fff; color: #3a2740; }
+.sp-opcoes button span { font-size: 0.8rem; line-height: 1.35; color: #6f6876; }
+.sp-opcoes button.on { border-color: #f8195e; background: #fff0f5; }
+.sp-campo { display: grid; gap: 8px; }
+.sp-campo > span { font-size: 0.88rem; font-weight: 600; color: #3a2740; }
+.sp-campo > span small { font-weight: 400; color: #8f8796; }
+.sp-saldo-topo { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.sp-saldo-topo > div { flex: 1; min-width: 140px; display: grid; }
+.sp-saldo-topo small { font-size: 0.82rem; color: #6f6876; }
+.sp-saldo-topo b { font-size: 1.8rem; line-height: 1.15; color: #2a1830; }
+.sp-taxas { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 16px; }
+.sp-taxas li { display: flex; justify-content: space-between; gap: 10px; font-size: 0.84rem; padding: 6px 0; border-top: 1px solid #f3eef4; }
+.sp-taxas span { color: #6f6876; }
+.sp-taxas b { color: #2a1830; font-weight: 600; text-align: right; }
+.sp-lista { list-style: none; margin: 0; padding: 0; display: grid; }
+.sp-lista li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0; border-top: 1px solid #f3eef4; }
+.sp-lista li:first-child { border-top: 0; padding-top: 0; }
+.sp-lista li > div { display: grid; gap: 2px; min-width: 0; }
+.sp-lista strong { font-size: 0.92rem; color: #2a1830; }
+.sp-lista strong small { font-weight: 400; color: #6f6876; }
+.sp-lista small { font-size: 0.8rem; }
+.sp-cancelado { color: #9a6400; }
+.sp-valor { font-weight: 700; color: #14864a; white-space: nowrap; }
+.sp-valor.fora { color: #8f8796; text-decoration: line-through; }
+.sp-tag { font-size: 0.76rem; font-weight: 700; padding: 4px 10px; border-radius: 999px; white-space: nowrap; background: #fff3d6; color: #9a6400; }
+.sp-tag.ok { background: #e2f7ec; color: #0d7a4f; }
+.sp-tag.erro { background: #fde2e8; color: #d4124f; }
+@media (max-width: 640px) { .sp-opcoes, .sp-taxas { grid-template-columns: 1fr; } }

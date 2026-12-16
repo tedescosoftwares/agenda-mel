@@ -6,7 +6,7 @@
 //   curl -X POST .../functions/v1/pagamento-cuidar -H "Authorization: Bearer $SERVICE_ROLE_KEY"
 
 import { clienteDoChamador, naoAutorizado, semPermissao } from '../_shared/porteiro.ts'
-import { devolverPagamento, apagarCobranca, json, ErroAsaas } from '../_shared/asaas.ts'
+import { devolverPagamento, apagarCobranca, chavePai, json, ErroAsaas } from '../_shared/asaas.ts'
 
 Deno.serve(async (req) => {
   const db = clienteDoChamador(req)
@@ -17,7 +17,8 @@ Deno.serve(async (req) => {
 
   let estornados = 0, baixados = 0, falhas = 0
   for (const p of lote ?? []) {
-    const { data: chaveSub } = await db.rpc('ler_segredo', { nome: `asaas_sub_${p.salon_id}` })
+    // 5.97.0 (402): o sinal recebido pela MIMO está na conta da MIMO; o Pix antigo, na subconta do salão
+    const { data: chaveSub } = p.modelo === 'mimo' ? { data: chavePai() } : await db.rpc('ler_segredo', { nome: `asaas_sub_${p.salon_id}` })
     if (!chaveSub) { await db.rpc('pagamento_cuidado', { pagamento: p.id, resultado: 'erro', detalhe: 'sem chave da subconta' }); falhas++; continue }
     try {
       if (p.status === 'estorno_pendente') {

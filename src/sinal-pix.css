@@ -85,6 +85,19 @@
 .sp-conta li.total { border-top: 1.5px solid #d9cfdc; font-weight: 700; }
 .sp-conta li.total b { font-size: 1.15rem; color: #14864a; }
 .sp-conta li.total.ruim b { color: #d4124f; }
+/* 5.99.4: o saldo discriminado (de onde vem cada real) */
+.sp-composicao { display: grid; gap: 10px; padding: 14px; border-radius: 16px; background: #fcfafc; border: 1.5px solid #ece7ee; }
+.sp-composicao > strong { font-size: 0.92rem; color: #2a1830; }
+.sp-sinais-do-saldo { list-style: none; margin: 0; padding: 0; display: grid; }
+.sp-sinais-do-saldo li { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 8px 0; border-top: 1px solid #f0eaf1; }
+.sp-sinais-do-saldo li:first-child { border-top: 0; padding-top: 0; }
+.sp-sinais-do-saldo li > div { min-width: 0; font-size: 0.9rem; color: #2a1830; }
+.sp-sinais-do-saldo small { font-size: 0.8rem; color: #6f6876; }
+.sp-sinais-do-saldo .sp-desconto { display: block; }
+.sp-sinais-do-saldo .sp-desconto i { font-style: normal; color: #a3103f; white-space: nowrap; }
+.sp-sinais-do-saldo li > span { font-weight: 700; color: #14864a; white-space: nowrap; }
+.sp-sinais-do-saldo li.mais { justify-content: flex-start; }
+.sp-composicao .sp-conta { max-width: none; border-top: 1.5px solid #e4dbe1; padding-top: 4px; }
 /* 5.98.0: a chave Pix com registro formal */
 .sp-erro { scroll-margin: 90px 0; margin: 0; }
 .sp-chave { position: relative; }

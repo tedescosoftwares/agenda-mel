@@ -1703,3 +1703,8 @@ Só front. `CopilotoAbordagem.jsx`: componente `Selo` (`pa-selo enviado|entregue
 - `AdminSinal.jsx`: `ChaveDoSaque` tem o próprio estado de erro, mostrado dentro do quadro com `scrollIntoView({ block: 'nearest' })`; o erro da página ganhou `erroEm` (`topo` | `sinal` | `saque`) e aparece no quadro correspondente.
 - `sinal_chave_preparar` (408): o limite de 5 consultas por dia e a contagem só valem para quem não é Plataforma. `plataforma_sinal_chave_zerar` zera `sinal_contas.consultas`.
 
+## Evolução 5.99.4 — o banco da chave e o saldo discriminado (em teste)
+
+- **Banco** (409): `sinal_contas.proposta_banco` e `chave_banco`, `sinal_chave_eventos.banco`, `sinal_saques.chave_banco`. `sinal_chave_propor` ganhou a versão de oito argumentos (`banco_`); a de sete continua e repassa sem banco (compatível com a função publicada antes). `bancoDaChave(resposta)` em `_shared/sinal_pix.ts` lê `financialInstitution.name`, `financialInstitution.bank.name` ou `ispbName` da resposta de `GET /pix/addressKeys/external`. O banco sai em `sinal_painel().chave.banco` e `.proposta.banco` e em `plataforma_sinal()` (salões, saques, trocas, eventos).
+- **Saldo** (410): `sinal_painel().composicao` = `{ desde, quantos, bruto_cents, pix_cents, mimo_cents, liquido_cents, sinais[] }`, com os pagamentos `mimo` de status `pago` posteriores ao último saque válido (`solicitado_em` do último saque que não falhou nem foi recusado). A tela (`ComposicaoDoSaldo`) mostra `saldo_cents - liquido_cents` como "saldo anterior" quando diferente de zero, e `saldo_cents - saque_tarifa_cents` como "chega na sua conta". Só leitura.
+

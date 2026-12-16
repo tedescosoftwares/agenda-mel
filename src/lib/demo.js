@@ -110,12 +110,12 @@ function demoSinal() {
   const ha = (h) => new Date(Date.now() - h * 3600e3).toISOString()
   _sinal = {
     liberado: modo !== 'fechado', ativo: pronto, no_ar: pronto, termo_aceito_em: pronto ? ha(200) : null,
-    chave: pronto ? { tipo: 'CPF', chave: '11144477735', titular_nome: 'Mel Ramos Duarte', titular_doc: '***.444.777-**', confere: true, conferida_em: ha(199), registrada_em: ha(199) } : null,
+    chave: pronto ? { tipo: 'CPF', chave: '11144477735', titular_nome: 'Mel Ramos Duarte', titular_doc: '***.444.777-**', banco: 'Banco Exemplo S.A.', confere: true, conferida_em: ha(199), registrada_em: ha(199) } : null,
     // 5.98.0 (403): a chave é uma proposta até a dona declarar e registrar; depois, trocar é um pedido à Plataforma
     proposta: null, troca: null, troca_liberada: false,
     eventos: pronto ? [{ id: 1, salao: 'Studio Mel', evento: 'registrada', chave_tipo: 'CPF', chave: '11144477735', titular_nome: 'Mel Ramos Duarte', titular_doc: '***.444.777-**', detalhe: 'conferida por: banco', em: ha(199) }] : [],
     config: { taxa_modo: 'pct', taxa_pct: 5, taxa_fixo_cents: 200, saque_tarifa_cents: 200, pix_tarifa_cents: 199 },
-    saldo_cents: pronto ? 13455 : 0, outros: {},
+    saldo_cents: pronto ? 13463 : 0, outros: {},
     sinal: { pagamento_modo: pronto ? 'obrigatorio' : 'nao', sinal_modo: 'pct', sinal_pct: 30, sinal_fixo_cents: null, politica: 'moderada' },
     saques: pronto ? [{ id: 'sq1', salon_id: 's1', salao: 'Studio Mel', valor_cents: 8720, tarifa_cents: 200, liquido_cents: 8520, status: 'pago', chave_tipo: 'CPF', chave: '11144477735', titular_nome: 'Mel Ramos Duarte', solicitado_em: ha(72), resolvido_em: ha(70), nota: null, erro: null, transfer_id: 'tra_demo' }] : [],
     extrato: pronto ? [
@@ -127,7 +127,7 @@ function demoSinal() {
   }
   // "saque": a dona acabou de pedir o saque do saldo todo (para a Plataforma ter o que enviar)
   if (modo === 'saque') {
-    _sinal.saques.unshift({ id: 'sq2', salon_id: 's1', salao: 'Studio Mel', valor_cents: 13455, tarifa_cents: 200, liquido_cents: 13255, status: 'solicitado', chave_tipo: 'CPF', chave: '11144477735', titular_nome: 'Mel Ramos Duarte', solicitado_em: ha(1), resolvido_em: null, nota: null, erro: null, transfer_id: null })
+    _sinal.saques.unshift({ id: 'sq2', salon_id: 's1', salao: 'Studio Mel', valor_cents: 13463, tarifa_cents: 200, liquido_cents: 13263, status: 'solicitado', chave_tipo: 'CPF', chave: '11144477735', titular_nome: 'Mel Ramos Duarte', solicitado_em: ha(1), resolvido_em: null, nota: null, erro: null, transfer_id: null })
     _sinal.saldo_cents = 0
   }
   // "analise": termo aceito, e a chave informada espera a conferência da Plataforma (o banco não mostrou o titular)
@@ -145,11 +145,11 @@ function demoSinal() {
   }
   return _sinal
 }
-function sinalEvento(x, evento, c, detalhe) { x.eventos.unshift({ id: Date.now() + Math.random(), salao: 'Studio Mel', evento, chave_tipo: c?.tipo ?? null, chave: c?.chave ?? null, titular_nome: c?.titular_nome ?? null, titular_doc: c?.titular_doc ?? null, detalhe: detalhe ?? null, em: new Date().toISOString() }) }
+function sinalEvento(x, evento, c, detalhe) { x.eventos.unshift({ id: Date.now() + Math.random(), salao: 'Studio Mel', evento, chave_tipo: c?.tipo ?? null, chave: c?.chave ?? null, titular_nome: c?.titular_nome ?? null, titular_doc: c?.titular_doc ?? null, banco: c?.banco ?? null, detalhe: detalhe ?? null, em: new Date().toISOString() }) }
 function sinalEfetivar(x, por) {
   const p = x.proposta
   sinalEvento(x, 'registrada', p, (x.chave ? `no lugar de ${x.chave.tipo} ${x.chave.chave}; ` : '') + 'conferida por: ' + por)
-  x.chave = { tipo: p.tipo, chave: p.chave, titular_nome: p.titular_nome, titular_doc: p.titular_doc, confere: true, conferida_em: new Date().toISOString(), registrada_em: new Date().toISOString() }
+  x.chave = { tipo: p.tipo, chave: p.chave, titular_nome: p.titular_nome, titular_doc: p.titular_doc, banco: p.banco ?? null, confere: true, conferida_em: new Date().toISOString(), registrada_em: new Date().toISOString() }
   x.proposta = null; x.troca_liberada = false
   if (x.troca?.status === 'liberado') x.troca = null
 }
@@ -160,6 +160,9 @@ function painelDoSinal() {
   const jaHoje = x.saques.some((q) => q.status !== 'falhou' && q.status !== 'recusado' && new Date(q.solicitado_em).toDateString() === new Date().toDateString())
   const motivo = !x.chave?.confere ? 'Registre a chave Pix do saque primeiro.' : jaHoje ? 'Você já pediu um saque hoje. É um por dia.' : x.saldo_cents <= x.config.saque_tarifa_cents ? 'O saldo precisa ser maior que a tarifa do saque.' : null
   return { liberado: true, ativo: x.ativo, no_ar: x.no_ar, termo_versao: 'sinal-2026-12b', termo_aceito_em: x.termo_aceito_em, eh_titular: true, pela_plataforma: (() => { try { return localStorage.getItem('mimo-demo-sinal-master') === '1' } catch { return false } })(), documento: '11144477735', documento_tipo: 'CPF', chave: x.chave,
+    composicao: (() => { const v = x.saldo_cents > 0 ? x.extrato.filter((m) => m.status === 'pago') : []
+      const soma = (c) => v.reduce((t, m) => t + m[c], 0)
+      return { desde: x.saques.find((q) => q.status === 'pago')?.solicitado_em ?? null, quantos: v.length, bruto_cents: soma('valor_cents'), pix_cents: soma('tarifa_pix_cents'), mimo_cents: soma('taxa_mimo_cents'), liquido_cents: soma('liquido_cents'), sinais: v } })(),
     proposta: x.proposta, troca_liberada: x.troca_liberada, troca: x.troca, chave_zerada: !x.chave && !x.proposta ? (x.zerada ?? null) : null,
     taxa: { modo: x.config.taxa_modo, pct: x.config.taxa_pct, fixo_cents: x.config.taxa_fixo_cents }, saque_tarifa_cents: x.config.saque_tarifa_cents, pix_tarifa_cents: x.config.pix_tarifa_cents,
     saldo_cents: x.saldo_cents, pode_sacar: !motivo, motivo_saque: motivo, sinal: x.sinal, saques: x.saques, extrato: x.extrato }
@@ -168,7 +171,7 @@ function sinalDaPlataforma() {
   const x = demoSinal()
   return { config: { ...x.config, atualizado_em: null }, saldo_total_cents: x.saldo_cents,
     saloes: [
-      { id: 's1', nome: 'Studio Mel', liberado: x.liberado, ativo: x.ativo, termo_aceito_em: x.termo_aceito_em, chave_tipo: x.chave?.tipo ?? null, chave: x.chave?.chave ?? null, chave_confere: Boolean(x.chave?.confere), titular_nome: x.chave?.titular_nome ?? null, chave_registrada_em: x.chave?.registrada_em ?? null, troca_liberada: x.troca_liberada, documento: x.liberado ? '11144477735' : null,
+      { id: 's1', nome: 'Studio Mel', liberado: x.liberado, ativo: x.ativo, termo_aceito_em: x.termo_aceito_em, chave_tipo: x.chave?.tipo ?? null, chave: x.chave?.chave ?? null, chave_confere: Boolean(x.chave?.confere), titular_nome: x.chave?.titular_nome ?? null, chave_banco: x.chave?.banco ?? null, chave_registrada_em: x.chave?.registrada_em ?? null, troca_liberada: x.troca_liberada, documento: x.liberado ? '11144477735' : null,
         analise: x.proposta?.situacao === 'analise' && x.proposta.declarada_em ? { tipo: x.proposta.tipo, chave: x.proposta.chave, declarada_em: x.proposta.declarada_em } : null, no_ar: x.no_ar, saldo_cents: x.saldo_cents },
       { id: 's2', nome: 'Espaço Bela', liberado: x.outros.s2 === true, ativo: false, termo_aceito_em: null, chave_tipo: null, chave_confere: false, titular_nome: null, no_ar: false, saldo_cents: 0 },
       { id: 's6', nome: 'Agenda Mel', liberado: x.outros.s6 === true, ativo: false, termo_aceito_em: null, chave_tipo: null, chave_confere: false, titular_nome: null, no_ar: false, saldo_cents: 0 },
@@ -851,7 +854,7 @@ const RPC = {
   sinal_painel: () => painelDoSinal(),
   sinal_termo_aceitar: () => { demoSinal().termo_aceito_em = new Date().toISOString(); return painelDoSinal() },
   sinal_ativar: ({ ligar } = {}) => { const x = demoSinal(); x.ativo = ligar === true; x.no_ar = x.ativo && Boolean(x.termo_aceito_em) && Boolean(x.chave?.confere); return painelDoSinal() },
-  sinal_saque_pedir: () => { const x = demoSinal(); x.saques.unshift({ id: 'sq' + Date.now(), salon_id: SALAO, salao: 'Studio Mel', valor_cents: x.saldo_cents, tarifa_cents: 200, liquido_cents: x.saldo_cents - 200, status: 'solicitado', chave_tipo: x.chave.tipo, chave: x.chave.chave, titular_nome: x.chave.titular_nome, solicitado_em: new Date().toISOString(), resolvido_em: null, nota: null, erro: null, transfer_id: null }); x.saldo_cents = 0; return painelDoSinal() },
+  sinal_saque_pedir: () => { const x = demoSinal(); x.saques.unshift({ id: 'sq' + Date.now(), salon_id: SALAO, salao: 'Studio Mel', valor_cents: x.saldo_cents, tarifa_cents: 200, liquido_cents: x.saldo_cents - 200, status: 'solicitado', chave_tipo: x.chave.tipo, chave: x.chave.chave, titular_nome: x.chave.titular_nome, chave_banco: x.chave.banco ?? null, solicitado_em: new Date().toISOString(), resolvido_em: null, nota: null, erro: null, transfer_id: null }); x.saldo_cents = 0; return painelDoSinal() },
   plataforma_sinal: () => sinalDaPlataforma(),
   plataforma_sinal_config_salvar: ({ cfg } = {}) => { Object.assign(demoSinal().config, cfg ?? {}); return sinalDaPlataforma() },
   plataforma_sinal_liberar: ({ salao, ligar } = {}) => { const x = demoSinal(); if (salao === SALAO) x.liberado = ligar === true; else x.outros[salao] = ligar === true; return sinalDaPlataforma() },

@@ -34,6 +34,17 @@ export function titularConfere(tipo: string, chave: string, docDoCadastro: strin
   return visiveis >= 4
 }
 
+// 5.99.4 (409): o banco da chave, como o Asaas devolve na consulta (financialInstitution.bank.name, o nome da
+// instituição ou o do ISPB). Sem nenhum deles, null: a tela mostra "não informado".
+export function bancoDaChave(resposta: unknown): string | null {
+  // deno-lint-ignore no-explicit-any
+  const r = (resposta ?? {}) as any
+  const nome = [r?.financialInstitution?.name, r?.financialInstitution?.bank?.name, r?.ispbName]
+    .map((x) => (typeof x === 'string' ? x.trim() : ''))
+    .find((x) => x.length > 0)
+  return nome ? nome.slice(0, 120) : null
+}
+
 // 5.98.0 (403): a consulta do titular no banco falhou. O que dizer à dona?
 //   'nao_achou'  a chave não existe (ou foi digitada errado)
 //   'analise'    a conta da MIMO não pode consultar titulares (401/403): a chave vai para a conferência da Plataforma

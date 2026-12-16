@@ -130,6 +130,7 @@ export default function AdminSinal() {
             </div>
             {erro && erroEm === 'saque' && <div className="alert alert-error" role="alert">{erro}</div>}
             {!d.pode_sacar && d.motivo_saque && <small className="muted">{d.motivo_saque}</small>}
+            {d.composicao && <ComposicaoDoSaldo d={d} />}
             <ul className="sp-taxas">
               <li><span>Taxa da MIMO hoje</span><b>{taxa}</b></li>
               <li><span>Tarifa do Pix</span><b>{d.pix_tarifa_cents != null ? `${formatCents(d.pix_tarifa_cents)} por sinal recebido` : 'descontada de cada sinal'}</b></li>
@@ -167,6 +168,44 @@ export default function AdminSinal() {
         )}
       </div>
     </AdminShell>
+  )
+}
+
+// 5.99.4 (410): o saldo para sacar, discriminado. Cada sinal que forma o saldo de agora (de quem, quanto a cliente
+// pagou, o que saiu de tarifa do Pix e de taxa da MIMO, o que sobrou), os totais, e quanto chega na conta depois da
+// tarifa do saque. "Saldo anterior" é a diferença para o saldo: saque que voltou ou Pix devolvido.
+function ComposicaoDoSaldo({ d }) {
+  const c = d.composicao
+  const [todos, setTodos] = useState(false)
+  const anterior = d.saldo_cents - c.liquido_cents
+  if (c.quantos === 0 && anterior === 0) return null
+  const sinais = todos ? c.sinais : c.sinais.slice(0, 4)
+  const chega = d.saldo_cents - d.saque_tarifa_cents
+  return (
+    <div className="sp-composicao" data-teste="sinal-composicao">
+      <strong>De onde vem este saldo</strong>
+      {c.quantos > 0 && (
+        <ul className="sp-sinais-do-saldo">
+          {sinais.map((m) => (
+            <li key={m.id}>
+              <div><b>{m.cliente}</b>{m.servico ? <small> · {m.servico}</small> : null}
+                <small className="sp-desconto">pagou {formatCents(m.valor_cents)} <i>− {formatCents(m.tarifa_pix_cents)} do Pix</i> <i>− {formatCents(m.taxa_mimo_cents)} da MIMO</i></small></div>
+              <span>{formatCents(m.liquido_cents)}</span>
+            </li>
+          ))}
+          {c.sinais.length > 4 && !todos && <li className="mais"><button type="button" className="link-ver" onClick={() => setTodos(true)}>Ver os {c.quantos > c.sinais.length ? c.sinais.length : c.quantos} sinais</button></li>}
+        </ul>
+      )}
+      <ul className="sp-conta">
+        {c.quantos > 0 && <li><span>{c.quantos === 1 ? '1 sinal recebido' : `${c.quantos} sinais recebidos`}{c.desde ? ' desde o último saque' : ''}</span><b>{formatCents(c.bruto_cents)}</b></li>}
+        {c.quantos > 0 && <li><span>Tarifa do Pix <small>cobrada pela instituição de pagamento</small></span><b>− {formatCents(c.pix_cents)}</b></li>}
+        {c.quantos > 0 && <li><span>Taxa da MIMO</span><b>− {formatCents(c.mimo_cents)}</b></li>}
+        {anterior !== 0 && <li><span>Saldo anterior <small>{anterior > 0 ? 'saque que voltou para o saldo' : 'Pix devolvido à cliente depois de sacado'}</small></span><b>{anterior > 0 ? '' : '− '}{formatCents(Math.abs(anterior))}</b></li>}
+        <li className="total"><span>Saldo para sacar</span><b data-teste="sinal-composicao-saldo">{formatCents(d.saldo_cents)}</b></li>
+        {d.saldo_cents > 0 && <li><span>Tarifa do saque <small>uma vez por saque</small></span><b>− {formatCents(d.saque_tarifa_cents)}</b></li>}
+        {d.saldo_cents > 0 && <li className={'total' + (chega <= 0 ? ' ruim' : '')}><span>Chega na sua conta</span><b data-teste="sinal-composicao-chega">{formatCents(Math.max(0, chega))}</b></li>}
+      </ul>
+    </div>
   )
 }
 
@@ -295,8 +334,9 @@ function ChaveDoSaque({ d, salao, setD, ler }) {
           <Lock size={20} />
           <div>
             <strong>{TIPOS.find(([k]) => k === registrada.tipo)?.[1]}: {chaveBonita(registrada.tipo, registrada.chave)}</strong>
+            {registrada.banco && <small data-teste="sinal-chave-banco">Banco: <b>{registrada.banco}</b></small>}
             <small>Titular: {registrada.titular_nome || 'conferido pela MIMO'}{registrada.titular_doc ? ` · ${registrada.titular_doc}` : ''}</small>
-            <small>Registrada{registrada.registrada_em ? ` em ${quandoCompleto(registrada.registrada_em)}` : ''}. Os saques só saem para esta chave.</small>
+            <small>Registrada{registrada.registrada_em ? ` em ${quandoCompleto(registrada.registrada_em)}` : ''}. Os saques só saem para esta chave, e só o suporte da MIMO altera.</small>
           </div>
         </div>
       )}
@@ -342,13 +382,14 @@ function ChaveDoSaque({ d, salao, setD, ler }) {
               ) : p ? (
                 <div className="sp-titular" data-teste="sinal-chave-proposta">
                   {p.situacao === 'conferida'
-                    ? <strong className="ok"><BadgeCheck size={16} /> O banco encontrou o titular. Confira os dados.</strong>
+                    ? <strong className="ok"><BadgeCheck size={16} /> Encontramos a conta desta chave. Confira os dados.</strong>
                     : <strong><CircleAlert size={16} /> O banco não mostrou o titular desta chave</strong>}
                   <dl>
                     <div><dt>Chave</dt><dd>{TIPOS.find(([k]) => k === p.tipo)?.[1]}: {chaveBonita(p.tipo, p.chave)}</dd></div>
-                    {p.situacao === 'conferida' && <><div><dt>Titular</dt><dd>{p.titular_nome || 'não informado'}</dd></div><div><dt>Documento do titular</dt><dd>{p.titular_doc || 'não informado'}</dd></div><div><dt>Cadastro do salão</dt><dd>{d.documento ? docBonito(d.documento) : ''} <b className="sp-ok">confere</b></dd></div></>}
+                    {p.situacao === 'conferida' && <><div><dt>Banco</dt><dd data-teste="sinal-proposta-banco">{p.banco || 'não informado pelo banco'}</dd></div><div><dt>Titular</dt><dd>{p.titular_nome || 'não informado'}</dd></div><div><dt>Documento do titular</dt><dd>{p.titular_doc || 'não informado'}</dd></div><div><dt>Cadastro do salão</dt><dd>{d.documento ? docBonito(d.documento) : ''} <b className="sp-ok">confere</b></dd></div></>}
                   </dl>
                   {p.situacao !== 'conferida' && <small className="muted">Por isso ela vai para a conferência da equipe da MIMO antes de valer. Se não for do mesmo {d.documento_tipo ?? 'CPF ou CNPJ'} do cadastro, não será aceita.</small>}
+                  {p.situacao === 'conferida' && <p className="sp-regra" data-teste="sinal-confira"><CircleAlert size={16} /> <span><b>Confira o banco, o titular e a chave antes de registrar.</b> É para esta conta que os saques vão. Depois de registrada, a chave só é alterada pelo suporte da MIMO.</span></p>}
                   <label className="sp-li"><input type="checkbox" checked={declaro} onChange={(e) => setDeclaro(e.target.checked)} data-teste="sinal-declaro" /> <span>{d.pela_plataforma ? `Declaro, como equipe da MIMO, que conferi com a titular do salão que esta chave Pix é dela, no mesmo ${d.documento_tipo ?? 'CPF ou CNPJ'} do cadastro, e que os saques do Sinal por Pix devem ir para ela.` : `Declaro que esta chave Pix é de minha titularidade, no mesmo ${d.documento_tipo ?? 'CPF ou CNPJ'} do cadastro do salão, e autorizo a MIMO a enviar para ela os saques do Sinal por Pix. Sei que o registro é feito uma vez só e que a troca depende de pedido e análise da MIMO.`}</span></label>
                   <div className="sp-acoes">
                     <button type="button" className="btn btn-primary" disabled={!declaro || Boolean(ocupado)} onClick={registrar} data-teste="sinal-registrar">{p.situacao === 'conferida' ? 'Registrar esta chave' : 'Enviar para a conferência'}</button>

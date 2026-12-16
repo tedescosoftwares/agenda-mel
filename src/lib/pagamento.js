@@ -90,7 +90,7 @@ function demoFuncao(nome, corpo) {
       await db.rpc('sinal_painel', {})   // garante o estado do demo de pé (é lá que a proposta fica guardada)
       if (corpo.tipo === 'EVP') { globalThis.__demoSinalPropor?.({ tipo: 'EVP', chave, titular_nome: null, titular_doc: null, situacao: 'analise' }); return { ok: true, analise: true } }
       const confere = corpo.tipo !== 'CPF' || chave.replace(/\D/g, '') === '11144477735'
-      const dono = { titular_nome: confere ? 'Mel Ramos Duarte' : 'Outra Pessoa Silva', titular_doc: confere ? '***.444.777-**' : '***.222.333-**' }
+      const dono = { titular_nome: confere ? 'Mel Ramos Duarte' : 'Outra Pessoa Silva', titular_doc: confere ? '***.444.777-**' : '***.222.333-**', banco: 'Banco Exemplo S.A.' }
       globalThis.__demoSinalPropor?.({ tipo: corpo.tipo, chave: corpo.tipo === 'CPF' ? chave.replace(/\D/g, '') : chave, ...dono, situacao: confere ? 'conferida' : 'recusada' })
       return { ok: true, confere, ...dono }
     }

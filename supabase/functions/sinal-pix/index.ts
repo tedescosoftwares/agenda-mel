@@ -15,7 +15,7 @@
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import { asaas, chavePai, json, preflight, ErroAsaas } from '../_shared/asaas.ts'
-import { chaveLimpa, titularConfere, corpoDoSaque, situacaoDoSaque, semConsulta, TIPOS_DE_CHAVE } from '../_shared/sinal_pix.ts'
+import { chaveLimpa, titularConfere, corpoDoSaque, situacaoDoSaque, semConsulta, bancoDaChave, TIPOS_DE_CHAVE } from '../_shared/sinal_pix.ts'
 
 const URL_SUPABASE = Deno.env.get('SUPABASE_URL') ?? ''
 const servico = createClient(URL_SUPABASE, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '', { auth: { persistSession: false } })
@@ -46,13 +46,16 @@ Deno.serve(async (req) => {
       if (!prep?.ok) return json({ erro: prep?.motivo ?? 'Não deu para conferir agora.' }, 400)
 
       // nada aqui vira a chave do saque: o resultado é só uma proposta, que a dona lê e registra (ou não) na tela
+      // 5.99.4 (409): o banco da chave vai junto (a consulta do Asaas devolve a instituição)
+      let banco: string | null = null
       const propor = (situacao: string, nome = '', doc = '') =>
-        servico.rpc('sinal_chave_propor', { salao, tipo, chave_: chave, titular_nome_: nome, titular_doc_: doc, situacao, quem: u.user.id })
+        servico.rpc('sinal_chave_propor', { salao, tipo, chave_: chave, titular_nome_: nome, titular_doc_: doc, situacao, quem: u.user.id, banco_: banco })
       // deno-lint-ignore no-explicit-any
       let dono: any = null
       try {
         const r = await asaas(chavePai(), 'GET', `/pix/addressKeys/external?type=${encodeURIComponent(tipo)}&key=${encodeURIComponent(chave)}`)
         dono = r?.owner ?? null
+        banco = bancoDaChave(r)
       } catch (e) {
         const msg = e instanceof ErroAsaas ? e.message : String(e)
         const que = semConsulta(e instanceof ErroAsaas ? e.status : null, msg)
@@ -70,7 +73,7 @@ Deno.serve(async (req) => {
       const confere = titularConfere(tipo, chave, String(prep.documento), dono?.cpfCnpj)
       const { error: eG } = await propor(confere ? 'conferida' : 'recusada', String(dono?.name ?? ''), String(dono?.cpfCnpj ?? ''))
       if (eG) return json({ erro: eG.message }, 500)
-      return json({ ok: true, confere, titular_nome: dono?.name ?? null, titular_doc: dono?.cpfCnpj ?? null })
+      return json({ ok: true, confere, titular_nome: dono?.name ?? null, titular_doc: dono?.cpfCnpj ?? null, banco })
     }
 
     if (acao === 'saque_enviar' || acao === 'saque_conferir') {

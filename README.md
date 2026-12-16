@@ -514,6 +514,17 @@ cartão do contato e o flutuante); no app: `src/components/LinkSuporte.jsx`.
 >
 > **O modo master cria a agenda da dona (5.12.3, migração 310).** Na etapa Profissionais, o cartão "Você também atende?" mostrava o nome de quem estava logado; pelo modo master aparecia a pessoa da MIMO, e `dona_atender` recusava o clique. Agora `dona_atender` aceita também a Plataforma (a ficha criada é sempre a de `salons.owner_id`, nunca a de quem clicou), `salao_dona(salao)` devolve nome e foto da dona, e no modo master o cartão mostra a dona, com "A dona também atende?" e "Sim, criar a agenda dela".
 >
+> **O banco da chave e o saldo discriminado (5.99.4; migrações 409 e 410; B, 9 e A). EM TESTE.**
+> - **Banco da chave:** a consulta do titular no Asaas devolve também a instituição da chave. A conferência passa a
+>   mostrar **Banco**, titular e documento, com o aviso "confira antes de registrar: depois só o suporte da MIMO
+>   altera". O banco fica guardado com a chave, vai no aviso à titular, no histórico e no saque que a Plataforma envia.
+>   Precisa do **9** (a função `sinal-pix` manda o banco); se a função antiga ainda estiver no ar, o registro segue
+>   funcionando, só sem o banco.
+> - **Saldo discriminado:** no quadro "Saldo para sacar", o bloco "De onde vem este saldo" lista cada sinal que forma o
+>   saldo de agora (de quem, quanto a cliente pagou, o que saiu de tarifa do Pix e de taxa da MIMO, o que sobrou), os
+>   totais, a tarifa do saque e **quanto chega na conta**. Depois de um saque, só os sinais novos aparecem.
+> - Ensaios: `supabase/ensaio_banco_da_chave_pix.sql` e `supabase/ensaio_saldo_discriminado.sql`.
+>
 > **"Consultar o titular" sem resposta (5.99.3; migração 408; B e A). EM TESTE.** O botão respondia, mas com um erro que
 > aparecia só no topo da página, fora da vista de quem estava no quadro da chave. Agora o erro aparece dentro do quadro
 > (e a tela rola até ele); o mesmo vale para "Como cobrar" e para o saque. O motivo mais provável no teste: cada salão

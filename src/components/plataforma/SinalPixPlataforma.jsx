@@ -136,7 +136,7 @@ function Janela({ d, setD, ler, onFechar }) {
                   <div className="pc-hist-topo"><b>{q.salao}</b><span className="muted">{reais(q.liquido_cents)} a enviar · saque de {reais(q.valor_cents)}, tarifa {reais(q.tarifa_cents)}</span><time className="muted">{haQuanto(q.solicitado_em)}</time></div>
                   <div className="pc-hist-etiquetas"><Pilula tom={tom}>{rot}</Pilula>{q.nota && <small className="muted">{q.nota}</small>}</div>
                   {q.erro && <small className="pc-hist-erro">{q.erro}</small>}
-                  <div className="pc-hist-pix"><small className="muted">Chave {TIPO[q.chave_tipo] ?? q.chave_tipo} · titular {q.titular_nome || 'não informado'}</small><div><code>{q.chave}</code><button type="button" className="btn btn-ghost btn-mini" onClick={() => copiar(q)}>{copiado === q.id ? <><Check size={13} /> Copiado</> : <><Copy size={13} /> Copiar</>}</button></div></div>
+                  <div className="pc-hist-pix"><small className="muted">Chave {TIPO[q.chave_tipo] ?? q.chave_tipo}{q.chave_banco ? ` · ${q.chave_banco}` : ''} · titular {q.titular_nome || 'não informado'}</small><div><code>{q.chave}</code><button type="button" className="btn btn-ghost btn-mini" onClick={() => copiar(q)}>{copiado === q.id ? <><Check size={13} /> Copiado</> : <><Copy size={13} /> Copiar</>}</button></div></div>
                   {aberto && <div className="pc-sinal-acoes">
                     {q.status === 'solicitado' && <button type="button" className="btn btn-primary btn-mini" onClick={() => enviar(q)} disabled={!!indo} data-teste="saque-enviar">{indo === 'env:' + q.id ? <LoaderCircle size={13} className="girando" /> : <Send size={13} />} Enviar pelo Asaas</button>}
                     {q.status === 'aguardando_aprovacao' && <button type="button" className="btn btn-primary btn-mini" onClick={() => conferir(q)} disabled={!!indo}>{indo === 'conf:' + q.id ? <LoaderCircle size={13} className="girando" /> : <RefreshCw size={13} />} Conferir se já saiu</button>}
@@ -163,7 +163,7 @@ function Janela({ d, setD, ler, onFechar }) {
                   <div className="pc-hist-topo"><b>{t.salao}</b><span className="muted">pedido de troca, por {t.pedido_por}</span><time className="muted">{haQuanto(t.pedido_em)}</time></div>
                   <div className="pc-hist-etiquetas"><Pilula tom="ambar">Troca de chave: decidir</Pilula></div>
                   <p className="pc-sinal-motivo">“{t.motivo}”</p>
-                  <small className="muted">Chave atual: {TIPO[t.chave_tipo] ?? t.chave_tipo} {t.chave} · titular {t.titular_nome || 'não informado'}{t.chave_registrada_em ? ` · registrada em ${diaBr(t.chave_registrada_em)}` : ''}</small>
+                  <small className="muted">Chave atual: {TIPO[t.chave_tipo] ?? t.chave_tipo} {t.chave}{t.chave_banco ? ` · ${t.chave_banco}` : ''} · titular {t.titular_nome || 'não informado'}{t.chave_registrada_em ? ` · registrada em ${diaBr(t.chave_registrada_em)}` : ''}</small>
                   <div className="pc-sinal-acoes">
                     <button type="button" className="btn btn-primary btn-mini" onClick={() => liberarTroca(t)} disabled={!!indo} data-teste="troca-liberar">{indo === 'tr:' + t.id ? <LoaderCircle size={13} className="girando" /> : null} Liberar a troca</button>
                     <button type="button" className="btn btn-ghost btn-mini" onClick={() => setNegando({ id: t.id, motivo: '' })} disabled={!!indo}>Recusar</button>
@@ -193,7 +193,7 @@ function Janela({ d, setD, ler, onFechar }) {
                 <summary>Histórico das chaves ({d.eventos.length})</summary>
                 <ul>{d.eventos.map((e) => { const [rot, tom] = EVENTO[e.evento] ?? [e.evento, 'cinza']; return (
                   <li key={e.id}><div><b>{e.salao}</b> <Pilula tom={tom}>{rot}</Pilula> <time className="muted">{haQuanto(e.em)}</time></div>
-                    <small className="muted">{e.chave ? `${TIPO[e.chave_tipo] ?? e.chave_tipo} ${e.chave}` : ''}{e.titular_nome ? ` · titular ${e.titular_nome}${e.titular_doc ? ` (${e.titular_doc})` : ''}` : ''}{e.detalhe ? `${e.chave ? ' · ' : ''}${e.detalhe}` : ''}</small></li>
+                    <small className="muted">{e.chave ? `${TIPO[e.chave_tipo] ?? e.chave_tipo} ${e.chave}` : ''}{e.banco ? ` · ${e.banco}` : ''}{e.titular_nome ? ` · titular ${e.titular_nome}${e.titular_doc ? ` (${e.titular_doc})` : ''}` : ''}{e.detalhe ? `${e.chave ? ' · ' : ''}${e.detalhe}` : ''}</small></li>
                 ) })}</ul>
               </details>
             )}
@@ -204,7 +204,7 @@ function Janela({ d, setD, ler, onFechar }) {
             <ul className="pc-sinal-saloes">{(d.saloes ?? []).map((s) => (
               <li key={s.id} data-teste="sinal-salao">
                 <div><b>{s.nome}</b>
-                  <small className="muted">{!s.liberado ? 'não liberado' : s.no_ar ? 'cobrando sinal' : !s.termo_aceito_em ? 'liberado · falta aceitar o termo' : !s.chave_confere ? (s.analise ? 'liberado · chave esperando a sua conferência' : 'liberado · falta registrar a chave Pix') : 'liberado · pronto, sem cobrar agora'}{s.chave_confere && s.chave_registrada_em ? ` · chave registrada em ${diaBr(s.chave_registrada_em)}` : ''}{s.troca_liberada ? ' · troca de chave liberada' : ''}{Number(s.saldo_cents) !== 0 ? ` · saldo ${reais(s.saldo_cents)}` : ''}</small>
+                  <small className="muted">{!s.liberado ? 'não liberado' : s.no_ar ? 'cobrando sinal' : !s.termo_aceito_em ? 'liberado · falta aceitar o termo' : !s.chave_confere ? (s.analise ? 'liberado · chave esperando a sua conferência' : 'liberado · falta registrar a chave Pix') : 'liberado · pronto, sem cobrar agora'}{s.chave_confere && s.chave_registrada_em ? ` · chave registrada em ${diaBr(s.chave_registrada_em)}${s.chave_banco ? ` (${s.chave_banco})` : ''}` : ''}{s.troca_liberada ? ' · troca de chave liberada' : ''}{Number(s.saldo_cents) !== 0 ? ` · saldo ${reais(s.saldo_cents)}` : ''}</small>
                 </div>
                 {(s.chave_confere || s.analise) && zerando?.id !== s.id && <button type="button" className="plat-link" onClick={() => setZerando({ id: s.id, motivo: '' })} disabled={!!indo} data-teste="chave-zerar">Zerar a chave</button>}
                 <label className="switch" title={s.liberado ? 'Tirar' : 'Liberar'}><input type="checkbox" checked={Boolean(s.liberado)} disabled={!!indo} onChange={(e) => liberar(s, e.target.checked)} aria-label={`Liberar o Sinal por Pix para ${s.nome}`} /><span></span></label>

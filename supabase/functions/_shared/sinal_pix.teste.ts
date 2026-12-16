@@ -1,6 +1,6 @@
 // node --experimental-strip-types supabase/functions/_shared/sinal_pix.teste.ts
 import assert from 'node:assert/strict'
-import { chaveLimpa, titularConfere, corpoDoSaque, situacaoDoSaque, semConsulta } from './sinal_pix.ts'
+import { chaveLimpa, titularConfere, corpoDoSaque, situacaoDoSaque, semConsulta, bancoDaChave } from './sinal_pix.ts'
 
 let n = 0
 const t = (nome: string, f: () => void) => { f(); n++; console.log('ok', nome) }
@@ -55,5 +55,14 @@ t('a consulta do titular falhou: não achou, vai para análise, ou tenta de novo
   assert.equal(semConsulta(500, 'erro interno'), 'tente')
   assert.equal(semConsulta(429, 'muitas requisições'), 'tente')
   assert.equal(semConsulta(null, 'fetch failed'), 'tente')
+})
+t('o banco da chave sai da resposta do Asaas', () => {
+  const cheia = { ispb: '19540550', ispbName: 'INSTITUICAO DO ISPB', financialInstitution: { id: 458, name: 'Banco Exemplo S.A.', code: '461', bank: { name: 'Exemplo I.P' } }, owner: { name: 'Fulana' } }
+  assert.equal(bancoDaChave(cheia), 'Banco Exemplo S.A.')
+  assert.equal(bancoDaChave({ financialInstitution: { name: ' ', bank: { name: 'Exemplo I.P' } } }), 'Exemplo I.P')
+  assert.equal(bancoDaChave({ ispbName: 'INSTITUICAO DO ISPB' }), 'INSTITUICAO DO ISPB')
+  assert.equal(bancoDaChave({ owner: { name: 'Fulana' } }), null)
+  assert.equal(bancoDaChave(null), null)
+  assert.equal(bancoDaChave({ ispbName: 'x'.repeat(200) })?.length, 120)
 })
 console.log(n, 'casos')

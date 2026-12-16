@@ -314,6 +314,7 @@ function ChaveDoSaque({ d, salao, setD, ler, setErro }) {
 
       {(!registrada || d.troca_liberada) && (
         <>
+          {d.chave_zerada && <p className="sp-aviso ruim" data-teste="sinal-chave-zerada"><CircleAlert size={16} /> <span><b>A MIMO retirou a chave Pix do saque em {quando(d.chave_zerada.em)}.</b> {d.chave_zerada.motivo} O sinal fica desligado até você registrar outra chave e ligar de novo; o seu saldo não mudou.</span></p>}
           <p className="sp-regra"><CircleAlert size={16} /> <span>A chave tem de ser <b>do mesmo {d.documento_tipo ?? 'CPF ou CNPJ'} do cadastro do salão{d.documento ? `: ${docBonito(d.documento)}` : ''}</b>. Chave de outra pessoa ou de outra empresa não é aceita. O registro é feito <b>uma vez só</b>: depois, trocar depende de pedido e análise da MIMO.</span></p>
           {!d.documento && <div className="alert alert-error">O cadastro do salão está sem CPF ou CNPJ. Preencha em Ajustes › Dados do salão antes de registrar a chave.</div>}
           {!d.eh_titular ? <p className="muted">Só a titular da conta do salão registra a chave Pix do saque. Peça para ela entrar com a conta dela.</p> : (

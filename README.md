@@ -514,6 +514,12 @@ cartão do contato e o flutuante); no app: `src/components/LinkSuporte.jsx`.
 >
 > **O modo master cria a agenda da dona (5.12.3, migração 310).** Na etapa Profissionais, o cartão "Você também atende?" mostrava o nome de quem estava logado; pelo modo master aparecia a pessoa da MIMO, e `dona_atender` recusava o clique. Agora `dona_atender` aceita também a Plataforma (a ficha criada é sempre a de `salons.owner_id`, nunca a de quem clicou), `salao_dona(salao)` devolve nome e foto da dona, e no modo master o cartão mostra a dona, com "A dona também atende?" e "Sim, criar a agenda dela".
 >
+> **A Plataforma zera a chave Pix de um salão (5.99.1; migração 406; B e A). EM TESTE.** Em Plataforma › Salões › Sinal
+> por Pix › lista Salões, o salão com chave registrada (ou em conferência) ganha **Zerar a chave**: motivo obrigatório
+> (a titular lê), confirmação, e a chave sai. O sinal daquele salão desliga até a titular registrar outra chave e ligar
+> de novo; o saldo não muda; fica no histórico das chaves; ela é avisada. Com saque em aberto, não zera (o saque levaria
+> o dinheiro à chave antiga): primeiro pague ou recuse o saque. Ensaio: `supabase/ensaio_plataforma_zera_a_chave_pix.sql`.
+>
 > **Simulador do sinal (5.99.0; migração 405; B e A). EM TESTE.** Na tela do salão (`/admin/sinal` › Como cobrar), o
 > quadro "Quanto fica com você": a dona digita o valor de um sinal e vê a conta (o que a cliente paga, a tarifa do Pix
 > da instituição de pagamento, a taxa da MIMO e o que entra no saldo). Começa no sinal que está valendo, avisa quando

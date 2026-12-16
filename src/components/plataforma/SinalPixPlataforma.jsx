@@ -15,11 +15,13 @@ import '../../cobranca-plataforma.css'
 //   • 5.98.0 (403): cuida das chaves Pix. A chave do salão tem registro único; aqui chegam os pedidos de troca
 //     (liberar ou recusar, com o motivo) e as chaves que o banco não deixou conferir (confirmar ou não), e fica o
 //     histórico de tudo o que aconteceu com as chaves
+//   • 5.99.1 (406): zera a chave de um salão (cadastrou errado, precisa sair já), com o motivo; o sinal dele desliga
+//     até registrar outra
 const reais = (c) => (Number(c ?? 0) / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
 const paraCents = (t) => Math.round(Number(String(t ?? '').replace(/[^0-9,.]/g, '').replace(',', '.')) * 100)
 const TIPO = { CPF: 'CPF', CNPJ: 'CNPJ', PHONE: 'Celular', EMAIL: 'E-mail', EVP: 'Aleatória' }
 const EVENTO = { registrada: ['Registrada', 'menta'], recusada: ['Recusada: outro titular', 'carmim'], em_analise: ['Enviada para conferência', 'ambar'], analise_recusada: ['Não confirmada', 'carmim'],
-  troca_pedida: ['Troca pedida', 'ambar'], troca_liberada: ['Troca liberada', 'roxo'], troca_recusada: ['Troca recusada', 'cinza'], retirada: ['Retirada', 'cinza'] }
+  troca_pedida: ['Troca pedida', 'ambar'], troca_liberada: ['Troca liberada', 'roxo'], troca_recusada: ['Troca recusada', 'cinza'], retirada: ['Retirada', 'cinza'], zerada: ['Zerada pela MIMO', 'carmim'] }
 const docBonito = (d) => (String(d ?? '').length === 14 ? String(d).replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/, '$1.$2.$3/$4-$5') : String(d ?? '').replace(/^(\d{3})(\d{3})(\d{3})(\d{2})$/, '$1.$2.$3-$4'))
 const diaBr = (v) => (v ? new Date(v).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric' }) : '')
 const SAQUE = { solicitado: ['Pedido: falta enviar', 'ambar'], aguardando_aprovacao: ['No Asaas: aprove no app', 'roxo'], pago: ['Pago', 'menta'], falhou: ['Falhou', 'carmim'], recusado: ['Recusado', 'cinza'] }
@@ -93,6 +95,13 @@ function Janela({ d, setD, ler, onFechar }) {
   }
   const [recusando, setRecusando] = useState(null)   // { id, motivo }: o motivo aparece para o salão
   const recusar = (q) => fazer('rec:' + q.id, async () => { await rpc('sinal_saque_resolver', { saque: q.id, novo_status: 'recusado', nota_: recusando?.motivo?.trim() || null }); setRecusando(null); await ler() })
+  const [zerando, setZerando] = useState(null)   // { id, motivo }: zerar a chave de um salão, com o motivo que a titular lê
+  const zerar = (x) => fazer('zr:' + x.id, async () => {
+    const motivo = zerando?.motivo?.trim() ?? ''
+    if (motivo.length < 5) throw new Error('Diga o motivo: ele aparece para o salão.')
+    if (!(await confirmar({ titulo: `Zerar a chave Pix de ${x.nome}?`, texto: 'A chave sai do cadastro e o sinal desse salão desliga até a titular registrar outra chave e ligar de novo. O saldo dele não muda. A titular é avisada, com o motivo.', ok: 'Zerar a chave', perigo: true }))) return
+    await rpc('plataforma_sinal_chave_zerar', { salao: x.id, motivo_: motivo }); setZerando(null)
+  })
   const copiar = async (q) => { try { await navigator.clipboard.writeText(q.chave); setCopiado(q.id); setTimeout(() => setCopiado((v) => (v === q.id ? '' : v)), 2000) } catch { /* a chave está na tela */ } }
 
   return (
@@ -197,7 +206,13 @@ function Janela({ d, setD, ler, onFechar }) {
                 <div><b>{s.nome}</b>
                   <small className="muted">{!s.liberado ? 'não liberado' : s.no_ar ? 'cobrando sinal' : !s.termo_aceito_em ? 'liberado · falta aceitar o termo' : !s.chave_confere ? (s.analise ? 'liberado · chave esperando a sua conferência' : 'liberado · falta registrar a chave Pix') : 'liberado · pronto, sem cobrar agora'}{s.chave_confere && s.chave_registrada_em ? ` · chave registrada em ${diaBr(s.chave_registrada_em)}` : ''}{s.troca_liberada ? ' · troca de chave liberada' : ''}{Number(s.saldo_cents) !== 0 ? ` · saldo ${reais(s.saldo_cents)}` : ''}</small>
                 </div>
+                {(s.chave_confere || s.analise) && zerando?.id !== s.id && <button type="button" className="plat-link" onClick={() => setZerando({ id: s.id, motivo: '' })} disabled={!!indo} data-teste="chave-zerar">Zerar a chave</button>}
                 <label className="switch" title={s.liberado ? 'Tirar' : 'Liberar'}><input type="checkbox" checked={Boolean(s.liberado)} disabled={!!indo} onChange={(e) => liberar(s, e.target.checked)} aria-label={`Liberar o Sinal por Pix para ${s.nome}`} /><span></span></label>
+                {zerando?.id === s.id && <div className="pc-sinal-recusa pc-sinal-zerar" data-teste="chave-zerar-form">
+                  <input value={zerando.motivo} maxLength={200} autoFocus placeholder="Motivo (aparece para o salão)" onChange={(e) => setZerando((z) => ({ ...z, motivo: e.target.value }))} />
+                  <button type="button" className="btn btn-perigo btn-mini" onClick={() => zerar(s)} disabled={!!indo}>{indo === 'zr:' + s.id ? <LoaderCircle size={13} className="girando" /> : null} Zerar a chave</button>
+                  <button type="button" className="plat-link" onClick={() => setZerando(null)}>Cancelar</button>
+                </div>}
               </li>
             ))}</ul>
           </section>

@@ -106,7 +106,7 @@ function demoSinal() {
   if (_sinal) return _sinal
   let modo = 'pronto'
   try { modo = localStorage.getItem('mimo-demo-sinal') || 'pronto' } catch { /* sem armazenamento */ }
-  const pronto = modo !== 'novo' && modo !== 'fechado' && modo !== 'analise'
+  const pronto = modo !== 'novo' && modo !== 'fechado' && modo !== 'analise' && modo !== 'zerada'
   const ha = (h) => new Date(Date.now() - h * 3600e3).toISOString()
   _sinal = {
     liberado: modo !== 'fechado', ativo: pronto, no_ar: pronto, termo_aceito_em: pronto ? ha(200) : null,
@@ -136,6 +136,8 @@ function demoSinal() {
     _sinal.proposta = { tipo: 'EVP', chave: '7d9f0335-8dcc-4054-9bf9-0dbd61d36906', titular_nome: null, titular_doc: null, situacao: 'analise', em: ha(2), declarada_em: ha(2) }
     _sinal.eventos.unshift({ id: 3, salao: 'Studio Mel', evento: 'em_analise', chave_tipo: 'EVP', chave: '7d9f0335-8dcc-4054-9bf9-0dbd61d36906', titular_nome: null, titular_doc: null, detalhe: 'o banco não informou o titular; enviada para a Plataforma', em: ha(2) })
   }
+  // "zerada" (5.99.1): a Plataforma retirou a chave; a titular lê o motivo e registra outra
+  if (modo === 'zerada') { _sinal.termo_aceito_em = ha(100); _sinal.zerada = { em: ha(1), motivo: 'A chave foi cadastrada errada.' } }
   // "troca": a dona pediu para trocar a chave e a Plataforma ainda não respondeu
   if (modo === 'troca') {
     _sinal.troca = { id: 'tr1', status: 'pedido', motivo: 'Mudei de banco e encerrei a conta antiga.', nota: null, pedido_em: ha(2), resolvido_em: null }
@@ -158,7 +160,7 @@ function painelDoSinal() {
   const jaHoje = x.saques.some((q) => q.status !== 'falhou' && q.status !== 'recusado' && new Date(q.solicitado_em).toDateString() === new Date().toDateString())
   const motivo = !x.chave?.confere ? 'Registre a chave Pix do saque primeiro.' : jaHoje ? 'Você já pediu um saque hoje. É um por dia.' : x.saldo_cents <= x.config.saque_tarifa_cents ? 'O saldo precisa ser maior que a tarifa do saque.' : null
   return { liberado: true, ativo: x.ativo, no_ar: x.no_ar, termo_versao: 'sinal-2026-12b', termo_aceito_em: x.termo_aceito_em, eh_titular: true, documento: '11144477735', documento_tipo: 'CPF', chave: x.chave,
-    proposta: x.proposta, troca_liberada: x.troca_liberada, troca: x.troca,
+    proposta: x.proposta, troca_liberada: x.troca_liberada, troca: x.troca, chave_zerada: !x.chave && !x.proposta ? (x.zerada ?? null) : null,
     taxa: { modo: x.config.taxa_modo, pct: x.config.taxa_pct, fixo_cents: x.config.taxa_fixo_cents }, saque_tarifa_cents: x.config.saque_tarifa_cents, pix_tarifa_cents: x.config.pix_tarifa_cents,
     saldo_cents: x.saldo_cents, pode_sacar: !motivo, motivo_saque: motivo, sinal: x.sinal, saques: x.saques, extrato: x.extrato }
 }
@@ -854,6 +856,12 @@ const RPC = {
   plataforma_sinal_config_salvar: ({ cfg } = {}) => { Object.assign(demoSinal().config, cfg ?? {}); return sinalDaPlataforma() },
   plataforma_sinal_liberar: ({ salao, ligar } = {}) => { const x = demoSinal(); if (salao === SALAO) x.liberado = ligar === true; else x.outros[salao] = ligar === true; return sinalDaPlataforma() },
   plataforma_sinal_chave_confirmar: ({ confere } = {}) => { const x = demoSinal(); if (x.proposta) { if (confere) sinalEfetivar(x, 'plataforma'); else { sinalEvento(x, 'analise_recusada', x.proposta, 'a Plataforma não confirmou o titular'); x.proposta = null } } return sinalDaPlataforma() },
+  plataforma_sinal_chave_zerar: ({ motivo_ } = {}) => { const x = demoSinal(); const m = String(motivo_ ?? '').trim()
+    if (m.length < 5) throw new Error('Diga o motivo (ele aparece para o salão).')
+    if (x.saques.some((q) => q.status === 'solicitado' || q.status === 'aguardando_aprovacao')) throw new Error('Há um saque em aberto deste salão. Resolva o saque (pague ou recuse) antes de zerar a chave.')
+    sinalEvento(x, 'zerada', x.chave ?? x.proposta, m); x.zerada = { em: new Date().toISOString(), motivo: m }
+    x.chave = null; x.proposta = null; x.troca = null; x.troca_liberada = false; x.ativo = false; x.no_ar = false
+    return sinalDaPlataforma() },
   plataforma_sinal_troca_resolver: ({ liberar, nota_ } = {}) => { const x = demoSinal(); if (x.troca) { x.troca = { ...x.troca, status: liberar ? 'liberado' : 'recusado', nota: nota_ ?? null, resolvido_em: new Date().toISOString() }; x.troca_liberada = liberar === true; sinalEvento(x, liberar ? 'troca_liberada' : 'troca_recusada', null, nota_) } return sinalDaPlataforma() },
   // 5.98.0 (403): as regras do sinal por função, e a chave Pix com registro formal
   sinal_regras_salvar: ({ regras } = {}) => { const x = demoSinal(); const n = regras ?? {}

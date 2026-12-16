@@ -1687,3 +1687,8 @@ Só front. `CopilotoAbordagem.jsx`: componente `Selo` (`pa-selo enviado|entregue
 - `simularSinal(valorCents, taxa, pixTarifaCents)` em `packages/core/pagamento.js`: a mesma conta de `sinal_taxa_de` para a parte da MIMO; devolve `{ valor, pix, mimo, fica }`.
 - `SimuladorDoSinal` em `AdminSinal.jsx`: começa em `valorDoSinal(sinal, 10000)` (o valor fixo, ou a porcentagem de R$ 100,00) e acompanha o que for salvo enquanto a dona não digitar. Sem a migração 405 (campo ausente), o quadro não aparece.
 
+## Evolução 5.99.1 — a Plataforma zera a chave Pix (em teste)
+
+- `plataforma_sinal_chave_zerar(salao, motivo_)`: só a Plataforma; motivo de pelo menos 5 caracteres; recusa se houver saque `solicitado` ou `aguardando_aprovacao`. Limpa a chave e a proposta em `sinal_contas`, põe `ativo = false`, encerra a troca aberta (`concluido`), grava o evento `zerada` e avisa a titular (`chave_pix_zerada`).
+- `sinal_painel().chave_zerada` (`{ em, motivo }`): o último evento `zerada` dos últimos 30 dias, só enquanto o salão está sem chave e sem proposta. A tela mostra o motivo acima do formulário de registro.
+

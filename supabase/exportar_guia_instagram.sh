@@ -38,6 +38,8 @@ export PGCLIENTENCODING=UTF8
 # Uma sessão só, numa fotografia única do banco: os três arquivos e os totais contam as mesmas linhas.
 psql "$SUPABASE_DB_URL" -v ON_ERROR_STOP=1 -q -At <<SQL
 begin transaction isolation level repeatable read read only;
+-- só para esta transação: o limite de tempo padrão do banco é curto para ler o guia inteiro (nada fica gravado)
+set local statement_timeout = '10min';
 \o $TMP/completo.csv
 copy (select $COLUNAS from ($CONSULTA) q where q.motivo is null order by q.pos) to stdout with (format csv, delimiter ';', header true);
 \o $TMP/teste500.csv

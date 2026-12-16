@@ -105,6 +105,7 @@ echo    %B%%L%B%X%  atualizar o BANCO         %D%(aplicar.sh - so o que falta)%X
 echo    %B%%L%9%X%  publicar as FUNCOES       %D%(publicar.sh - Supabase)%X%
 echo    %B%%L%P%X%  configurar push + e-mail  %D%(configurar-push.sh)%X%
 echo    %B%%L%N%X%  trocar o NUMERO do Whats  %D%(trocar-numero.sh)%X%
+echo    %B%%L%E%X%  EXPORTAR o guia           %D%(CSV para o Instagram: gera e baixa em Downloads)%X%
 echo    %B%%L%V%X%  VER outra branch no ar    %D%(so o site; pra experimentar)%X%
 echo    %B%%L%R%X%  voltar pra branch principal
 echo    %B%%L%0%X%  sair
@@ -125,6 +126,7 @@ if /i "%OP%"=="P" goto push
 if /i "%OP%"=="N" goto numero
 if /i "%OP%"=="W" goto religar
 if /i "%OP%"=="B" goto banco
+if /i "%OP%"=="E" goto exportar
 if /i "%OP%"=="V" goto verbranch
 if /i "%OP%"=="R" goto voltarbranch
 if "%OP%"=="0" exit /b 0
@@ -219,6 +221,30 @@ goto fim
 :funcoes
 echo.
 %SSH% "cd %PROJETO% && git checkout -q %BRANCH% && git pull --ff-only origin %BRANCH% && ./supabase/publicar.sh"
+goto fim
+
+:exportar
+REM  A exportacao do guia para prospeccao pelo Instagram. So leitura: o script abre uma transacao
+REM  "read only" no banco. Os CSV ficam em ~/exportacoes no servidor e sao copiados para Downloads.
+echo.
+echo  %D%gerando os arquivos no servidor... nada muda no banco, e so consulta%X%
+echo.
+%SSH% "cd %PROJETO% && git checkout -q %BRANCH% && git pull --ff-only origin %BRANCH% && ./supabase/exportar_guia_instagram.sh"
+if errorlevel 1 goto exportarfalhou
+set "DESTINO=%USERPROFILE%\Downloads\MIMO_exportacoes"
+if not exist "%DESTINO%" mkdir "%DESTINO%"
+echo.
+echo  %D%baixando para%X% %L%%DESTINO%%X%
+scp -i "%CHAVE%" -o ConnectTimeout=15 "%USUARIO%@%HOST%:exportacoes/guia_instagram_*.csv" "%DESTINO%"
+if errorlevel 1 goto exportarfalhou
+echo.
+echo  %P%[ok]%X% arquivos baixados. A pasta vai abrir agora.
+start "" explorer "%DESTINO%"
+goto fim
+
+:exportarfalhou
+echo.
+echo  %R%[X] a exportacao nao terminou.%X% A mensagem acima diz o motivo.
 goto fim
 
 :verbranch

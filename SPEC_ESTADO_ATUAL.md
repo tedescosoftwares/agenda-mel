@@ -1648,3 +1648,8 @@ Só front. `CopilotoAbordagem.jsx`: componente `Selo` (`pa-selo enviado|entregue
 - **`_shared/codigos_historico.ts`**: `paginaDe` e `codigosDoHistorico` (só `fromMe`, texto `código da MIMO` + 6 dígitos, telefone do `remoteJid` ou de `remoteJidAlt`/`senderPn` quando vem `@lid`, modo pelo texto).
 - **`assistente › codigos_recuperar`** (Plataforma): `{ instancia, pagina }`, até 6 páginas de 200 por chamada, devolve `proxima`. A tela percorre as instâncias de `instancias_da_mimo`.
 
+## Evolução 5.96.1 — a etiqueta "Implantação"
+
+- `Saloes.jsx`: `configurado(s)` = `servicos > 0`, `tem_horario` e `profissionais > 0` (campos que `plataforma_saloes` já devolve). Etiqueta: Desativado; Implantação (não configurado); "Pronto · sem atendimento" (configurado, `atendimentos = 0`); Ativo/Ativa. O quadro lateral lista os não configurados.
+- Antes a etiqueta e o quadro usavam `atendimentos === 0`.
+

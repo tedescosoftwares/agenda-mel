@@ -22,7 +22,7 @@ import { PlanoDoSalao, CobrarVencidos, AvisosAutomaticos, HistoricoDeCobrancas, 
 
 // Salões e autônomas: a lista de unidades com tamanho e ações, o
 // checklist de implantação de quem ainda não começou, e o ranking do
-// mês. "Implantação" é um salão sem atendimento concluído.
+// mês. "Implantação" é um salão que ainda não terminou de configurar (5.96.1).
 export default function Saloes() {
   const navigate = useNavigate()
   const [q, setQ] = useSearchParams()
@@ -68,7 +68,9 @@ export default function Saloes() {
   const alternar = (id) => setSel((x) => { const n = new Set(x); if (n.has(id)) n.delete(id); else n.add(id); return n })
   const todosVis = vis.length > 0 && vis.every((s) => sel.has(s.id))
   const ativos = (lista ?? []).filter((s) => s.ativo)
-  const implantacao = ativos.filter((s) => s.atendimentos === 0)
+  // 5.96.1: "Implantação" é o salão que ainda não terminou de configurar (falta serviço, horário ou equipe). Antes era
+  // todo salão sem atendimento concluído, e quem já tinha terminado continuava com a etiqueta até atender a primeira vez.
+  const implantacao = ativos.filter((s) => !configurado(s))
   const caidos = ativos.filter((s) => FORA_DO_AR.has(whats?.[s.id]?.situacao))
   const vencidos = ativos.filter((s) => VENCIDAS.has(faseDe(s)))
   const emTeste = ativos.filter((s) => faseDe(s) === 'teste')
@@ -152,7 +154,7 @@ export default function Saloes() {
                     <input type="checkbox" className="plat-sel" checked={sel.has(s.id)} onChange={() => alternar(s.id)} aria-label={`Selecionar ${s.nome}`} />
                     <span className={'plat-logo ' + (s.tipo === 'autonoma' ? 'roxo' : 'rosa')}>{s.tipo === 'autonoma' ? <UsersIcon /> : <PredioIcon />}</span>
                     <div className="plat-unidade-info">
-                      <div className="plat-unidade-nome"><Link to={`/plataforma/saloes/${s.id}`}><strong>{s.nome}</strong></Link><Pilula>{s.tipo === 'autonoma' ? 'Autônoma' : 'Salão'}</Pilula><Pilula>{!s.ativo ? 'Desativado' : s.atendimentos === 0 ? 'Implantação' : s.tipo === 'autonoma' ? 'Ativa' : 'Ativo'}</Pilula></div>
+                      <div className="plat-unidade-nome"><Link to={`/plataforma/saloes/${s.id}`}><strong>{s.nome}</strong></Link><Pilula>{s.tipo === 'autonoma' ? 'Autônoma' : 'Salão'}</Pilula>{!s.ativo ? <Pilula>Desativado</Pilula> : !configurado(s) ? <Pilula>Implantação</Pilula> : s.atendimentos === 0 ? <Pilula tom="azul">Pronto · sem atendimento</Pilula> : <Pilula>{s.tipo === 'autonoma' ? 'Ativa' : 'Ativo'}</Pilula>}</div>
                       <span className="muted"><User size={13} /> {s.dona || 'sem dona ainda'}{s.dona_email ? ` · ${s.dona_email}` : ''}</span>
                       <span className="muted"><MapPin size={13} /> {s.cidade || 'sem cidade'}</span>
                       <span className="muted">▦ Código: {s.codigo} · cadastro em {diaBr(s.desde)} · {s.ultimo_atendimento ? `último atendimento ${diaBr(s.ultimo_atendimento)}` : 'ainda sem atendimento'}</span>
@@ -191,7 +193,7 @@ export default function Saloes() {
             <AvisosAutomaticos casa={casa} onHistorico={() => setHistorico({ salao: null, nome: null })} />
           </Painel>}
           <Painel Icon={PulsoIcon} titulo="Implantação" sub={`${implantacao.length} em implantação`}>
-            {implantacao.length === 0 ? <Vazio>Todas as unidades já atendem.</Vazio> : implantacao.slice(0, 2).map((s) => (
+            {implantacao.length === 0 ? <Vazio>Todas as unidades terminaram de configurar.</Vazio> : implantacao.slice(0, 2).map((s) => (
               <div key={s.id} className="plat-implantacao">
                 <div className="plat-implantacao-cab"><span className={'plat-logo ' + (s.tipo === 'autonoma' ? 'roxo' : 'rosa')}><PredioIcon /></span><div><strong>{s.nome}</strong><span className="muted">{s.dona || 'sem dona'}{s.cidade ? ` · ${s.cidade}` : ''}</span></div></div>
                 <ul className="plat-checklist">
@@ -246,6 +248,7 @@ export default function Saloes() {
   )
 }
 
+const configurado = (s) => Number(s.servicos) > 0 && s.tem_horario === true && Number(s.profissionais) > 0
 const diaBr = (d) => (d ? new Date(String(d).slice(0, 10) + 'T12:00').toLocaleDateString('pt-BR') : '?')
 
 // 4.12: a etiqueta do WhatsApp na linha do salão; leva para a aba WhatsApp dele

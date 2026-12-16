@@ -74,15 +74,42 @@ begin
   if (l -> 0 ->> 'valendo')::boolean or l -> 0 ->> 'usado_em' is null then raise exception 'F: a lista não mostrou o uso: %', l -> 0; end if;
   raise notice 'F usar o código marca a hora (e só o dela); errado ou conferir sem gastar não marcam; não vale duas vezes';
 
-  -- G: depois de 24 horas o código some da linha; depois de 30 dias a linha some
+  -- G (401): o código continua na linha depois de 24 horas (vencido não abre nada); a linha some depois de 90 dias
   update public.acesso_codigos_log set em = now() - interval '25 hours' where codigo = '654321';
-  update public.acesso_codigos_log set em = now() - interval '31 days' where codigo = '111222';
+  update public.acesso_codigos_log set em = now() - interval '91 days' where codigo = '111222';
   l := public.plataforma_codigos_enviados('98888');
-  if l -> 0 ->> 'codigo' is not null then raise exception 'G: mostrou código de mais de 24h'; end if;
+  if l -> 0 ->> 'codigo' <> '654321' or (l -> 0 ->> 'valendo')::boolean then raise exception 'G: o código antigo devia aparecer, sem valer: %', l -> 0; end if;
   perform public.acesso_codigo_anotar('13 96666-2222', '333444', 'mimo-ensaio', 'direto', true);
   select count(*) into n from public.acesso_codigos_log;
-  if n <> 3 or exists (select 1 from public.acesso_codigos_log where em < now() - interval '24 hours' and codigo is not null) then raise exception 'G: limpeza: % linhas', n; end if;
-  raise notice 'G o código some da linha depois de 24 horas; a linha some depois de 30 dias';
+  if n <> 3 or exists (select 1 from public.acesso_codigos_log where codigo = '111222') then raise exception 'G: limpeza: % linhas', n; end if;
+  raise notice 'G o código antigo continua aparecendo (sem valer); a linha some depois de 90 dias';
+
+  -- H (401): trazer do histórico da Evolution: não repete, deduz o motivo pela data da conta, e não inventa uso
+  update public.profiles set created_at = now() - interval '40 days' where id = cli;
+  n := public.acesso_codigos_importar(jsonb_build_array(
+    jsonb_build_object('id', 'MSG-1', 'telefone', '5513997770001', 'codigo', '900001', 'em', now() - interval '10 days', 'instancia', 'mimo-ensaio', 'modo', 'direto'),   -- a Bianca já tinha conta
+    jsonb_build_object('id', 'MSG-2', 'telefone', '5513997770001', 'codigo', '900002', 'em', now() - interval '50 days', 'instancia', 'mimo-ensaio', 'modo', 'pedido'),   -- antes de ela ter conta
+    jsonb_build_object('id', 'MSG-3', 'telefone', '5513955550000', 'codigo', '900003', 'em', now() - interval '2 days', 'instancia', 'outra-instancia', 'modo', 'direto'), -- número sem conta
+    jsonb_build_object('id', 'MSG-4', 'telefone', '5513966662222', 'codigo', '333444', 'em', now(), 'instancia', 'mimo-ensaio', 'modo', 'direto'),                          -- o mesmo que a 400 já anotou agora
+    jsonb_build_object('id', 'MSG-5', 'telefone', '5513955550000', 'codigo', '12345', 'em', now() - interval '2 days', 'instancia', 'mimo-ensaio'),                         -- 5 dígitos
+    jsonb_build_object('id', 'MSG-6', 'telefone', '5513955550000', 'codigo', '900006', 'em', now() - interval '120 days', 'instancia', 'mimo-ensaio'),                      -- mais de 90 dias
+    jsonb_build_object('id', 'MSG-7', 'telefone', 'abc', 'codigo', '900007', 'em', now() - interval '2 days'),                                                             -- telefone inválido
+    jsonb_build_object('id', '', 'telefone', '5513955550000', 'codigo', '900008', 'em', now() - interval '2 days')));                                                       -- sem id
+  if n <> 3 then raise exception 'H: esperava importar 3, importou %', n; end if;
+  if public.acesso_codigos_importar(jsonb_build_array(jsonb_build_object('id', 'MSG-1', 'telefone', '5513997770001', 'codigo', '900001', 'em', now() - interval '10 days', 'instancia', 'mimo-ensaio'))) <> 0 then
+    raise exception 'H: importou a mesma mensagem duas vezes'; end if;
+  if (select motivo || '/' || modo || '/' || origem from public.acesso_codigos_log where mensagem_id = 'MSG-1') <> 'entrar/direto/historico'
+     or (select motivo || '/' || modo from public.acesso_codigos_log where mensagem_id = 'MSG-2') <> 'cadastro/pedido'
+     or (select motivo from public.acesso_codigos_log where mensagem_id = 'MSG-3') <> 'cadastro' then raise exception 'H: motivo/modo deduzidos errados'; end if;
+  if exists (select 1 from public.acesso_codigos_log where origem = 'historico' and usado_em is not null) then raise exception 'H: inventou uso'; end if;
+  l := public.plataforma_codigos_enviados('99777');
+  e := (select x from jsonb_array_elements(l) x where x ->> 'codigo' = '900002');
+  if e ->> 'origem' <> 'historico' or (e ->> 'valendo')::boolean or e ->> 'para_nome' <> 'Bianca Ensaio' or e ->> 'de_nome' <> 'Chip do ensaio' then raise exception 'H: na lista: %', e; end if;
+  -- quem não é da Plataforma não importa
+  perform set_config('request.jwt.claim.sub', cli::text, true);
+  begin perform public.acesso_codigos_importar('[]'::jsonb); raise exception 'H: a cliente importou';
+  exception when others then if sqlerrm not like 'Só a Plataforma%' then raise; end if; end;
+  raise notice 'H do histórico: importa só código de verdade, não repete (nem o que já estava anotado), deduz o motivo e não inventa uso';
   raise notice 'tudo certo';
 end $$;
 rollback;

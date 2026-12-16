@@ -28,6 +28,8 @@
 /* 5.95.0: Plataforma › Mensagens › Código de entrada: os códigos enviados */
 .pc-cod-topo { display: flex; align-items: center; justify-content: space-between; gap: 0.8rem; margin-bottom: 0.7rem; }
 .pc-cod-topo .plat-busca-local { flex: 1; max-width: 320px; }
+.pc-cod-acoes { display: inline-flex; align-items: center; gap: 0.9rem; }
+.pc-cod-acoes .btn-mini { display: inline-flex; align-items: center; gap: 0.3rem; }
 .plat-tabela-rolagem { overflow-x: auto; }
 .pc-cod td { vertical-align: top; }
 .pc-cod-sub { display: block; font-size: 0.78rem; line-height: 1.3; }

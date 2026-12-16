@@ -22,6 +22,7 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import { conversar, registroDaConversa } from '../_shared/agente.ts'
 import { numeroBonito, fichaDaInstancia, situacaoDoCanal, webhookDa, txt, type Obj } from '../_shared/instancia.ts'
+import { codigosDoHistorico, paginaDe } from '../_shared/codigos_historico.ts'
 export { numeroBonito }
 
 const URL_SUPABASE = Deno.env.get('SUPABASE_URL') ?? ''
@@ -139,6 +140,30 @@ async function daPlataforma(acao: string, corpo: Obj): Promise<Response> {
     return json({ ok: true, evolution: r.ok, erro: r.ok ? null : r.erro, casa: casa ? { instancia: casa, estado: daCasa } : null, saloes, segredos })
   }
 
+  // 5.96.0 (migração 401): os códigos de entrada que já saíram, lidos das mensagens que a Evolution guarda (90 dias)
+  // e trazidos para a lista da Plataforma. Uma instância por vez, algumas páginas por chamada (a tela chama de novo
+  // com "pagina" até acabar), para não estourar o tempo da função.
+  if (acao === 'codigos_recuperar') {
+    const inst = String(corpo.instancia ?? '')
+    if (!inst || /^salao-[0-9a-f]{32}$/i.test(inst)) return json({ erro: 'escolha um número da MIMO' }, 400)
+    let pagina = Math.max(1, Number(corpo.pagina ?? 1) || 1), paginas = pagina
+    let lidas = 0, achados = 0, importados = 0, semTelefone = 0
+    for (let volta = 0; volta < 6 && pagina <= paginas; volta++, pagina++) {
+      const r = await evolution(`/chat/findMessages/${encodeURIComponent(inst)}`, 'POST', { where: { key: { fromMe: true } }, page: pagina, offset: 200 })
+      if (!r.ok) return json({ erro: r.erro ?? `a Evolution respondeu ${r.status}`, instancia: inst, pagina }, 502)
+      paginas = Math.min(400, paginaDe(r.json).paginas)
+      const h = codigosDoHistorico(r.json)
+      lidas += h.lidas; achados += h.achados.length; semTelefone += h.semTelefone
+      if (h.achados.length) {
+        const { data, error } = await servico.rpc('acesso_codigos_importar', { linhas: h.achados.map((a) => ({ ...a, instancia: inst })) })
+        if (error) return json({ erro: /acesso_codigos_importar|schema cache/.test(error.message) ? 'Falta aplicar a migração 401 no banco (opção B).' : error.message }, 500)
+        importados += Number(data ?? 0)
+      }
+      if (!h.lidas) { pagina = paginas + 1; break }
+    }
+    return json({ ok: true, instancia: inst, proxima: pagina <= paginas ? pagina : null, paginas, lidas, achados, importados, sem_telefone: semTelefone })
+  }
+
   const salao = String(corpo.salao ?? '')
   if (!/^[0-9a-f-]{36}$/i.test(salao)) return json({ erro: 'qual salão?' }, 400)
   const inst = instanciaDo(salao)
@@ -193,7 +218,7 @@ Deno.serve(async (req) => {
   const acao = String(corpo.acao ?? '')
   const salao = String(corpo.salao ?? '')
 
-  if (acao === 'instancias' || acao === 'instancia' || acao === 'reapontar' || acao === 'instancias_da_mimo') {
+  if (acao === 'instancias' || acao === 'instancia' || acao === 'reapontar' || acao === 'instancias_da_mimo' || acao === 'codigos_recuperar') {
     const eu = createClient(URL_SUPABASE, CHAVE_ANON, { global: { headers: { Authorization: auth } }, auth: { persistSession: false } })
     const { data: plat, error: erroPlat } = await eu.rpc('eh_plataforma')
     if (erroPlat || plat !== true) return json({ erro: 'só a Plataforma vê isto' }, 403)

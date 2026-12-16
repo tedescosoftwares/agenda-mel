@@ -777,7 +777,11 @@ const RPC = {
       { id: 'c2', em: ha(41), telefone: '5513999990002', modo: 'pedido', motivo: 'entrar', saiu: true, erro: null, usado_em: ha(40), codigo: '730155', valendo: false, instancia: 'mimo-casa', de_nome: 'Número da casa', de_numero: null, para_nome: 'Carla Mendes', para_papel: 'cliente' },
       { id: 'c3', em: ha(95), telefone: '5511987900115', modo: 'direto', motivo: 'entrar', saiu: true, erro: null, usado_em: null, codigo: '218640', valendo: false, instancia: 'mimo-codigo', de_nome: 'Chip dos códigos', de_numero: '5513999990001', para_nome: 'Juliana Silva', para_papel: 'cliente' },
       { id: 'c4', em: ha(180), telefone: '5513999990044', modo: 'direto', motivo: 'cadastro', saiu: false, erro: 'o número não tem WhatsApp', usado_em: null, codigo: '905517', valendo: false, instancia: 'mimo-codigo', de_nome: 'Chip dos códigos', de_numero: '5513999990001', para_nome: null, para_papel: null },
-      { id: 'c5', em: ha(60 * 30), telefone: '5513999990003', modo: 'direto', motivo: 'entrar', saiu: true, erro: null, usado_em: ha(60 * 30 - 1), codigo: null, valendo: false, instancia: 'mimo-casa', de_nome: 'Número da casa', de_numero: null, para_nome: 'Mariana Souza', para_papel: 'cliente' },
+      { id: 'c5', em: ha(60 * 30), telefone: '5513999990003', modo: 'direto', motivo: 'entrar', saiu: true, erro: null, usado_em: null, origem: 'historico', codigo: '664201', valendo: false, instancia: 'mimo-casa', de_nome: 'Número da casa', de_numero: null, para_nome: 'Mariana Souza', para_papel: 'cliente' },
+      ...(globalThis.__demoTrouxeCodigos ? [
+        { id: 'c6', em: ha(60 * 24 * 12), telefone: '5513999990021', modo: 'pedido', motivo: 'cadastro', saiu: true, erro: null, usado_em: null, origem: 'historico', codigo: '150933', valendo: false, instancia: 'mimo-codigo', de_nome: 'Chip dos códigos', de_numero: '5513999990001', para_nome: 'Patrícia Nunes', para_papel: 'cliente' },
+        { id: 'c7', em: ha(60 * 24 * 47), telefone: '5513999990004', modo: 'direto', motivo: 'entrar', saiu: true, erro: null, usado_em: null, origem: 'historico', codigo: '078412', valendo: false, instancia: 'mimo-codigo', de_nome: 'Chip dos códigos', de_numero: '5513999990001', para_nome: 'Beatriz Costa', para_papel: 'cliente' },
+      ] : []),
     ].filter((c) => !b || c.telefone.includes(b))
   },
   // 5.94.0: o histórico do que saiu de cobrança (à mão e automático), com o código do Pix

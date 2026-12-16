@@ -1641,3 +1641,10 @@ Só front. `CopilotoAbordagem.jsx`: componente `Selo` (`pa-selo enviado|entregue
 - **Funções**: `acesso › codigo_pedir` (envio direto) anota depois de guardar o hash, com o erro do último número tentado quando não sai; `whatsapp-webhook` anota a resposta a quem chamou com o pedido (`modo = 'pedido'`). O caminho "ela chama a MIMO" só gera código no webhook, então é lá que ele aparece.
 - **Tela**: `components/plataforma/CodigosEnviados.jsx`, abaixo de `CodigoDeEntrada` em Mensagens › Código de entrada.
 
+## Evolução 5.96.0 — os códigos de entrada do histórico
+
+- **Correção de rumo**: os códigos anteriores à 400 existem nas mensagens da Evolution (90 dias). A 400 escondia o código em 24 horas e guardava 30 dias; a 401 mostra sempre e guarda 90.
+- **Migração 401**: `acesso_codigos_log.origem` (`registro` ou `historico`) e `mensagem_id` (único); `acesso_codigo_anotar` sem apagar código, com limpeza de 90 dias; `acesso_codigos_importar(linhas)` (Plataforma ou `service_role`): valida código de 6 dígitos, telefone, id e janela de 90 dias; não repete `mensagem_id` nem (telefone, código) a menos de 3 minutos de uma linha existente; motivo = `entrar` se há perfil com aquele telefone criado até a hora do código, senão `cadastro`; `usado_em` fica nulo; `plataforma_codigos_enviados` devolve `origem` e o código sempre, `valendo` só para `registro`.
+- **`_shared/codigos_historico.ts`**: `paginaDe` e `codigosDoHistorico` (só `fromMe`, texto `código da MIMO` + 6 dígitos, telefone do `remoteJid` ou de `remoteJidAlt`/`senderPn` quando vem `@lid`, modo pelo texto).
+- **`assistente › codigos_recuperar`** (Plataforma): `{ instancia, pagina }`, até 6 páginas de 200 por chamada, devolve `proxima`. A tela percorre as instâncias de `instancias_da_mimo`.
+

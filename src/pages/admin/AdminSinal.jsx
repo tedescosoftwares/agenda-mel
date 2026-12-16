@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { BadgeCheck, CircleAlert, Clock, KeyRound, LoaderCircle, Lock, QrCode, ShieldCheck, Wallet } from 'lucide-react'
 import AdminShell from '../../components/AdminShell'
 import { useAuth } from '../../context/AuthContext'
@@ -30,7 +30,9 @@ export default function AdminSinal() {
   const { salao } = useAuth()
   const { confirmar } = useDialogo()
   const [d, setD] = useState(null)
+  // 5.99.3: o erro aparece no quadro em que a pessoa está mexendo (antes saía só no topo da página, fora da vista)
   const [erro, setErro] = useState('')
+  const [erroEm, setErroEm] = useState('topo')   // 'topo' | 'sinal' (Como cobrar) | 'saque'
   const [indo, setIndo] = useState('')
   const [li, setLi] = useState(false)
 
@@ -43,7 +45,8 @@ export default function AdminSinal() {
   }, [salao?.id])
   useEffect(() => { ler() }, [ler])
 
-  const fazer = async (nome, f) => { setIndo(nome); setErro(''); try { await f() } catch (e) { setErro(e.message) } finally { setIndo('') } }
+  const fazer = async (nome, f) => { setIndo(nome); setErro(''); setErroEm(nome === 'sinal' || nome === 'saque' ? nome : 'topo'); try { await f() } catch (e) { setErro(e.message) } finally { setIndo('') } }
+  const erroDoSinal = (m) => { setErroEm('sinal'); setErro(m) }
   const rpc = async (nome, args) => { const { data, error } = await supabase.rpc(nome, args); if (error) throw new Error(error.message); if (data?.liberado !== undefined) setD(data); return data }
 
   const aceitar = () => fazer('termo', () => rpc('sinal_termo_aceitar', { salao: salao.id, versao: SINAL_TERMO_VERSAO }))
@@ -71,7 +74,7 @@ export default function AdminSinal() {
         <header className="sp-cab">
           <div><h1>Sinal por Pix <span className="sp-teste">em teste</span></h1><p className="muted">A cliente paga o sinal pelo app na hora de marcar. O valor vira saldo aqui e você saca para a sua chave Pix.</p></div>
         </header>
-        {erro && <div className="alert alert-error">{erro}</div>}
+        {erro && erroEm === 'topo' && <div className="alert alert-error" role="alert">{erro}</div>}
 
         <section className={'sp-estado' + (cobrando ? ' ligado' : '')} data-teste="sinal-estado">
           <span className="sp-icone"><QrCode size={20} /></span>
@@ -98,15 +101,16 @@ export default function AdminSinal() {
           </section>
         )}
 
-        {d.termo_aceito_em && <ChaveDoSaque d={d} salao={salao} setD={setD} ler={ler} setErro={setErro} />}
+        {d.termo_aceito_em && <ChaveDoSaque d={d} salao={salao} setD={setD} ler={ler} />}
 
         {pronto && (
           <section className="sp-cartao" data-teste="sinal-regras">
             <h2>Como cobrar</h2>
+            {erro && erroEm === 'sinal' && <div className="alert alert-error" role="alert" data-teste="sinal-erro-regras">{erro}</div>}
             <div className="sp-opcoes">{MODOS.map(([k, r, ex]) => <button key={k} type="button" className={s.pagamento_modo === k ? 'on' : ''} disabled={!!indo} onClick={() => salvarSinal({ pagamento_modo: k })}><strong>{r}</strong><span>{ex}</span></button>)}</div>
             {s.pagamento_modo !== 'nao' && (
               <>
-                <ValorDoSinal s={s} salvar={salvarSinal} indo={indo} setErro={setErro} />
+                <ValorDoSinal s={s} salvar={salvarSinal} indo={indo} setErro={erroDoSinal} />
                 {d.pix_tarifa_cents != null && <SimuladorDoSinal d={d} />}
                 <div className="sp-campo"><span>Sua política de devolução <small>(aparece para a cliente antes de ela pagar)</small></span>
                   <div className="sp-opcoes dois" data-teste="sinal-politicas">{Object.entries(POLITICAS_DO_SALAO).map(([k, p]) => <button key={k} type="button" className={(s.politica ?? 'moderada') === k ? 'on' : ''} disabled={!!indo} onClick={() => salvarSinal({ politica_cancelamento: k })}><strong>{p.rotulo}</strong><span>{p.explica}</span></button>)}</div>
@@ -124,6 +128,7 @@ export default function AdminSinal() {
               <div><small>Saldo para sacar</small><b>{formatCents(d.saldo_cents)}</b></div>
               <button type="button" className="btn btn-primary" disabled={!d.pode_sacar || !!indo} onClick={sacar} data-teste="sinal-sacar">{indo === 'saque' ? <LoaderCircle size={15} className="girando" /> : null} Pedir saque</button>
             </div>
+            {erro && erroEm === 'saque' && <div className="alert alert-error" role="alert">{erro}</div>}
             {!d.pode_sacar && d.motivo_saque && <small className="muted">{d.motivo_saque}</small>}
             <ul className="sp-taxas">
               <li><span>Taxa da MIMO hoje</span><b>{taxa}</b></li>
@@ -242,7 +247,10 @@ function ValorDoSinal({ s, salvar, indo, setErro }) {
 // A chave Pix do saque, com registro formal (403):
 //   1. a titular informa a chave  2. o banco diz quem é o titular  3. ela declara que a chave é dela e registra.
 // Registrou, travou. Trocar é um pedido à MIMO, com o motivo; liberado, vale para registrar uma chave nova.
-function ChaveDoSaque({ d, salao, setD, ler, setErro }) {
+function ChaveDoSaque({ d, salao, setD, ler }) {
+  const [erro, setErro] = useState('')   // aparece dentro do quadro, junto do que ela está fazendo
+  const erroRef = useRef(null)
+  useEffect(() => { if (erro) erroRef.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }) }, [erro])   // nunca fora da vista
   const { avisar, confirmar } = useDialogo()
   const [tipo, setTipo] = useState('CPF')
   const [valor, setValor] = useState('')
@@ -359,6 +367,8 @@ function ChaveDoSaque({ d, salao, setD, ler, setErro }) {
           )}
         </>
       )}
+
+      {erro && <div className="alert alert-error sp-erro" role="alert" ref={erroRef} data-teste="sinal-erro-chave">{erro}</div>}
 
       {ocupado && (
         <div className="sp-espera" role="status" aria-live="polite" data-teste="sinal-espera">

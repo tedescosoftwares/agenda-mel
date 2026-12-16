@@ -86,6 +86,7 @@
 .sp-conta li.total b { font-size: 1.15rem; color: #14864a; }
 .sp-conta li.total.ruim b { color: #d4124f; }
 /* 5.98.0: a chave Pix com registro formal */
+.sp-erro { scroll-margin: 90px 0; margin: 0; }
 .sp-chave { position: relative; }
 .sp-chave.ocupada > :not(.sp-espera) { opacity: 0.4; pointer-events: none; }
 .sp-espera { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 8px; text-align: center; padding: 20px; border-radius: 20px; color: #d4124f; background: rgba(255, 255, 255, 0.8); }

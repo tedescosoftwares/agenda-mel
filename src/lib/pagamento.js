@@ -86,6 +86,7 @@ function demoFuncao(nome, corpo) {
       // conferência da Plataforma (como quando o banco não informa o titular)
       await new Promise((r) => setTimeout(r, 1600))
       const chave = String(corpo.chave ?? '')
+      if (chave.replace(/\D/g, '') === '00000000000') throw new Error('Você já fez 5 consultas de chave hoje, que é o limite por dia. Tente de novo amanhã ou fale com a MIMO.')   // para ver o erro na tela
       await db.rpc('sinal_painel', {})   // garante o estado do demo de pé (é lá que a proposta fica guardada)
       if (corpo.tipo === 'EVP') { globalThis.__demoSinalPropor?.({ tipo: 'EVP', chave, titular_nome: null, titular_doc: null, situacao: 'analise' }); return { ok: true, analise: true } }
       const confere = corpo.tipo !== 'CPF' || chave.replace(/\D/g, '') === '11144477735'

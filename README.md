@@ -514,6 +514,13 @@ cartão do contato e o flutuante); no app: `src/components/LinkSuporte.jsx`.
 >
 > **O modo master cria a agenda da dona (5.12.3, migração 310).** Na etapa Profissionais, o cartão "Você também atende?" mostrava o nome de quem estava logado; pelo modo master aparecia a pessoa da MIMO, e `dona_atender` recusava o clique. Agora `dona_atender` aceita também a Plataforma (a ficha criada é sempre a de `salons.owner_id`, nunca a de quem clicou), `salao_dona(salao)` devolve nome e foto da dona, e no modo master o cartão mostra a dona, com "A dona também atende?" e "Sim, criar a agenda dela".
 >
+> **"Consultar o titular" sem resposta (5.99.3; migração 408; B e A). EM TESTE.** O botão respondia, mas com um erro que
+> aparecia só no topo da página, fora da vista de quem estava no quadro da chave. Agora o erro aparece dentro do quadro
+> (e a tela rola até ele); o mesmo vale para "Como cobrar" e para o saque. O motivo mais provável no teste: cada salão
+> tem 5 consultas de chave por dia (cada uma gasta da cota da MIMO no Asaas). A equipe da MIMO, pelo modo master, deixou
+> de ser contada e barrada, e zerar a chave de um salão devolve as consultas do dia a ele. Ensaio:
+> `supabase/ensaio_consulta_de_chave_sem_travar_o_teste.sql`.
+>
 > **A chave Pix pelo modo master (5.99.2; migração 407; B e A). EM TESTE.** Pelo modo master a tela do sinal dizia "só a
 > titular registra a chave", e nem o salão de teste da MIMO dava para configurar por ali. Agora a equipe da MIMO também
 > informa, confere e registra a chave do salão. Continua valendo: o titular da chave tem de ter o CPF/CNPJ do cadastro

@@ -1698,3 +1698,8 @@ Só front. `CopilotoAbordagem.jsx`: componente `Selo` (`pa-selo enviado|entregue
 - `sinal_chave_registrar`: quando quem registra não é a `owner_id`, `chave_conferida_por` = `banco (pela equipe MIMO)` e o evento `registrada` leva esse texto; o aviso `chave_pix_registrada` vai para a titular do mesmo jeito.
 - `sinal_painel()`: `eh_titular` = `sinal_eh_titular(salao)`; `pela_plataforma` = Plataforma que não é a titular (a tela troca a declaração e esconde "Pedir a troca da chave").
 
+## Evolução 5.99.3 — o erro no lugar certo e o limite de consultas (em teste)
+
+- `AdminSinal.jsx`: `ChaveDoSaque` tem o próprio estado de erro, mostrado dentro do quadro com `scrollIntoView({ block: 'nearest' })`; o erro da página ganhou `erroEm` (`topo` | `sinal` | `saque`) e aparece no quadro correspondente.
+- `sinal_chave_preparar` (408): o limite de 5 consultas por dia e a contagem só valem para quem não é Plataforma. `plataforma_sinal_chave_zerar` zera `sinal_contas.consultas`.
+

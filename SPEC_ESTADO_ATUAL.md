@@ -1589,3 +1589,13 @@ Só front. `CopilotoAbordagem.jsx`: componente `Selo` (`pa-selo enviado|entregue
 
 - **`supabase/395_agradecimento_pede_avaliacao.sql`**: `montar_texto_whatsapp` (a da 246) lê o nome do salão, troca o `link` de `pos_atendimento` (com horário) por `<app_url>/cliente/agendamento/<id>?avaliar=1` e, sem modelo editado, escreve o agradecimento com o pedido de avaliação; `modelos_de_mensagem.padrao`, `descricao` e `variaveis` de `pos_atendimento` atualizados.
 - **`components/ProtectedRoute.jsx`**: sem sessão em `/cliente/agendamento/…`, guarda o destino (`guardarDepois`) antes de mandar ao login.
+
+## Evolução 5.90.3 — a conexão morta dos números da casa
+
+- **Sintoma**: depois de restaurar o celular de um número comercial, o "Conectar" da Plataforma não pareava mais.
+- **Causa provável (lida no código, não conferida no servidor)**: `comercial`, `disparo` e `guia-whats` só criavam a instância quando ela não existia; existindo (mesmo fechada pelo WhatsApp com 401/402/403/406), chamavam `/instance/connect` em cima do que sobrou. O `assistente` (salões) já recomeçava do zero nesse caso desde a 5.72.2.
+- **`_shared/instancia.ts`**: `recomecarConexao(estado, ficha, novo)` devolve `sim`, `nao` ou `esperar`; `soltarSeMorta(evolution, instancia, estado, novo)` busca a ficha quando precisa, faz logout + delete e espera a instância sumir; `criarComCalma` repete o `create` até 2 vezes em "nome já em uso".
+- **Regra**: `open` nunca é apagada; sem estado na memória com ficha `open`/`connecting` devolve "o servidor do WhatsApp está reiniciando" (inclusive com `novo`); `close` só recomeça com motivo 401, 402, 403 ou 406; `connecting` só recomeça com `novo`; se a Evolution não responde pela ficha, nada é apagado.
+- **Telas** (`NumerosDeVendas`, `ComercialGuia`, `WhatsAppGuia`, `NumerosDoGuia`, `DisparoGuia`, `Abordagem`): mandam `novo: true` quando a pessoa toca em Conectar com um pareamento daquele número ainda na tela. Nada muda na aparência.
+- **O que se perde ao recomeçar**: o que a Evolution guardava daquela instância (a sessão já estava morta). As conversas ficam no banco da MIMO.
+

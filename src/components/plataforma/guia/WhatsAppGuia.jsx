@@ -147,7 +147,7 @@ export default function WhatsAppGuia({ g, periodo, modo = 'tudo' }) {
   const agir = async (acao, extra = {}) => {
     setOcupado(acao); setAviso(null)
     try {
-      const r = await chamar('guia-whats', { acao, ...extra })
+      const r = await chamar('guia-whats', { acao, ...extra, ...(acao === 'conectar' && pareamento ? { novo: true } : {}) })   // 5.90.3: segundo toque = recomeça do zero
       if (acao === 'conectar') setPareamento(r)
       if (acao === 'desconectar') setPareamento(null)
       await lerEstado()

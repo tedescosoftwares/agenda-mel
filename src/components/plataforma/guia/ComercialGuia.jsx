@@ -120,7 +120,7 @@ export default function ComercialGuia({ g, modo = 'tudo', periodo }) {
   const agir = async (acao) => {
     setOcupado(acao); setAviso(null)
     try {
-      const r = await chamar('comercial', { acao })
+      const r = await chamar('comercial', { acao, ...(acao === 'conectar' && pareamento ? { novo: true } : {}) })   // 5.90.3: segundo toque = recomeça do zero
       if (acao === 'conectar') setPareamento(r)
       if (acao === 'desconectar') setPareamento(null)
       await lerEstado()

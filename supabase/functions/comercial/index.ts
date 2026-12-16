@@ -13,6 +13,7 @@
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import { enviarPor } from '../_shared/canais.ts'
+import { soltarSeMorta, criarComCalma } from '../_shared/instancia.ts'
 import { atenderComercial, iaComercialDe, type Deps } from '../_shared/comercial.ts'
 
 const URL_SUPABASE = Deno.env.get('SUPABASE_URL') ?? ''
@@ -62,14 +63,22 @@ async function estado(cfg: Config) {
   }
 }
 
-async function conectar(cfg: Config) {
+async function conectar(cfg: Config, novo = false) {
   if (!cfg.numero) return { erro: 'informe o número do WhatsApp comercial e salve antes de conectar' }
   const inst = encodeURIComponent(cfg.instancia)
-  const atual = await evolution(`/instance/connectionState/${inst}`)
+  let atual = await evolution(`/instance/connectionState/${inst}`)
   if (!atual.ok && atual.status !== 404) return { erro: atual.erro }
+  // 5.90.3: conexão que sobrou morta (celular restaurado, aparelho removido) é apagada e criada de novo
+  let recomecou = false
+  if (atual.status !== 404) {
+    const s = await soltarSeMorta(evolution, cfg.instancia, estadoDa(atual.json), novo)
+    if (s === 'esperar') return { erro: 'O servidor do WhatsApp está reiniciando. Espere um minuto e tente de novo.' }
+    if (s === 'recomecou') { recomecou = true; atual = { ok: false, status: 404, json: null } }
+  }
   if (atual.status === 404) {
-    const c = await evolution('/instance/create', 'POST', { instanceName: cfg.instancia, integration: 'WHATSAPP-BAILEYS', qrcode: true, number: cfg.numero })
+    const c = await criarComCalma(evolution, { instanceName: cfg.instancia, integration: 'WHATSAPP-BAILEYS', qrcode: true, number: cfg.numero })
     if (!c.ok && !/already|exists|já existe/i.test(c.erro ?? '')) return { erro: `a Evolution não criou a instância: ${c.erro}` }
+    if (recomecou) await new Promise((r) => setTimeout(r, 1500))   // a conexão recém-criada ainda está subindo
   }
   // o webhook: o mesmo dos salões e da Mel, que reconhece a instância comercial (inclusive o que sai do nosso número: fromMe)
   let webhook: string | null = null
@@ -118,7 +127,7 @@ Deno.serve(async (req) => {
 
   try {
     if (acao === 'estado') return json(await estado(cfg))
-    if (acao === 'conectar') return json(await conectar(cfg))
+    if (acao === 'conectar') return json(await conectar(cfg, corpo.novo === true))
     if (acao === 'desconectar') {
       const r = await evolution(`/instance/logout/${encodeURIComponent(cfg.instancia)}`, 'DELETE')
       return json(r.ok || r.status === 404 ? { ok: true } : { erro: r.erro })

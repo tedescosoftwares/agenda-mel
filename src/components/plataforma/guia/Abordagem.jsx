@@ -1412,7 +1412,7 @@ function RemetenteAbordagem({onEscolher,bloqueado,jaFala=null}) {
   async function conectar(n){
     if(ocupado||bloqueado||isDemo)return
     setOcupado(true);setErro('');setQr(null)
-    try{const r=await disparo('conectar',n?{instancia:n.instancia,rotulo:n.rotulo,numero:n.numero}:{rotulo:rotulo.trim(),numero:numero.replace(/\D/g,'')});setSelecionado(r.instancia);remetentePreferido=r.instancia;setQr(r.qr||r.pairingCode?{qr:r.qr,codigo:r.pairingCode}:null);if(r.estado==='open')setForm(false);await carregar()}
+    try{const r=await disparo('conectar',n?{instancia:n.instancia,rotulo:n.rotulo,numero:n.numero,novo:!!qr}:{rotulo:rotulo.trim(),numero:numero.replace(/\D/g,'')});setSelecionado(r.instancia);remetentePreferido=r.instancia;setQr(r.qr||r.pairingCode?{qr:r.qr,codigo:r.pairingCode}:null);if(r.estado==='open')setForm(false);await carregar()}
     catch(e){setErro(e.message)}finally{setOcupado(false)}
   }
   return <section className="pa-remetente">

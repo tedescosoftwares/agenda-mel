@@ -56,3 +56,59 @@ export function webhookDa(j: unknown, base: string) {
   return { existe: true, ligado: w.enabled !== false, certo, eventos, falta_mensagens: !eventos.includes('MESSAGES_UPSERT') }
 }
 
+
+// 5.90.3: a conexão que sobrou morta nos números da casa (comercial, chips de abordagem, números do guia). Quando o
+// celular é restaurado ou o aparelho é removido, o WhatsApp encerra a sessão de vez (401, 402, 403, 406) e a Evolution
+// não reconecta; o "Conectar" tentava reaproveitar o que sobrou e o código novo nunca pareava. A regra é a mesma que
+// os salões já usam desde a 5.72.2: 'sim' = apagar e criar de novo; 'esperar' = a Evolution está acabando de reiniciar
+// (sem estado na memória, mas o registro diz conectada ou conectando: apagar agora derrubaria uma conexão boa).
+// novo = a pessoa pediu outro código com um ainda na tela: recomeça do zero, a não ser que já esteja conectada
+// ou que a Evolution esteja reiniciando.
+const QUEDAS_SEM_VOLTA = ['401', '402', '403', '406']
+export function recomecarConexao(estado: string, ficha: { estado?: string | null; motivo_queda?: string | null } | null, novo = false): 'sim' | 'nao' | 'esperar' {
+  if (estado === 'open') return 'nao'
+  if (estado !== 'connecting' && estado !== 'close') return ['open', 'connecting'].includes(String(ficha?.estado ?? '')) ? 'esperar' : 'sim'
+  if (novo) return 'sim'
+  if (estado === 'connecting') return 'nao'
+  return QUEDAS_SEM_VOLTA.includes(String(ficha?.motivo_queda ?? '')) ? 'sim' : 'nao'
+}
+
+type Resposta = { ok: boolean; status: number; json: unknown; erro?: string }
+type Evolution = (caminho: string, metodo?: string, corpo?: unknown) => Promise<Resposta>
+const JA_EXISTE = /already|in use|exists|já existe/i
+
+// Decide e, se for o caso, apaga a instância e espera ela sumir (a Evolution apaga em segundo plano: criar antes
+// disso dá "nome já em uso"). Devolve 'recomecou' (quem chamou cria de novo), 'ficou' ou 'esperar'.
+export async function soltarSeMorta(evolution: Evolution, instancia: string, estado: string, novo = false, pausa = (ms: number) => new Promise<void>((r) => setTimeout(r, ms))): Promise<'recomecou' | 'ficou' | 'esperar'> {
+  const inst = encodeURIComponent(instancia)
+  const fichaAgora = async () => {
+    const f = await evolution(`/instance/fetchInstances?instanceName=${inst}`)
+    return { resposta: f, bruto: (Array.isArray(f.json) ? f.json : f.json ? [f.json] : [])[0] }
+  }
+  let ficha: ReturnType<typeof fichaDaInstancia> | null = null
+  if (estado !== 'open' && estado !== 'connecting' && !(novo && estado === 'close')) {
+    const f = await fichaAgora()
+    // a Evolution não respondeu pela ficha: não dá para saber se a conexão morreu, então não apaga às cegas
+    if (!f.resposta.ok) return 'ficou'
+    ficha = f.bruto ? fichaDaInstancia(f.bruto) : null
+  }
+  const d = recomecarConexao(estado, ficha, novo)
+  if (d === 'esperar') return 'esperar'
+  if (d === 'nao') return 'ficou'
+  await evolution(`/instance/logout/${inst}`, 'DELETE')
+  await evolution(`/instance/delete/${inst}`, 'DELETE')
+  await pausa(800)
+  for (let i = 0; i < 10; i++) {
+    const f = await fichaAgora()
+    if (f.resposta.status === 404 || (f.resposta.ok && Array.isArray(f.resposta.json) && f.resposta.json.length === 0)) break
+    await pausa(700)
+  }
+  return 'recomecou'
+}
+
+// cria a instância; "nome já em uso" logo depois de apagar é a Evolution ainda limpando: espera e tenta de novo
+export async function criarComCalma(evolution: Evolution, corpo: Record<string, unknown>, pausa = (ms: number) => new Promise<void>((r) => setTimeout(r, ms))): Promise<Resposta> {
+  let c = await evolution('/instance/create', 'POST', corpo)
+  for (let i = 0; i < 2 && !c.ok && JA_EXISTE.test(c.erro ?? ''); i++) { await pausa(2000); c = await evolution('/instance/create', 'POST', corpo) }
+  return c
+}

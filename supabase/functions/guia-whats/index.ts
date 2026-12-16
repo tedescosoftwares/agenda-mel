@@ -14,6 +14,7 @@
 import { enviarDoGuia, esquecerNumerosDoGuia } from '../_shared/guia_numeros.ts'
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import { enviarPor } from '../_shared/canais.ts'
+import { soltarSeMorta, criarComCalma } from '../_shared/instancia.ts'
 import { atenderGuia, iaDe, mensagemDaCliente, despacharPedido, simularVoto, simularResgate, type Deps, type Pedido } from '../_shared/guia_whats.ts'
 import { atenderOnboarding, iaOnbDe, consultarCnpjDe, consultarCepDe, consultarRuaDe, type Deps as DepsOnb } from '../_shared/guia_onboarding.ts'
 
@@ -65,14 +66,22 @@ async function estado(cfg: Config) {
   }
 }
 
-async function conectar(cfg: Config) {
+async function conectar(cfg: Config, novo = false) {
   if (!cfg.numero) return { erro: 'informe o número do WhatsApp do guia e salve antes de conectar' }
   const inst = encodeURIComponent(cfg.instancia)
-  const atual = await evolution(`/instance/connectionState/${inst}`)
+  let atual = await evolution(`/instance/connectionState/${inst}`)
   if (!atual.ok && atual.status !== 404) return { erro: atual.erro }
+  // 5.90.3: conexão que sobrou morta (celular restaurado, aparelho removido) é apagada e criada de novo
+  let recomecou = false
+  if (atual.status !== 404) {
+    const s = await soltarSeMorta(evolution, cfg.instancia, estadoDa(atual.json), novo)
+    if (s === 'esperar') return { erro: 'O servidor do WhatsApp está reiniciando. Espere um minuto e tente de novo.' }
+    if (s === 'recomecou') { recomecou = true; atual = { ok: false, status: 404, json: null } }
+  }
   if (atual.status === 404) {
-    const c = await evolution('/instance/create', 'POST', { instanceName: cfg.instancia, integration: 'WHATSAPP-BAILEYS', qrcode: true, number: cfg.numero })
+    const c = await criarComCalma(evolution, { instanceName: cfg.instancia, integration: 'WHATSAPP-BAILEYS', qrcode: true, number: cfg.numero })
     if (!c.ok && !/already|exists|já existe/i.test(c.erro ?? '')) return { erro: `a Evolution não criou a instância: ${c.erro}` }
+    if (recomecou) await new Promise((r) => setTimeout(r, 1500))   // a conexão recém-criada ainda está subindo
   }
   // o webhook: o mesmo dos salões, que reconhece a instância do guia
   let webhook: string | null = null
@@ -183,7 +192,7 @@ Deno.serve(async (req) => {
       const alvo = await cfgDe()
       if ('erro' in alvo) return json(alvo, 400)
       if (acao === 'estado') { const e = await estado(alvo); await anotar(alvo.instancia, e.estado); return json(e) }
-      if (acao === 'conectar') { const c = await conectar(alvo); if ((c as { estado?: string }).estado === 'open') await anotar(alvo.instancia, 'open'); return json({ instancia: alvo.instancia, ...c }) }
+      if (acao === 'conectar') { const c = await conectar(alvo, corpo.novo === true); if ((c as { estado?: string }).estado === 'open') await anotar(alvo.instancia, 'open'); return json({ instancia: alvo.instancia, ...c }) }
       const r = await evolution(`/instance/logout/${encodeURIComponent(alvo.instancia)}`, 'DELETE')
       if (r.ok || r.status === 404) await anotar(alvo.instancia, 'close')
       return json(r.ok || r.status === 404 ? { ok: true } : { erro: r.erro })

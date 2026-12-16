@@ -66,7 +66,7 @@ function Numeros({ numeros, marcados, onMarcar, alternar, onAlternar, recarregar
   async function conectar() {
     setOcupado('conectar'); setErro('')
     try {
-      const r = await disparo('conectar', conectando)
+      const r = await disparo('conectar', { ...conectando, novo: !!conectando?.instancia && pareamento?.instancia === conectando.instancia })   // 5.90.3: segundo toque = recomeça do zero
       setPareamento(r)
       if (r.estado === 'open') { setConectando(null); setPareamento(null); recarregar() }
     } catch (e) { setErro(e.message) } finally { setOcupado('') }

@@ -89,9 +89,10 @@ export default function NumerosDeVendas({ onConfigurar, periodo = 7 }) {
   useEffect(() => { if (!pareando) return; const t = setInterval(ler, 6000); return () => clearInterval(t) }, [pareando, ler])
   useEffect(() => { if (!chips) return; setPares((p) => { const q = { ...p }; let mudou = false; for (const n of chips) if (n.estado === 'open' && q[n.id]) { delete q[n.id]; mudou = true } return mudou ? q : p }) }, [chips])
 
+  // 5.90.3: "Conectar" com um código ainda na tela = o código não pareou: o servidor apaga a conexão e cria outra
   const pedirConexao = (n) => (isDemo ? Promise.resolve({ pairingCode: 'ABCD-1234' })
-    : n.tipo === 'comercial' ? chamar('comercial', { acao: 'conectar' })
-      : disparo('conectar', { instancia: n.id, rotulo: n.nome, numero: n.numero ?? '' }))
+    : n.tipo === 'comercial' ? chamar('comercial', { acao: 'conectar', novo: !!pares[n.id] })
+      : disparo('conectar', { instancia: n.id, rotulo: n.nome, numero: n.numero ?? '', novo: !!pares[n.id] }))
   async function conectar(lista, marca) {
     setOcupado(marca); setErro('')
     const r = await Promise.all(lista.map(async (n) => { try { return [n.id, await pedirConexao(n)] } catch (e) { return [n.id, { erro: e.message }] } }))

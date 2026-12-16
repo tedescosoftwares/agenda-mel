@@ -40,7 +40,7 @@ export default function NumerosDoGuia() {
     setOcupado(nome); setErro('')
     try { const r = isDemo ? {} : await chamar('guia-whats', corpo); depois?.(r); await ler() } catch (e) { setErro(e.message) } finally { if (vivo.current) setOcupado('') }
   }
-  const conectar = (n) => agir('c:' + n.instancia, { acao: 'conectar', instancia: n.instancia }, (r) => { if (r?.estado !== 'open') setPares((p) => ({ ...p, [n.instancia]: r })) })
+  const conectar = (n) => agir('c:' + n.instancia, { acao: 'conectar', instancia: n.instancia, novo: !!pares[n.instancia] }, (r) => { if (r?.estado !== 'open') setPares((p) => ({ ...p, [n.instancia]: r })) })
   async function conectarTodos() {
     setOcupado('todos'); setErro('')
     const fora = (numeros ?? []).filter((n) => n.estado !== 'open' && n.ativo)

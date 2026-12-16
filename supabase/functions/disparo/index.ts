@@ -15,6 +15,7 @@
 //   enviar    { disparo }           manda a próxima da fila; { espera_s } / { fim } / { parado } quando não é a vez
 
 import { vigiarPresenca } from '../_shared/presenca.ts'
+import { soltarSeMorta, criarComCalma } from '../_shared/instancia.ts'
 import { marcarCruzadas } from '../_shared/copiloto_inteligencia.ts'
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import { iaJsonDe } from '../_shared/ia_json.ts'
@@ -90,13 +91,21 @@ async function ouvirPresenca(instancia: string) {
 
 // cria (se preciso), aponta o webhook (o mesmo dos salões: ele reconhece o chip e não responde ninguém por ele) e pede
 // o QR e o código de pareamento
-async function conectarInstancia(instancia: string, numero: string | null) {
+async function conectarInstancia(instancia: string, numero: string | null, novo = false) {
   const inst = encodeURIComponent(instancia)
-  const atual = await evolution(`/instance/connectionState/${inst}`)
+  let atual = await evolution(`/instance/connectionState/${inst}`)
   if (!atual.ok && atual.status !== 404) return { erro: atual.erro }
+  // 5.90.3: conexão que sobrou morta (celular restaurado, aparelho removido) é apagada e criada de novo
+  let recomecou = false
+  if (atual.status !== 404) {
+    const s = await soltarSeMorta(evolution, instancia, estadoDa(atual.json), novo)
+    if (s === 'esperar') return { erro: 'O servidor do WhatsApp está reiniciando. Espere um minuto e tente de novo.' }
+    if (s === 'recomecou') { recomecou = true; atual = { ...atual, ok: false, status: 404, json: null } }
+  }
   if (atual.status === 404) {
-    const c = await evolution('/instance/create', 'POST', { instanceName: instancia, integration: 'WHATSAPP-BAILEYS', qrcode: true, ...(numero ? { number: numero } : {}) })
+    const c = await criarComCalma(evolution, { instanceName: instancia, integration: 'WHATSAPP-BAILEYS', qrcode: true, ...(numero ? { number: numero } : {}) })
     if (!c.ok && !/already|exists|já existe/i.test(c.erro ?? '')) return { erro: `a Evolution não criou o número: ${c.erro}` }
+    if (recomecou) await new Promise((r) => setTimeout(r, 1500))   // a conexão recém-criada ainda está subindo
   }
   let webhook: string | null = null
   const token = v('EVOLUTION_WEBHOOK_TOKEN')
@@ -777,7 +786,7 @@ Deno.serve(async (req) => {
       const { data: salvo, error } = await quem.rpc('disparo_numero_salvar', { instancia_: instancia, rotulo_: String(corpo.rotulo ?? '') || null, numero_: numero || null })
       if (error) return json({ erro: error.message }, 400)
       const tel = (salvo as { numero?: string | null } | null)?.numero ?? null
-      return json({ instancia, ...(await conectarInstancia(instancia, tel)) })
+      return json({ instancia, ...(await conectarInstancia(instancia, tel, corpo.novo === true)) })
     }
 
     if (acao === 'desconectar' || acao === 'remover') {

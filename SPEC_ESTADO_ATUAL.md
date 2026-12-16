@@ -1692,3 +1692,9 @@ Só front. `CopilotoAbordagem.jsx`: componente `Selo` (`pa-selo enviado|entregue
 - `plataforma_sinal_chave_zerar(salao, motivo_)`: só a Plataforma; motivo de pelo menos 5 caracteres; recusa se houver saque `solicitado` ou `aguardando_aprovacao`. Limpa a chave e a proposta em `sinal_contas`, põe `ativo = false`, encerra a troca aberta (`concluido`), grava o evento `zerada` e avisa a titular (`chave_pix_zerada`).
 - `sinal_painel().chave_zerada` (`{ em, motivo }`): o último evento `zerada` dos últimos 30 dias, só enquanto o salão está sem chave e sem proposta. A tela mostra o motivo acima do formulário de registro.
 
+## Evolução 5.99.2 — a chave Pix pelo modo master (em teste)
+
+- `sinal_eh_titular(salao)` passa a valer para a titular (`salons.owner_id`) **ou** para a Plataforma (`eh_plataforma()`); é ela que guarda `sinal_chave_preparar`, `sinal_chave_registrar`, `sinal_chave_desistir` e `sinal_chave_troca_pedir`. Membros `admin`/`recepcao` continuam recusados.
+- `sinal_chave_registrar`: quando quem registra não é a `owner_id`, `chave_conferida_por` = `banco (pela equipe MIMO)` e o evento `registrada` leva esse texto; o aviso `chave_pix_registrada` vai para a titular do mesmo jeito.
+- `sinal_painel()`: `eh_titular` = `sinal_eh_titular(salao)`; `pela_plataforma` = Plataforma que não é a titular (a tela troca a declaração e esconde "Pedir a troca da chave").
+

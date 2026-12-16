@@ -159,7 +159,7 @@ function painelDoSinal() {
   if (!x.liberado) return { liberado: false }
   const jaHoje = x.saques.some((q) => q.status !== 'falhou' && q.status !== 'recusado' && new Date(q.solicitado_em).toDateString() === new Date().toDateString())
   const motivo = !x.chave?.confere ? 'Registre a chave Pix do saque primeiro.' : jaHoje ? 'Você já pediu um saque hoje. É um por dia.' : x.saldo_cents <= x.config.saque_tarifa_cents ? 'O saldo precisa ser maior que a tarifa do saque.' : null
-  return { liberado: true, ativo: x.ativo, no_ar: x.no_ar, termo_versao: 'sinal-2026-12b', termo_aceito_em: x.termo_aceito_em, eh_titular: true, documento: '11144477735', documento_tipo: 'CPF', chave: x.chave,
+  return { liberado: true, ativo: x.ativo, no_ar: x.no_ar, termo_versao: 'sinal-2026-12b', termo_aceito_em: x.termo_aceito_em, eh_titular: true, pela_plataforma: (() => { try { return localStorage.getItem('mimo-demo-sinal-master') === '1' } catch { return false } })(), documento: '11144477735', documento_tipo: 'CPF', chave: x.chave,
     proposta: x.proposta, troca_liberada: x.troca_liberada, troca: x.troca, chave_zerada: !x.chave && !x.proposta ? (x.zerada ?? null) : null,
     taxa: { modo: x.config.taxa_modo, pct: x.config.taxa_pct, fixo_cents: x.config.taxa_fixo_cents }, saque_tarifa_cents: x.config.saque_tarifa_cents, pix_tarifa_cents: x.config.pix_tarifa_cents,
     saldo_cents: x.saldo_cents, pode_sacar: !motivo, motivo_saque: motivo, sinal: x.sinal, saques: x.saques, extrato: x.extrato }

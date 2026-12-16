@@ -297,7 +297,7 @@ function ChaveDoSaque({ d, salao, setD, ler, setErro }) {
         <>
           {t?.status === 'pedido' && <p className="sp-aviso" data-teste="sinal-troca-pedida"><Clock size={16} /> <span><b>Troca pedida em {quando(t.pedido_em)}.</b> A MIMO está analisando. Até a resposta, os saques continuam indo para a chave acima.</span></p>}
           {t?.status === 'recusado' && <p className="sp-aviso ruim"><CircleAlert size={16} /> <span><b>A MIMO não liberou a troca pedida em {quando(t.pedido_em)}.</b> {t.nota}</span></p>}
-          {!d.eh_titular ? <small className="muted">Só a titular da conta do salão pode pedir a troca da chave.</small> : t?.status === 'pedido' ? null : !pedindo ? (
+          {!d.eh_titular ? <small className="muted">Só a titular da conta do salão pode pedir a troca da chave.</small> : d.pela_plataforma ? <small className="muted" data-teste="sinal-master-troca">Modo master: para mudar esta chave, use <b>Zerar a chave</b> em Plataforma › Salões › Sinal por Pix e registre a nova aqui.</small> : t?.status === 'pedido' ? null : !pedindo ? (
             <div><button type="button" className="btn btn-ghost btn-mini" onClick={() => setPedindo(true)} data-teste="sinal-troca-abrir">Pedir a troca da chave</button></div>
           ) : (
             <form className="sp-chave-form" onSubmit={(e) => { e.preventDefault(); pedirTroca() }} data-teste="sinal-troca-form">
@@ -319,6 +319,7 @@ function ChaveDoSaque({ d, salao, setD, ler, setErro }) {
           {!d.documento && <div className="alert alert-error">O cadastro do salão está sem CPF ou CNPJ. Preencha em Ajustes › Dados do salão antes de registrar a chave.</div>}
           {!d.eh_titular ? <p className="muted">Só a titular da conta do salão registra a chave Pix do saque. Peça para ela entrar com a conta dela.</p> : (
             <>
+              {d.pela_plataforma && <p className="sp-aviso" data-teste="sinal-master"><ShieldCheck size={16} /> <span><b>Você está no modo master.</b> O registro fica no histórico como feito pela equipe da MIMO, e a titular do salão recebe um aviso. A chave continua tendo de ser do {d.documento_tipo ?? 'CPF ou CNPJ'} do cadastro.</span></p>}
               <ol className="sp-passos" aria-label="Passos do registro">
                 {['Informar a chave', 'Conferir o titular no banco', 'Declarar e registrar'].map((r, i) => <li key={r} className={passo === i + 1 ? 'agora' : passo > i + 1 ? 'feito' : ''}><span>{i + 1}</span> {r}</li>)}
               </ol>
@@ -340,7 +341,7 @@ function ChaveDoSaque({ d, salao, setD, ler, setErro }) {
                     {p.situacao === 'conferida' && <><div><dt>Titular</dt><dd>{p.titular_nome || 'não informado'}</dd></div><div><dt>Documento do titular</dt><dd>{p.titular_doc || 'não informado'}</dd></div><div><dt>Cadastro do salão</dt><dd>{d.documento ? docBonito(d.documento) : ''} <b className="sp-ok">confere</b></dd></div></>}
                   </dl>
                   {p.situacao !== 'conferida' && <small className="muted">Por isso ela vai para a conferência da equipe da MIMO antes de valer. Se não for do mesmo {d.documento_tipo ?? 'CPF ou CNPJ'} do cadastro, não será aceita.</small>}
-                  <label className="sp-li"><input type="checkbox" checked={declaro} onChange={(e) => setDeclaro(e.target.checked)} data-teste="sinal-declaro" /> <span>Declaro que esta chave Pix é de minha titularidade, no mesmo {d.documento_tipo ?? 'CPF ou CNPJ'} do cadastro do salão, e autorizo a MIMO a enviar para ela os saques do Sinal por Pix. Sei que o registro é feito uma vez só e que a troca depende de pedido e análise da MIMO.</span></label>
+                  <label className="sp-li"><input type="checkbox" checked={declaro} onChange={(e) => setDeclaro(e.target.checked)} data-teste="sinal-declaro" /> <span>{d.pela_plataforma ? `Declaro, como equipe da MIMO, que conferi com a titular do salão que esta chave Pix é dela, no mesmo ${d.documento_tipo ?? 'CPF ou CNPJ'} do cadastro, e que os saques do Sinal por Pix devem ir para ela.` : `Declaro que esta chave Pix é de minha titularidade, no mesmo ${d.documento_tipo ?? 'CPF ou CNPJ'} do cadastro do salão, e autorizo a MIMO a enviar para ela os saques do Sinal por Pix. Sei que o registro é feito uma vez só e que a troca depende de pedido e análise da MIMO.`}</span></label>
                   <div className="sp-acoes">
                     <button type="button" className="btn btn-primary" disabled={!declaro || Boolean(ocupado)} onClick={registrar} data-teste="sinal-registrar">{p.situacao === 'conferida' ? 'Registrar esta chave' : 'Enviar para a conferência'}</button>
                     <button type="button" className="btn btn-ghost" onClick={desistir} disabled={Boolean(ocupado)}>Informar outra chave</button>

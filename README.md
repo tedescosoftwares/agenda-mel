@@ -514,6 +514,14 @@ cartão do contato e o flutuante); no app: `src/components/LinkSuporte.jsx`.
 >
 > **O modo master cria a agenda da dona (5.12.3, migração 310).** Na etapa Profissionais, o cartão "Você também atende?" mostrava o nome de quem estava logado; pelo modo master aparecia a pessoa da MIMO, e `dona_atender` recusava o clique. Agora `dona_atender` aceita também a Plataforma (a ficha criada é sempre a de `salons.owner_id`, nunca a de quem clicou), `salao_dona(salao)` devolve nome e foto da dona, e no modo master o cartão mostra a dona, com "A dona também atende?" e "Sim, criar a agenda dela".
 >
+> **A chave Pix pelo modo master (5.99.2; migração 407; B e A). EM TESTE.** Pelo modo master a tela do sinal dizia "só a
+> titular registra a chave", e nem o salão de teste da MIMO dava para configurar por ali. Agora a equipe da MIMO também
+> informa, confere e registra a chave do salão. Continua valendo: o titular da chave tem de ter o CPF/CNPJ do cadastro
+> do salão; a titular recebe o aviso do registro; o histórico marca "pela equipe MIMO"; a declaração na tela muda para
+> "Declaro, como equipe da MIMO, que conferi com a titular…". Recepção e outras admins seguem sem poder mexer na chave.
+> No modo master, mudar uma chave já registrada é por **Zerar a chave** (406). Ensaio:
+> `supabase/ensaio_chave_pix_pelo_modo_master.sql`.
+>
 > **A Plataforma zera a chave Pix de um salão (5.99.1; migração 406; B e A). EM TESTE.** Em Plataforma › Salões › Sinal
 > por Pix › lista Salões, o salão com chave registrada (ou em conferência) ganha **Zerar a chave**: motivo obrigatório
 > (a titular lê), confirmação, e a chave sai. O sinal daquele salão desliga até a titular registrar outra chave e ligar

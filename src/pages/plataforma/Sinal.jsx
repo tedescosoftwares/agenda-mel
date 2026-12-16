@@ -315,9 +315,19 @@ function Taxas({ d, indo, fazer, rpc }) {
       <Painel Icon={Banknote} titulo="Tarifas descontadas do salão" sub="A MIMO não absorve tarifa: as duas saem da parte do salão.">
         <div className="sps-campos">
           <label>Tarifa do saque (R$)<input value={cfg.saque} inputMode="decimal" onChange={(e) => setCfg((x) => ({ ...x, saque: e.target.value }))} /><small>uma vez por saque, descontada do valor sacado</small></label>
-          {c.pix_tarifa_cents != null && <label>Tarifa do Pix no Asaas (R$)<input value={cfg.pix} inputMode="decimal" onChange={(e) => setCfg((x) => ({ ...x, pix: e.target.value }))} data-teste="sinal-pix-tarifa" /><small>só para o simulador e os textos do salão: o desconto real é o que o Asaas cobrar em cada Pix</small></label>}
+          {c.pix_tarifa_cents != null && <label>Tarifa do Pix (R$)<input value={cfg.pix} inputMode="decimal" onChange={(e) => setCfg((x) => ({ ...x, pix: e.target.value }))} data-teste="sinal-pix-tarifa" /><small>descontada do salão em cada sinal recebido, não importa quanto o Asaas cobrar; vale para os sinais gerados a partir da mudança</small></label>}
         </div>
       </Painel>
+      {d.resumo?.pix_asaas_cents != null && Number(d.resumo.sinais) > 0 && (
+        <Painel Icon={Wallet} titulo="Tarifa do Pix: o descontado e o que o Asaas cobrou" sub="Últimos 30 dias. O salão paga a tarifa que você define; o Asaas cobra a dele da conta da MIMO.">
+          <ul className="sps-exemplo" data-teste="sinal-pix-comparacao">
+            <li><span>Descontado dos salões</span><b>{reais(d.resumo.pix_cents)}</b></li>
+            <li><span>Cobrado pelo Asaas</span><b>− {reais(d.resumo.pix_asaas_cents)}</b></li>
+            <li className={'total' + (d.resumo.pix_cents < d.resumo.pix_asaas_cents ? ' ruim' : '')}><span>{d.resumo.pix_cents < d.resumo.pix_asaas_cents ? 'Saiu da MIMO' : 'Ficou com a MIMO'}</span><b>{reais(Math.abs(d.resumo.pix_cents - d.resumo.pix_asaas_cents))}</b></li>
+          </ul>
+          {d.resumo.pix_cents < d.resumo.pix_asaas_cents && <p className="pc-nota aviso">O Asaas cobrou mais do que você descontou dos salões. Ajuste a "Tarifa do Pix" acima para não pagar a diferença.</p>}
+        </Painel>
+      )}
       <Painel Icon={QrCode} titulo="Como fica para o salão" sub="Com o que está digitado acima, num sinal de R$ 30,00.">
         <ul className="sps-exemplo" data-teste="sinal-taxas-exemplo">
           <li><span>A cliente paga</span><b>{reais(exemplo)}</b></li>

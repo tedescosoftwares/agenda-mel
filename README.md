@@ -514,6 +514,15 @@ cartão do contato e o flutuante); no app: `src/components/LinkSuporte.jsx`.
 >
 > **O modo master cria a agenda da dona (5.12.3, migração 310).** Na etapa Profissionais, o cartão "Você também atende?" mostrava o nome de quem estava logado; pelo modo master aparecia a pessoa da MIMO, e `dona_atender` recusava o clique. Agora `dona_atender` aceita também a Plataforma (a ficha criada é sempre a de `salons.owner_id`, nunca a de quem clicou), `salao_dona(salao)` devolve nome e foto da dona, e no modo master o cartão mostra a dona, com "A dona também atende?" e "Sim, criar a agenda dela".
 >
+> **A tarifa do Pix é a que a MIMO define (5.100.1; migração 412; B e A). EM TESTE.** O saldo do salão usava o valor
+> líquido que o Asaas informa em cada Pix: se o Asaas cobrasse menos, o salão recebia mais. Agora cada pagamento grava
+> a "Tarifa do Pix" definida em Plataforma › Sinal por Pix › Taxas (`pagamentos.pix_cents`, como já acontecia com a
+> taxa da MIMO), e o saldo é: o que a cliente pagou − tarifa do Pix gravada − taxa da MIMO gravada. Mudar o valor vale
+> para os sinais gerados dali em diante. A aba Taxas mostra, dos últimos 30 dias, o descontado dos salões, o que o
+> Asaas cobrou e a diferença (se o Asaas cobrar mais do que o definido, a diferença sai da MIMO, e a tela avisa). Os
+> textos do salão deixaram de dizer que a tarifa é "cobrada pela instituição de pagamento". Pagamentos que já existiam
+> ficam como estavam. Ensaio: `supabase/ensaio_tarifa_do_pix_definida_pela_mimo.sql`.
+>
 > **O Sinal por Pix em tela própria na Plataforma (5.100.0; migração 411; B e A). EM TESTE.** Saiu da janela dentro de
 > Salões e virou o item **Sinal por Pix** do menu (`/plataforma/sinal`), pensando no dia em que for de todos os salões:
 > - **Números no topo:** saques esperando (e quanto falta enviar), chaves esperando, saldo dos salões e a parte da MIMO

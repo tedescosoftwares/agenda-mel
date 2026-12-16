@@ -1720,3 +1720,11 @@ Só front. `CopilotoAbordagem.jsx`: componente `Selo` (`pa-selo enviado|entregue
 - O envio do saque segue manual (`saque_enviar` cria a transferência, a aprovação é no app do Asaas, `saque_conferir` relê). Envio direto exigiria lista de IPs + evento crítico desativado no Asaas, com todas as chamadas saindo de IP fixo: fica para depois.
 - Detalhe de estilo: `.switch` dentro de célula de tabela precisa de `display: inline-block` (o rótulo em linha perde largura e altura).
 
+## Evolução 5.100.1 — a tarifa do Pix definida pela MIMO (em teste)
+
+- `pagamentos.pix_cents`: a tarifa do Pix que o salão paga naquele pagamento, gravada em `pagamento_preparar` por `sinal_pix_de(valor)` = `least(valor, sinal_config.pix_tarifa_cents)`. Só para `modelo = 'mimo'`.
+- Saldo e telas: `valor_cents − coalesce(pix_cents, valor_cents − liquido_cents) − mimo_cents` em `sinal_saldo`, `sinal_painel` (extrato e composição) e `plataforma_sinal().resumo.pix_cents`. `liquido_cents` (o que o Asaas informa) continua guardado e alimenta `resumo.pix_asaas_cents`.
+- `sinal_config.pix_tarifa_cents` deixou de ser só referência do simulador: é o valor cobrado. `simularSinal` limita a tarifa ao valor do sinal, como o banco.
+- Retroatividade: pagamentos `mimo` já pagos recebem `pix_cents = valor − liquido` (nenhum saldo muda); os que aguardavam o Pix recebem a tarifa vigente.
+- `SINAL_TERMO_VERSAO = 'sinal-2026-12c'` (o item das tarifas do termo foi reescrito).
+

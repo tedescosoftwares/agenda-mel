@@ -91,7 +91,7 @@ export default function AdminSinal() {
             <ol>
               <li>A MIMO <b>apenas intermedia</b> o pagamento entre a cliente e o seu salão. O serviço, a política de cancelamento e <b>qualquer devolução são responsabilidade do salão</b>.</li>
               <li>Se a cliente cancelar, <b>a devolução é combinada e feita por você, direto com ela</b>. A MIMO não devolve valores.</li>
-              <li>De cada sinal saem a <b>tarifa do Pix</b> (cobrada pela instituição de pagamento) e a <b>taxa da MIMO que estiver valendo no momento do pagamento</b>, mostrada nesta tela. A taxa pode mudar; a nova vale só para os pagamentos feitos depois da mudança.</li>
+              <li>De cada sinal saem a <b>tarifa do Pix</b> e a <b>taxa da MIMO</b>, nos valores que estiverem valendo no momento do pagamento, mostrados nesta tela. Os valores podem mudar; os novos valem só para os pagamentos feitos depois da mudança.</li>
               <li>O saque é por Pix, <b>no máximo um por dia</b>, para a chave registrada. A chave é registrada <b>uma vez só</b>, pela titular da conta, e o titular dela tem de ter o <b>mesmo CPF ou CNPJ do cadastro do salão</b>. <b>Trocar a chave depende de pedido e análise da MIMO.</b> A tarifa do saque é descontada do valor sacado.</li>
               <li>Se um pagamento for contestado ou devolvido pelo banco, o valor sai do seu saldo; se o saldo não cobrir, você devolve a diferença à MIMO.</li>
               <li>Os tributos sobre o que você recebe são de sua responsabilidade.</li>
@@ -198,7 +198,7 @@ function ComposicaoDoSaldo({ d }) {
       )}
       <ul className="sp-conta">
         {c.quantos > 0 && <li><span>{c.quantos === 1 ? '1 sinal recebido' : `${c.quantos} sinais recebidos`}{c.desde ? ' desde o último saque' : ''}</span><b>{formatCents(c.bruto_cents)}</b></li>}
-        {c.quantos > 0 && <li><span>Tarifa do Pix <small>cobrada pela instituição de pagamento</small></span><b>− {formatCents(c.pix_cents)}</b></li>}
+        {c.quantos > 0 && <li><span>Tarifa do Pix <small>valor fixo por sinal recebido</small></span><b>− {formatCents(c.pix_cents)}</b></li>}
         {c.quantos > 0 && <li><span>Taxa da MIMO</span><b>− {formatCents(c.mimo_cents)}</b></li>}
         {anterior !== 0 && <li><span>Saldo anterior <small>{anterior > 0 ? 'saque que voltou para o saldo' : 'Pix devolvido à cliente depois de sacado'}</small></span><b>{anterior > 0 ? '' : '− '}{formatCents(Math.abs(anterior))}</b></li>}
         <li className="total"><span>Saldo para sacar</span><b data-teste="sinal-composicao-saldo">{formatCents(d.saldo_cents)}</b></li>
@@ -210,7 +210,7 @@ function ComposicaoDoSaldo({ d }) {
 }
 
 // 5.99.0 (405): "de um sinal de R$ X, quanto fica comigo?". A dona digita o valor e vê a conta: a tarifa do Pix (da
-// instituição de pagamento), a taxa da MIMO e o que entra no saldo. Começa no sinal que está valendo.
+// tarifa definida pela MIMO: 412), a taxa da MIMO e o que entra no saldo. Começa no sinal que está valendo.
 function SimuladorDoSinal({ d }) {
   const s = d.sinal ?? {}
   const padrao = valorDoSinal(s, 10000)   // o sinal de hoje num serviço de R$ 100,00 (ou o valor fixo)
@@ -247,7 +247,7 @@ function SimuladorDoSinal({ d }) {
 
           <ol className="sp-passo-a-passo">
             <li><span className="n">1</span><div><b>A cliente paga o sinal pelo app</b><small>O Pix cai na hora e o horário fica confirmado.</small></div><strong>{formatCents(r.valor)}</strong></li>
-            <li><span className="n">2</span><div><b>Sai a tarifa do Pix</b><small>Quem cobra é a instituição que processa o Pix, não a MIMO. É o mesmo valor em qualquer sinal, pequeno ou grande.</small></div><strong className="menos">− {formatCents(r.pix)}</strong></li>
+            <li><span className="n">2</span><div><b>Sai a tarifa do Pix</b><small>Um valor fixo por sinal recebido, que cobre o custo de processar o Pix. É o mesmo em qualquer sinal, pequeno ou grande.</small></div><strong className="menos">− {formatCents(r.pix)}</strong></li>
             <li><span className="n">3</span><div><b>Sai a taxa da MIMO{fixoMimo ? '' : ` (${pctMimo})`}</b><small>{fixoMimo ? 'Um valor fixo por sinal' : `${pctMimo} do valor do sinal`}: é a parte da MIMO por cobrar, confirmar o pagamento e guardar o saldo para você.</small></div><strong className="menos">− {formatCents(r.mimo)}</strong></li>
             <li className={'fim' + (r.fica <= 0 ? ' ruim' : '')}><span className="n">=</span><div><b>Entra no seu saldo</b><small>{r.fica > 0 ? `Você fica com ${fica}% desse sinal.` : 'Não sobra nada desse sinal.'}</small></div><strong data-teste="sinal-simular-fica">{formatCents(r.fica)}</strong></li>
           </ol>
@@ -267,7 +267,7 @@ function SimuladorDoSinal({ d }) {
           )}
         </>
       ) : <small className="muted">Digite um valor a partir de R$ 1,00.</small>}
-      <small className="muted">Horário marcado sem sinal pelo app não paga nada. A tarifa do Pix usada aqui é a que vale hoje; o desconto de cada pagamento aparece no seu saldo, sinal por sinal.</small>
+      <small className="muted">Horário marcado sem sinal pelo app não paga nada. As tarifas usadas aqui são as que valem hoje; o desconto de cada pagamento aparece no seu saldo, sinal por sinal.</small>
     </div>
   )
 }

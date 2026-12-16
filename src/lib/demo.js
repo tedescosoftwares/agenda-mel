@@ -177,7 +177,7 @@ function sinalDaPlataforma() {
       { id: 's6', nome: 'Agenda Mel', liberado: x.outros.s6 === true, ativo: false, termo_aceito_em: null, chave_tipo: null, chave_confere: false, titular_nome: null, no_ar: false, saldo_cents: 0 },
     ], saques: x.saques, eventos: x.eventos.slice(0, 40),
     resumo: (() => { const v = x.extrato.filter((m) => m.status === 'pago'); const soma = (c) => v.reduce((t, m) => t + m[c], 0)
-      return { sinais: v.length, bruto_cents: soma('valor_cents'), mimo_cents: soma('taxa_mimo_cents'), pix_cents: soma('tarifa_pix_cents'), saques_pagos_cents: x.saques.filter((q) => q.status === 'pago').reduce((t, q) => t + q.liquido_cents, 0) } })(),
+      return { sinais: v.length, bruto_cents: soma('valor_cents'), mimo_cents: soma('taxa_mimo_cents'), pix_cents: soma('tarifa_pix_cents'), pix_asaas_cents: v.length * 99, saques_pagos_cents: x.saques.filter((q) => q.status === 'pago').reduce((t, q) => t + q.liquido_cents, 0) } })(),
     trocas: x.troca?.status === 'pedido' ? [{ id: x.troca.id, salon_id: 's1', salao: 'Studio Mel', motivo: x.troca.motivo, status: 'pedido', pedido_em: x.troca.pedido_em, chave_tipo: x.chave?.tipo, chave: x.chave?.chave, titular_nome: x.chave?.titular_nome, chave_registrada_em: x.chave?.registrada_em, pedido_por: 'Mel Tedesco' }] : [] }
 }
 

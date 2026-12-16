@@ -60,6 +60,7 @@
 .sps-exemplo li:first-child { border-top: 0; }
 .sps-exemplo li.total { border-top: 1.5px solid var(--fio-forte); font-weight: 700; }
 .sps-exemplo li.total b { color: #14864a; font-size: 1.1rem; }
+.sps-exemplo li.total.ruim b { color: var(--carmim); }
 .sps-salvo { display: inline-flex; align-items: center; gap: 0.3rem; color: #0d7a4f; font-weight: 600; font-size: 0.9rem; }
 
 /* histórico */

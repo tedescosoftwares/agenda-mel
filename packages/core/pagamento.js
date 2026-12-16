@@ -22,7 +22,7 @@ export const TERMOS_VERSAO = '2026-09-17'
 export const TAXA_PIX_TEXTO = 'até R$ 1,99'
 // 5.97.0 (migração 402): o sinal recebido pela MIMO e repassado ao salão. A versão do termo que o salão aceita ao
 // ativar e das condições que a cliente aceita antes de pagar; mude quando o texto mudar.
-export const SINAL_TERMO_VERSAO = 'sinal-2026-12b'
+export const SINAL_TERMO_VERSAO = 'sinal-2026-12c'
 // a política, contada no modelo em que é o salão quem devolve. 'sem_devolucao' (5.98.0, migração 403) só existe aqui.
 export const POLITICAS_DO_SALAO = {
   flexivel: { rotulo: 'Flexível', horas: 6, explica: 'Você devolve o sinal a quem cancelar até 6 h antes.' },
@@ -46,12 +46,12 @@ export function valorDoSinal(regras, totalCents) {
   return Math.min(total, Math.max(100, Math.round(total * Number(regras?.sinal_pct ?? 100) / 100)))
 }
 // 5.99.0 (405): de um sinal de X, quanto fica com o salão? A taxa da MIMO é a conta de sinal_taxa_de (banco); a tarifa
-// do Pix é o valor de referência da Plataforma (o desconto real é o que a instituição de pagamento cobrar).
+// do Pix é o valor definido na Plataforma, que é o que o salão paga em cada sinal (412: sinal_pix_de).
 export function simularSinal(valorCents, taxa, pixTarifaCents) {
   const valor = Math.max(0, Math.round(Number(valorCents) || 0))
   const bruta = taxa?.modo === 'fixo' ? Number(taxa?.fixo_cents ?? 0) : Math.round(valor * Number(taxa?.pct ?? 0) / 100)
   const mimo = Math.max(0, Math.min(valor, bruta))
-  const pix = valor > 0 ? Math.max(0, Math.round(Number(pixTarifaCents) || 0)) : 0
+  const pix = Math.max(0, Math.min(valor, Math.round(Number(pixTarifaCents) || 0)))   // nunca mais que o próprio sinal
   return { valor, pix, mimo, fica: valor - pix - mimo }
 }
 export function textoSinalDe(regras) {

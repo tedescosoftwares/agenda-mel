@@ -514,6 +514,14 @@ cartão do contato e o flutuante); no app: `src/components/LinkSuporte.jsx`.
 >
 > **O modo master cria a agenda da dona (5.12.3, migração 310).** Na etapa Profissionais, o cartão "Você também atende?" mostrava o nome de quem estava logado; pelo modo master aparecia a pessoa da MIMO, e `dona_atender` recusava o clique. Agora `dona_atender` aceita também a Plataforma (a ficha criada é sempre a de `salons.owner_id`, nunca a de quem clicou), `salao_dona(salao)` devolve nome e foto da dona, e no modo master o cartão mostra a dona, com "A dona também atende?" e "Sim, criar a agenda dela".
 >
+> **A cliente volta a gravar o próprio perfil (5.98.1; migração 404; só o B).** Ao informar o CPF para pagar o sinal, a
+> tela mostrava `permission denied for function telefone_chave`. A coluna `profiles.phone_chave` é calculada por essa
+> função, que quem está logada não podia executar (042); desde que a tabela ganhou um gatilho de "antes de atualizar"
+> (296), o Postgres recalcula a coluna em toda atualização, com a permissão de quem atualiza. Falhavam, pelo mesmo
+> motivo, as outras gravações diretas do perfil: nascimento, foto, lembretes e avisos por e-mail. A 404 devolve a
+> execução da função (ela só normaliza um telefone escrito, não lê dado de ninguém). Ensaio:
+> `supabase/ensaio_perfil_grava_de_novo.sql`.
+>
 > **Sinal por Pix: valor livre, política "não devolvo" e chave Pix com registro formal (5.98.0; migração 403). EM TESTE.**
 > Três acertos na tela do salão (`/admin/sinal`) e um na Plataforma:
 > - **Valor do sinal**: porcentagem do serviço (qualquer uma de 1 a 100, com atalhos) ou valor fixo por horário, cada um

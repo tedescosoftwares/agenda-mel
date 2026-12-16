@@ -1675,3 +1675,9 @@ Só front. `CopilotoAbordagem.jsx`: componente `Selo` (`pa-selo enviado|entregue
 - **Avisos** (app + push): `chave_pix_registrada` (para a titular, com a chave escondida), `chave_em_analise` e `chave_troca_pedida` (Plataforma), `chave_analise_recusada`, `chave_troca_liberada`, `chave_troca_recusada`.
 - **Migração de quem já usava a 402**: chave conferida vira registrada; chave que não conferia é retirada (com evento) e a titular registra de novo.
 
+## Evolução 5.98.1 — gravação direta do perfil
+
+- `grant execute on function public.telefone_chave(text) to authenticated, service_role` (migração 404). Motivo: `profiles.phone_chave` é coluna calculada (`generated always as (telefone_chave(phone)) stored`, 067) e a tabela tem um gatilho `BEFORE UPDATE` (`aa_perfil_de_teste`, 296). Com qualquer gatilho desse tipo, o Postgres recalcula todas as colunas calculadas em toda atualização (não só quando `phone` muda), verificando a permissão de quem atualiza.
+- Gravações diretas afetadas (`supabase.from('profiles').update`): `cpf` (`ClientePagamento`), `nascimento`, `avatar_url`, `accepts_reminders` (`ClientePerfil`, `EntradaDaVisita`), `aceita_email` (`AvisosPorEmail`).
+- Regra para o futuro: função usada em coluna calculada ou em índice de tabela que quem está logada atualiza precisa de `execute` para `authenticated`.
+

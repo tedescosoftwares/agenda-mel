@@ -111,7 +111,7 @@ export default function Saloes() {
           <div className="plat-grade-4 compacta">
             <Kpi Icon={PredioIcon} cor="rosa" n={ativos.filter((s) => s.tipo === 'salao').length} rotulo="salões" sub={`${(lista ?? []).filter((s) => s.tipo === 'salao' && !s.ativo).length} desativados`} />
             <Kpi Icon={UsersIcon} cor="roxo" n={ativos.filter((s) => s.tipo === 'autonoma').length} rotulo="autônomas" sub="agendas de uma pessoa" />
-            <Kpi Icon={TeamIcon} cor="rosa" n={ativos.reduce((a, s) => a + s.profissionais, 0)} rotulo="profissionais" sub="ativas nas unidades" />
+            <Kpi Icon={TeamIcon} cor="rosa" n={ativos.reduce((a, s) => a + s.profissionais, 0)} rotulo="agendas de profissionais" sub="com ou sem login; inclui a dona" />
             <Kpi Icon={UsersIcon} cor="roxo" n={ativos.reduce((a, s) => a + s.clientes, 0)} rotulo="clientes" sub="vinculadas" />
           </div>
 

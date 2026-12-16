@@ -71,7 +71,7 @@ export default function Pessoas() {
           <div className="plat-grade-5">
             <Kpi Icon={UsersIcon} cor="rosa" n={(lista ?? []).length} rotulo="pessoas" sub="Total na plataforma" />
             <Kpi Icon={UsersIcon} cor="rosa" n={n((p) => p.papel === 'cliente')} rotulo="clientes" sub={`${Math.round((n((p) => p.papel === 'cliente') / total) * 100)}% do total`} />
-            <Kpi Icon={TeamIcon} cor="roxo" n={n((p) => p.papel === 'profissional')} rotulo="profissionais" sub={`${Math.round((n((p) => p.papel === 'profissional') / total) * 100)}% do total`} />
+            <Kpi Icon={TeamIcon} cor="roxo" n={n((p) => p.papel === 'profissional')} rotulo="profissionais" sub="só as que têm login; a dona conta em admins" />
             <Kpi Icon={EngrenagemIcon} cor="azul" n={n((p) => p.papel === 'admin')} rotulo="admins" sub="donas de salão" />
             <Kpi Icon={LinkIcon} cor="carmim" n={n((p) => p.papel === 'cliente' && p.vinculos === 0)} rotulo="sem vínculo" sub="clientes fora de agenda" />
           </div>
@@ -80,7 +80,7 @@ export default function Pessoas() {
             <div className="plat-filtros dentro">
               <div className="plat-busca-local"><SearchIcon /><input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar por nome, e-mail ou telefone…" /></div>
               <div className="plat-chips">
-                {[['todos', `Todos ${(lista ?? []).length}`], ['cliente', `Clientes ${n((p) => p.papel === 'cliente')}`], ['profissional', `Profissionais ${n((p) => p.papel === 'profissional')}`], ['admin', `Admins ${n((p) => p.papel === 'admin')}`], ['dona_salao', `Donas de salão ${n((p) => p.negocio === 'salao')}`], ['dona_autonoma', `Autônomas ${n((p) => p.negocio === 'autonoma')}`], ['sem_vinculo', `Sem vínculo ${n((p) => p.papel === 'cliente' && p.vinculos === 0)}`], ['nunca_atendeu', 'Clientes sem atendimento'], ['recentes', 'Recentes'], ['cliente_app', `Clientes com app ${n((p) => detalhes.dados[p.id]?.sistemas_cliente?.length)}`], ['cliente_sem_app', 'Clientes sem app identificado'], ['app_instalado', 'MIMO Pro instalado'], ['app_nao_identificado', 'MIMO Pro não identificado']].map(([k, r]) => (
+                {[['todos', `Todos ${(lista ?? []).length}`], ['cliente', `Clientes ${n((p) => p.papel === 'cliente')}`], ['profissional', `Profissionais com login ${n((p) => p.papel === 'profissional')}`], ['admin', `Admins ${n((p) => p.papel === 'admin')}`], ['dona_salao', `Donas de salão ${n((p) => p.negocio === 'salao')}`], ['dona_autonoma', `Autônomas ${n((p) => p.negocio === 'autonoma')}`], ['sem_vinculo', `Sem vínculo ${n((p) => p.papel === 'cliente' && p.vinculos === 0)}`], ['nunca_atendeu', 'Clientes sem atendimento'], ['recentes', 'Recentes'], ['cliente_app', `Clientes com app ${n((p) => detalhes.dados[p.id]?.sistemas_cliente?.length)}`], ['cliente_sem_app', 'Clientes sem app identificado'], ['app_instalado', 'MIMO Pro instalado'], ['app_nao_identificado', 'MIMO Pro não identificado']].map(([k, r]) => (
                   <button key={k} className={'plat-chip' + (filtro === k ? ' ativo' : '')} onClick={() => { setFiltro(k); setPagina(1) }}>{r}</button>
                 ))}
               </div>

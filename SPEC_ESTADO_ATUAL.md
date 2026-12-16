@@ -1607,3 +1607,9 @@ Só front. `CopilotoAbordagem.jsx`: componente `Selo` (`pa-selo enviado|entregue
 - **Plataforma › Pessoas**: coluna "App" (era "MIMO Pro"); `AppDaPessoa` mostra `sistemas_cliente` quando a pessoa não tem `sistemas` do Pro; filtros `cliente_app` e `cliente_sem_app`. Sem a migração o campo não vem e a coluna mostra o traço de antes. No demo, `plataforma_pessoas_detalhes` passou a responder.
 - **Não faz**: não detecta desinstalação, não reconstrói instalações de quem não abriu o app, não guarda IP nem aparelho além do sistema (ios, android, computador).
 
+## Evolução 5.91.1 — rótulos dos dois números de profissionais
+
+- Plataforma › Salões: o cartão soma `professionals` ativas de cada salão (fichas, com ou sem `user_id`, inclusive a da dona). Rótulo: "agendas de profissionais".
+- Plataforma › Pessoas: o cartão e o filtro contam `profiles.role = 'profissional'`. Rótulo: "profissionais com login". A dona que atende tem papel `admin`.
+- Nenhuma conta mudou.
+

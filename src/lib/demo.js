@@ -114,7 +114,7 @@ function demoSinal() {
     // 5.98.0 (403): a chave é uma proposta até a dona declarar e registrar; depois, trocar é um pedido à Plataforma
     proposta: null, troca: null, troca_liberada: false,
     eventos: pronto ? [{ id: 1, salao: 'Studio Mel', evento: 'registrada', chave_tipo: 'CPF', chave: '11144477735', titular_nome: 'Mel Ramos Duarte', titular_doc: '***.444.777-**', detalhe: 'conferida por: banco', em: ha(199) }] : [],
-    config: { taxa_modo: 'pct', taxa_pct: 5, taxa_fixo_cents: 200, saque_tarifa_cents: 200 },
+    config: { taxa_modo: 'pct', taxa_pct: 5, taxa_fixo_cents: 200, saque_tarifa_cents: 200, pix_tarifa_cents: 199 },
     saldo_cents: pronto ? 13455 : 0, outros: {},
     sinal: { pagamento_modo: pronto ? 'obrigatorio' : 'nao', sinal_modo: 'pct', sinal_pct: 30, sinal_fixo_cents: null, politica: 'moderada' },
     saques: pronto ? [{ id: 'sq1', salon_id: 's1', salao: 'Studio Mel', valor_cents: 8720, tarifa_cents: 200, liquido_cents: 8520, status: 'pago', chave_tipo: 'CPF', chave: '11144477735', titular_nome: 'Mel Ramos Duarte', solicitado_em: ha(72), resolvido_em: ha(70), nota: null, erro: null, transfer_id: 'tra_demo' }] : [],
@@ -159,7 +159,7 @@ function painelDoSinal() {
   const motivo = !x.chave?.confere ? 'Registre a chave Pix do saque primeiro.' : jaHoje ? 'Você já pediu um saque hoje. É um por dia.' : x.saldo_cents <= x.config.saque_tarifa_cents ? 'O saldo precisa ser maior que a tarifa do saque.' : null
   return { liberado: true, ativo: x.ativo, no_ar: x.no_ar, termo_versao: 'sinal-2026-12b', termo_aceito_em: x.termo_aceito_em, eh_titular: true, documento: '11144477735', documento_tipo: 'CPF', chave: x.chave,
     proposta: x.proposta, troca_liberada: x.troca_liberada, troca: x.troca,
-    taxa: { modo: x.config.taxa_modo, pct: x.config.taxa_pct, fixo_cents: x.config.taxa_fixo_cents }, saque_tarifa_cents: x.config.saque_tarifa_cents,
+    taxa: { modo: x.config.taxa_modo, pct: x.config.taxa_pct, fixo_cents: x.config.taxa_fixo_cents }, saque_tarifa_cents: x.config.saque_tarifa_cents, pix_tarifa_cents: x.config.pix_tarifa_cents,
     saldo_cents: x.saldo_cents, pode_sacar: !motivo, motivo_saque: motivo, sinal: x.sinal, saques: x.saques, extrato: x.extrato }
 }
 function sinalDaPlataforma() {

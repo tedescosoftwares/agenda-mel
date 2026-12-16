@@ -45,6 +45,15 @@ export function valorDoSinal(regras, totalCents) {
   if (regras?.sinal_modo === 'fixo' && Number(regras?.sinal_fixo_cents) > 0) return Math.min(total, Math.max(100, Math.round(Number(regras.sinal_fixo_cents))))
   return Math.min(total, Math.max(100, Math.round(total * Number(regras?.sinal_pct ?? 100) / 100)))
 }
+// 5.99.0 (405): de um sinal de X, quanto fica com o salão? A taxa da MIMO é a conta de sinal_taxa_de (banco); a tarifa
+// do Pix é o valor de referência da Plataforma (o desconto real é o que a instituição de pagamento cobrar).
+export function simularSinal(valorCents, taxa, pixTarifaCents) {
+  const valor = Math.max(0, Math.round(Number(valorCents) || 0))
+  const bruta = taxa?.modo === 'fixo' ? Number(taxa?.fixo_cents ?? 0) : Math.round(valor * Number(taxa?.pct ?? 0) / 100)
+  const mimo = Math.max(0, Math.min(valor, bruta))
+  const pix = valor > 0 ? Math.max(0, Math.round(Number(pixTarifaCents) || 0)) : 0
+  return { valor, pix, mimo, fica: valor - pix - mimo }
+}
 export function textoSinalDe(regras) {
   if (regras?.sinal_modo === 'fixo' && Number(regras?.sinal_fixo_cents) > 0) return `um sinal de ${formatCents(regras.sinal_fixo_cents)}`
   return textoSinal(Number(regras?.sinal_pct ?? 100))

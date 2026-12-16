@@ -1681,3 +1681,9 @@ Só front. `CopilotoAbordagem.jsx`: componente `Selo` (`pa-selo enviado|entregue
 - Gravações diretas afetadas (`supabase.from('profiles').update`): `cpf` (`ClientePagamento`), `nascimento`, `avatar_url`, `accepts_reminders` (`ClientePerfil`, `EntradaDaVisita`), `aceita_email` (`AvisosPorEmail`).
 - Regra para o futuro: função usada em coluna calculada ou em índice de tabela que quem está logada atualiza precisa de `execute` para `authenticated`.
 
+## Evolução 5.99.0 — simulador do sinal (em teste)
+
+- `sinal_config.pix_tarifa_cents` (padrão 199): tarifa do Pix de referência. Não entra em conta nenhuma do banco (o saldo usa `pagamentos.liquido_cents`, informado pelo Asaas); serve ao simulador e ao texto "R$ 1,99 por sinal recebido". Sai em `sinal_painel().pix_tarifa_cents` e `plataforma_sinal().config.pix_tarifa_cents`; `plataforma_sinal_config_salvar` aceita o campo (0 a 2000).
+- `simularSinal(valorCents, taxa, pixTarifaCents)` em `packages/core/pagamento.js`: a mesma conta de `sinal_taxa_de` para a parte da MIMO; devolve `{ valor, pix, mimo, fica }`.
+- `SimuladorDoSinal` em `AdminSinal.jsx`: começa em `valorDoSinal(sinal, 10000)` (o valor fixo, ou a porcentagem de R$ 100,00) e acompanha o que for salvo enquanto a dona não digitar. Sem a migração 405 (campo ausente), o quadro não aparece.
+

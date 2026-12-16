@@ -514,6 +514,14 @@ cartão do contato e o flutuante); no app: `src/components/LinkSuporte.jsx`.
 >
 > **O modo master cria a agenda da dona (5.12.3, migração 310).** Na etapa Profissionais, o cartão "Você também atende?" mostrava o nome de quem estava logado; pelo modo master aparecia a pessoa da MIMO, e `dona_atender` recusava o clique. Agora `dona_atender` aceita também a Plataforma (a ficha criada é sempre a de `salons.owner_id`, nunca a de quem clicou), `salao_dona(salao)` devolve nome e foto da dona, e no modo master o cartão mostra a dona, com "A dona também atende?" e "Sim, criar a agenda dela".
 >
+> **Simulador do sinal (5.99.0; migração 405; B e A). EM TESTE.** Na tela do salão (`/admin/sinal` › Como cobrar), o
+> quadro "Quanto fica com você": a dona digita o valor de um sinal e vê a conta (o que a cliente paga, a tarifa do Pix
+> da instituição de pagamento, a taxa da MIMO e o que entra no saldo). Começa no sinal que está valendo, avisa quando
+> as tarifas levam 25% ou mais (ou o sinal inteiro) e explica que a tarifa do saque é por saque, não por sinal. A
+> tarifa do Pix usada na simulação é um valor de referência (`sinal_config.pix_tarifa_cents`, R$ 1,99), que a
+> Plataforma ajusta em Salões › Sinal por Pix; o desconto real de cada pagamento continua sendo o que o Asaas cobrar.
+> Ensaio: `supabase/ensaio_simulador_do_sinal.sql`.
+>
 > **A cliente volta a gravar o próprio perfil (5.98.1; migração 404; só o B).** Ao informar o CPF para pagar o sinal, a
 > tela mostrava `permission denied for function telefone_chave`. A coluna `profiles.phone_chave` é calculada por essa
 > função, que quem está logada não podia executar (042); desde que a tabela ganhou um gatilho de "antes de atualizar"

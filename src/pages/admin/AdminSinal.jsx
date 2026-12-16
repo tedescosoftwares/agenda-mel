@@ -4,7 +4,7 @@ import AdminShell from '../../components/AdminShell'
 import { useAuth } from '../../context/AuthContext'
 import { useDialogo } from '../../context/DialogoContext'
 import { supabase } from '../../lib/supabase'
-import { chamar, formatCents, valorDoSinal, POLITICAS_DO_SALAO, SINAL_TERMO_VERSAO } from '../../lib/pagamento'
+import { chamar, formatCents, valorDoSinal, simularSinal, POLITICAS_DO_SALAO, SINAL_TERMO_VERSAO } from '../../lib/pagamento'
 import '../../sinal-pix.css'
 
 // Sinal por Pix (5.97.0, migração 402). EM TESTE: só aparece para o salão que a Plataforma liberou.
@@ -107,6 +107,7 @@ export default function AdminSinal() {
             {s.pagamento_modo !== 'nao' && (
               <>
                 <ValorDoSinal s={s} salvar={salvarSinal} indo={indo} setErro={setErro} />
+                {d.pix_tarifa_cents != null && <SimuladorDoSinal d={d} />}
                 <div className="sp-campo"><span>Sua política de devolução <small>(aparece para a cliente antes de ela pagar)</small></span>
                   <div className="sp-opcoes dois" data-teste="sinal-politicas">{Object.entries(POLITICAS_DO_SALAO).map(([k, p]) => <button key={k} type="button" className={(s.politica ?? 'moderada') === k ? 'on' : ''} disabled={!!indo} onClick={() => salvarSinal({ politica_cancelamento: k })}><strong>{p.rotulo}</strong><span>{p.explica}</span></button>)}</div>
                   <small className="muted">Valendo agora: <b>{pol.rotulo}</b>. {pol.horas == null ? 'A cliente lê, antes de pagar, que o sinal não volta se ela cancelar ou faltar, e precisa aceitar.' : 'A devolução é feita por você, por fora do app.'} A MIMO só avisa as duas partes quando há cancelamento.</small>
@@ -126,7 +127,7 @@ export default function AdminSinal() {
             {!d.pode_sacar && d.motivo_saque && <small className="muted">{d.motivo_saque}</small>}
             <ul className="sp-taxas">
               <li><span>Taxa da MIMO hoje</span><b>{taxa}</b></li>
-              <li><span>Tarifa do Pix</span><b>descontada de cada sinal</b></li>
+              <li><span>Tarifa do Pix</span><b>{d.pix_tarifa_cents != null ? `${formatCents(d.pix_tarifa_cents)} por sinal recebido` : 'descontada de cada sinal'}</b></li>
               <li><span>Tarifa do saque</span><b>{formatCents(d.saque_tarifa_cents)} por saque</b></li>
               <li><span>Saques</span><b>um por dia, o saldo inteiro</b></li>
             </ul>
@@ -161,6 +162,39 @@ export default function AdminSinal() {
         )}
       </div>
     </AdminShell>
+  )
+}
+
+// 5.99.0 (405): "de um sinal de R$ X, quanto fica comigo?". A dona digita o valor e vê a conta: a tarifa do Pix (da
+// instituição de pagamento), a taxa da MIMO e o que entra no saldo. Começa no sinal que está valendo.
+function SimuladorDoSinal({ d }) {
+  const s = d.sinal ?? {}
+  const padrao = valorDoSinal(s, 10000)   // o sinal de hoje num serviço de R$ 100,00 (ou o valor fixo)
+  const [texto, setTexto] = useState(emReais(padrao))
+  const [mexeu, setMexeu] = useState(false)
+  useEffect(() => { if (!mexeu) setTexto(emReais(padrao)) }, [padrao, mexeu])
+  const r = simularSinal(paraCents(texto), d.taxa, d.pix_tarifa_cents)
+  const taxaMimo = d.taxa?.modo === 'fixo' ? 'valor fixo' : `${String(d.taxa?.pct ?? 0).replace('.', ',')}%`
+  const leva = r.valor > 0 ? Math.round((r.pix + r.mimo) * 100 / r.valor) : 0
+  return (
+    <div className="sp-campo sp-simulador" data-teste="sinal-simulador">
+      <span>Quanto fica com você <small>(simulador)</small></span>
+      <label className="sp-num">Num sinal de <span>R$</span> <input value={texto} inputMode="decimal" maxLength={9} onChange={(e) => { setMexeu(true); setTexto(e.target.value.replace(/[^0-9,]/g, '')) }} aria-label="Valor do sinal para simular" data-teste="sinal-simular-valor" /></label>
+      {r.valor >= 100 ? (
+        <>
+          <ul className="sp-conta">
+            <li><span>A cliente paga</span><b>{formatCents(r.valor)}</b></li>
+            <li><span>Tarifa do Pix <small>cobrada pela instituição de pagamento</small></span><b>− {formatCents(r.pix)}</b></li>
+            <li><span>Taxa da MIMO <small>{taxaMimo}</small></span><b>− {formatCents(r.mimo)}</b></li>
+            <li className={'total' + (r.fica <= 0 ? ' ruim' : '')}><span>Entra no seu saldo</span><b data-teste="sinal-simular-fica">{formatCents(r.fica)}</b></li>
+          </ul>
+          {r.fica <= 0
+            ? <p className="sp-aviso ruim"><CircleAlert size={16} /> <span><b>Com esse valor as tarifas levam o sinal inteiro.</b> Cobre um sinal maior.</span></p>
+            : leva >= 25 ? <p className="sp-aviso"><CircleAlert size={16} /> <span><b>As tarifas levam {leva}% desse sinal.</b> A tarifa do Pix é a mesma para qualquer valor, então quanto maior o sinal, menos ela pesa.</span></p> : null}
+        </>
+      ) : <small className="muted">Digite um valor a partir de R$ 1,00.</small>}
+      <small className="muted">A tarifa do Pix e a taxa da MIMO saem de <b>cada sinal recebido</b>. A tarifa do saque, {formatCents(d.saque_tarifa_cents)}, sai <b>uma vez por saque</b>, não por sinal: juntar vários sinais antes de sacar faz ela pesar menos. Horário sem sinal pelo app não paga nada.</small>
+    </div>
   )
 }
 

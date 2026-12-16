@@ -53,14 +53,14 @@ function Janela({ d, setD, ler, onFechar }) {
   const [indo, setIndo] = useState('')
   const [copiado, setCopiado] = useState('')
   const c = d.config ?? {}
-  const [cfg, setCfg] = useState({ taxa_modo: c.taxa_modo ?? 'pct', taxa_pct: String(c.taxa_pct ?? 0).replace('.', ','), fixo: String((c.taxa_fixo_cents ?? 0) / 100).replace('.', ','), saque: String((c.saque_tarifa_cents ?? 0) / 100).replace('.', ',') })
+  const [cfg, setCfg] = useState({ taxa_modo: c.taxa_modo ?? 'pct', taxa_pct: String(c.taxa_pct ?? 0).replace('.', ','), fixo: String((c.taxa_fixo_cents ?? 0) / 100).replace('.', ','), saque: String((c.saque_tarifa_cents ?? 0) / 100).replace('.', ','), pix: c.pix_tarifa_cents != null ? String(c.pix_tarifa_cents / 100).replace('.', ',') : '' })
   const fazer = async (nome, f) => { setIndo(nome); setErro(''); try { await f() } catch (e) { setErro(e.message) } finally { setIndo('') } }
   const rpc = async (nome, args) => { const { data, error } = await supabase.rpc(nome, args); if (error) throw new Error(error.message); if (data?.config) setD(data); return data }
 
   const salvar = () => fazer('cfg', async () => {
     const pct = Number(cfg.taxa_pct.replace(',', '.'))
     if (!(pct >= 0 && pct <= 50)) throw new Error('A porcentagem vai de 0 a 50.')
-    await rpc('plataforma_sinal_config_salvar', { cfg: { taxa_modo: cfg.taxa_modo, taxa_pct: pct, taxa_fixo_cents: paraCents(cfg.fixo), saque_tarifa_cents: paraCents(cfg.saque) } })
+    await rpc('plataforma_sinal_config_salvar', { cfg: { taxa_modo: cfg.taxa_modo, taxa_pct: pct, taxa_fixo_cents: paraCents(cfg.fixo), saque_tarifa_cents: paraCents(cfg.saque), ...(cfg.pix !== '' ? { pix_tarifa_cents: paraCents(cfg.pix) } : {}) } })
   })
   const liberar = async (s, ligar) => {
     const ok = await confirmar(ligar
@@ -113,9 +113,10 @@ function Janela({ d, setD, ler, onFechar }) {
               <label>Porcentagem (%)<input value={cfg.taxa_pct} inputMode="decimal" onChange={(e) => setCfg((x) => ({ ...x, taxa_pct: e.target.value }))} data-teste="sinal-pct" /></label>
               <label>Valor fixo (R$)<input value={cfg.fixo} inputMode="decimal" onChange={(e) => setCfg((x) => ({ ...x, fixo: e.target.value }))} /></label>
               <label>Tarifa do saque (R$)<input value={cfg.saque} inputMode="decimal" onChange={(e) => setCfg((x) => ({ ...x, saque: e.target.value }))} /></label>
+              {c.pix_tarifa_cents != null && <label>Tarifa do Pix no Asaas (R$)<input value={cfg.pix} inputMode="decimal" onChange={(e) => setCfg((x) => ({ ...x, pix: e.target.value }))} data-teste="sinal-pix-tarifa" /></label>}
               <button type="button" className="btn btn-primary" onClick={salvar} disabled={!!indo} data-teste="sinal-salvar-taxa">{indo === 'cfg' ? <LoaderCircle size={15} className="girando" /> : null} Salvar</button>
             </div>
-            <p className="pc-nota">Vale só o campo do modo escolhido. A taxa nova vale para os sinais pagos a partir de agora; os anteriores ficam com a taxa da época. A tarifa do Pix (do Asaas) é sempre descontada do salão.</p>
+            <p className="pc-nota">Vale só o campo do modo escolhido. A taxa nova vale para os sinais pagos a partir de agora; os anteriores ficam com a taxa da época. A tarifa do Pix (do Asaas) é sempre descontada do salão: o desconto real é o que o Asaas cobrar em cada Pix; o valor digitado aqui só alimenta o simulador e os textos da tela do salão.</p>
           </section>
 
           <section>

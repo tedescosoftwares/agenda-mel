@@ -514,6 +514,12 @@ cartão do contato e o flutuante); no app: `src/components/LinkSuporte.jsx`.
 >
 > **O modo master cria a agenda da dona (5.12.3, migração 310).** Na etapa Profissionais, o cartão "Você também atende?" mostrava o nome de quem estava logado; pelo modo master aparecia a pessoa da MIMO, e `dona_atender` recusava o clique. Agora `dona_atender` aceita também a Plataforma (a ficha criada é sempre a de `salons.owner_id`, nunca a de quem clicou), `salao_dona(salao)` devolve nome e foto da dona, e no modo master o cartão mostra a dona, com "A dona também atende?" e "Sim, criar a agenda dela".
 >
+> **Simulador do sinal, explicado (5.99.5; só o A). EM TESTE.** O quadro "Simulador: quanto fica com você" deixou de ser
+> só uma lista de números: atalhos de valor (R$ 10, 20, 30, 50), uma barra com as três partes (você, tarifa do Pix,
+> MIMO), o passo a passo com uma frase em cada linha (quem cobra a tarifa do Pix e por que ela é igual em qualquer
+> valor; o que é a taxa da MIMO), a porcentagem que fica com a dona e "E na hora de sacar?", com o que chega na conta
+> sacando 1 sinal ou juntando 5 ou 10. Sem migração.
+>
 > **O banco da chave e o saldo discriminado (5.99.4; migrações 409 e 410; B, 9 e A). EM TESTE.**
 > - **Banco da chave:** a consulta do titular no Asaas devolve também a instituição da chave. A conferência passa a
 >   mostrar **Banco**, titular e documento, com o aviso "confira antes de registrar: depois só o suporte da MIMO

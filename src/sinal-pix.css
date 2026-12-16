@@ -74,8 +74,39 @@
 .sp-num input:focus { outline: 0; border-color: #f8195e; }
 .sp-num input::placeholder { color: #d3cbd6; font-weight: 500; }
 .sp-atalhos small { font-size: 0.82rem; }
-/* 5.99.0: o simulador (de um sinal de X, quanto fica com o salão) */
-.sp-simulador { padding: 14px; border-radius: 16px; background: #fcfafc; border: 1.5px solid #ece7ee; }
+/* 5.99.0: o simulador (de um sinal de X, quanto fica com o salão). 5.99.5: passo a passo, barra e exemplo de saque */
+.sp-simulador { padding: 16px; border-radius: 16px; background: #fcfafc; border: 1.5px solid #ece7ee; gap: 12px; }
+.sp-sim-entrada { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; }
+.sp-barra { display: flex; height: 14px; border-radius: 999px; overflow: hidden; background: #f1ecf2; }
+.sp-barra i { display: block; height: 100%; min-width: 3px; }
+.sp-barra .voce, .sp-legenda .voce::before { background: #1fa866; }
+.sp-barra .pix, .sp-legenda .pix::before { background: #f0a93b; }
+.sp-barra .mimo, .sp-legenda .mimo::before { background: #f8195e; }
+.sp-legenda { list-style: none; margin: -4px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 0.8rem; color: #6f6876; }
+.sp-legenda li { display: inline-flex; align-items: center; gap: 6px; }
+.sp-legenda li::before { content: ''; width: 10px; height: 10px; border-radius: 3px; }
+.sp-passo-a-passo { list-style: none; margin: 0; padding: 0; display: grid; }
+.sp-passo-a-passo li { display: grid; grid-template-columns: auto 1fr auto; align-items: start; gap: 12px; padding: 12px 0; border-top: 1px solid #f0eaf1; }
+.sp-passo-a-passo li:first-child { border-top: 0; }
+.sp-passo-a-passo .n { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-size: 0.82rem; font-weight: 700; background: #f1ecf2; color: #6f6876; }
+.sp-passo-a-passo div { display: grid; gap: 2px; min-width: 0; }
+.sp-passo-a-passo div b { font-size: 0.94rem; color: #2a1830; }
+.sp-passo-a-passo div small { font-size: 0.82rem; line-height: 1.4; color: #6f6876; }
+.sp-passo-a-passo strong { font-size: 0.98rem; color: #2a1830; white-space: nowrap; padding-top: 2px; }
+.sp-passo-a-passo strong.menos { color: #a3103f; }
+.sp-passo-a-passo li.fim { border-top: 1.5px solid #d9cfdc; }
+.sp-passo-a-passo li.fim .n { background: #e2f7ec; color: #0d7a4f; }
+.sp-passo-a-passo li.fim strong { font-size: 1.25rem; color: #14864a; padding-top: 0; }
+.sp-passo-a-passo li.fim.ruim strong { color: #d4124f; }
+.sp-passo-a-passo li.fim.ruim .n { background: #fde2e8; color: #d4124f; }
+.sp-sim-saque { display: grid; gap: 8px; padding: 14px; border-radius: 14px; background: #fff; border: 1px solid #ece7ee; }
+.sp-sim-saque > b { font-size: 0.94rem; color: #2a1830; }
+.sp-sim-saque > small { font-size: 0.84rem; line-height: 1.45; color: #6f6876; }
+.sp-sim-saque ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.sp-sim-saque li { display: grid; gap: 2px; padding: 10px 12px; border-radius: 12px; background: #f6f2f7; }
+.sp-sim-saque li span { font-size: 0.8rem; color: #6f6876; }
+.sp-sim-saque li b { font-size: 0.95rem; color: #14864a; }
+.sp-sim-saque li b.ruim { color: #a3103f; font-size: 0.84rem; }
 .sp-conta { list-style: none; margin: 0; padding: 0; display: grid; max-width: 460px; }
 .sp-conta li { display: flex; justify-content: space-between; align-items: baseline; gap: 14px; padding: 8px 0; border-top: 1px solid #f0eaf1; font-size: 0.92rem; }
 .sp-conta li:first-child { border-top: 0; }
@@ -127,4 +158,4 @@
 .sp-aviso.ok { background: #ecf9f1; color: #0d6b45; }
 .sp-rotulo { display: grid; gap: 6px; font-size: 0.88rem; font-weight: 600; color: #3a2740; }
 .sp-rotulo textarea { font: inherit; font-weight: 400; padding: 11px 13px; border-radius: 12px; border: 1.5px solid #e4dbe1; resize: vertical; width: 100%; }
-@media (max-width: 640px) { .sp-opcoes, .sp-opcoes.dois, .sp-taxas { grid-template-columns: 1fr; } .sp-titular dl div { flex-direction: column; gap: 2px; } .sp-titular dd { text-align: left; } .sp-seg { justify-self: stretch; } }
+@media (max-width: 640px) { .sp-sim-saque ul { grid-template-columns: 1fr; } .sp-sim-saque li { grid-template-columns: 1fr auto; align-items: center; } .sp-opcoes, .sp-opcoes.dois, .sp-taxas { grid-template-columns: 1fr; } .sp-titular dl div { flex-direction: column; gap: 2px; } .sp-titular dd { text-align: left; } .sp-seg { justify-self: stretch; } }

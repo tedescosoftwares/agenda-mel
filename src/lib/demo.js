@@ -117,7 +117,7 @@ function demoSinal() {
     config: { taxa_modo: 'pct', taxa_pct: 5, taxa_fixo_cents: 200, saque_tarifa_cents: 200, pix_tarifa_cents: 199 },
     saldo_cents: pronto ? 13463 : 0, outros: {},
     sinal: { pagamento_modo: pronto ? 'obrigatorio' : 'nao', sinal_modo: 'pct', sinal_pct: 30, sinal_fixo_cents: null, politica: 'moderada' },
-    saques: pronto ? [{ id: 'sq1', salon_id: 's1', salao: 'Studio Mel', valor_cents: 8720, tarifa_cents: 200, liquido_cents: 8520, status: 'pago', chave_tipo: 'CPF', chave: '11144477735', titular_nome: 'Mel Ramos Duarte', solicitado_em: ha(72), resolvido_em: ha(70), nota: null, erro: null, transfer_id: 'tra_demo' }] : [],
+    saques: pronto ? [{ id: 'sq1', salon_id: 's1', salao: 'Studio Mel', valor_cents: 8720, tarifa_cents: 200, liquido_cents: 8520, status: 'pago', chave_tipo: 'CPF', chave: '11144477735', titular_nome: 'Mel Ramos Duarte', chave_banco: 'Banco Exemplo S.A.', solicitado_em: ha(72), resolvido_em: ha(70), nota: null, erro: null, transfer_id: 'tra_demo' }] : [],
     extrato: pronto ? [
       { id: 'e1', status: 'pago', quando: ha(3), valor_cents: 4500, tarifa_pix_cents: 199, taxa_mimo_cents: 225, liquido_cents: 4076, cancelado: false, cliente: 'Juliana Silva', servico: 'Escova modelada', dia: null, hora: null },
       { id: 'e2', status: 'pago', quando: ha(20), valor_cents: 6000, tarifa_pix_cents: 199, taxa_mimo_cents: 300, liquido_cents: 5501, cancelado: true, cliente: 'Carla Mendes', servico: 'Progressiva', dia: null, hora: null },
@@ -127,7 +127,7 @@ function demoSinal() {
   }
   // "saque": a dona acabou de pedir o saque do saldo todo (para a Plataforma ter o que enviar)
   if (modo === 'saque') {
-    _sinal.saques.unshift({ id: 'sq2', salon_id: 's1', salao: 'Studio Mel', valor_cents: 13463, tarifa_cents: 200, liquido_cents: 13263, status: 'solicitado', chave_tipo: 'CPF', chave: '11144477735', titular_nome: 'Mel Ramos Duarte', solicitado_em: ha(1), resolvido_em: null, nota: null, erro: null, transfer_id: null })
+    _sinal.saques.unshift({ id: 'sq2', salon_id: 's1', salao: 'Studio Mel', valor_cents: 13463, tarifa_cents: 200, liquido_cents: 13263, status: 'solicitado', chave_tipo: 'CPF', chave: '11144477735', titular_nome: 'Mel Ramos Duarte', chave_banco: 'Banco Exemplo S.A.', solicitado_em: ha(1), resolvido_em: null, nota: null, erro: null, transfer_id: null })
     _sinal.saldo_cents = 0
   }
   // "analise": termo aceito, e a chave informada espera a conferência da Plataforma (o banco não mostrou o titular)
@@ -176,6 +176,8 @@ function sinalDaPlataforma() {
       { id: 's2', nome: 'Espaço Bela', liberado: x.outros.s2 === true, ativo: false, termo_aceito_em: null, chave_tipo: null, chave_confere: false, titular_nome: null, no_ar: false, saldo_cents: 0 },
       { id: 's6', nome: 'Agenda Mel', liberado: x.outros.s6 === true, ativo: false, termo_aceito_em: null, chave_tipo: null, chave_confere: false, titular_nome: null, no_ar: false, saldo_cents: 0 },
     ], saques: x.saques, eventos: x.eventos.slice(0, 40),
+    resumo: (() => { const v = x.extrato.filter((m) => m.status === 'pago'); const soma = (c) => v.reduce((t, m) => t + m[c], 0)
+      return { sinais: v.length, bruto_cents: soma('valor_cents'), mimo_cents: soma('taxa_mimo_cents'), pix_cents: soma('tarifa_pix_cents'), saques_pagos_cents: x.saques.filter((q) => q.status === 'pago').reduce((t, q) => t + q.liquido_cents, 0) } })(),
     trocas: x.troca?.status === 'pedido' ? [{ id: x.troca.id, salon_id: 's1', salao: 'Studio Mel', motivo: x.troca.motivo, status: 'pedido', pedido_em: x.troca.pedido_em, chave_tipo: x.chave?.tipo, chave: x.chave?.chave, titular_nome: x.chave?.titular_nome, chave_registrada_em: x.chave?.registrada_em, pedido_por: 'Mel Tedesco' }] : [] }
 }
 

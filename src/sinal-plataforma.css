@@ -1,0 +1,75 @@
+/* 5.100.0: o Sinal por Pix na Plataforma (/plataforma/sinal). A Plataforma não tem modo escuro. */
+.sps-abas { margin: 0.2rem 0 1rem; flex-wrap: wrap; }
+.sps-conta { margin-left: 0.4rem; min-width: 1.35rem; padding: 0 0.4rem; height: 1.35rem; display: inline-grid; place-items: center; border-radius: 999px; background: var(--rosa); color: #fff; font-size: 0.75rem; font-weight: 700; }
+.sps-coluna { display: grid; gap: 1rem; }
+
+/* os três passos do envio manual */
+.sps-como { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.8rem; }
+.sps-como li { display: flex; gap: 0.7rem; align-items: flex-start; padding: 0.85rem 0.9rem; border-radius: 14px; background: var(--cinza-1); }
+.sps-como li > span { flex: none; width: 1.7rem; height: 1.7rem; border-radius: 50%; display: grid; place-items: center; background: #fff; color: var(--rosa); font-weight: 700; font-size: 0.85rem; border: 1px solid #ffc2d8; }
+.sps-como li div { display: grid; gap: 0.15rem; min-width: 0; }
+.sps-como b { font-size: 0.92rem; }
+.sps-como small { font-size: 0.82rem; line-height: 1.4; color: var(--texto-2); }
+
+/* a fila (saques e chaves): um cartão por item */
+.sps-fila { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.8rem; }
+.sps-fila > li { display: grid; gap: 0.75rem; padding: 1rem 1.1rem; border: 1px solid var(--fio); border-radius: 16px; background: #fff; }
+.sps-fila > li > header { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; flex-wrap: wrap; }
+.sps-fila > li > header > div { display: grid; gap: 0.1rem; min-width: 0; }
+.sps-fila > li > header b { font-size: 1.02rem; }
+.sps-fila time { font-size: 0.82rem; }
+.sps-valor { text-align: right; justify-items: end; }
+.sps-valor strong { font-size: 1.5rem; line-height: 1.1; color: #14864a; }
+.sps-valor small { font-size: 0.8rem; }
+.sps-etapas { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0.35rem 0.5rem; counter-reset: etapa; }
+.sps-etapas li { counter-increment: etapa; display: inline-flex; align-items: center; gap: 0.4rem; font-size: 0.82rem; font-weight: 600; color: #a0a4ad; padding: 0.3rem 0.7rem 0.3rem 0.35rem; border-radius: 999px; background: var(--cinza-1); }
+.sps-etapas li::before { content: counter(etapa); width: 1.25rem; height: 1.25rem; border-radius: 50%; display: grid; place-items: center; font-size: 0.72rem; background: #fff; color: #a0a4ad; }
+.sps-etapas li.feito { color: #0d7a4f; background: #e2f7ec; }
+.sps-etapas li.feito::before { content: '✓'; color: #0d7a4f; }
+.sps-etapas li.agora { color: #5b2bbf; background: #efe4ff; }
+.sps-etapas li.agora::before { color: #5b2bbf; }
+.sps-destino { display: grid; gap: 0.3rem; padding: 0.75rem 0.85rem; border-radius: 12px; background: var(--cinza-1); }
+.sps-destino > div { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
+.sps-destino code { font-size: 0.95rem; font-weight: 600; overflow-wrap: anywhere; }
+.sps-destino small { font-size: 0.82rem; }
+.sps-fila .pc-sinal-acoes .btn { display: inline-flex; align-items: center; gap: 0.35rem; }
+
+/* tabelas (saques resolvidos, salões) */
+.sps-rolagem { overflow-x: auto; }
+.sps-tabela td { padding: 0.75rem 0.8rem; border-bottom: 1px solid var(--fio); vertical-align: top; }
+.sps-tabela tr:last-child td { border-bottom: 0; }
+.sps-tabela .num { text-align: right; white-space: nowrap; }
+.sps-nota { display: block; margin-top: 0.25rem; font-size: 0.8rem; }
+.sps-chave { display: grid; gap: 0.1rem; justify-items: start; }
+.sps-chave small { font-size: 0.84rem; overflow-wrap: anywhere; }
+.sps-chave .plat-link { font-size: 0.8rem; margin-top: 0.15rem; }
+.sps-zerar { margin-top: 0.5rem; }
+/* numa célula de tabela o rótulo é "em linha" e perde o tamanho: sem isto a chave de liberar some */
+.sps-tabela .switch { display: inline-block; vertical-align: middle; }
+.sps-tabela .switch input:checked + span { background: #ffe1ec; border-color: var(--rosa); }
+.sps-tabela .switch input:checked + span::after { background: var(--rosa); }
+
+/* taxas */
+.sps-campos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.8rem; }
+.sps-campos label { display: grid; gap: 0.3rem; font-size: 0.84rem; font-weight: 600; }
+.sps-campos input { font: inherit; font-weight: 500; font-size: 1.05rem; padding: 0.6rem 0.75rem; border-radius: 12px; border: 1px solid var(--fio); width: 100%; }
+.sps-campos label small { font-weight: 400; font-size: 0.8rem; color: var(--texto-2); line-height: 1.35; }
+.sps-campos label.apagado input { background: var(--cinza-1); color: var(--texto-2); }
+.sps-exemplo { list-style: none; margin: 0; padding: 0; display: grid; max-width: 26rem; }
+.sps-exemplo li { display: flex; justify-content: space-between; gap: 1rem; padding: 0.5rem 0; border-top: 1px solid var(--fio); font-size: 0.92rem; }
+.sps-exemplo li:first-child { border-top: 0; }
+.sps-exemplo li.total { border-top: 1.5px solid var(--fio-forte); font-weight: 700; }
+.sps-exemplo li.total b { color: #14864a; font-size: 1.1rem; }
+.sps-salvo { display: inline-flex; align-items: center; gap: 0.3rem; color: #0d7a4f; font-weight: 600; font-size: 0.9rem; }
+
+/* histórico */
+.sps-historico { list-style: none; margin: 0; padding: 0; display: grid; }
+.sps-historico li { display: grid; gap: 0.2rem; padding: 0.7rem 0; border-top: 1px solid var(--fio); }
+.sps-historico li:first-child { border-top: 0; padding-top: 0; }
+.sps-historico li > div { display: flex; flex-wrap: wrap; align-items: center; gap: 0.45rem; font-size: 0.92rem; }
+.sps-historico small { font-size: 0.83rem; overflow-wrap: anywhere; }
+
+@media (max-width: 760px) {
+  .sps-como, .sps-campos { grid-template-columns: 1fr; }
+  .sps-valor { text-align: left; justify-items: start; }
+}

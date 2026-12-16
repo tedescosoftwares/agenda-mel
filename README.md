@@ -514,6 +514,19 @@ cartão do contato e o flutuante); no app: `src/components/LinkSuporte.jsx`.
 >
 > **O modo master cria a agenda da dona (5.12.3, migração 310).** Na etapa Profissionais, o cartão "Você também atende?" mostrava o nome de quem estava logado; pelo modo master aparecia a pessoa da MIMO, e `dona_atender` recusava o clique. Agora `dona_atender` aceita também a Plataforma (a ficha criada é sempre a de `salons.owner_id`, nunca a de quem clicou), `salao_dona(salao)` devolve nome e foto da dona, e no modo master o cartão mostra a dona, com "A dona também atende?" e "Sim, criar a agenda dela".
 >
+> **O Sinal por Pix em tela própria na Plataforma (5.100.0; migração 411; B e A). EM TESTE.** Saiu da janela dentro de
+> Salões e virou o item **Sinal por Pix** do menu (`/plataforma/sinal`), pensando no dia em que for de todos os salões:
+> - **Números no topo:** saques esperando (e quanto falta enviar), chaves esperando, saldo dos salões e a parte da MIMO
+>   nos últimos 30 dias.
+> - **Saques:** os três passos do envio manual explicados (enviar pelo Asaas, aprovar no app do Asaas, conferir), a fila
+>   com um cartão por saque (valor a enviar, chave, banco, titular, em que passo está) e a tabela dos já resolvidos.
+> - **Chaves Pix:** pedidos de troca e chaves para conferir. **Salões:** busca, filtros, situação, chave, saldo,
+>   liberar e zerar a chave. **Taxas:** taxa da MIMO, tarifas e o exemplo de quanto fica para o salão. **Histórico:**
+>   tudo o que aconteceu com as chaves.
+> - O quadro de Salões ficou como resumo, com o atalho para a tela; os avisos da equipe (saque pedido, chave para
+>   conferir, troca pedida) abrem a tela nova. O envio do saque **continua manual**. Ensaio:
+>   `supabase/ensaio_sinal_pix_na_plataforma.sql`.
+>
 > **Simulador do sinal, explicado (5.99.5; só o A). EM TESTE.** O quadro "Simulador: quanto fica com você" deixou de ser
 > só uma lista de números: atalhos de valor (R$ 10, 20, 30, 50), uma barra com as três partes (você, tarifa do Pix,
 > MIMO), o passo a passo com uma frase em cada linha (quem cobra a tarifa do Pix e por que ela é igual em qualquer

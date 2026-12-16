@@ -1712,3 +1712,11 @@ Só front. `CopilotoAbordagem.jsx`: componente `Selo` (`pa-selo enviado|entregue
 
 - `SimuladorDoSinal` (`AdminSinal.jsx`): atalhos de valor, barra proporcional (`.sp-barra`), passo a passo (`.sp-passo-a-passo`) e o bloco do saque (`n × entra no saldo − tarifa do saque`, para 1, 5 e 10 sinais). Mesma conta de `simularSinal`; sem mudança no banco.
 
+## Evolução 5.100.0 — o Sinal por Pix em tela própria na Plataforma (em teste)
+
+- Rota `/plataforma/sinal` (`src/pages/plataforma/Sinal.jsx`, estilos em `src/sinal-plataforma.css`), item "Sinal por Pix" no menu (`Shell.jsx`). Abas pela URL (`?aba=chaves|saloes|taxas|historico`; sem parâmetro, Saques). `SinalPixPlataforma.jsx` (quadro de Salões) virou resumo com `Link` para a tela.
+- `plataforma_sinal().resumo` (411): `sinais`, `bruto_cents`, `mimo_cents`, `pix_cents` dos pagamentos `mimo` pagos nos últimos 30 dias e `saques_pagos_cents` dos saques pagos no mesmo período.
+- `sinal_avisar_plataforma` e `sinal_saque_pedir` passam a notificar com `action_url = '/plataforma/sinal'`.
+- O envio do saque segue manual (`saque_enviar` cria a transferência, a aprovação é no app do Asaas, `saque_conferir` relê). Envio direto exigiria lista de IPs + evento crítico desativado no Asaas, com todas as chamadas saindo de IP fixo: fica para depois.
+- Detalhe de estilo: `.switch` dentro de célula de tabela precisa de `display: inline-block` (o rótulo em linha perde largura e altura).
+

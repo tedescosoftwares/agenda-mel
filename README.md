@@ -514,6 +514,13 @@ cartão do contato e o flutuante); no app: `src/components/LinkSuporte.jsx`.
 >
 > **O modo master cria a agenda da dona (5.12.3, migração 310).** Na etapa Profissionais, o cartão "Você também atende?" mostrava o nome de quem estava logado; pelo modo master aparecia a pessoa da MIMO, e `dona_atender` recusava o clique. Agora `dona_atender` aceita também a Plataforma (a ficha criada é sempre a de `salons.owner_id`, nunca a de quem clicou), `salao_dona(salao)` devolve nome e foto da dona, e no modo master o cartão mostra a dona, com "A dona também atende?" e "Sim, criar a agenda dela".
 >
+> **Agenda: "Não veio" no atendimento que concluiu sozinho (5.105.2; só o A).** Quando ninguém dá baixa e o horário
+> passa, o sistema conclui o atendimento. O banco deixa corrigir para falta por 72 horas (`dar_baixa`), mas o botão só
+> existia na tela Fechar o dia, que fica fora do menu da dona; na Agenda o cartão aparecia como concluído, só com
+> "WhatsApp". Agora o cartão aberto na visão do dia confere quem deu a baixa (`concluiuSozinho`) e, se foi o sistema e
+> ainda está no prazo, mostra o aviso "Concluído sozinho" e o botão **Não veio** (`naoVeioDepois`). Atendimento com
+> comanda fechada, ou concluído pela própria dona, continua sem o botão. Sem migração.
+>
 > **Implantação por script (modelo; não muda o app).** `supabase/modelo_implantacao_por_script.sql` é para o salão que
 > já criou a conta e tem a agenda num calendário ou caderno: cria os serviços, abre a agenda da dona, cadastra as
 > clientes sem WhatsApp (ninguém recebe mensagem; os avisos ficam silenciados) e lança os atendimentos, usando as

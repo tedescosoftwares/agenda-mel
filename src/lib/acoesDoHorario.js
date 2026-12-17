@@ -130,6 +130,26 @@ export async function decidirPedido(a, aceitou, confirmar) {
   return { ok: true }
 }
 
+// 5.105.2: o atendimento que o sistema concluiu sozinho (ninguém deu baixa e o horário passou) ainda pode virar "não
+// veio" por 3 dias. Antes isso só existia na tela Fechar o dia, que a dona não tem no menu: na Agenda o cartão
+// aparecia como concluído, sem ação nenhuma. `corrigivel` lê quem deu a baixa; o banco (dar_baixa) confere de novo.
+export const PRAZO_DE_CORRECAO_H = 72
+export async function concluiuSozinho(a, agora = Date.now()) {
+  const { data, error } = await supabase.from('appointments').select('status, baixa_por, date, end_time').eq('id', a.id).maybeSingle()
+  if (error || !data || data.status !== 'concluido' || data.baixa_por !== 'sistema') return false
+  return agora - fimDe(data) < PRAZO_DE_CORRECAO_H * 3600000
+}
+export async function naoVeioDepois(a, confirmar) {
+  const ok = await confirmar({
+    titulo: 'Ela não veio?',
+    texto: `O atendimento de ${nome(a)} foi concluído sozinho, porque o horário passou sem baixa. Marcar que ela não veio desfaz a conclusão e fica registrado como falta na ficha dela.`,
+    ok: 'Marcar falta', perigo: true,
+  })
+  if (!ok) return desistiu
+  const { error } = await supabase.rpc('dar_baixa', { appt: a.id, resultado: 'nao_veio' })
+  return error ? falhou(error) : { ok: true }
+}
+
 export async function perdoarFalta(a) {
   const { data, error } = await supabase.rpc('perdoar_falta', { appt_id: a.id })
   if (error) return falhou(error)

@@ -1779,3 +1779,9 @@ Só front. `CopilotoAbordagem.jsx`: componente `Selo` (`pa-selo enviado|entregue
 - `AdminServices.jsx`: `cats`, `semCategoria`, o contador do botão, a faixa de cartões, a janela "Suas categorias" e `alternarCategoria` usam as efetivas. Desmarcar a última categoria que tem serviço mostra um aviso e não grava.
 - `categoriasDoSalao` (a regra "sem escolha, todas as ativas") continua igual para as outras telas.
 
+## Evolução 5.105.2 — "Não veio" no cartão que concluiu sozinho
+
+- `acoesDoHorario.js`: `concluiuSozinho(a)` lê `status`, `baixa_por`, `date` e `end_time` do atendimento e devolve verdadeiro quando está `concluido` por `sistema` há menos de 72 horas; `naoVeioDepois(a, confirmar)` chama `dar_baixa(appt, 'nao_veio')`.
+- `QuadroDoDia.jsx` (modo agenda): ao abrir um cartão concluído sem comanda, consulta e mostra o aviso e o botão. O banco confere de novo (avaliação já feita ou indicação creditada continuam barrando).
+- Não mudou: no modo master, a tela Fechar o dia lista as baixas pendentes de todos os salões, porque `pendencias_de_baixa()` usa `is_admin_do_salao`, que vale para a Plataforma em qualquer salão.
+

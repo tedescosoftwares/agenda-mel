@@ -8,7 +8,7 @@ import { agruparPorCategoria, bate } from '../lib/categorias'
 import Avatar from './Avatar'
 import AvaliacoesDaProfissional from './AvaliacoesDaProfissional'
 import RemarcarHorario from './agenda/RemarcarHorario'
-import { informarValor, faltaValor, textoDoValor, concluirHorario, marcarFalta, perdoarFalta, jaComecou, passouDaTolerancia, zapDaCliente, moverNoBanco, pedeAviso } from '../lib/acoesDoHorario'
+import { informarValor, faltaValor, textoDoValor, concluirHorario, marcarFalta, perdoarFalta, jaComecou, passouDaTolerancia, zapDaCliente, moverNoBanco, pedeAviso, concluiuSozinho, naoVeioDepois } from '../lib/acoesDoHorario'
 
 // O quadro do dia (103): uma coluna por profissional, as horas descendo,
 // cada horário é um cartão que se arrasta para outra hora ou outra
@@ -49,6 +49,15 @@ export default function QuadroDoDia({ dia, agenda, semana = [], onTrocarDia, pro
   const [sombra, setSombra] = useState(null)              // { prof, inicio } enquanto arrasta
   const [novo, setNovo] = useState(null)                  // { prof, inicio } → modal de encaixe
   const [aberto, setAberto] = useState(null)              // cartão clicado
+  // 5.105.2: o cartão aberto foi concluído sozinho pelo sistema, há menos de 3 dias? Então ainda dá para marcar "não veio"
+  const [sozinho, setSozinho] = useState(null)             // id do cartão que pode ser corrigido
+  useEffect(() => {
+    setSozinho(null)
+    if (!aberto || aberto.status !== 'concluido' || aberto.comanda_id) return
+    let vivo = true
+    concluiuSozinho(aberto).then((sim) => { if (vivo && sim) setSozinho(aberto.id) }, () => {})
+    return () => { vivo = false }
+  }, [aberto])
   const [adicionarEm, setAdicionarEm] = useState(null)    // horário que vai ganhar mais um serviço
   const [erro, setErro] = useState('')
   const [ocupado, setOcupado] = useState(false)
@@ -332,6 +341,7 @@ export default function QuadroDoDia({ dia, agenda, semana = [], onTrocarDia, pro
                 </span>
               </div>
             )}
+            {ehAgenda && aberto.status === 'concluido' && sozinho === aberto.id && <p className="muted quadro-dica" data-teste="quadro-concluiu-sozinho">Concluído sozinho: o horário passou sem baixa. Se ela não veio, dá para corrigir por até 3 dias.</p>}
             {ehAgenda ? (() => {
               // 4.0 (agenda): as ações num bloco só, e nada (nem a linha) quando não sobra ação (concluído com comanda)
               const vivo = (aberto.status === 'pendente' || aberto.status === 'confirmado') && !aberto.comanda_id
@@ -340,6 +350,7 @@ export default function QuadroDoDia({ dia, agenda, semana = [], onTrocarDia, pro
                 faltaValor(aberto) && <button key="v" type="button" className="btn btn-primary" disabled={ocupado} onClick={() => acao(() => informarValor(aberto, pedirValor))}><CircleDollarSign size={15} /> Informar o valor</button>,
                 aberto.status === 'confirmado' && passouDaTolerancia(aberto, dia) && <button key="f" type="button" className="btn btn-ghost" disabled={ocupado} onClick={() => acao(() => marcarFalta(aberto, confirmar))}><UserX size={15} /> Não veio</button>,
                 aberto.status === 'faltou' && <button key="p" type="button" className="btn btn-ghost" disabled={ocupado} onClick={() => acao(() => perdoarFalta(aberto))}><RotateCcw size={15} /> Perdoar a falta</button>,
+                aberto.status === 'concluido' && sozinho === aberto.id && <button key="s" type="button" className="btn btn-ghost" disabled={ocupado} data-teste="quadro-nao-veio-depois" onClick={() => acao(() => naoVeioDepois(aberto, confirmar))}><UserX size={15} /> Não veio</button>,
                 vivo && <button key="r" type="button" className="btn btn-ghost" onClick={() => { setRemarcando(aberto); setAberto(null) }}><CalendarClock size={15} /> Remarcar</button>,
                 zapDaCliente(aberto) && <a key="w" className="btn btn-ghost" href={zapDaCliente(aberto)} target="_blank" rel="noopener noreferrer"><MessageCircle size={15} /> WhatsApp</a>,
                 vivo && <button key="a" type="button" className="btn btn-ghost" onClick={() => { setAdicionarEm(aberto); setAberto(null) }}><Plus size={15} /> Adicionar serviço</button>,

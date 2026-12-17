@@ -1737,3 +1737,8 @@ Só front. `CopilotoAbordagem.jsx`: componente `Selo` (`pa-selo enviado|entregue
 - Telas: `src/components/EnqueteDoSalao.jsx` (`useEnquete`, `JanelaDaEnquete`, montada em `AdminShell` ao lado das novidades; uma abertura por visita, espera a tela livre por até um minuto), `src/pages/plataforma/Enquetes.jsx` (rota `/plataforma/enquetes`), `src/enquetes.css`.
 - Demo: a janela do salão só aparece com `localStorage mimo-demo-enquete = "1"`; a tela inicial do demo está em configuração inicial, onde a enquete não entra.
 
+## Evolução 5.101.1 — "Serviço inteiro" como opção própria (em teste)
+
+- `ValorDoSinal` (`AdminSinal.jsx`): três jeitos (`pct`, `fixo`, `inteiro`). `inteiro` grava `{ sinal_modo: 'pct', sinal_pct: 100 }`; o estado salvo é lido como `inteiro` quando não é fixo e `sinal_pct >= 100`. Ao voltar para porcentagem, o campo começa em 50.
+- Textos: cartões de "Como cobrar" ("Só com Pix", "A cobrança fica pausada"), simulador ("A cliente paga pelo app", "por Pix recebido", "pagamentos").
+

@@ -514,6 +514,13 @@ cartão do contato e o flutuante); no app: `src/components/LinkSuporte.jsx`.
 >
 > **O modo master cria a agenda da dona (5.12.3, migração 310).** Na etapa Profissionais, o cartão "Você também atende?" mostrava o nome de quem estava logado; pelo modo master aparecia a pessoa da MIMO, e `dona_atender` recusava o clique. Agora `dona_atender` aceita também a Plataforma (a ficha criada é sempre a de `salons.owner_id`, nunca a de quem clicou), `salao_dona(salao)` devolve nome e foto da dona, e no modo master o cartão mostra a dona, com "A dona também atende?" e "Sim, criar a agenda dela".
 >
+> **"Serviço inteiro" como opção própria (5.101.1; só o A). EM TESTE.** Cobrar o serviço todo pelo app já funcionava
+> (era o atalho "O valor inteiro", 100%), mas ficava escondido dentro da porcentagem. Em `/admin/sinal` › Como cobrar,
+> "Quanto a cliente paga ao marcar" tem agora três opções: **Porcentagem**, **Valor fixo** e **Serviço inteiro**, esta
+> com a explicação de que nada fica para o atendimento e de que tarifas e política de devolução valem sobre o valor
+> todo. No banco continua sendo `sinal_modo = 'pct'` com `sinal_pct = 100` (digitar 100 na porcentagem cai na mesma
+> opção). O simulador e os cartões de "Como cobrar" falam em pagamento e em Pix, não só em sinal. Sem migração.
+>
 > **Enquetes para os salões (5.101.0; migração 413; B e A).** Para medir, antes de construir, se uma função interessa.
 > - **Plataforma › Enquetes:** a pergunta, uma explicação opcional, de 2 a 5 opções, campo de comentário opcional e
 >   quem responde (só a titular de cada salão, que é o padrão, ou todo o painel). Ao lado, a prévia de como a dona vê.

@@ -67,6 +67,8 @@
 .sp-seg { display: inline-grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; border-radius: 14px; background: #f5f0f6; justify-self: start; max-width: 100%; }
 .sp-seg button { border: 0; background: transparent; font: inherit; font-size: 0.9rem; font-weight: 600; color: #6f6876; padding: 9px 16px; border-radius: 11px; cursor: pointer; }
 .sp-seg button.on { background: #fff; color: #d4124f; box-shadow: 0 1px 4px rgba(42, 24, 48, 0.12); }
+.sp-seg.tres { grid-template-columns: repeat(3, 1fr); }
+.sp-inteiro { margin: 0; flex: 1 1 320px; font-size: 0.9rem; line-height: 1.45; color: #3a2740; padding: 12px 14px; border-radius: 14px; background: #f3effa; }
 .sp-valor-linha { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .sp-valor-linha .btn { display: inline-flex; align-items: center; gap: 6px; }
 .sp-num { display: inline-flex; align-items: center; gap: 8px; font-size: 0.95rem; color: #3a2740; font-weight: 600; }
@@ -158,4 +160,4 @@
 .sp-aviso.ok { background: #ecf9f1; color: #0d6b45; }
 .sp-rotulo { display: grid; gap: 6px; font-size: 0.88rem; font-weight: 600; color: #3a2740; }
 .sp-rotulo textarea { font: inherit; font-weight: 400; padding: 11px 13px; border-radius: 12px; border: 1.5px solid #e4dbe1; resize: vertical; width: 100%; }
-@media (max-width: 640px) { .sp-sim-saque ul { grid-template-columns: 1fr; } .sp-sim-saque li { grid-template-columns: 1fr auto; align-items: center; } .sp-opcoes, .sp-opcoes.dois, .sp-taxas { grid-template-columns: 1fr; } .sp-titular dl div { flex-direction: column; gap: 2px; } .sp-titular dd { text-align: left; } .sp-seg { justify-self: stretch; } }
+@media (max-width: 640px) { .sp-seg.tres button { padding: 9px 6px; font-size: 0.84rem; } .sp-sim-saque ul { grid-template-columns: 1fr; } .sp-sim-saque li { grid-template-columns: 1fr auto; align-items: center; } .sp-opcoes, .sp-opcoes.dois, .sp-taxas { grid-template-columns: 1fr; } .sp-titular dl div { flex-direction: column; gap: 2px; } .sp-titular dd { text-align: left; } .sp-seg { justify-self: stretch; } }

@@ -16,7 +16,7 @@ import '../../sinal-pix.css'
 // Registrou, travou: trocar é um pedido à MIMO, com o motivo.
 const TIPOS = [['CPF', 'CPF'], ['CNPJ', 'CNPJ'], ['PHONE', 'Celular'], ['EMAIL', 'E-mail'], ['EVP', 'Chave aleatória']]
 const EXEMPLO = { CPF: '000.000.000-00', CNPJ: '00.000.000/0000-00', PHONE: '(13) 99999-0000', EMAIL: 'voce@email.com', EVP: 'a chave aleatória, com os traços' }
-const MODOS = [['obrigatorio', 'Só com sinal', 'O horário só fica guardado depois que o Pix cai.'], ['opcional', 'A cliente escolhe', 'Ela pode pagar pelo app ou acertar com você no atendimento.'], ['nao', 'Não cobrar agora', 'O sinal fica pausado; o saldo e o saque continuam.']]
+const MODOS = [['obrigatorio', 'Só com Pix', 'O horário só fica guardado depois que o Pix cai.'], ['opcional', 'A cliente escolhe', 'Ela pode pagar pelo app ou acertar com você no atendimento.'], ['nao', 'Não cobrar agora', 'A cobrança fica pausada; o saldo e o saque continuam.']]
 const SAQUE = { solicitado: ['Pedido', 'espera'], aguardando_aprovacao: ['Sendo enviado', 'espera'], pago: ['Enviado', 'ok'], falhou: ['Não saiu', 'erro'], recusado: ['Não enviado', 'erro'] }
 const docBonito = (d) => (String(d ?? '').length === 14 ? String(d).replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/, '$1.$2.$3/$4-$5') : String(d ?? '').replace(/^(\d{3})(\d{3})(\d{3})(\d{2})$/, '$1.$2.$3-$4'))
 const quando = (v) => new Date(v).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })
@@ -229,12 +229,12 @@ function SimuladorDoSinal({ d }) {
   return (
     <div className="sp-campo sp-simulador" data-teste="sinal-simulador">
       <span>Simulador: quanto fica com você</span>
-      <small className="muted">Digite quanto você quer cobrar de sinal e veja para onde vai cada parte. É só uma conta: nada aqui muda o que está valendo.</small>
+      <small className="muted">Digite quanto você quer cobrar pelo app (um sinal ou o serviço inteiro) e veja para onde vai cada parte. É só uma conta: nada aqui muda o que está valendo.</small>
       <div className="sp-sim-entrada">
-        <label className="sp-num">Sinal de <span>R$</span> <input value={texto} inputMode="decimal" maxLength={9} onChange={(e) => { setMexeu(true); setTexto(e.target.value.replace(/[^0-9,]/g, '')) }} aria-label="Valor do sinal para simular" data-teste="sinal-simular-valor" /></label>
+        <label className="sp-num">Cobrando <span>R$</span> <input value={texto} inputMode="decimal" maxLength={9} onChange={(e) => { setMexeu(true); setTexto(e.target.value.replace(/[^0-9,]/g, '')) }} aria-label="Valor do sinal para simular" data-teste="sinal-simular-valor" /></label>
         <div className="sp-chips sp-atalhos">{[1000, 2000, 3000, 5000].map((c) => <button key={c} type="button" className={r.valor === c ? 'on' : ''} onClick={() => escolher(c)}>{formatCents(c).replace(',00', '')}</button>)}</div>
       </div>
-      {!fixoSalvo && <small className="muted">Hoje o seu sinal é {s.sinal_pct >= 100 ? 'o valor inteiro do serviço' : `${s.sinal_pct}% do serviço`}: um serviço de R$ 100,00 dá um sinal de {formatCents(padrao)}.</small>}
+      {!fixoSalvo && <small className="muted">{s.sinal_pct >= 100 ? `Hoje você cobra o serviço inteiro: num serviço de R$ 100,00 a cliente paga ${formatCents(padrao)} ao marcar.` : `Hoje o seu sinal é ${s.sinal_pct}% do serviço: um serviço de R$ 100,00 dá um sinal de ${formatCents(padrao)}.`}</small>}
 
       {r.valor >= 100 ? (
         <>
@@ -246,69 +246,77 @@ function SimuladorDoSinal({ d }) {
           <ul className="sp-legenda"><li className="voce">Você</li><li className="pix">Tarifa do Pix</li><li className="mimo">MIMO</li></ul>
 
           <ol className="sp-passo-a-passo">
-            <li><span className="n">1</span><div><b>A cliente paga o sinal pelo app</b><small>O Pix cai na hora e o horário fica confirmado.</small></div><strong>{formatCents(r.valor)}</strong></li>
-            <li><span className="n">2</span><div><b>Sai a tarifa do Pix</b><small>Um valor fixo por sinal recebido, que cobre o custo de processar o Pix. É o mesmo em qualquer sinal, pequeno ou grande.</small></div><strong className="menos">− {formatCents(r.pix)}</strong></li>
-            <li><span className="n">3</span><div><b>Sai a taxa da MIMO{fixoMimo ? '' : ` (${pctMimo})`}</b><small>{fixoMimo ? 'Um valor fixo por sinal' : `${pctMimo} do valor do sinal`}: é a parte da MIMO por cobrar, confirmar o pagamento e guardar o saldo para você.</small></div><strong className="menos">− {formatCents(r.mimo)}</strong></li>
-            <li className={'fim' + (r.fica <= 0 ? ' ruim' : '')}><span className="n">=</span><div><b>Entra no seu saldo</b><small>{r.fica > 0 ? `Você fica com ${fica}% desse sinal.` : 'Não sobra nada desse sinal.'}</small></div><strong data-teste="sinal-simular-fica">{formatCents(r.fica)}</strong></li>
+            <li><span className="n">1</span><div><b>A cliente paga pelo app</b><small>O Pix cai na hora e o horário fica confirmado.</small></div><strong>{formatCents(r.valor)}</strong></li>
+            <li><span className="n">2</span><div><b>Sai a tarifa do Pix</b><small>Um valor fixo por Pix recebido, que cobre o custo de processar o Pix. É o mesmo em qualquer valor, pequeno ou grande.</small></div><strong className="menos">− {formatCents(r.pix)}</strong></li>
+            <li><span className="n">3</span><div><b>Sai a taxa da MIMO{fixoMimo ? '' : ` (${pctMimo})`}</b><small>{fixoMimo ? 'Um valor fixo por Pix recebido' : `${pctMimo} do valor pago`}: é a parte da MIMO por cobrar, confirmar o pagamento e guardar o saldo para você.</small></div><strong className="menos">− {formatCents(r.mimo)}</strong></li>
+            <li className={'fim' + (r.fica <= 0 ? ' ruim' : '')}><span className="n">=</span><div><b>Entra no seu saldo</b><small>{r.fica > 0 ? `Você fica com ${fica}% desse valor.` : 'Não sobra nada desse valor.'}</small></div><strong data-teste="sinal-simular-fica">{formatCents(r.fica)}</strong></li>
           </ol>
 
           {r.fica <= 0
-            ? <p className="sp-aviso ruim"><CircleAlert size={16} /> <span><b>Com esse valor as tarifas levam o sinal inteiro.</b> Cobre um sinal maior.</span></p>
-            : leva >= 25 ? <p className="sp-aviso"><CircleAlert size={16} /> <span><b>As tarifas levam {leva}% desse sinal.</b> Como a tarifa do Pix é a mesma para qualquer valor, um sinal maior rende proporcionalmente mais.</span></p> : null}
+            ? <p className="sp-aviso ruim"><CircleAlert size={16} /> <span><b>Com esse valor as tarifas levam tudo.</b> Cobre um valor maior.</span></p>
+            : leva >= 25 ? <p className="sp-aviso"><CircleAlert size={16} /> <span><b>As tarifas levam {leva}% desse valor.</b> Como a tarifa do Pix é a mesma para qualquer valor, cobrar mais rende proporcionalmente mais.</span></p> : null}
 
           {r.fica > 0 && (
             <div className="sp-sim-saque" data-teste="sinal-simular-saque">
               <b>E na hora de sacar?</b>
-              <small>O saque custa {formatCents(saque)} <b>por saque</b>, não por sinal. Você saca quando quiser (um por dia), e quanto mais sinais junta antes, menos essa tarifa pesa. Com sinais deste valor:</small>
+              <small>O saque custa {formatCents(saque)} <b>por saque</b>, não por pagamento. Você saca quando quiser (um por dia), e quanto mais pagamentos junta antes, menos essa tarifa pesa. Com pagamentos deste valor:</small>
               <ul>{[1, 5, 10].map((n) => { const chega = n * r.fica - saque; return (
-                <li key={n}><span>{n === 1 ? 'Sacando 1 sinal' : `Juntando ${n} sinais`}</span><b className={chega <= 0 ? 'ruim' : ''}>{chega > 0 ? `chegam ${formatCents(chega)}` : 'não cobre a tarifa do saque'}</b></li>
+                <li key={n}><span>{n === 1 ? 'Sacando 1 pagamento' : `Juntando ${n} pagamentos`}</span><b className={chega <= 0 ? 'ruim' : ''}>{chega > 0 ? `chegam ${formatCents(chega)}` : 'não cobre a tarifa do saque'}</b></li>
               ) })}</ul>
             </div>
           )}
         </>
       ) : <small className="muted">Digite um valor a partir de R$ 1,00.</small>}
-      <small className="muted">Horário marcado sem sinal pelo app não paga nada. As tarifas usadas aqui são as que valem hoje; o desconto de cada pagamento aparece no seu saldo, sinal por sinal.</small>
+      <small className="muted">Horário marcado sem pagamento pelo app não paga nada. As tarifas usadas aqui são as que valem hoje; o desconto de cada pagamento aparece no seu saldo, sinal por sinal.</small>
     </div>
   )
 }
 
-// O valor do sinal: porcentagem do serviço (qualquer uma, de 1 a 100) ou um valor fixo por horário. Nada vale antes
+// Quanto a cliente paga ao marcar: um sinal (porcentagem do serviço, de 1 a 100, ou valor fixo) ou o serviço inteiro
+// (5.101.1: opção própria; no banco é sinal_modo 'pct' com sinal_pct 100). Nada vale antes
 // do "Salvar"; a linha "Valendo agora" mostra sempre o que está gravado.
 function ValorDoSinal({ s, salvar, indo, setErro }) {
   const fixoSalvo = s.sinal_modo === 'fixo' && s.sinal_fixo_cents > 0
-  const [jeito, setJeito] = useState(fixoSalvo ? 'fixo' : 'pct')
-  const [pct, setPct] = useState(String(s.sinal_pct ?? 50))
+  const inteiroSalvo = !fixoSalvo && Number(s.sinal_pct) >= 100
+  const jeitoSalvo = fixoSalvo ? 'fixo' : inteiroSalvo ? 'inteiro' : 'pct'
+  // 5.101.1: "Serviço inteiro" é uma opção própria (antes era só o atalho de 100% dentro da porcentagem)
+  const [jeito, setJeito] = useState(jeitoSalvo)
+  const [pct, setPct] = useState(String(inteiroSalvo ? 50 : s.sinal_pct ?? 50))
   const [fixo, setFixo] = useState(s.sinal_fixo_cents ? emReais(s.sinal_fixo_cents) : '')
-  useEffect(() => { setJeito(fixoSalvo ? 'fixo' : 'pct'); setPct(String(s.sinal_pct ?? 50)); setFixo(s.sinal_fixo_cents ? emReais(s.sinal_fixo_cents) : '') }, [fixoSalvo, s.sinal_pct, s.sinal_fixo_cents])
+  useEffect(() => { setJeito(jeitoSalvo); setPct(String(inteiroSalvo ? 50 : s.sinal_pct ?? 50)); setFixo(s.sinal_fixo_cents ? emReais(s.sinal_fixo_cents) : '') }, [jeitoSalvo, inteiroSalvo, s.sinal_pct, s.sinal_fixo_cents])
   const nPct = Number(pct)
   const cFixo = paraCents(fixo)
-  const mudou = jeito === 'pct' ? fixoSalvo || nPct !== s.sinal_pct : !fixoSalvo || cFixo !== s.sinal_fixo_cents
+  const mudou = jeito === 'pct' ? jeitoSalvo !== 'pct' || nPct !== s.sinal_pct : jeito === 'fixo' ? !fixoSalvo || cFixo !== s.sinal_fixo_cents : !inteiroSalvo
   const gravarPct = (n) => {
     if (!(Number.isInteger(n) && n >= 1 && n <= 100)) { setErro('A porcentagem do sinal é um número inteiro de 1 a 100.'); return }
     salvar({ sinal_modo: 'pct', sinal_pct: n })
   }
   const gravar = () => {
+    if (jeito === 'inteiro') { salvar({ sinal_modo: 'pct', sinal_pct: 100 }); return }
     if (jeito === 'pct') { gravarPct(nPct); return }
     if (!(cFixo >= 100)) { setErro('Diga o valor fixo do sinal, a partir de R$ 1,00.'); return }
     salvar({ sinal_modo: 'fixo', sinal_fixo_cents: cFixo })
   }
   const exemplo = valorDoSinal(s, 10000)
   return (
-    <div className="sp-campo" data-teste="sinal-valor"><span>Valor do sinal</span>
-      <div className="sp-seg" role="radiogroup" aria-label="Como calcular o sinal">
-        <button type="button" role="radio" aria-checked={jeito === 'pct'} className={jeito === 'pct' ? 'on' : ''} onClick={() => setJeito('pct')} data-teste="sinal-jeito-pct">Porcentagem do serviço</button>
+    <div className="sp-campo" data-teste="sinal-valor"><span>Quanto a cliente paga ao marcar</span>
+      <div className="sp-seg tres" role="radiogroup" aria-label="Quanto a cliente paga ao marcar">
+        <button type="button" role="radio" aria-checked={jeito === 'pct'} className={jeito === 'pct' ? 'on' : ''} onClick={() => setJeito('pct')} data-teste="sinal-jeito-pct">Porcentagem</button>
         <button type="button" role="radio" aria-checked={jeito === 'fixo'} className={jeito === 'fixo' ? 'on' : ''} onClick={() => setJeito('fixo')} data-teste="sinal-jeito-fixo">Valor fixo</button>
+        <button type="button" role="radio" aria-checked={jeito === 'inteiro'} className={jeito === 'inteiro' ? 'on' : ''} onClick={() => setJeito('inteiro')} data-teste="sinal-jeito-inteiro">Serviço inteiro</button>
       </div>
       <form className="sp-valor-linha" onSubmit={(e) => { e.preventDefault(); gravar() }}>
         {jeito === 'pct' ? (
-          <label className="sp-num"><input value={pct} inputMode="numeric" maxLength={3} onChange={(e) => setPct(e.target.value.replace(/\D/g, ''))} aria-label="Porcentagem do sinal" data-teste="sinal-pct-campo" /> <span>% do serviço</span></label>
+          <label className="sp-num"><input value={pct} inputMode="numeric" maxLength={3} onChange={(e) => setPct(e.target.value.replace(/\D/g, ''))} aria-label="Porcentagem do sinal" data-teste="sinal-pct-campo" /> <span>% do serviço, como sinal</span></label>
+        ) : jeito === 'fixo' ? (
+          <label className="sp-num"><span>R$</span> <input value={fixo} inputMode="decimal" placeholder="20,00" maxLength={9} onChange={(e) => setFixo(e.target.value.replace(/[^0-9,]/g, ''))} aria-label="Valor fixo do sinal" data-teste="sinal-fixo-campo" /> <span>de sinal, por horário</span></label>
         ) : (
-          <label className="sp-num"><span>R$</span> <input value={fixo} inputMode="decimal" placeholder="20,00" maxLength={9} onChange={(e) => setFixo(e.target.value.replace(/[^0-9,]/g, ''))} aria-label="Valor fixo do sinal" data-teste="sinal-fixo-campo" /> <span>por horário</span></label>
+          <p className="sp-inteiro" data-teste="sinal-inteiro-explica"><b>A cliente paga o serviço todo por Pix ao marcar.</b> Nada fica para acertar no atendimento. As tarifas e a sua política de devolução passam a valer sobre o valor inteiro do serviço.</p>
         )}
         <button className="btn btn-primary" disabled={!!indo || !mudou} data-teste="sinal-valor-salvar">{indo === 'sinal' ? <LoaderCircle size={15} className="girando" /> : null} Salvar</button>
       </form>
-      {jeito === 'pct' && <div className="sp-chips sp-atalhos"><small className="muted">Atalhos:</small>{[20, 30, 50, 100].map((p) => <button key={p} type="button" className={!fixoSalvo && s.sinal_pct === p ? 'on' : ''} disabled={!!indo} onClick={() => { setPct(String(p)); gravarPct(p) }}>{p === 100 ? 'O valor inteiro' : `${p}%`}</button>)}</div>}
-      <small className="muted" data-teste="sinal-valendo">Valendo agora: <b>{fixoSalvo ? `${formatCents(s.sinal_fixo_cents)} por horário` : s.sinal_pct >= 100 ? 'o valor inteiro do serviço' : `${s.sinal_pct}% do serviço`}</b>. Num serviço de R$ 100,00, a cliente paga {formatCents(exemplo)} ao marcar.{fixoSalvo ? ' Se o serviço custar menos que o sinal, ela paga o valor do serviço.' : ''}{mudou ? ' O que você mudou acima ainda não foi salvo.' : ''}</small>
+      {jeito === 'pct' && <div className="sp-chips sp-atalhos"><small className="muted">Atalhos:</small>{[20, 30, 50].map((p) => <button key={p} type="button" className={jeitoSalvo === 'pct' && s.sinal_pct === p ? 'on' : ''} disabled={!!indo} onClick={() => { setPct(String(p)); gravarPct(p) }}>{p}%</button>)}</div>}
+      <small className="muted" data-teste="sinal-valendo">Valendo agora: <b>{fixoSalvo ? `sinal de ${formatCents(s.sinal_fixo_cents)} por horário` : inteiroSalvo ? 'o serviço inteiro' : `sinal de ${s.sinal_pct}% do serviço`}</b>. Num serviço de R$ 100,00, a cliente paga {formatCents(exemplo)} ao marcar{inteiroSalvo ? ' e nada no atendimento' : ''}.{fixoSalvo ? ' Se o serviço custar menos que o sinal, ela paga o valor do serviço.' : ''}{mudou ? ' O que você mudou acima ainda não foi salvo.' : ''}</small>
     </div>
   )
 }

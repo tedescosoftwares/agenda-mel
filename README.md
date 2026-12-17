@@ -514,6 +514,14 @@ cartão do contato e o flutuante); no app: `src/components/LinkSuporte.jsx`.
 >
 > **O modo master cria a agenda da dona (5.12.3, migração 310).** Na etapa Profissionais, o cartão "Você também atende?" mostrava o nome de quem estava logado; pelo modo master aparecia a pessoa da MIMO, e `dona_atender` recusava o clique. Agora `dona_atender` aceita também a Plataforma (a ficha criada é sempre a de `salons.owner_id`, nunca a de quem clicou), `salao_dona(salao)` devolve nome e foto da dona, e no modo master o cartão mostra a dona, com "A dona também atende?" e "Sim, criar a agenda dela".
 >
+> **Implantação por script (modelo; não muda o app).** `supabase/modelo_implantacao_por_script.sql` é para o salão que
+> já criou a conta e tem a agenda num calendário ou caderno: cria os serviços, abre a agenda da dona, cadastra as
+> clientes sem WhatsApp (ninguém recebe mensagem; os avisos ficam silenciados) e lança os atendimentos, usando as
+> funções do painel (`encaixar_atendimento`, `adicionar_servico_ao_horario`, `dona_atender`). Roda no SQL Editor: com
+> `simular = true` faz tudo, mostra o resumo como mensagem de erro e desfaz; com `false` grava de uma vez. Pode rodar
+> de novo sem duplicar. O modelo traz dados fictícios; o script de um salão de verdade não entra no repositório.
+> `aplicar.sh` não toca nele (só aplica arquivos numerados).
+>
 > **Categorias: o falso "11 escolhidas" (5.105.1; só o A).** Salão sem escolha gravada em `categorias_escolhidas` (quem
 > entrou pela implantação no WhatsApp, por exemplo) caía na regra antiga "sem escolha valem todas": a tela de Serviços
 > mostrava as 11 categorias da MIMO e escrevia "11 escolhidas", mas na janela "Suas categorias" nenhuma estava

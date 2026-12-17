@@ -83,3 +83,15 @@ export function capaPadrao(nome) {
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="400"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient></defs><rect width="1200" height="400" fill="url(#g)"/><circle cx="1040" cy="60" r="150" fill="rgba(255,255,255,0.16)"/><circle cx="160" cy="380" r="200" fill="rgba(255,255,255,0.10)"/></svg>`
   return 'data:image/svg+xml;utf8,' + encodeURIComponent(svg)
 }
+
+// 5.105.1: as categorias da MIMO que valem para um salão. Com escolha gravada (ids que existem, fora "Outros"), é a
+// escolha. Sem escolha gravada, são as que já têm serviço dele (`contagens`: id da categoria → quantos serviços, já
+// somando as subcategorias). Sem escolha e sem serviço, nenhuma. Antes a tela tratava "sem escolha" como "todas".
+export function escolhidasEfetivas(cats, escolhidas, contagens = {}) {
+  const daMimo = (cats ?? []).filter((c) => !c.salon_id && c.slug !== 'outros')
+  const ids = new Set(daMimo.map((c) => c.id))
+  const gravadas = Array.isArray(escolhidas) ? escolhidas : []
+  if (gravadas.some((id) => ids.has(id))) return gravadas
+  return daMimo.filter((c) => !c.pai_id && (contagens[c.id] ?? 0) > 0).map((c) => c.id)
+}
+

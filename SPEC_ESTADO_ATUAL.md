@@ -1773,3 +1773,9 @@ Só front. `CopilotoAbordagem.jsx`: componente `Selo` (`pa-selo enviado|entregue
 - Textos: estado "Cobrando pelo app"; tarifas "por Pix recebido" e "de cada pagamento"; "Pagamentos recebidos"; política `sem_devolucao` com rótulo "Sem devolução"; `textoPoliticaDoSalao` fala em "valor pago". Termo do salão na versão `sinal-2026-12d` (mesmo conteúdo, dizendo "pagamento, seja sinal ou serviço inteiro"); quem já aceitou não aceita de novo.
 - 416: `create or replace` de 9 funções só com o texto trocado; permissões preservadas.
 
+## Evolução 5.105.1 — Categorias: sem escolha gravada não são "todas"
+
+- `escolhidasEfetivas(cats, escolhidas, contagens)`: a escolha gravada quando tem algum id válido; senão, as categorias principais da MIMO com serviço do salão; senão, nenhuma.
+- `AdminServices.jsx`: `cats`, `semCategoria`, o contador do botão, a faixa de cartões, a janela "Suas categorias" e `alternarCategoria` usam as efetivas. Desmarcar a última categoria que tem serviço mostra um aviso e não grava.
+- `categoriasDoSalao` (a regra "sem escolha, todas as ativas") continua igual para as outras telas.
+

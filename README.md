@@ -514,6 +514,14 @@ cartão do contato e o flutuante); no app: `src/components/LinkSuporte.jsx`.
 >
 > **O modo master cria a agenda da dona (5.12.3, migração 310).** Na etapa Profissionais, o cartão "Você também atende?" mostrava o nome de quem estava logado; pelo modo master aparecia a pessoa da MIMO, e `dona_atender` recusava o clique. Agora `dona_atender` aceita também a Plataforma (a ficha criada é sempre a de `salons.owner_id`, nunca a de quem clicou), `salao_dona(salao)` devolve nome e foto da dona, e no modo master o cartão mostra a dona, com "A dona também atende?" e "Sim, criar a agenda dela".
 >
+> **Categorias: o falso "11 escolhidas" (5.105.1; só o A).** Salão sem escolha gravada em `categorias_escolhidas` (quem
+> entrou pela implantação no WhatsApp, por exemplo) caía na regra antiga "sem escolha valem todas": a tela de Serviços
+> mostrava as 11 categorias da MIMO e escrevia "11 escolhidas", mas na janela "Suas categorias" nenhuma estava
+> marcada. Marcar uma deixava só ela; desmarcar voltava às 11. Agora, sem escolha gravada, valem as categorias em que
+> o salão já tem serviço (`escolhidasEfetivas`, em `packages/core/categorias.js`): é o que a faixa, o contador e a
+> janela mostram, e a primeira marcação grava a partir delas. Sem escolha e sem serviço, o botão volta a dizer "Escolha
+> suas categorias". A única categoria marcada, se tiver serviço, não sai (aviso na janela). Nada muda no banco.
+>
 > **"Sinal por Pix" virou "Pix pelo app" (5.105.0; migração 416; B e A). EM TESTE.** O recurso cobra um sinal ou o
 > serviço inteiro, e o nome antigo só falava do sinal. O nome mora em `NOME_PIX` (`packages/core/pagamento.js`) e
 > aparece no menu do salão, no título de `/admin/sinal` e na Plataforma (as rotas e as funções do banco continuam

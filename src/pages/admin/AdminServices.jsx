@@ -13,7 +13,7 @@ import { useCategorias, categoriasDoSalao, agruparPorCategoria, bate, capaPadrao
 import { ajustarCriativo } from '../../lib/imagem'
 import Portal from '../../components/Portal'
 import NovaCategoria from '../../components/NovaCategoria'
-import { soPrincipais, subcategoriasDe, pertenceA, contarPorCategoria, categoriaMae } from '../../lib/categorias'
+import { soPrincipais, subcategoriasDe, pertenceA, contarPorCategoria, categoriaMae, escolhidasEfetivas } from '../../lib/categorias'
 import { EscolherCategoriaDoServico, CamposDeCategoria, NomeComSugestoes } from '../../components/CategoriaDoServico'
 import { MelFala, useFalaDaMel } from '../../components/CadastroDeServico'
 import APartirOpcao from '../../components/APartirOpcao'
@@ -123,15 +123,24 @@ export default function AdminServices() {
   useEffect(() => { setEscolhidas(Array.isArray(salao?.categorias_escolhidas) ? salao.categorias_escolhidas : []) }, [salao?.categorias_escolhidas])
   const [escolhendoCats, setEscolhendoCats] = useState(false)
   const [avisoCats, setAvisoCats] = useState(false)   // tentou cadastrar serviço sem categoria
+  const [avisoUltima, setAvisoUltima] = useState('')  // 5.105.1: tentou desmarcar a única categoria, e ela tem serviço
   const [filtroCat, setFiltroCat] = useState('')
   const [trocandoCat, setTrocandoCat] = useState(false)   // 5.13: os cartões de categoria abertos por cima do formulário
   const [outro, setOutro] = useState(null)                // 5.13: { nome, mae }: "cadastrar outro em …" depois de salvar
   const [filtroSub, setFiltroSub] = useState('')   // 5.12.2: dentro da principal escolhida, só uma subcategoria
   const catsVivas = [...catsTodas.filter((c) => !catsExtra.some((e) => e.id === c.id)), ...catsExtra].filter((c) => !c.apagada)
-  const cats = categoriasDoSalao(catsVivas, salao?.id, escolhidas)
-  const semCategoria = catsVivas.length > 0 && !temCategoria(catsVivas, salao?.id, escolhidas)
   // 5.12.2: a categoria principal soma os serviços das subcategorias dela; a faixa de cima mostra só as principais
   const contagens = contarPorCategoria(services, catsVivas)
+  // 5.105.1: salão sem escolha gravada (quem entrou pela implantação no WhatsApp, por exemplo). A regra antiga, "sem
+  // escolha valem todas", fazia a tela mostrar as 11 categorias da MIMO e escrever "11 escolhidas", com nenhuma marcada
+  // por dentro: marcar uma deixava só ela, desmarcar voltava às 11. Agora, sem escolha gravada, as categorias do salão
+  // são as que já têm serviço dele; a primeira marcação grava a partir delas. Sem escolha e sem serviço, nenhuma.
+  const efetivas = escolhidasEfetivas(catsVivas, escolhidas, contagens)
+  const semEscolha = efetivas.length === 0
+  const cats = categoriasDoSalao(catsVivas, salao?.id, efetivas)
+  const semCategoria = catsVivas.length > 0 && !temCategoria(catsVivas, salao?.id, efetivas)
+  // as que contam como "escolhidas" na tela: as da MIMO só quando há escolha (ou serviço), e as criadas pelo salão
+  const nEscolhidas = cats.filter((c) => c.slug !== 'outros' && (c.salon_id || !semEscolha)).length
   const principais = soPrincipais(cats)
   // 5.13.1: nos cartões do cadastro aparecem TODAS as categorias: primeiro as que o salão já usa, depois as outras da
   // MIMO. Escolher uma que ainda não era do salão passa a incluí-la nas escolhidas.
@@ -140,12 +149,15 @@ export default function AdminServices() {
     ...principais.filter((c) => c.slug !== 'outros'),
     ...catsVivas.filter((c) => !c.salon_id && !c.pai_id && c.ativa !== false && c.slug !== 'outros' && !idsPrincipais.has(c.id)),
   ]
-  const usarCategoria = (c) => { if (!c.salon_id && escolhidas.length && !escolhidas.includes(c.id)) alternarCategoria(c.id) }
+  const usarCategoria = (c) => { if (!c.salon_id && efetivas.length && !efetivas.includes(c.id)) alternarCategoria(c.id) }
   const subsDoFiltro = filtroCat ? subcategoriasDe(catsVivas, filtroCat).filter((c) => contagens[c.id]) : []
   const subAtiva = filtroSub && subsDoFiltro.some((c) => c.id === filtroSub) ? filtroSub : ''
   const noFiltro = (x) => !filtroCat || (subAtiva ? x.categoria_id === subAtiva : pertenceA(catsVivas, x.categoria_id, filtroCat))
   async function alternarCategoria(id) {
-    const prox = escolhidas.includes(id) ? escolhidas.filter((x) => x !== id) : [...escolhidas, id]
+    const prox = efetivas.includes(id) ? efetivas.filter((x) => x !== id) : [...efetivas, id]
+    // a última categoria que tem serviço não sai: sem nenhuma marcada, ela voltaria marcada sozinha (é onde os serviços estão)
+    if (prox.length === 0 && (contagens[id] ?? 0) > 0) { setAvisoUltima(catsVivas.find((c) => c.id === id)?.nome ?? 'Esta categoria'); return }
+    setAvisoUltima('')
     setEscolhidas(prox)
     if (filtroCat === id && !prox.includes(id)) setFiltroCat('')
     const { error } = await supabase.from('salons').update({ categorias_escolhidas: prox }).eq('id', salao?.id)
@@ -620,10 +632,10 @@ export default function AdminServices() {
         <section className="svc-cats" aria-label="Suas categorias">
           <div className="svc-cats-rolo">
             <button type="button" className="svc-cat svc-cat-mais" onClick={() => setEscolhendoCats(true)}>
-              <span className="svc-cat-mais-icone">{cats.length ? <LayoutGrid size={18} /> : <Plus size={18} />}</span>
-              <span className="svc-cat-txt"><strong>{cats.length ? 'Escolher categorias' : 'Escolha suas categorias'}</strong><small>{cats.length ? `${cats.filter((c) => c.slug !== 'outros').length} escolhidas` : 'as áreas do seu trabalho'}</small></span>
+              <span className="svc-cat-mais-icone">{nEscolhidas ? <LayoutGrid size={18} /> : <Plus size={18} />}</span>
+              <span className="svc-cat-txt" data-teste="cats-quantas"><strong>{nEscolhidas ? 'Escolher categorias' : 'Escolha suas categorias'}</strong><small>{nEscolhidas ? `${nEscolhidas} ${nEscolhidas === 1 ? 'escolhida' : 'escolhidas'}` : 'as áreas do seu trabalho'}</small></span>
             </button>
-            {principais.filter((c) => c.slug !== 'outros' || contagens[c.id]).map((c, i) => {
+            {principais.filter((c) => (c.slug !== 'outros' || contagens[c.id]) && (c.salon_id || !semEscolha)).map((c, i) => {
               const nome = c.nome
               const n = contagens[c.id] ?? 0
               const [a, b] = tonsDaCategoria(i)
@@ -651,11 +663,12 @@ export default function AdminServices() {
             <div className="cardapio">
               <header className="cardapio-topo">
                 <div className="cardapio-titulos"><h3>Suas categorias</h3><p>As áreas do seu trabalho. Marque as que você atende, crie as suas e edite nome, foto de capa e onde cada uma fica.</p></div>
-                <button type="button" className="modal-fechar" onClick={() => { setEscolhendoCats(false); setAvisoCats(false) }} aria-label="Fechar">×</button>
+                <button type="button" className="modal-fechar" onClick={() => { setEscolhendoCats(false); setAvisoCats(false); setAvisoUltima('') }} aria-label="Fechar">×</button>
               </header>
               {avisoCats && <p className="svc-cats-aviso"><Lock size={14} /> Antes de cadastrar um serviço, marque pelo menos uma categoria: é nela que o serviço vai morar e de onde vêm as sugestões.</p>}
+              {avisoUltima && <p className="svc-cats-aviso" role="alert" data-teste="cats-aviso-ultima"><Lock size={14} /> {avisoUltima} é a única categoria marcada e tem serviço seu. Para trocar, marque a outra categoria antes de desmarcar esta.</p>}
               <div className="cardapio-corpo">
-                <EscolhaDeCategorias categorias={catsVivas} escolhidas={escolhidas} onAlternar={alternarCategoria} minhas={catsVivas.filter((c) => c.salon_id === salao?.id)} onTirar={apagarCategoria} contagens={contagens} onNova={() => setNovaCatAberta(true)} onEditar={setCatEmEdicao} capas={capasDoSalao} />
+                <EscolhaDeCategorias categorias={catsVivas} escolhidas={efetivas} onAlternar={alternarCategoria} minhas={catsVivas.filter((c) => c.salon_id === salao?.id)} onTirar={apagarCategoria} contagens={contagens} onNova={() => setNovaCatAberta(true)} onEditar={setCatEmEdicao} capas={capasDoSalao} />
               </div>
               <footer className="cardapio-rodape"><button type="button" className="btn btn-primary cardapio-seguir" onClick={() => { setEscolhendoCats(false); if (avisoCats && !semCategoria) { setAvisoCats(false); startNew() } else setAvisoCats(false) }}>{avisoCats ? 'Pronto, cadastrar serviço' : 'Pronto'}</button></footer>
             </div>

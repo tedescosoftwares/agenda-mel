@@ -1790,3 +1790,9 @@ Só front. `CopilotoAbordagem.jsx`: componente `Selo` (`pa-selo enviado|entregue
 - `naoVeioDepois`: título "Marcar que <cliente> não veio?"; texto com o valor do atendimento (quando há) e o dia; botões "Voltar" e "Marcar falta".
 - `QuadroDoDia.jsx`: o botão fica depois do WhatsApp na lista de ações do cartão.
 
+## Evolução 5.106.0 — "Não veio" em atendimento antigo (migração 417)
+
+- `dar_baixa(appt, 'nao_veio')` em atendimento `concluido` por `sistema`: recusa depois de 30 dias, a não ser que quem chama seja da Plataforma; recusa com comanda fechada; as recusas por avaliação feita, indicação creditada e conclusão feita pela própria dona continuam.
+- `concluiuSozinho(a, { semPrazo })`: 30 dias (`PRAZO_DE_CORRECAO_DIAS`); `QuadroDoDia` passa `semPrazo` quando `useAuth().mestre` existe.
+- `pendencias_de_baixa()` não mudou (72 horas); o título da lista em Fechar o dia diz "dos últimos 3 dias".
+

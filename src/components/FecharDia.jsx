@@ -155,7 +155,7 @@ export default function FecharDia({ admin = false }) {
 
       {sozinhos.length > 0 && (
         <section className="fechar-dia fechar-sozinhos">
-          <div className="fechar-dia-cab"><h3>Concluídos sozinhos</h3><span className="fechar-dia-n">3 dias para corrigir</span></div>
+          <div className="fechar-dia-cab"><h3>Concluídos sozinhos</h3><span className="fechar-dia-n">dos últimos 3 dias</span></div>
           <div className="card fechar-lista">
             {sozinhos.map((p) => (
               <div key={p.appointment_id} className="fechar-linha">

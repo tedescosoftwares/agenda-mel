@@ -514,6 +514,14 @@ cartão do contato e o flutuante); no app: `src/components/LinkSuporte.jsx`.
 >
 > **O modo master cria a agenda da dona (5.12.3, migração 310).** Na etapa Profissionais, o cartão "Você também atende?" mostrava o nome de quem estava logado; pelo modo master aparecia a pessoa da MIMO, e `dona_atender` recusava o clique. Agora `dona_atender` aceita também a Plataforma (a ficha criada é sempre a de `salons.owner_id`, nunca a de quem clicou), `salao_dona(salao)` devolve nome e foto da dona, e no modo master o cartão mostra a dona, com "A dona também atende?" e "Sim, criar a agenda dela".
 >
+> **"Não veio" em atendimento antigo (5.106.0; migração 417; B e A).** O banco só deixava corrigir para falta um
+> atendimento concluído sozinho por 72 horas; depois disso mandava "falar com a plataforma", que não tinha tela para
+> isso. A 417 muda `dar_baixa`: o salão corrige por até **30 dias** e a equipe da MIMO, no modo master, **sem prazo**.
+> O limite do salão continua porque a falta entra no histórico da cliente, que outros salões consultam. Entra também
+> a recusa quando há comanda fechada. No cartão da Agenda, o botão segue a mesma regra (`concluiuSozinho` com
+> `semPrazo` no modo master). A lista de Fechar o dia continua mostrando só os últimos 3 dias. Ensaio:
+> `ensaio_nao_veio_depois_de_concluido.sql`.
+>
 > **Agenda: a confirmação do "Não veio" depois de concluído (5.105.3; só o A).** No cartão que concluiu sozinho, o
 > WhatsApp continua no lugar e o "Não veio" vem depois dele. A confirmação diz as duas consequências: o atendimento
 > vira falta (fica na ficha da cliente) e o valor dele deixa de contar no faturamento do dia, que só soma concluídos.

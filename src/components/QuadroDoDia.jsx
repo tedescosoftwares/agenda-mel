@@ -3,6 +3,7 @@ import { RetornoAoConcluir } from './Retorno'
 import { X, Receipt, Ban, Clock, UserRound, Sparkles, GripVertical, ChevronLeft, ChevronRight, Star, History, Plus, Heart, AlertTriangle, ZoomIn, ZoomOut, Hourglass, Check, UserX, CalendarClock, MessageCircle, RotateCcw, CircleDollarSign, Lock } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { useDialogo } from '../context/DialogoContext'
+import { useAuth } from '../context/AuthContext'
 import { formatCents } from '../lib/pagamento'
 import { agruparPorCategoria, bate } from '../lib/categorias'
 import Avatar from './Avatar'
@@ -49,15 +50,16 @@ export default function QuadroDoDia({ dia, agenda, semana = [], onTrocarDia, pro
   const [sombra, setSombra] = useState(null)              // { prof, inicio } enquanto arrasta
   const [novo, setNovo] = useState(null)                  // { prof, inicio } → modal de encaixe
   const [aberto, setAberto] = useState(null)              // cartão clicado
-  // 5.105.2: o cartão aberto foi concluído sozinho pelo sistema, há menos de 3 dias? Então ainda dá para marcar "não veio"
+  // 5.105.2: o cartão aberto foi concluído sozinho pelo sistema? Então ainda dá para marcar "não veio"
+  // 5.106 (417): por até 30 dias para o salão; sem prazo para a equipe da MIMO no modo master
+  const { mestre } = useAuth()
   const [sozinho, setSozinho] = useState(null)             // id do cartão que pode ser corrigido
   useEffect(() => {
-    setSozinho(null)
     if (!aberto || aberto.status !== 'concluido' || aberto.comanda_id) return
     let vivo = true
-    concluiuSozinho(aberto).then((sim) => { if (vivo && sim) setSozinho(aberto.id) }, () => {})
+    concluiuSozinho({ ...aberto, date: aberto.date ?? dia }, { semPrazo: Boolean(mestre) }).then((sim) => { if (vivo && sim) setSozinho(aberto.id) }, () => {})
     return () => { vivo = false }
-  }, [aberto])
+  }, [aberto, mestre]) // eslint-disable-line react-hooks/exhaustive-deps
   const [adicionarEm, setAdicionarEm] = useState(null)    // horário que vai ganhar mais um serviço
   const [erro, setErro] = useState('')
   const [ocupado, setOcupado] = useState(false)
@@ -341,7 +343,7 @@ export default function QuadroDoDia({ dia, agenda, semana = [], onTrocarDia, pro
                 </span>
               </div>
             )}
-            {ehAgenda && aberto.status === 'concluido' && sozinho === aberto.id && <p className="muted quadro-dica" data-teste="quadro-concluiu-sozinho">Concluído sozinho: o horário passou sem baixa. Se ela não veio, dá para corrigir por até 3 dias.</p>}
+            {ehAgenda && aberto.status === 'concluido' && sozinho === aberto.id && <p className="muted quadro-dica" data-teste="quadro-concluiu-sozinho">Concluído sozinho: o horário passou sem baixa. Se ela não veio, dá para corrigir{mestre ? '' : ' por até 30 dias'}.</p>}
             {ehAgenda ? (() => {
               // 4.0 (agenda): as ações num bloco só, e nada (nem a linha) quando não sobra ação (concluído com comanda)
               const vivo = (aberto.status === 'pendente' || aberto.status === 'confirmado') && !aberto.comanda_id

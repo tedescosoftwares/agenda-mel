@@ -131,13 +131,14 @@ export async function decidirPedido(a, aceitou, confirmar) {
 }
 
 // 5.105.2: o atendimento que o sistema concluiu sozinho (ninguém deu baixa e o horário passou) ainda pode virar "não
-// veio" por 3 dias. Antes isso só existia na tela Fechar o dia, que a dona não tem no menu: na Agenda o cartão
+// veio". Antes isso só existia na tela Fechar o dia, que a dona não tem no menu: na Agenda o cartão
 // aparecia como concluído, sem ação nenhuma. `corrigivel` lê quem deu a baixa; o banco (dar_baixa) confere de novo.
-export const PRAZO_DE_CORRECAO_H = 72
-export async function concluiuSozinho(a, agora = Date.now()) {
+// 5.106 (migração 417): o prazo do salão passou de 3 para 30 dias; a equipe da MIMO, no modo master, não tem prazo.
+export const PRAZO_DE_CORRECAO_DIAS = 30
+export async function concluiuSozinho(a, { semPrazo = false, agora = Date.now() } = {}) {
   const { data, error } = await supabase.from('appointments').select('status, baixa_por, date, end_time').eq('id', a.id).maybeSingle()
   if (error || !data || data.status !== 'concluido' || data.baixa_por !== 'sistema') return false
-  return agora - fimDe(data) < PRAZO_DE_CORRECAO_H * 3600000
+  return semPrazo || agora - fimDe(data) < PRAZO_DE_CORRECAO_DIAS * 86400000
 }
 export async function naoVeioDepois(a, confirmar) {
   // 5.105.3: a confirmação diz as duas consequências: vira falta e o valor sai do faturamento do dia (que só soma concluídos)

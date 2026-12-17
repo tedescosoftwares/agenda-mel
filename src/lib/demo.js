@@ -417,6 +417,17 @@ const NOVIDADES = [
   { id: 'nv1', titulo: 'Seu salão ganhou página no guia', texto: 'Quem procura salão na sua cidade pode encontrar você e marcar direto.', icone: 'link', publico: 'donas', botao_rotulo: '', botao_destino: '', publicada_em: mais(-20), retirada_em: null },
 ]
 
+// 5.101.0: enquetes de exemplo (Plataforma > Enquetes)
+const ENQUETES = (() => { const ha = (d) => new Date(Date.now() - d * 86400e3).toISOString()
+  const r = (opcao, salao, pessoa, comentario = null, d = 1) => ({ opcao, salao, pessoa, comentario, respondida_em: ha(d) })
+  return [
+    { id: 'eq1', pergunta: 'Você usaria comanda digital para fechar a conta da cliente?', texto: 'A ideia: no fim do atendimento você fecha a conta pelo app.\n\n- Soma os serviços e os produtos\n- Registra como a cliente pagou', opcoes: ['Usaria com certeza', 'Talvez', 'Não preciso'], comentario: true, publico: 'donas', publicada_em: ha(3), encerrada_em: null, alcance: 42, viram: 31, por_opcao: [0, 0, 0],
+      respostas: [r(0, 'Espaço Bela', 'Renata Alves', 'Hoje faço no caderno, ia ajudar muito.'), r(0, 'Studio Lumi', 'Paula Reis'), r(1, 'Ateliê Flor', 'Dani Moraes', 'Depende de ser simples de usar.', 2), r(0, 'Casa das Unhas', 'Bia Torres', null, 2), r(2, 'Salão Aurora', 'Lu Campos', null, 2), r(0, 'Studio Íris', 'Fê Lopes', null, 3), r(1, 'Belle Hair', 'Gabi Nunes', null, 3)],
+      faltam: [{ pessoa: 'Mel Tedesco', salao: 'Studio Mel', viu: true, vezes: 2 }, { pessoa: 'Carol Pires', salao: 'Espaço Zen', viu: true, vezes: 1 }, { pessoa: 'Tati Souza', salao: 'Studio Rosé', viu: false, vezes: 0 }, { pessoa: 'Nanda Lima', salao: 'Esmalteria Lis', viu: false, vezes: 0 }] },
+    { id: 'eq0', pergunta: 'Qual destas você quer primeiro?', texto: '', opcoes: ['Controle de estoque', 'Comissão da equipe', 'Cartão fidelidade'], comentario: false, publico: 'salao', publicada_em: ha(20), encerrada_em: ha(6), alcance: 58, viram: 44, por_opcao: [0, 0, 0],
+      respostas: [r(1, 'Espaço Bela', 'Renata Alves', null, 8), r(1, 'Studio Lumi', 'Paula Reis', null, 9), r(2, 'Ateliê Flor', 'Dani Moraes', null, 9), r(0, 'Casa das Unhas', 'Bia Torres', null, 10), r(1, 'Belle Hair', 'Gabi Nunes', null, 12)], faltam: [] },
+  ] })()
+
 const RPC = {
   // o guia de salões: guia_pagina, guia_cidade, guia_cidades, guia_publicadas, guia_registrar_interesse,
   // guia_importar, guia_aprovar e guia_aprovar_pagina (em src/lib/demoGuia.js)
@@ -597,6 +608,21 @@ const RPC = {
   retornos_config_salvar: ({ cfg }) => { Object.assign(RET_CFG, cfg); return { ok: true } },
   retorno_chamar: ({ retorno }) => { const i = RETORNOS.para_chamar.findIndex((x) => x.id === retorno); if (i >= 0) { const [x] = RETORNOS.para_chamar.splice(i, 1); RETORNOS.chamadas.unshift({ ...x, chamada_em: mais(0), como: 'manual' }) } return { ok: true, enviado: true } },
   // 5.82: as novidades da MIMO para os salões (janela no painel) e a tela de escrever, na Plataforma
+  // 5.101.0 (413): enquetes. No painel do salão a janela só aparece no demo com localStorage mimo-demo-enquete = "1"
+  // (para não entrar por cima de tudo); na Plataforma há duas de exemplo, com resultado.
+  enquete_para_mim: () => { let liga = false; try { liga = localStorage.getItem('mimo-demo-enquete') === '1' } catch { /* sem armazenamento */ }
+    const e = ENQUETES.find((x) => !x.encerrada_em && !x.respondi); return liga && e ? { id: e.id, pergunta: e.pergunta, texto: e.texto, opcoes: e.opcoes, comentario: e.comentario } : null },
+  enquete_vista: () => ({ ok: true }),
+  enquete_responder: async ({ id_, opcao_, comentario_ } = {}) => { const e = ENQUETES.find((x) => x.id === id_); if (!e) throw new Error('Enquete não encontrada.')
+    await new Promise((r) => setTimeout(r, 500))
+    if (String(comentario_ ?? '').includes('erro')) throw new Error('Não deu para gravar a resposta agora.')   // para ver o erro na janela
+    e.respondi = true; e.por_opcao[opcao_] += 1; e.respostas.unshift({ opcao: opcao_, comentario: e.comentario ? comentario_ : null, respondida_em: new Date().toISOString(), pessoa: 'Mel Tedesco', salao: 'Studio Mel' }); return { ok: true } },
+  plataforma_enquetes: () => ENQUETES.map((e) => ({ id: e.id, pergunta: e.pergunta, texto: e.texto, opcoes: e.opcoes, comentario: e.comentario, publico: e.publico, publicada_em: e.publicada_em, encerrada_em: e.encerrada_em,
+    alcance: e.alcance, viram: e.viram, respostas: e.respostas.length, comentarios: e.respostas.filter((r) => r.comentario).length, por_opcao: e.opcoes.map((_, i) => e.respostas.filter((r) => r.opcao === i).length) })),
+  plataforma_enquete: ({ id_ } = {}) => { const e = ENQUETES.find((x) => x.id === id_); return { id: id_, respostas: e?.respostas ?? [], faltam: e?.faltam ?? [] } },
+  plataforma_enquete_publicar: ({ e } = {}) => { if (String(e?.pergunta ?? '').trim().length < 8) throw new Error('A pergunta precisa ter de 8 a 120 letras.')
+    ENQUETES.unshift({ ...e, id: 'eq' + (ENQUETES.length + 1), publicada_em: new Date().toISOString(), encerrada_em: null, alcance: 42, viram: 0, respostas: [], por_opcao: (e.opcoes ?? []).map(() => 0), faltam: [] }); return { id: ENQUETES[0].id, alcance: 42 } },
+  plataforma_enquete_encerrar: ({ id_ } = {}) => { const e = ENQUETES.find((x) => x.id === id_); if (e) e.encerrada_em = new Date().toISOString(); return { ok: Boolean(e) } },
   novidades_para_mim: () => (NOVIDADES_VISTAS ? [] : NOVIDADES.filter((x) => !x.retirada_em).slice(0, 2)),
   novidades_publicadas: () => NOVIDADES.filter((x) => !x.retirada_em),
   novidade_vista: () => { NOVIDADES_VISTAS = true; return { ok: true } },

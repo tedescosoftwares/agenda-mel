@@ -1728,3 +1728,12 @@ Só front. `CopilotoAbordagem.jsx`: componente `Selo` (`pa-selo enviado|entregue
 - Retroatividade: pagamentos `mimo` já pagos recebem `pix_cents = valor − liquido` (nenhum saldo muda); os que aguardavam o Pix recebem a tarifa vigente.
 - `SINAL_TERMO_VERSAO = 'sinal-2026-12c'` (o item das tarifas do termo foi reescrito).
 
+## Evolução 5.101.0 — enquetes para os salões
+
+- Tabelas `enquetes` (`pergunta`, `texto`, `opcoes` jsonb de 2 a 5 textos, `comentario`, `publico` = `donas` | `salao`, `encerrada_em`), `enquete_respostas` (uma por pessoa: `opcao`, `comentario`, `salon_id`) e `enquete_vistas` (`vezes`). Só pelas funções.
+- `enquete_gente()`: quem é do painel (titular de salão ativo, ou membro `admin`/`recepcao`), com `dona` e o salão. `publico = 'donas'` aqui é só a titular (`salons.owner_id`), diferente das novidades (onde inclui admins).
+- Salão: `enquete_para_mim()` (a aberta mais antiga ainda sem resposta), `enquete_vista(id)`, `enquete_responder(id, opcao, comentario)` (não altera resposta existente; em enquete encerrada devolve `{ ok: false, encerrada: true }`).
+- Plataforma: `plataforma_enquetes()` (com `alcance`, `viram`, `respostas`, `comentarios`, `por_opcao`), `plataforma_enquete(id)` (`respostas` e `faltam`), `plataforma_enquete_publicar(e)` (limpa opções vazias e repetidas), `plataforma_enquete_encerrar(id)`.
+- Telas: `src/components/EnqueteDoSalao.jsx` (`useEnquete`, `JanelaDaEnquete`, montada em `AdminShell` ao lado das novidades; uma abertura por visita, espera a tela livre por até um minuto), `src/pages/plataforma/Enquetes.jsx` (rota `/plataforma/enquetes`), `src/enquetes.css`.
+- Demo: a janela do salão só aparece com `localStorage mimo-demo-enquete = "1"`; a tela inicial do demo está em configuração inicial, onde a enquete não entra.
+

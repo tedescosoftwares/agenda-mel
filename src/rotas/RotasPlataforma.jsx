@@ -26,6 +26,7 @@ import PlataformaMel from '../pages/plataforma/Mel'
 import PlataformaCatalogo from '../pages/plataforma/Catalogo'
 import PlataformaGuia from '../pages/plataforma/Guia'
 import PlataformaSinal from '../pages/plataforma/Sinal'
+import PlataformaEnquetes from '../pages/plataforma/Enquetes'
 
 // 3.39: uma tela da Plataforma que quebra mostra o erro e "Recarregar", em vez de ficar branca
 const T = ({ children }) => <ProtectedRoute requireRole="plataforma"><RedeDeProtecao>{children}</RedeDeProtecao></ProtectedRoute>
@@ -46,6 +47,7 @@ export default function RotasPlataforma() {
       <Route path="mensagens" element={<T><PlataformaMensagens /></T>} />
       <Route path="recados" element={<T><PlataformaRecados /></T>} />
       <Route path="novidades" element={<T><PlataformaNovidades /></T>} />
+      <Route path="enquetes" element={<T><PlataformaEnquetes /></T>} />
       <Route path="promocoes" element={<T><PlataformaPromocoes /></T>} />
       <Route path="metricas" element={<T><Metricas /></T>} />
       <Route path="configuracoes" element={<T><Configuracoes /></T>} />

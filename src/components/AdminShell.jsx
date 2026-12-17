@@ -9,6 +9,7 @@ import MelDock from './MelDock'
 import { InstalarNoMenu, ConviteInstalar } from './InstalarApp'
 import FaixaDoTeste from './FaixaDoTeste'
 import NovidadesDoSalao, { useNovidades } from './NovidadesDoSalao'
+import EnqueteDoSalao, { useEnquete } from './EnqueteDoSalao'
 import { LogoMimo } from './icons'
 import {
   CalendarIcon,
@@ -103,6 +104,8 @@ function AdminShellDoPainel({ children, amplo = false, primeiroAcesso = false })
   const [trocaAberta, setTrocaAberta] = useState(false)
   // 5.82: as novidades da MIMO (janela ao abrir o painel, uma vez; o botão do menu reabre). Fora da configuração inicial.
   const novidades = useNovidades({ ativo: !primeiroAcesso && !mestre, quem: profile?.id })
+  // 5.101.0 (413): a enquete da MIMO (janela ao abrir o painel, até responder; "Responder depois" adia para a próxima visita)
+  const enquete = useEnquete({ ativo: !primeiroAcesso && !mestre, quem: profile?.id })
   const nomePessoa = profile?.full_name || 'Conta MIMO'
   const primeiroNome = nomePessoa.split(' ')[0] || 'Conta'
   const fotos = Array.isArray(salao?.fotos) ? salao.fotos : []
@@ -260,6 +263,7 @@ function AdminShellDoPainel({ children, amplo = false, primeiroAcesso = false })
         </div>
       )}
       <NovidadesDoSalao estado={novidades} />
+      <EnqueteDoSalao estado={enquete} />
     </div>
   )
 }

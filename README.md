@@ -514,6 +514,17 @@ cartão do contato e o flutuante); no app: `src/components/LinkSuporte.jsx`.
 >
 > **O modo master cria a agenda da dona (5.12.3, migração 310).** Na etapa Profissionais, o cartão "Você também atende?" mostrava o nome de quem estava logado; pelo modo master aparecia a pessoa da MIMO, e `dona_atender` recusava o clique. Agora `dona_atender` aceita também a Plataforma (a ficha criada é sempre a de `salons.owner_id`, nunca a de quem clicou), `salao_dona(salao)` devolve nome e foto da dona, e no modo master o cartão mostra a dona, com "A dona também atende?" e "Sim, criar a agenda dela".
 >
+> **Enquetes para os salões (5.101.0; migração 413; B e A).** Para medir, antes de construir, se uma função interessa.
+> - **Plataforma › Enquetes:** a pergunta, uma explicação opcional, de 2 a 5 opções, campo de comentário opcional e
+>   quem responde (só a titular de cada salão, que é o padrão, ou todo o painel). Ao lado, a prévia de como a dona vê.
+> - **No painel do salão:** abre uma janela com a pergunta e as opções. Ela volta a cada abertura do painel até a
+>   pessoa responder; "Responder depois" fecha só daquela vez. Clicar fora não fecha. Se a resposta não gravar, a
+>   janela mostra o erro e continua podendo ser adiada (nunca prende o salão). Uma enquete por vez, a mais antiga
+>   primeiro; não aparece na configuração inicial, no modo master nem por cima de outra janela.
+> - **Resultado:** quantos responderam e quantos viram, a contagem e a porcentagem de cada opção, quem respondeu o quê
+>   (com o comentário) e quem ainda falta (quem viu e adiou, quem nem viu). "Encerrar" para de mostrar a janela.
+> - Cada pessoa responde uma vez e a resposta não muda. Ensaio: `supabase/ensaio_enquetes_para_os_saloes.sql`.
+>
 > **A tarifa do Pix é a que a MIMO define (5.100.1; migração 412; B e A). EM TESTE.** O saldo do salão usava o valor
 > líquido que o Asaas informa em cada Pix: se o Asaas cobrasse menos, o salão recebia mais. Agora cada pagamento grava
 > a "Tarifa do Pix" definida em Plataforma › Sinal por Pix › Taxas (`pagamentos.pix_cents`, como já acontecia com a

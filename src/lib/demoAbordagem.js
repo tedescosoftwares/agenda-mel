@@ -365,6 +365,11 @@ export const ABORDAGEM_RPC = {
   abordagem_caixa: () => caixaDemo(),
   abordagem_conversas_marcar: (a) => marcarDemo(a ?? {}),
   abordagem_conversa: (a) => conversaDemo(a ?? {}),
+  // 5.104 (415): o rascunho da assistente num salão que já existe
+  plataforma_implantacao_rascunho: () => ({ tem: true, estado: 'coletando', salao_id: null,
+    rascunho: { servicos: 87, servicos_completos: 84, equipe: ['Daniela Prado'], pausas: 0, dona_atende: true, horarios: [0, 1, 2, 3, 4, 5, 6].map((w) => ({ weekday: w, open: w !== 0, start_time: '09:00', end_time: w === 6 ? '20:00' : '21:00' })) },
+    saloes: [{ id: 'demo-salao-ja-existe', nome: 'Ateliê Cabelo & Arte', cidade: 'Itanhaém', dona: 'Daniela Prado', criado_em: new Date(Date.now() - 86400e3).toISOString(), combina: ['WhatsApp', 'CNPJ'], servicos: 0, profissionais: 1, dias_abertos: 5, ja_aplicado: false }] }),
+  plataforma_implantacao_aplicar: () => ({ ok: true, salao: 'Ateliê Cabelo & Arte', servicos_criados: 84, servicos_ja_existiam: 0, servicos_incompletos: 3, horarios_trocados: true, agenda_da_dona: true, servicos_na_agenda_dela: 84 }),
   guia_lista_para_abordar: () => listaParaAbordar(),
   guia_fila_abordagem: (a) => fila(a ?? {}),
   guia_abordagem_registrar: (a) => registrar(a ?? {}),

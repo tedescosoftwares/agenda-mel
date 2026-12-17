@@ -778,3 +778,8 @@
    numa linha e empurravam o cartão para fora da tela */
 .pa-copiloto-editor .pa-copiloto-perfil { min-width: 0; }
 .pa-copiloto-editor .pa-copiloto-perfil .btn { white-space: normal; max-width: 100%; text-align: left; }
+/* 5.104 (415): passar o rascunho da assistente para um salão que já existe */
+.pa-passar-salao { display: flex; gap: .5rem; align-items: flex-start; font-size: .84rem; cursor: pointer; }
+.pa-passar-salao input { margin-top: .2rem; flex-shrink: 0; }
+.pa-passar-salao span { min-width: 0; overflow-wrap: anywhere; }
+.pa-copiloto-perfil .pa-passar-salao small { margin-top: .15rem; }

@@ -514,6 +514,16 @@ cartão do contato e o flutuante); no app: `src/components/LinkSuporte.jsx`.
 >
 > **O modo master cria a agenda da dona (5.12.3, migração 310).** Na etapa Profissionais, o cartão "Você também atende?" mostrava o nome de quem estava logado; pelo modo master aparecia a pessoa da MIMO, e `dona_atender` recusava o clique. Agora `dona_atender` aceita também a Plataforma (a ficha criada é sempre a de `salons.owner_id`, nunca a de quem clicou), `salao_dona(salao)` devolve nome e foto da dona, e no modo master o cartão mostra a dona, com "A dona também atende?" e "Sim, criar a agenda dela".
 >
+> **O rascunho da Clara num salão que já existe (5.104.0; migração 415; B e A).** O que a Clara anota (serviços, equipe,
+> horários, intervalos) só ia para o painel quando a dona criava a senha pelo link. Quem criava a conta por outro
+> caminho ficava com o painel vazio e o rascunho preso na ficha. Agora, em Comercial › Conversas, o cartão da
+> implantação tem **"A cliente já criou a conta? Passar o que foi anotado para o painel"**: mostra o que há no rascunho,
+> acha o salão que combina com a ficha (WhatsApp, CNPJ/CPF ou e-mail) e aplica. `plataforma_implantacao_aplicar` age
+> em nome da dona e usa a mesma importação do link (`implantacao_v1_importar`): serviço que ela já tem com o mesmo
+> nome fica como está, serviço sem preço ou duração vira pendência em `/admin/implantacao`, a agenda dela é ligada, os
+> horários do salão só são trocados se a equipe marcar. A ficha fica concluída e ligada ao salão; a conversa sai de
+> "em implantação". Aplicar de novo não duplica nada. Ensaio: `ensaio_rascunho_da_clara_em_salao_que_ja_existe.sql`.
+>
 > **A Clara lê a equipe, e o link novo pela Plataforma (5.103.0; migração 414; B, 9 e A).** (1) A implantação corre no
 > chip de abordagem e a memória da Clara (`guia_onboarding_leads.mensagens`) só tinha o que ela mesma atendeu. O que
 > a equipe escrevia na conversa (Copiloto, WhatsApp Web ou celular) e o que a dona dizia durante a pausa ficavam só em

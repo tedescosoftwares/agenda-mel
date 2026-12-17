@@ -1759,3 +1759,10 @@ Só front. `CopilotoAbordagem.jsx`: componente `Selo` (`pa-selo enviado|entregue
 - `seguirImplantacao`: `link_com_equipe` (com resposta) e `cancelou_depois_do_link` pausam a implantação com o motivo em `implantacao_erro`.
 - Tela: `CopilotoAbordagem.jsx`, bloco `impl-link-novo` no cartão da implantação, com confirmação. Os botões do cartão quebram linha no celular.
 
+## Evolução 5.104.0 — O rascunho da Clara num salão que já existe (migração 415)
+
+- `implantacao_salao_combina(dados, telefone, salao)`: por onde o salão combina com a ficha (CNPJ, CPF, WhatsApp do salão ou da dona, e-mail). Sem nenhum, o salão não entra.
+- `plataforma_implantacao_rascunho(conversa)`: resumo do rascunho (serviços, completos, equipe, horários) e os salões que combinam, com quantos serviços, profissionais e dias abertos têm hoje.
+- `plataforma_implantacao_aplicar(conversa, salao, horarios)`: só Plataforma; recusa com a Clara respondendo, ficha concluída em outro salão, rascunho vazio ou salão que não combina. Age em nome da dona (`request.jwt.claim.sub`, devolvido a quem chamou no fim): liga a ficha (`concluido`, `salao_id`, `aplicado_pela_plataforma`), troca horários se pedido, `implantacao_v1_importar`, liga a agenda da dona quando `dona_atende`, intervalos, endereço se o salão não tem, `teste_relogio`. A conversa fica `concluida`.
+- Tela: `PassarRascunho` em `CopilotoAbordagem.jsx`, no cartão da implantação (conversa ativa ou pausada).
+

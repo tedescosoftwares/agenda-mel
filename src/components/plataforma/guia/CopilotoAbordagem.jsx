@@ -41,6 +41,33 @@ function Esperando({oque}){
 // a lista de conversas fica por conta da caixa, que abre uma conversa por vez (um Copiloto por conversa, pela `key`)
 // 5.60: na caixa, as preferências (som, gerar automático, digitação) e o Treinamento ficam no topo da caixa;
 // `digitacaoFora` é a preferência de digitação escolhida lá, e `aoAbrirSalao` leva à ficha do salão na aba Salões
+// 5.104 (415): o rascunho da Clara num salão que já existe (a dona criou a conta sem usar o link)
+const DIAS_CURTOS=['Dom','Seg','Ter','Qua','Qui','Sex','Sáb']
+function horariosEmTexto(hs){
+ const abertos=[...(hs??[])].filter(h=>h.open).sort((a,b)=>(a.weekday||7)-(b.weekday||7))
+ if(!abertos.length)return ''
+ const grupos=new Map()
+ for(const h of abertos){const k=h.start_time+' às '+h.end_time;grupos.set(k,[...(grupos.get(k)??[]),DIAS_CURTOS[h.weekday]])}
+ return [...grupos.entries()].map(([k,d])=>d.join(', ')+': '+k).join(' · ')
+}
+function PassarRascunho({passar,busy,abrir,fechar,mudar,confirmar}){
+ if(!passar)return <div className="pa-link-novo" data-teste="impl-passar"><button className="btn btn-ghost" disabled={!!busy} onClick={abrir} data-teste="impl-passar-abrir"><Check size={14}/> A cliente já criou a conta? Passar o que foi anotado para o painel</button><small>Use quando ela entrou na MIMO sem usar o link da assistente e o painel ficou vazio.</small></div>
+ if(passar.carregando)return <div className="pa-link-novo" data-teste="impl-passar"><small>Procurando o salão dela…</small></div>
+ if(passar.feito){const f=passar.feito;return <div className="pa-link-novo" data-teste="impl-passar"><small className="pa-link-novo-ok" role="status" data-teste="impl-passar-ok"><b>Pronto.</b> {f.servicos_criados} serviço{f.servicos_criados===1?'':'s'} {f.servicos_criados===1?'entrou':'entraram'} no painel de {f.salao}.{f.servicos_ja_existiam>0?` ${f.servicos_ja_existiam} já existia${f.servicos_ja_existiam===1?'':'m'} lá e ${f.servicos_ja_existiam===1?'ficou':'ficaram'} como estava${f.servicos_ja_existiam===1?'':'m'}.`:''}{f.servicos_incompletos>0?` ${f.servicos_incompletos} sem preço ou duração ${f.servicos_incompletos===1?'ficou':'ficaram'} como pendência para ela completar.`:''}{f.horarios_trocados?' Os horários do salão foram trocados pelos da conversa.':''}{f.agenda_da_dona?` A agenda dela está ligada, com ${f.servicos_na_agenda_dela} serviço${f.servicos_na_agenda_dela===1?'':'s'}.`:''}</small></div>}
+ const d=passar.dados,r=d?.rascunho,lista=d?.saloes??[]
+ if(!d?.tem||!r||(!r.servicos&&!r.horarios?.length))return <div className="pa-link-novo" data-teste="impl-passar"><small>A assistente ainda não anotou serviços nem horários nesta conversa: não há o que passar.</small><div className="pa-copiloto-acoes"><button className="btn btn-ghost" onClick={fechar}>Fechar</button></div></div>
+ const incompletos=r.servicos-r.servicos_completos,horas=horariosEmTexto(r.horarios),escolhido=lista.find(x=>x.id===passar.salao)
+ return <div className="pa-link-novo" data-teste="impl-passar">
+  <small><b>O que a assistente anotou nesta conversa:</b> {r.servicos_completos} serviço{r.servicos_completos===1?'':'s'} com preço e duração{incompletos>0?` (mais ${incompletos} incompleto${incompletos===1?'':'s'}, que ${incompletos===1?'fica':'ficam'} como pendência no painel dela)`:''}{r.equipe?.length?` · equipe: ${r.equipe.join(', ')}`:''}{horas?` · horários: ${horas}`:''}.</small>
+  {lista.length===0?<small data-teste="impl-passar-nada"><b>Não achei um salão com o WhatsApp, o CNPJ/CPF ou o e-mail desta conversa.</b> Se ela criou a conta com outros dados, confira em Salões.</small>:<>
+   <small><b>{lista.length===1?'Salão dela:':'Salões que combinam com esta conversa:'}</b></small>
+   {lista.map(x=><label key={x.id} className="pa-passar-salao"><input type="radio" name="pa-passar-salao" checked={passar.salao===x.id} disabled={!!busy} onChange={()=>mudar({salao:x.id,horarios:Number(x.servicos)===0})}/><span><b>{x.nome}</b>{x.cidade?' · '+x.cidade:''}{x.dona?' · '+x.dona:''}<small>Combina pelo {(x.combina??[]).join(', ')} · criado em {new Date(x.criado_em).toLocaleDateString('pt-BR')} · hoje com {x.servicos} serviço{Number(x.servicos)===1?'':'s'} e {x.profissionais} profissiona{Number(x.profissionais)===1?'l':'is'}{x.ja_aplicado?' · já recebeu este rascunho':''}</small></span></label>)}
+   {horas&&escolhido&&<label className="pa-passar-salao"><input type="checkbox" checked={!!passar.horarios} disabled={!!busy} onChange={e=>mudar({horarios:e.target.checked})} data-teste="impl-passar-horarios"/><span>Trocar também os horários do salão pelos da conversa<small>{Number(escolhido.dias_abertos)>0?`Hoje o salão tem ${escolhido.dias_abertos} dia${Number(escolhido.dias_abertos)===1?'':'s'} aberto${Number(escolhido.dias_abertos)===1?'':'s'} no painel. Deixe desmarcado se ela já ajustou os horários por lá.`:'O salão ainda não tem horários no painel.'}</small></span></label>}
+   <small>Serviço que ela já tiver com o mesmo nome fica como está. A implantação fica concluída e a assistente para nesta conversa.</small>
+  </>}
+  <div className="pa-copiloto-acoes">{lista.length>0&&<button className="btn btn-primary" disabled={!!busy||!passar.salao} onClick={confirmar} data-teste="impl-passar-confirmar">{busy==='implantacao'?'Passando…':'Passar para o painel dela'}</button>}<button className="btn btn-ghost" disabled={!!busy} onClick={fechar}>Cancelar</button></div>
+ </div>
+}
 export default function CopilotoAbordagem({inicial,dias,onFechar,avisos,pagina=false,novaInicial=null,embutido=false,digitacaoFora=null,aoAbrirSalao=null,acoesCab=null}){
  const [cabMais,setCabMais]=useState(false) // 5.75.1: na caixa de conversas, as ações secundárias do cabeçalho ficam num menu
  const dentro=pagina||embutido
@@ -80,13 +107,15 @@ export default function CopilotoAbordagem({inicial,dias,onFechar,avisos,pagina=f
  const [transferir,setTransferir]=useState(false),[aceite,setAceite]=useState(false),[sug,setSug]=useState({profissionais:'',servicos:'',horarios:''})
  // 5.103 (414): a equipe manda um link novo de criar a senha; null = fechado, 'confirmar' = pedindo o ok, 'enviado' = saiu
  const [linkNovo,setLinkNovo]=useState(null)
+ // 5.104 (415): a dona criou a conta por fora do link; a equipe passa o rascunho da Clara para o salão que já existe
+ const [passar,setPassar]=useState(null) // null | {carregando} | {dados,salao,horarios} | {feito}
  const implantando=['ativa','iniciando'].includes(c?.implantacao_estado),modoImpl=c?.implantacao_estado||'comercial'
  const chatRef=useRef(null)
  const geracao=useRef(null),snapshot=useRef(null),repetir=useRef(false),[aguardando,setAguardando]=useState(false)
  const lock=useRef(false),pedido=useRef(null),tentadas=useRef(new Set()),editado=useRef(false),vivo=useRef(true)
  const {lista,novas,marcarVista,lerLista,som,mudarSom,automatico,mudarAuto,audioPronto}=avisos
  useEffect(()=>{vivo.current=true;return()=>{vivo.current=false}},[])
- useEffect(()=>{let vivo=true;setC(null);setTexto('');setModeloRascunho('');setInstrucao('');setOrientar(false);setObjetivoInicial('apresentacao');setAnalise(null);setPartes([]);setTransferir(false);setAceite(false);setReiniciar(false);setLinkNovo(null);pedido.current=null;editado.current=false;snapshot.current=null;repetir.current=false;setAguardando(false);if(!id)return;let seq=0;async function ler(){if(document.hidden)return;const n=++seq;const r=await supabase.rpc('abordagem_conversa',{id_:id});if(vivo&&n===seq){if(r.error)setErro(r.error.message);else {const novo=r.data?.mensagens?.at(-1)?.id??null;const anterior=snapshot.current;snapshot.current={id,ultimo:novo};if(anterior?.id===id&&String(anterior.ultimo)!==String(novo)&&r.data?.mensagens?.at(-1)?.direcao==='cliente'){if(geracao.current){geracao.current.abort();geracao.current=null;lock.current=false;setBusy('');repetir.current=true}if(editado.current&&!repetir.current){setAguardando(true)}else{setTexto('');setPartes([]);setAnalise(null);setModeloRascunho('');editado.current=false;setAguardando(true)}}setC(r.data)}}}ler();const t=setInterval(ler,1000);return()=>{vivo=false;clearInterval(t)}},[id])
+ useEffect(()=>{let vivo=true;setC(null);setTexto('');setModeloRascunho('');setInstrucao('');setOrientar(false);setObjetivoInicial('apresentacao');setAnalise(null);setPartes([]);setTransferir(false);setAceite(false);setReiniciar(false);setLinkNovo(null);setPassar(null);pedido.current=null;editado.current=false;snapshot.current=null;repetir.current=false;setAguardando(false);if(!id)return;let seq=0;async function ler(){if(document.hidden)return;const n=++seq;const r=await supabase.rpc('abordagem_conversa',{id_:id});if(vivo&&n===seq){if(r.error)setErro(r.error.message);else {const novo=r.data?.mensagens?.at(-1)?.id??null;const anterior=snapshot.current;snapshot.current={id,ultimo:novo};if(anterior?.id===id&&String(anterior.ultimo)!==String(novo)&&r.data?.mensagens?.at(-1)?.direcao==='cliente'){if(geracao.current){geracao.current.abort();geracao.current=null;lock.current=false;setBusy('');repetir.current=true}if(editado.current&&!repetir.current){setAguardando(true)}else{setTexto('');setPartes([]);setAnalise(null);setModeloRascunho('');editado.current=false;setAguardando(true)}}setC(r.data)}}}ler();const t=setInterval(ler,1000);return()=>{vivo=false;clearInterval(t)}},[id])
  const ultimo=c?.mensagens?.at(-1)?.id??null
  const desatualizada=aguardando||analise&&String(analise.ultimo_id)!==String(ultimo)
  // a IA analisou esta mesma conversa e devolveu o rascunho vazio (a regra era esperar): a tela diz por quê
@@ -184,6 +213,23 @@ export default function CopilotoAbordagem({inicial,dias,onFechar,avisos,pagina=f
   }catch(e){setErro(e.message);setLinkNovo(null)}
   finally{if(!isDemo){const q=await supabase.rpc('abordagem_conversa',{id_:id});if(!q.error)setC(q.data)}lock.current=false;setBusy('')}
  }
+ async function abrirPassar(){
+  setErro('');setPassar({carregando:true})
+  const r=await supabase.rpc('plataforma_implantacao_rascunho',{conversa_:id})
+  if(r.error){setPassar(null);setErro(/plataforma_implantacao_rascunho/.test(r.error.message)?'O banco ainda não tem a migração 415 (rode o bat B).':r.error.message);return}
+  const lista=r.data?.saloes??[]
+  setPassar({dados:r.data,salao:lista.length===1?lista[0].id:'',horarios:lista.length===1&&Number(lista[0].servicos)===0})
+ }
+ async function confirmarPassar(){
+  if(lock.current||!passar?.salao)return
+  lock.current=true;setBusy('implantacao');setErro('')
+  try{
+   const r=await supabase.rpc('plataforma_implantacao_aplicar',{conversa_:id,salao_:passar.salao,horarios_:!!passar.horarios})
+   if(r.error)throw Error(r.error.message)
+   setPassar({feito:r.data})
+   const q=await supabase.rpc('abordagem_conversa',{id_:id});if(!q.error)setC(q.data)
+  }catch(e){setErro(e.message)}finally{lock.current=false;setBusy('')}
+ }
  function dividir(){
   const t=texto.trim();if(!t)return
   const linhas=t.split(/\n\s*\n/).map(x=>x.trim()).filter(Boolean)
@@ -235,7 +281,8 @@ export default function CopilotoAbordagem({inicial,dias,onFechar,avisos,pagina=f
     <button className="btn btn-ghost" disabled={!!busy} onClick={()=>setLinkNovo('confirmar')} data-teste="impl-link-abrir"><RefreshCw size={14}/> Mandar link novo de criar a senha</button>
     {linkNovo==='enviado'?<small className="pa-link-novo-ok" role="status" data-teste="impl-link-ok">Link novo enviado. O anterior deixou de valer.</small>:<small>Use quando a cliente disser que o link não abre ou expirou.</small>}
    </>}
-  </div>}</section>}
+  </div>}
+  {(['ativa','pausada'].includes(modoImpl)||passar?.feito)&&<PassarRascunho passar={passar} busy={busy} abrir={abrirPassar} fechar={()=>setPassar(null)} mudar={v=>setPassar(p=>({...p,...v}))} confirmar={confirmarPassar}/>}</section>}
  {!implantando&&<><div className="pa-ed-extra"><PersonasCopiloto personas={personas} selecionada={persona} onSelecionar={setPersona} onAtualizar={lerPersonas} disabled={!!busy||isDemo||!personasProntas}/></div><div className="pa-copiloto-acoes pa-ed-ferramentas"><label className="pa-ed-extra">Modelo da IA <select aria-label="Modelo da IA comercial" value={modelo} disabled={!!busy||isDemo} onChange={e=>{const m=e.target.value;setModelo(m);try{localStorage.setItem('mimo-copiloto-modelo',m)}catch{}}}>{modelos.map(([id,nome])=><option key={id} value={id}>Claude {nome}</option>)}</select></label>{ultimo==null&&<label>Objetivo da primeira abordagem <select aria-label="Objetivo da primeira abordagem" value={objetivoInicial} disabled={!!busy||isDemo} onChange={e=>setObjetivoInicial(e.target.value)}>{objetivosIniciais.map(([valor,nome])=><option key={valor} value={valor}>{nome}</option>)}</select></label>}{ultimo!=null&&<button className="btn btn-ghost btn-mini" onClick={()=>setOrientar(v=>!v)}>Orientar IA</button>}<button className="btn btn-ghost btn-mini" onClick={()=>gerar()} data-teste="copiloto-gerar" disabled={!!busy||(isDemo&&ultimo==null)||(ultimo==null&&['livre','pos_ligacao','objecao'].includes(objetivoInicial)&&!instrucao.trim())}><Sparkles size={15}/>{busy==='ia'?'Analisando…':ultimo==null?'Gerar primeira abordagem':analise?'Regenerar':'Gerar resposta'}</button>{embutido&&<button type="button" className="btn btn-ghost btn-mini pa-ed-mais" title="Persona, modelo da IA, dividir em duas mensagens e a assistente de implantação" onClick={()=>setMaisOpcoes(v=>!v)} data-teste="copiloto-mais-opcoes">{maisOpcoes?'Menos opções':'Mais opções'}</button>}</div>{(orientar||ultimo==null)&&<textarea aria-label={ultimo==null?'Contexto inicial da conversa':'Orientação para a próxima resposta'} rows={2} maxLength={600} placeholder={ultimo==null?'Contexto inicial: informe fatos e o objetivo do contato (opcional, salvo abordagem personalizada, pós-ligação ou objeção)':'Orientação para a próxima resposta'} value={instrucao} onChange={e=>setInstrucao(e.target.value)} disabled={!!busy}/>}
  {modeloRascunho&&<small className="muted">Última geração: Claude {modelos.find(([id])=>id===modeloRascunho)?.[1]||modeloRascunho}{modeloRascunho!==modelo?' · Modelo alterado; gere novamente para comparar.':''}</small>}
  {semRascunho&&<div className="pa-sem-rascunho" role="status" data-teste="copiloto-sem-rascunho"><span><b>A IA não escreveu resposta agora.</b> {analise.risco_operacional||analise.proximo_passo||analise.estrategia||'A regra para este momento da conversa é esperar.'}</span><button type="button" className="btn btn-ghost btn-mini" disabled={!!busy} onClick={()=>gerar({forcar:true})} data-teste="copiloto-forcar"><Sparkles size={14}/>Escrever mesmo assim</button></div>}

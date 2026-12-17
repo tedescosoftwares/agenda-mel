@@ -174,7 +174,7 @@ export default function ClientePagamento() {
             <li>Este {pct < 100 ? 'sinal' : 'pagamento'} de <strong>{formatCents(agora)}</strong> é para <strong>{nomeDoSalao}</strong>. A MIMO só processa o pagamento.</li>
             <li>A vaga fica guardada por 15 minutos enquanto o PIX não cai; caiu, o horário está confirmado.</li>
             <li><strong>Cancelamento e devolução são tratados direto com {nomeDoSalao}</strong>, conforme a política dele: <strong>{textoPoliticaDoSalao(regras?.politica, nomeDoSalao)}</strong> A MIMO não devolve valores.</li>
-            <li>Remarcar leva o sinal junto para o novo horário.</li>
+            <li>Remarcar leva o {pct < 100 ? 'sinal' : 'valor pago'} junto para o novo horário.</li>
             {resto > 0 && <li>O restante, {formatCents(resto)}, é pago no atendimento, direto com a profissional.</li>}
           </ul>
           <label className="pag-escolha-check">

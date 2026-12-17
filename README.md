@@ -514,6 +514,17 @@ cartão do contato e o flutuante); no app: `src/components/LinkSuporte.jsx`.
 >
 > **O modo master cria a agenda da dona (5.12.3, migração 310).** Na etapa Profissionais, o cartão "Você também atende?" mostrava o nome de quem estava logado; pelo modo master aparecia a pessoa da MIMO, e `dona_atender` recusava o clique. Agora `dona_atender` aceita também a Plataforma (a ficha criada é sempre a de `salons.owner_id`, nunca a de quem clicou), `salao_dona(salao)` devolve nome e foto da dona, e no modo master o cartão mostra a dona, com "A dona também atende?" e "Sim, criar a agenda dela".
 >
+> **"Sinal por Pix" virou "Pix pelo app" (5.105.0; migração 416; B e A). EM TESTE.** O recurso cobra um sinal ou o
+> serviço inteiro, e o nome antigo só falava do sinal. O nome mora em `NOME_PIX` (`packages/core/pagamento.js`) e
+> aparece no menu do salão, no título de `/admin/sinal` e na Plataforma (as rotas e as funções do banco continuam
+> `sinal`). A tela ganhou o quadro **Como funciona** (`ComoUsar`): os dois jeitos lado a lado ("Só um sinal" e "O
+> serviço inteiro", com o mesmo exemplo de R$ 100,00 e o que está em uso marcado), quatro passos e três avisos
+> (quanto custa, com as tarifas de hoje; devolução é com o salão; quem paga no salão não gera tarifa). Quem ainda não
+> cobra vê aberto; quem já cobra vê recolhido. Os textos gerais trocaram "sinal" por "pagamento" ou "valor pago"
+> (tarifas, extrato, política de devolução, termo `sinal-2026-12d`); "sinal" ficou só onde é mesmo o sinal. A 416
+> troca o nome nos avisos e nas mensagens que saem do banco (9 funções, só o texto). O site público, que fala de
+> "sinal por Pix" como recurso que chega em breve, não mudou.
+>
 > **O rascunho da Clara num salão que já existe (5.104.0; migração 415; B e A).** O que a Clara anota (serviços, equipe,
 > horários, intervalos) só ia para o painel quando a dona criava a senha pelo link. Quem criava a conta por outro
 > caminho ficava com o painel vazio e o rascunho preso na ficha. Agora, em Comercial › Conversas, o cartão da

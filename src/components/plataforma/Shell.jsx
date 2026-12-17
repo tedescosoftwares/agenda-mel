@@ -13,7 +13,7 @@ import { BadgePercent, Globe, Scale, Sparkles, LayoutGrid, MapPinned, UserPlus, 
 const MENU = [
   { to: '/plataforma', end: true, label: 'Visão Geral', Icon: HomeIcon },
   { to: '/plataforma/saloes', label: 'Salões', Icon: PredioIcon },
-  { to: '/plataforma/sinal', label: 'Sinal por Pix', Icon: QrCode },
+  { to: '/plataforma/sinal', label: 'Pix pelo app', Icon: QrCode },
   { to: '/plataforma/cadastros', label: 'Cadastros', Icon: UserPlus },
   { to: '/plataforma/pessoas', label: 'Pessoas', Icon: UsersIcon },
   { to: '/plataforma/vinculos', label: 'Convites/Vínculos', Icon: LinkIcon },

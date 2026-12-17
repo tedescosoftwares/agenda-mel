@@ -1766,3 +1766,10 @@ Só front. `CopilotoAbordagem.jsx`: componente `Selo` (`pa-selo enviado|entregue
 - `plataforma_implantacao_aplicar(conversa, salao, horarios)`: só Plataforma; recusa com a Clara respondendo, ficha concluída em outro salão, rascunho vazio ou salão que não combina. Age em nome da dona (`request.jwt.claim.sub`, devolvido a quem chamou no fim): liga a ficha (`concluido`, `salao_id`, `aplicado_pela_plataforma`), troca horários se pedido, `implantacao_v1_importar`, liga a agenda da dona quando `dona_atende`, intervalos, endereço se o salão não tem, `teste_relogio`. A conversa fica `concluida`.
 - Tela: `PassarRascunho` em `CopilotoAbordagem.jsx`, no cartão da implantação (conversa ativa ou pausada).
 
+## Evolução 5.105.0 — "Pix pelo app" (migração 416)
+
+- Nome do recurso: `NOME_PIX = 'Pix pelo app'`. Rotas (`/admin/sinal`, `/plataforma/sinal`), tabelas e funções mantêm `sinal` no nome.
+- `ComoUsar` em `AdminSinal.jsx`: quadro "Como funciona" logo abaixo do título. Aberto enquanto o salão não cobra; recolhido (com "Ver como funciona") quando já cobra. Marca "É o que você usa hoje" no jeito em uso (`sinal_pct >= 100` sem valor fixo = serviço inteiro).
+- Textos: estado "Cobrando pelo app"; tarifas "por Pix recebido" e "de cada pagamento"; "Pagamentos recebidos"; política `sem_devolucao` com rótulo "Sem devolução"; `textoPoliticaDoSalao` fala em "valor pago". Termo do salão na versão `sinal-2026-12d` (mesmo conteúdo, dizendo "pagamento, seja sinal ou serviço inteiro"); quem já aceitou não aceita de novo.
+- 416: `create or replace` de 9 funções só com o texto trocado; permissões preservadas.
+

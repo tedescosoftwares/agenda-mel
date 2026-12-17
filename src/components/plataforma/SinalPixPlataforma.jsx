@@ -18,7 +18,7 @@ export default function SinalPixPlataforma() {
   const pendentes = (d.saques ?? []).filter((q) => q.status === 'solicitado' || q.status === 'aguardando_aprovacao')
   const chaves = (d.trocas ?? []).length + (d.saloes ?? []).filter((x) => x.analise).length
   return (
-    <Painel titulo="Sinal por Pix" sub="Recebido pela MIMO e repassado ao salão">
+    <Painel titulo="Pix pelo app" sub="Sinal ou serviço inteiro, recebido pela MIMO e repassado ao salão">
       <div className="pc-auto" data-teste="sinal-plataforma">
         <p className="pc-auto-numero"><Pilula tom="ambar">Em teste</Pilula> <small className="muted">{liberados.length === 0 ? 'nenhum salão liberado' : `${liberados.length} ${liberados.length === 1 ? 'salão liberado' : 'salões liberados'}`}</small></p>
         <p className="pc-nota">Taxa da MIMO: {d.config?.taxa_modo === 'fixo' ? `${reais(d.config.taxa_fixo_cents)} por sinal` : `${String(d.config?.taxa_pct ?? 0).replace('.', ',')}% por sinal`} · saque {reais(d.config?.saque_tarifa_cents)} · saldo dos salões {reais(d.saldo_total_cents)}</p>

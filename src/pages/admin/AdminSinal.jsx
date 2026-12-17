@@ -1,13 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { BadgeCheck, CircleAlert, Clock, KeyRound, LoaderCircle, Lock, QrCode, ShieldCheck, Wallet } from 'lucide-react'
+import { BadgeCheck, Banknote, ChevronDown, CircleAlert, Clock, HandCoins, KeyRound, LoaderCircle, Lock, QrCode, ShieldCheck, Wallet } from 'lucide-react'
 import AdminShell from '../../components/AdminShell'
 import { useAuth } from '../../context/AuthContext'
 import { useDialogo } from '../../context/DialogoContext'
 import { supabase } from '../../lib/supabase'
-import { chamar, formatCents, valorDoSinal, simularSinal, POLITICAS_DO_SALAO, SINAL_TERMO_VERSAO } from '../../lib/pagamento'
+import { chamar, formatCents, valorDoSinal, simularSinal, POLITICAS_DO_SALAO, SINAL_TERMO_VERSAO, NOME_PIX } from '../../lib/pagamento'
 import '../../sinal-pix.css'
 
-// Sinal por Pix (5.97.0, migração 402). EM TESTE: só aparece para o salão que a Plataforma liberou.
+// Pix pelo app (5.105; nasceu como "Sinal por Pix" na 5.97.0, migração 402). EM TESTE: só aparece para o salão que a Plataforma liberou.
 // A cliente paga o sinal pelo app; o Pix entra na conta da MIMO e vira saldo do salão (menos a tarifa do Pix e a taxa
 // da MIMO). O salão pede o saque, um por dia, para a chave Pix dele (mesmo CPF/CNPJ do cadastro). Cancelou: a
 // devolução é combinada entre o salão e a cliente; a MIMO não devolve.
@@ -61,10 +61,10 @@ export default function AdminSinal() {
   }
 
   if (!d) return <AdminShell><p className="carregando">Carregando…</p></AdminShell>
-  if (!d.liberado) return <AdminShell><div className="sp"><header className="sp-cab"><h1>Sinal por Pix</h1><p className="muted">Este recurso ainda não está disponível para o seu salão.</p></header></div></AdminShell>
+  if (!d.liberado) return <AdminShell><div className="sp"><header className="sp-cab"><h1>{NOME_PIX}</h1><p className="muted">Este recurso ainda não está disponível para o seu salão.</p></header></div></AdminShell>
 
   const s = d.sinal ?? {}
-  const taxa = d.taxa?.modo === 'fixo' ? `${formatCents(d.taxa.fixo_cents)} por sinal` : `${String(d.taxa?.pct ?? 0).replace('.', ',')}% de cada sinal`
+  const taxa = d.taxa?.modo === 'fixo' ? `${formatCents(d.taxa.fixo_cents)} por pagamento` : `${String(d.taxa?.pct ?? 0).replace('.', ',')}% de cada pagamento`
   const pol = POLITICAS_DO_SALAO[s.politica] ?? POLITICAS_DO_SALAO.moderada
   const pronto = Boolean(d.termo_aceito_em) && d.chave?.confere
   const cobrando = d.no_ar && s.pagamento_modo !== 'nao'
@@ -72,17 +72,19 @@ export default function AdminSinal() {
     <AdminShell>
       <div className="sp" data-teste="sinal-pix">
         <header className="sp-cab">
-          <div><h1>Sinal por Pix <span className="sp-teste">em teste</span></h1><p className="muted">A cliente paga o sinal pelo app na hora de marcar. O valor vira saldo aqui e você saca para a sua chave Pix.</p></div>
+          <div><h1>{NOME_PIX} <span className="sp-teste">em teste</span></h1><p className="muted">Receba um <b>sinal</b> ou o <b>serviço inteiro</b> por Pix, na hora em que a cliente marca. O valor vira saldo aqui e você saca para a sua chave Pix.</p></div>
         </header>
         {erro && erroEm === 'topo' && <div className="alert alert-error" role="alert">{erro}</div>}
+
+        <ComoUsar d={d} s={s} cobrando={cobrando} taxa={taxa} />
 
         <section className={'sp-estado' + (cobrando ? ' ligado' : '')} data-teste="sinal-estado">
           <span className="sp-icone"><QrCode size={20} /></span>
           <div className="sp-estado-texto">
-            <strong>{cobrando ? 'O sinal está sendo cobrado' : d.ativo && s.pagamento_modo === 'nao' ? 'Ligado, mas sem cobrar agora' : 'Desligado'}</strong>
-            <small>{!d.termo_aceito_em ? 'Falta aceitar o termo, logo abaixo.' : !d.chave?.confere ? 'Falta registrar a chave Pix do saque.' : cobrando ? `Hoje: ${s.sinal_modo === 'fixo' && s.sinal_fixo_cents ? `${formatCents(s.sinal_fixo_cents)} por horário` : s.sinal_pct >= 100 ? 'o valor inteiro do serviço' : `${s.sinal_pct}% do serviço`}, ${s.pagamento_modo === 'obrigatorio' ? 'obrigatório' : 'opcional'}.` : 'Ligue para as clientes verem o sinal ao marcar.'}</small>
+            <strong>{cobrando ? 'Cobrando pelo app' : d.ativo && s.pagamento_modo === 'nao' ? 'Ligado, mas sem cobrar agora' : 'Desligado'}</strong>
+            <small>{!d.termo_aceito_em ? 'Falta aceitar o termo, logo abaixo.' : !d.chave?.confere ? 'Falta registrar a chave Pix do saque.' : cobrando ? `Hoje: ${s.sinal_modo === 'fixo' && s.sinal_fixo_cents ? `${formatCents(s.sinal_fixo_cents)} por horário` : s.sinal_pct >= 100 ? 'o valor inteiro do serviço' : `${s.sinal_pct}% do serviço`}, ${s.pagamento_modo === 'obrigatorio' ? 'obrigatório' : 'opcional'}.` : 'Ligue para as clientes pagarem pelo app ao marcar.'}</small>
           </div>
-          <label className="switch" title={d.ativo ? 'Desligar' : 'Ligar'}><input type="checkbox" checked={Boolean(d.ativo)} disabled={!!indo || (!d.ativo && !pronto)} onChange={(e) => ligar(e.target.checked)} aria-label="Cobrar sinal por Pix" data-teste="sinal-chave-geral" /><span></span></label>
+          <label className="switch" title={d.ativo ? 'Desligar' : 'Ligar'}><input type="checkbox" checked={Boolean(d.ativo)} disabled={!!indo || (!d.ativo && !pronto)} onChange={(e) => ligar(e.target.checked)} aria-label="Cobrar por Pix pelo app" data-teste="sinal-chave-geral" /><span></span></label>
         </section>
 
         {!d.termo_aceito_em && (
@@ -91,12 +93,12 @@ export default function AdminSinal() {
             <ol>
               <li>A MIMO <b>apenas intermedia</b> o pagamento entre a cliente e o seu salão. O serviço, a política de cancelamento e <b>qualquer devolução são responsabilidade do salão</b>.</li>
               <li>Se a cliente cancelar, <b>a devolução é combinada e feita por você, direto com ela</b>. A MIMO não devolve valores.</li>
-              <li>De cada sinal saem a <b>tarifa do Pix</b> e a <b>taxa da MIMO</b>, nos valores que estiverem valendo no momento do pagamento, mostrados nesta tela. Os valores podem mudar; os novos valem só para os pagamentos feitos depois da mudança.</li>
+              <li>De cada pagamento, seja sinal ou serviço inteiro, saem a <b>tarifa do Pix</b> e a <b>taxa da MIMO</b>, nos valores que estiverem valendo no momento do pagamento, mostrados nesta tela. Os valores podem mudar; os novos valem só para os pagamentos feitos depois da mudança.</li>
               <li>O saque é por Pix, <b>no máximo um por dia</b>, para a chave registrada. A chave é registrada <b>uma vez só</b>, pela titular da conta, e o titular dela tem de ter o <b>mesmo CPF ou CNPJ do cadastro do salão</b>. <b>Trocar a chave depende de pedido e análise da MIMO.</b> A tarifa do saque é descontada do valor sacado.</li>
               <li>Se um pagamento for contestado ou devolvido pelo banco, o valor sai do seu saldo; se o saldo não cobrir, você devolve a diferença à MIMO.</li>
               <li>Os tributos sobre o que você recebe são de sua responsabilidade.</li>
             </ol>
-            <label className="sp-li"><input type="checkbox" checked={li} onChange={(e) => setLi(e.target.checked)} /> <span>Li e aceito. Sei que a devolução de sinal é comigo, não com a MIMO.</span></label>
+            <label className="sp-li"><input type="checkbox" checked={li} onChange={(e) => setLi(e.target.checked)} /> <span>Li e aceito. Sei que a devolução de qualquer valor pago é comigo, não com a MIMO.</span></label>
             <button type="button" className="btn btn-primary" disabled={!li || !!indo} onClick={aceitar} data-teste="sinal-aceitar">{indo === 'termo' ? <LoaderCircle size={15} className="girando" /> : null} Aceitar e continuar</button>
           </section>
         )}
@@ -114,7 +116,7 @@ export default function AdminSinal() {
                 {d.pix_tarifa_cents != null && <SimuladorDoSinal d={d} />}
                 <div className="sp-campo"><span>Sua política de devolução <small>(aparece para a cliente antes de ela pagar)</small></span>
                   <div className="sp-opcoes dois" data-teste="sinal-politicas">{Object.entries(POLITICAS_DO_SALAO).map(([k, p]) => <button key={k} type="button" className={(s.politica ?? 'moderada') === k ? 'on' : ''} disabled={!!indo} onClick={() => salvarSinal({ politica_cancelamento: k })}><strong>{p.rotulo}</strong><span>{p.explica}</span></button>)}</div>
-                  <small className="muted">Valendo agora: <b>{pol.rotulo}</b>. {pol.horas == null ? 'A cliente lê, antes de pagar, que o sinal não volta se ela cancelar ou faltar, e precisa aceitar.' : 'A devolução é feita por você, por fora do app.'} A MIMO só avisa as duas partes quando há cancelamento.</small>
+                  <small className="muted">Valendo agora: <b>{pol.rotulo}</b>. {pol.horas == null ? 'A cliente lê, antes de pagar, que o valor não volta se ela cancelar ou faltar, e precisa aceitar.' : 'A devolução é feita por você, por fora do app.'} A MIMO só avisa as duas partes quando há cancelamento.</small>
                 </div>
               </>
             )}
@@ -133,7 +135,7 @@ export default function AdminSinal() {
             {d.composicao && <ComposicaoDoSaldo d={d} />}
             <ul className="sp-taxas">
               <li><span>Taxa da MIMO hoje</span><b>{taxa}</b></li>
-              <li><span>Tarifa do Pix</span><b>{d.pix_tarifa_cents != null ? `${formatCents(d.pix_tarifa_cents)} por sinal recebido` : 'descontada de cada sinal'}</b></li>
+              <li><span>Tarifa do Pix</span><b>{d.pix_tarifa_cents != null ? `${formatCents(d.pix_tarifa_cents)} por Pix recebido` : 'descontada de cada Pix'}</b></li>
               <li><span>Tarifa do saque</span><b>{formatCents(d.saque_tarifa_cents)} por saque</b></li>
               <li><span>Saques</span><b>um por dia, o saldo inteiro</b></li>
             </ul>
@@ -151,8 +153,8 @@ export default function AdminSinal() {
 
         {d.termo_aceito_em && (
           <section className="sp-cartao">
-            <h2>Sinais recebidos</h2>
-            {(d.extrato ?? []).length === 0 ? <p className="muted">Nenhum sinal recebido ainda.</p> : (
+            <h2>Pagamentos recebidos</h2>
+            {(d.extrato ?? []).length === 0 ? <p className="muted">Nenhum pagamento recebido ainda.</p> : (
               <ul className="sp-lista">{d.extrato.map((m) => (
                 <li key={m.id}>
                   <div><strong>{m.cliente} <small>{m.servico ? `· ${m.servico}` : ''}{m.dia ? ` · ${dia(m.dia)}${m.hora ? ' ' + String(m.hora).slice(0, 5) : ''}` : ''}</small></strong>
@@ -168,6 +170,59 @@ export default function AdminSinal() {
         )}
       </div>
     </AdminShell>
+  )
+}
+
+// 5.105: o quadro que ensina a usar. Quem ainda não cobra vê aberto; quem já cobra vê só o título e abre se quiser.
+// Os dois jeitos (sinal e serviço inteiro) aparecem lado a lado, com o mesmo exemplo de R$ 100,00, e o que está valendo
+// fica marcado. As tarifas são as de hoje, as mesmas do quadro do saldo.
+function ComoUsar({ d, s, cobrando, taxa }) {
+  const [aberto, setAberto] = useState(false)
+  const mostra = !cobrando || aberto
+  const inteiro = s.sinal_modo !== 'fixo' && Number(s.sinal_pct) >= 100
+  const custos = [d.pix_tarifa_cents != null ? `${formatCents(d.pix_tarifa_cents)} por Pix recebido` : 'a tarifa do Pix', taxa, `${formatCents(d.saque_tarifa_cents)} por saque`]
+  return (
+    <section className={'sp-guia' + (mostra ? '' : ' fechado')} data-teste="pix-guia">
+      <div className="sp-guia-topo">
+        <div>
+          <span className="sp-guia-selo">Como funciona</span>
+          <h2>A cliente marca, paga por Pix e o horário já fica garantido</h2>
+          {mostra && <p>Você escolhe quanto ela paga ao marcar: <b>só um sinal</b> ou <b>o serviço inteiro</b>. O dinheiro entra no seu saldo aqui na MIMO e você saca para a sua chave Pix.</p>}
+        </div>
+        {cobrando && <button type="button" className="sp-guia-abre" onClick={() => setAberto((v) => !v)} aria-expanded={mostra} data-teste="pix-guia-abre">{aberto ? 'Recolher' : 'Ver como funciona'} <ChevronDown size={15} /></button>}
+      </div>
+      {mostra && (
+        <>
+          <div className="sp-guia-jeitos">
+            <article className={cobrando && !inteiro ? 'on' : ''} data-teste="pix-guia-sinal">
+              <span className="sp-guia-icone"><HandCoins size={20} /></span>
+              <h3>Só um sinal</h3>
+              <p>Ela paga uma parte ao marcar e o resto no atendimento. Bom para serviço longo e para quem quer se proteger de falta.</p>
+              <small><b>Exemplo:</b> serviço de R$ 100,00 com sinal de 30%. Ela paga R$ 30,00 no app e R$ 70,00 no salão.</small>
+              {cobrando && !inteiro && <em>É o que você usa hoje</em>}
+            </article>
+            <article className={cobrando && inteiro ? 'on' : ''} data-teste="pix-guia-inteiro">
+              <span className="sp-guia-icone"><Banknote size={20} /></span>
+              <h3>O serviço inteiro</h3>
+              <p>Ela paga tudo ao marcar. No dia é só atender: não sobra nada para cobrar no balcão.</p>
+              <small><b>Exemplo:</b> serviço de R$ 100,00. Ela paga R$ 100,00 no app e nada no salão.</small>
+              {cobrando && inteiro && <em>É o que você usa hoje</em>}
+            </article>
+          </div>
+          <ol className="sp-guia-passos">
+            <li><b>Você liga e escolhe</b><span>Sinal ou serviço inteiro, e a sua política de devolução.</span></li>
+            <li><b>A cliente marca e paga</b><span>O Pix aparece no app na hora, e ela lê a sua política antes de pagar.</span></li>
+            <li><b>O valor entra no seu saldo</b><span>Com as tarifas já descontadas, pagamento por pagamento.</span></li>
+            <li><b>Você saca para a sua chave Pix</b><span>Um saque por dia, do saldo inteiro.</span></li>
+          </ol>
+          <ul className="sp-guia-saber">
+            <li><b>Quanto custa:</b> {custos[0]}, {custos[1]} e {custos[2]}. Você só paga quando recebe; o simulador, em Como cobrar, mostra quanto fica com você.</li>
+            <li><b>Devolução:</b> é combinada e feita por você, direto com a cliente. A MIMO não devolve valores.</li>
+            <li><b>Quem prefere pagar no salão:</b> em “A cliente escolhe”, ela marca sem pagar pelo app e você não paga tarifa nenhuma nesse horário.</li>
+          </ul>
+        </>
+      )}
+    </section>
   )
 }
 
@@ -193,12 +248,12 @@ function ComposicaoDoSaldo({ d }) {
               <span>{formatCents(m.liquido_cents)}</span>
             </li>
           ))}
-          {c.sinais.length > 4 && !todos && <li className="mais"><button type="button" className="link-ver" onClick={() => setTodos(true)}>Ver os {c.quantos > c.sinais.length ? c.sinais.length : c.quantos} sinais</button></li>}
+          {c.sinais.length > 4 && !todos && <li className="mais"><button type="button" className="link-ver" onClick={() => setTodos(true)}>Ver os {c.quantos > c.sinais.length ? c.sinais.length : c.quantos} pagamentos</button></li>}
         </ul>
       )}
       <ul className="sp-conta">
-        {c.quantos > 0 && <li><span>{c.quantos === 1 ? '1 sinal recebido' : `${c.quantos} sinais recebidos`}{c.desde ? ' desde o último saque' : ''}</span><b>{formatCents(c.bruto_cents)}</b></li>}
-        {c.quantos > 0 && <li><span>Tarifa do Pix <small>valor fixo por sinal recebido</small></span><b>− {formatCents(c.pix_cents)}</b></li>}
+        {c.quantos > 0 && <li><span>{c.quantos === 1 ? '1 pagamento recebido' : `${c.quantos} pagamentos recebidos`}{c.desde ? ' desde o último saque' : ''}</span><b>{formatCents(c.bruto_cents)}</b></li>}
+        {c.quantos > 0 && <li><span>Tarifa do Pix <small>valor fixo por Pix recebido</small></span><b>− {formatCents(c.pix_cents)}</b></li>}
         {c.quantos > 0 && <li><span>Taxa da MIMO</span><b>− {formatCents(c.mimo_cents)}</b></li>}
         {anterior !== 0 && <li><span>Saldo anterior <small>{anterior > 0 ? 'saque que voltou para o saldo' : 'Pix devolvido à cliente depois de sacado'}</small></span><b>{anterior > 0 ? '' : '− '}{formatCents(Math.abs(anterior))}</b></li>}
         <li className="total"><span>Saldo para sacar</span><b data-teste="sinal-composicao-saldo">{formatCents(d.saldo_cents)}</b></li>
@@ -231,7 +286,7 @@ function SimuladorDoSinal({ d }) {
       <span>Simulador: quanto fica com você</span>
       <small className="muted">Digite quanto você quer cobrar pelo app (um sinal ou o serviço inteiro) e veja para onde vai cada parte. É só uma conta: nada aqui muda o que está valendo.</small>
       <div className="sp-sim-entrada">
-        <label className="sp-num">Cobrando <span>R$</span> <input value={texto} inputMode="decimal" maxLength={9} onChange={(e) => { setMexeu(true); setTexto(e.target.value.replace(/[^0-9,]/g, '')) }} aria-label="Valor do sinal para simular" data-teste="sinal-simular-valor" /></label>
+        <label className="sp-num">Cobrando <span>R$</span> <input value={texto} inputMode="decimal" maxLength={9} onChange={(e) => { setMexeu(true); setTexto(e.target.value.replace(/[^0-9,]/g, '')) }} aria-label="Valor para simular" data-teste="sinal-simular-valor" /></label>
         <div className="sp-chips sp-atalhos">{[1000, 2000, 3000, 5000].map((c) => <button key={c} type="button" className={r.valor === c ? 'on' : ''} onClick={() => escolher(c)}>{formatCents(c).replace(',00', '')}</button>)}</div>
       </div>
       {!fixoSalvo && <small className="muted">{s.sinal_pct >= 100 ? `Hoje você cobra o serviço inteiro: num serviço de R$ 100,00 a cliente paga ${formatCents(padrao)} ao marcar.` : `Hoje o seu sinal é ${s.sinal_pct}% do serviço: um serviço de R$ 100,00 dá um sinal de ${formatCents(padrao)}.`}</small>}
@@ -267,7 +322,7 @@ function SimuladorDoSinal({ d }) {
           )}
         </>
       ) : <small className="muted">Digite um valor a partir de R$ 1,00.</small>}
-      <small className="muted">Horário marcado sem pagamento pelo app não paga nada. As tarifas usadas aqui são as que valem hoje; o desconto de cada pagamento aparece no seu saldo, sinal por sinal.</small>
+      <small className="muted">Horário marcado sem pagamento pelo app não paga nada. As tarifas usadas aqui são as que valem hoje; o desconto de cada pagamento aparece no seu saldo, pagamento por pagamento.</small>
     </div>
   )
 }
@@ -383,7 +438,7 @@ function ChaveDoSaque({ d, salao, setD, ler }) {
         <>
           {t?.status === 'pedido' && <p className="sp-aviso" data-teste="sinal-troca-pedida"><Clock size={16} /> <span><b>Troca pedida em {quando(t.pedido_em)}.</b> A MIMO está analisando. Até a resposta, os saques continuam indo para a chave acima.</span></p>}
           {t?.status === 'recusado' && <p className="sp-aviso ruim"><CircleAlert size={16} /> <span><b>A MIMO não liberou a troca pedida em {quando(t.pedido_em)}.</b> {t.nota}</span></p>}
-          {!d.eh_titular ? <small className="muted">Só a titular da conta do salão pode pedir a troca da chave.</small> : d.pela_plataforma ? <small className="muted" data-teste="sinal-master-troca">Modo master: para mudar esta chave, use <b>Zerar a chave</b> em Plataforma › Salões › Sinal por Pix e registre a nova aqui.</small> : t?.status === 'pedido' ? null : !pedindo ? (
+          {!d.eh_titular ? <small className="muted">Só a titular da conta do salão pode pedir a troca da chave.</small> : d.pela_plataforma ? <small className="muted" data-teste="sinal-master-troca">Modo master: para mudar esta chave, use <b>Zerar a chave</b> em Plataforma › {NOME_PIX} e registre a nova aqui.</small> : t?.status === 'pedido' ? null : !pedindo ? (
             <div><button type="button" className="btn btn-ghost btn-mini" onClick={() => setPedindo(true)} data-teste="sinal-troca-abrir">Pedir a troca da chave</button></div>
           ) : (
             <form className="sp-chave-form" onSubmit={(e) => { e.preventDefault(); pedirTroca() }} data-teste="sinal-troca-form">
@@ -400,7 +455,7 @@ function ChaveDoSaque({ d, salao, setD, ler }) {
 
       {(!registrada || d.troca_liberada) && (
         <>
-          {d.chave_zerada && <p className="sp-aviso ruim" data-teste="sinal-chave-zerada"><CircleAlert size={16} /> <span><b>A MIMO retirou a chave Pix do saque em {quando(d.chave_zerada.em)}.</b> {d.chave_zerada.motivo} O sinal fica desligado até você registrar outra chave e ligar de novo; o seu saldo não mudou.</span></p>}
+          {d.chave_zerada && <p className="sp-aviso ruim" data-teste="sinal-chave-zerada"><CircleAlert size={16} /> <span><b>A MIMO retirou a chave Pix do saque em {quando(d.chave_zerada.em)}.</b> {d.chave_zerada.motivo} A cobrança pelo app fica desligada até você registrar outra chave e ligar de novo; o seu saldo não mudou.</span></p>}
           <p className="sp-regra"><CircleAlert size={16} /> <span>A chave tem de ser <b>do mesmo {d.documento_tipo ?? 'CPF ou CNPJ'} do cadastro do salão{d.documento ? `: ${docBonito(d.documento)}` : ''}</b>. Chave de outra pessoa ou de outra empresa não é aceita. O registro é feito <b>uma vez só</b>: depois, trocar depende de pedido e análise da MIMO.</span></p>
           {!d.documento && <div className="alert alert-error">O cadastro do salão está sem CPF ou CNPJ. Preencha em Ajustes › Dados do salão antes de registrar a chave.</div>}
           {!d.eh_titular ? <p className="muted">Só a titular da conta do salão registra a chave Pix do saque. Peça para ela entrar com a conta dela.</p> : (
@@ -428,7 +483,7 @@ function ChaveDoSaque({ d, salao, setD, ler }) {
                   </dl>
                   {p.situacao !== 'conferida' && <small className="muted">Por isso ela vai para a conferência da equipe da MIMO antes de valer. Se não for do mesmo {d.documento_tipo ?? 'CPF ou CNPJ'} do cadastro, não será aceita.</small>}
                   {p.situacao === 'conferida' && <p className="sp-regra" data-teste="sinal-confira"><CircleAlert size={16} /> <span><b>Confira o banco, o titular e a chave antes de registrar.</b> É para esta conta que os saques vão. Depois de registrada, a chave só é alterada pelo suporte da MIMO.</span></p>}
-                  <label className="sp-li"><input type="checkbox" checked={declaro} onChange={(e) => setDeclaro(e.target.checked)} data-teste="sinal-declaro" /> <span>{d.pela_plataforma ? `Declaro, como equipe da MIMO, que conferi com a titular do salão que esta chave Pix é dela, no mesmo ${d.documento_tipo ?? 'CPF ou CNPJ'} do cadastro, e que os saques do Sinal por Pix devem ir para ela.` : `Declaro que esta chave Pix é de minha titularidade, no mesmo ${d.documento_tipo ?? 'CPF ou CNPJ'} do cadastro do salão, e autorizo a MIMO a enviar para ela os saques do Sinal por Pix. Sei que o registro é feito uma vez só e que a troca depende de pedido e análise da MIMO.`}</span></label>
+                  <label className="sp-li"><input type="checkbox" checked={declaro} onChange={(e) => setDeclaro(e.target.checked)} data-teste="sinal-declaro" /> <span>{d.pela_plataforma ? `Declaro, como equipe da MIMO, que conferi com a titular do salão que esta chave Pix é dela, no mesmo ${d.documento_tipo ?? 'CPF ou CNPJ'} do cadastro, e que os saques do Pix pelo app devem ir para ela.` : `Declaro que esta chave Pix é de minha titularidade, no mesmo ${d.documento_tipo ?? 'CPF ou CNPJ'} do cadastro do salão, e autorizo a MIMO a enviar para ela os saques do Pix pelo app. Sei que o registro é feito uma vez só e que a troca depende de pedido e análise da MIMO.`}</span></label>
                   <div className="sp-acoes">
                     <button type="button" className="btn btn-primary" disabled={!declaro || Boolean(ocupado)} onClick={registrar} data-teste="sinal-registrar">{p.situacao === 'conferida' ? 'Registrar esta chave' : 'Enviar para a conferência'}</button>
                     <button type="button" className="btn btn-ghost" onClick={desistir} disabled={Boolean(ocupado)}>Informar outra chave</button>

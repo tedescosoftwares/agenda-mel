@@ -51,8 +51,8 @@ export default function Sinal() {
   const rpc = async (nome, args) => { const { data, error } = await supabase.rpc(nome, args); if (error) throw new Error(error.message); if (data?.config) setD(data); return data }
   const copiar = async (id, texto) => { try { await navigator.clipboard.writeText(texto); setCopiado(id); setTimeout(() => setCopiado((v) => (v === id ? '' : v)), 2000) } catch { /* a chave está na tela */ } }
 
-  if (d === undefined) return <Shell><Cabecalho titulo="Sinal por Pix" direita={<span />} /><p className="carregando">Carregando…</p></Shell>
-  if (d === null) return <Shell><Cabecalho titulo="Sinal por Pix" direita={<span />} /><Vazio>O Sinal por Pix ainda não está disponível neste banco.</Vazio></Shell>
+  if (d === undefined) return <Shell><Cabecalho titulo="Pix pelo app" direita={<span />} /><p className="carregando">Carregando…</p></Shell>
+  if (d === null) return <Shell><Cabecalho titulo="Pix pelo app" direita={<span />} /><Vazio>O Pix pelo app ainda não está disponível neste banco.</Vazio></Shell>
 
   const r = d.resumo ?? {}
   const aEnviar = esperando.reduce((t, x) => t + Number(x.liquido_cents ?? 0), 0)
@@ -63,7 +63,7 @@ export default function Sinal() {
 
   return (
     <Shell>
-      <Cabecalho titulo={<>Sinal por Pix <Pilula tom="ambar">Em teste</Pilula></>} direita={<span />}
+      <Cabecalho titulo={<>Pix pelo app <Pilula tom="ambar">Em teste</Pilula></>} direita={<span />}
         sub="A cliente paga o sinal pelo app, o Pix entra na conta da MIMO e vira saldo do salão. Aqui você libera os salões, cuida das chaves e paga os saques." />
 
       <div className="plat-grade-4" data-teste="sinal-numeros">
@@ -236,8 +236,8 @@ function Saloes({ d, indo, fazer, rpc, confirmar, setErro }) {
   const [zerando, setZerando] = useState(null)   // { id, motivo }
   const liberar = async (s, ligar) => {
     const ok = await confirmar(ligar
-      ? { titulo: `Liberar o Sinal por Pix para ${s.nome}?`, texto: 'O item "Sinal por Pix" passa a aparecer no painel desse salão. Ele ainda precisa aceitar o termo, registrar a chave e ligar. Os outros salões continuam sem ver nada.', ok: 'Liberar' }
-      : { titulo: `Tirar o Sinal por Pix de ${s.nome}?`, texto: 'A tela some do painel dele e nenhum sinal novo é cobrado. O saldo que ele tem continua lá.', ok: 'Tirar', perigo: true })
+      ? { titulo: `Liberar o Pix pelo app para ${s.nome}?`, texto: 'O item "Pix pelo app" passa a aparecer no painel desse salão. Ele ainda precisa aceitar o termo, registrar a chave e ligar. Os outros salões continuam sem ver nada.', ok: 'Liberar' }
+      : { titulo: `Tirar o Pix pelo app de ${s.nome}?`, texto: 'A tela some do painel dele e nenhum pagamento novo é cobrado. O saldo que ele tem continua lá.', ok: 'Tirar', perigo: true })
     if (ok) fazer('lib:' + s.id, () => rpc('plataforma_sinal_liberar', { salao: s.id, ligar }))
   }
   const zerar = (x) => fazer('zr:' + x.id, async () => {
@@ -251,7 +251,7 @@ function Saloes({ d, indo, fazer, rpc, confirmar, setErro }) {
   const lista = todos.filter((x) => (filtro === 'liberados' ? x.liberado : filtro === 'cobrando' ? x.no_ar : filtro === 'fora' ? !x.liberado : true)
     && (!busca.trim() || String(x.nome ?? '').toLowerCase().includes(busca.trim().toLowerCase())))
   return (
-    <Painel Icon={Store} titulo="Salões" sub="Só o salão liberado enxerga o Sinal por Pix. As clientes só veem o sinal depois que ele aceita o termo, registra a chave e liga.">
+    <Painel Icon={Store} titulo="Salões" sub="Só o salão liberado enxerga o Pix pelo app. As clientes só veem a cobrança depois que ele aceita o termo, registra a chave e liga.">
       <div className="plat-filtros dentro" data-teste="sinal-saloes-filtros">
         <div className="plat-busca-local"><SearchIcon /><input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar salão pelo nome…" aria-label="Buscar salão" /></div>
         <div className="plat-chips">

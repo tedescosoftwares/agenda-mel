@@ -161,3 +161,35 @@
 .sp-rotulo { display: grid; gap: 6px; font-size: 0.88rem; font-weight: 600; color: #3a2740; }
 .sp-rotulo textarea { font: inherit; font-weight: 400; padding: 11px 13px; border-radius: 12px; border: 1.5px solid #e4dbe1; resize: vertical; width: 100%; }
 @media (max-width: 640px) { .sp-seg.tres button { padding: 9px 6px; font-size: 0.84rem; } .sp-sim-saque ul { grid-template-columns: 1fr; } .sp-sim-saque li { grid-template-columns: 1fr auto; align-items: center; } .sp-opcoes, .sp-opcoes.dois, .sp-taxas { grid-template-columns: 1fr; } .sp-titular dl div { flex-direction: column; gap: 2px; } .sp-titular dd { text-align: left; } .sp-seg { justify-self: stretch; } }
+
+/* 5.105: "Pix pelo app" e o quadro que ensina a usar (sinal ou serviço inteiro) */
+.sp-guia { display: grid; gap: 14px; padding: 18px; border-radius: 22px; border: 1px solid #f3d9e6; background: linear-gradient(135deg, #fff5f9 0%, #f8f3ff 100%); }
+.sp-guia.fechado { padding: 12px 16px; }
+.sp-guia-topo { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.sp-guia-topo > div { flex: 1; min-width: 220px; display: grid; gap: 6px; }
+.sp-guia-selo { justify-self: start; font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: #d4124f; background: #fff; border: 1px solid #f6c9da; border-radius: 999px; padding: 3px 10px; }
+.sp-guia h2 { margin: 0; font-size: 1.18rem; line-height: 1.25; color: #2a1830; }
+.sp-guia.fechado h2 { font-size: 0.98rem; }
+.sp-guia-topo p { margin: 0; font-size: 0.93rem; line-height: 1.5; color: #4b3a52; }
+.sp-guia-abre { display: inline-flex; align-items: center; gap: 4px; border: 0; background: none; padding: 6px 2px; font: inherit; font-size: 0.86rem; font-weight: 700; color: #d4124f; cursor: pointer; }
+.sp-guia-abre[aria-expanded="true"] svg { transform: rotate(180deg); }
+.sp-guia-jeitos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.sp-guia-jeitos article { display: grid; gap: 6px; align-content: start; padding: 14px; border-radius: 18px; background: #fff; border: 1.5px solid #ece7ee; }
+.sp-guia-jeitos article.on { border-color: #f8195e; box-shadow: 0 6px 18px rgba(248, 25, 94, 0.1); }
+.sp-guia-icone { width: 38px; height: 38px; border-radius: 12px; display: grid; place-items: center; color: #d4124f; background: #ffe6ef; }
+.sp-guia-jeitos h3 { margin: 2px 0 0; font-size: 1rem; color: #2a1830; }
+.sp-guia-jeitos p { margin: 0; font-size: 0.88rem; line-height: 1.45; color: #4b3a52; }
+.sp-guia-jeitos small { font-size: 0.82rem; line-height: 1.45; color: #6f6876; background: #faf7fb; border-radius: 10px; padding: 8px 10px; }
+.sp-guia-jeitos em { justify-self: start; font-style: normal; font-size: 0.74rem; font-weight: 700; color: #d4124f; background: #fff0f5; border-radius: 999px; padding: 3px 9px; }
+.sp-guia-passos { list-style: none; counter-reset: passo; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.sp-guia-passos li { counter-increment: passo; display: grid; gap: 3px; align-content: start; padding-top: 34px; position: relative; }
+.sp-guia-passos li::before { content: counter(passo); position: absolute; top: 0; left: 0; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-size: 0.82rem; font-weight: 700; color: #fff; background: linear-gradient(135deg, #ff4d8d, #d4124f); }
+.sp-guia-passos b { font-size: 0.88rem; color: #2a1830; line-height: 1.3; }
+.sp-guia-passos span { font-size: 0.8rem; line-height: 1.4; color: #6f6876; }
+.sp-guia-saber { list-style: none; margin: 0; padding: 12px 14px; display: grid; gap: 7px; border-radius: 14px; background: rgba(255, 255, 255, 0.75); font-size: 0.85rem; line-height: 1.45; color: #4b3a52; }
+.sp-guia-saber b { color: #2a1830; }
+@media (max-width: 640px) {
+  .sp-guia { padding: 14px; }
+  .sp-guia-jeitos { grid-template-columns: 1fr; }
+  .sp-guia-passos { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

@@ -5,7 +5,7 @@ import { supabase, isDemo } from './supabase'
 // é só rótulo e transporte.
 
 // modos, políticas, textos e formatCents vivem em packages/core (compartilhado com o app)
-export { MODOS, SINAIS, POLITICAS, POLITICAS_DO_SALAO, SINAL_TERMO_VERSAO, textoPoliticaDoSalao, valorDoSinal, textoSinalDe, simularSinal, CREDITO_DIAS, TERMOS_VERSAO, TAXA_PIX_TEXTO, textoPolitica, textoSinal, COMO_FUNCIONA, formatCents } from '../../packages/core/pagamento.js'
+export { MODOS, SINAIS, POLITICAS, POLITICAS_DO_SALAO, SINAL_TERMO_VERSAO, NOME_PIX, textoPoliticaDoSalao, valorDoSinal, textoSinalDe, simularSinal, CREDITO_DIAS, TERMOS_VERSAO, TAXA_PIX_TEXTO, textoPolitica, textoSinal, COMO_FUNCIONA, formatCents } from '../../packages/core/pagamento.js'
 
 // chama uma Edge Function com o token da pessoa logada
 export async function chamar(nome, corpo, opcoes = {}) {

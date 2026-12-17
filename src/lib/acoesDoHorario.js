@@ -135,10 +135,13 @@ export async function decidirPedido(a, aceitou, confirmar) {
 // aparecia como concluído, sem ação nenhuma. `corrigivel` lê quem deu a baixa; o banco (dar_baixa) confere de novo.
 // 5.106 (migração 417): o prazo do salão passou de 3 para 30 dias; a equipe da MIMO, no modo master, não tem prazo.
 export const PRAZO_DE_CORRECAO_DIAS = 30
+// 5.106.1 (418): vale para qualquer concluído sem comanda, também o que a própria casa concluiu por engano. Devolve
+// null (não dá) ou { sozinho } (dá; `sozinho` diz se foi o sistema que concluiu, para o texto do aviso).
 export async function concluiuSozinho(a, { semPrazo = false, agora = Date.now() } = {}) {
   const { data, error } = await supabase.from('appointments').select('status, baixa_por, date, end_time').eq('id', a.id).maybeSingle()
-  if (error || !data || data.status !== 'concluido' || data.baixa_por !== 'sistema') return false
-  return semPrazo || agora - fimDe(data) < PRAZO_DE_CORRECAO_DIAS * 86400000
+  if (error || !data || data.status !== 'concluido') return null
+  if (!semPrazo && agora - fimDe(data) >= PRAZO_DE_CORRECAO_DIAS * 86400000) return null
+  return { sozinho: data.baixa_por === 'sistema' }
 }
 export async function naoVeioDepois(a, confirmar) {
   // 5.105.3: a confirmação diz as duas consequências: vira falta e o valor sai do faturamento do dia (que só soma concluídos)

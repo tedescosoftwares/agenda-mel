@@ -514,6 +514,14 @@ cartão do contato e o flutuante); no app: `src/components/LinkSuporte.jsx`.
 >
 > **O modo master cria a agenda da dona (5.12.3, migração 310).** Na etapa Profissionais, o cartão "Você também atende?" mostrava o nome de quem estava logado; pelo modo master aparecia a pessoa da MIMO, e `dona_atender` recusava o clique. Agora `dona_atender` aceita também a Plataforma (a ficha criada é sempre a de `salons.owner_id`, nunca a de quem clicou), `salao_dona(salao)` devolve nome e foto da dona, e no modo master o cartão mostra a dona, com "A dona também atende?" e "Sim, criar a agenda dela".
 >
+> **"Não veio" também no que a casa concluiu (5.106.1; migração 418; B e A).** A causa real do "o botão não aparece":
+> o atendimento tinha sido concluído por uma pessoa, não pelo sistema. O sistema só conclui sozinho 3 horas depois de
+> perguntar "Fulana veio?" (pergunta que sai 5 minutos após o fim do horário) ou 24 horas depois do fim; um concluído
+> antes disso foi um toque em "Veio" ou "Concluir". Para esse caso o banco respondia "foi concluído por você, fale
+> com a plataforma", sem tela nenhuma para desfazer. A 418 tira essa recusa de `dar_baixa`: a regra passa a ser uma
+> só para qualquer concluído (salão por 30 dias, equipe da MIMO sem prazo; comanda fechada, avaliação feita e
+> indicação creditada continuam barrando). No cartão, o aviso diz "Concluído sozinho" ou "Concluído por engano?".
+>
 > **"Não veio" em atendimento antigo (5.106.0; migração 417; B e A).** O banco só deixava corrigir para falta um
 > atendimento concluído sozinho por 72 horas; depois disso mandava "falar com a plataforma", que não tinha tela para
 > isso. A 417 muda `dar_baixa`: o salão corrige por até **30 dias** e a equipe da MIMO, no modo master, **sem prazo**.

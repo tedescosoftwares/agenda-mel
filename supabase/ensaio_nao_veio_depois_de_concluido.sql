@@ -1,4 +1,4 @@
--- Ensaio da 417: "não veio" depois de concluído. Dados fictícios, transação desfeita no fim.
+-- Ensaio da 417 e da 418: "não veio" depois de concluído. Dados fictícios, transação desfeita no fim.
 --   psql "$SUPABASE_DB_URL" -v ON_ERROR_STOP=1 -f supabase/ensaio_nao_veio_depois_de_concluido.sql
 begin;
 do $$
@@ -38,10 +38,10 @@ begin
   begin perform public.dar_baixa(ac, 'nao_veio'); raise exception 'C: marcou falta com comanda fechada';
   exception when others then if sqlerrm not like 'Este atendimento tem comanda fechada%' then raise; end if; end;
 
-  -- D: o que a própria dona concluiu continua não voltando por aqui
+  -- D (418): o que a própria dona concluiu por engano também vira falta
   perform set_config('request.jwt.claim.sub', dona::text, true);
-  begin perform public.dar_baixa(ad, 'nao_veio'); raise exception 'D: desfez uma conclusão feita pela dona';
-  exception when others then if sqlerrm not like 'Este atendimento foi concluído por você%' then raise; end if; end;
-  raise notice 'ensaio da 417: tudo certo';
+  r := public.dar_baixa(ad, 'nao_veio');
+  if r->>'status' <> 'faltou' or (select status from public.appointments where id = ad) <> 'faltou' then raise exception 'D: a conclusão feita pela dona não virou falta: %', r; end if;
+  raise notice 'ensaio da 417 e da 418: tudo certo';
 end $$;
 rollback;

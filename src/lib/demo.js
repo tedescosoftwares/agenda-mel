@@ -207,7 +207,7 @@ const agendamentos = [
   { id: 'apdev', client_id: 'c1', professional_id: 'pr2', service_id: 'sv7', salon_id: SALAO, date: mais(4), start_time: '15:00:00', end_time: '15:45:00', status: 'cancelado', cancelado_por: 'salao', cancelado_em: mais(-1) + 'T18:20:00', price_cents: 6000, pago_cents: 3000, created_at: mais(-3) },
   // 4.0: a semana da Agenda com a equipe toda (cada uma na sua cor)
   { id: 'aps1', client_id: 'c3', professional_id: 'pr2', service_id: 'sv7', salon_id: SALAO, date: mais(-2), start_time: '10:00:00', end_time: '10:45:00', status: 'concluido', price_cents: 6000, created_at: mais(-6) },
-  { id: 'aps2', client_id: 'c4', professional_id: 'pr3', service_id: 'sv4', salon_id: SALAO, date: mais(-1), start_time: '14:00:00', end_time: '15:00:00', status: 'concluido', price_cents: 6500, baixa_por: 'sistema', created_at: mais(-5) },
+  { id: 'aps2', client_id: 'c4', professional_id: 'pr3', service_id: 'sv4', salon_id: SALAO, date: mais(-1), start_time: '14:00:00', end_time: '15:00:00', status: 'concluido', price_cents: 6500, baixa_por: 'salao', created_at: mais(-5) },
   { id: 'aps3', client_id: 'c2', professional_id: 'pr4', service_id: 'sv1', salon_id: SALAO, date: mais(-1), start_time: '09:30:00', end_time: '10:15:00', status: 'faltou', price_cents: 3500, created_at: mais(-5) },
   { id: 'aps4', client_id: 'c5', professional_id: 'pr2', service_id: 'sv3', salon_id: SALAO, date: mais(1), start_time: '15:30:00', end_time: '16:30:00', status: 'confirmado', price_cents: 12000, created_at: mais(-2) },
   { id: 'aps5', client_id: 'c3', professional_id: 'pr5', service_id: 'sv7', salon_id: SALAO, date: mais(1), start_time: '13:00:00', end_time: '13:45:00', status: 'confirmado', price_cents: 6000, created_at: mais(-2) },

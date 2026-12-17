@@ -1796,3 +1796,9 @@ Só front. `CopilotoAbordagem.jsx`: componente `Selo` (`pa-selo enviado|entregue
 - `concluiuSozinho(a, { semPrazo })`: 30 dias (`PRAZO_DE_CORRECAO_DIAS`); `QuadroDoDia` passa `semPrazo` quando `useAuth().mestre` existe.
 - `pendencias_de_baixa()` não mudou (72 horas); o título da lista em Fechar o dia diz "dos últimos 3 dias".
 
+## Evolução 5.106.1 — "Não veio" também no que a casa concluiu (migração 418)
+
+- `dar_baixa(appt, 'nao_veio')` em `concluido`: não confere mais `baixa_por`. Valem o prazo (30 dias para o salão, sem prazo para a Plataforma), a comanda fechada, a avaliação e a indicação creditada.
+- `concluiuSozinho(a, { semPrazo })` devolve `null` ou `{ sozinho }`; `QuadroDoDia` guarda `{ id, sozinho }` e escolhe o texto do aviso.
+- Quando o sistema conclui: `perguntar_se_veio` marca `perguntado_em` 5 minutos depois do fim (entre 7h e 22h) e `concluir_atendimentos_passados` conclui 3 horas depois da pergunta, ou 24 horas depois do fim se não houve pergunta.
+

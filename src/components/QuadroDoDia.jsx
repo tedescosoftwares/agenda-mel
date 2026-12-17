@@ -50,14 +50,15 @@ export default function QuadroDoDia({ dia, agenda, semana = [], onTrocarDia, pro
   const [sombra, setSombra] = useState(null)              // { prof, inicio } enquanto arrasta
   const [novo, setNovo] = useState(null)                  // { prof, inicio } → modal de encaixe
   const [aberto, setAberto] = useState(null)              // cartão clicado
-  // 5.105.2: o cartão aberto foi concluído sozinho pelo sistema? Então ainda dá para marcar "não veio"
+  // 5.105.2: o cartão aberto está concluído (sozinho ou, 5.106.1, por engano de alguém)? Então ainda dá para marcar "não veio"
   // 5.106 (417): por até 30 dias para o salão; sem prazo para a equipe da MIMO no modo master
   const { mestre } = useAuth()
-  const [sozinho, setSozinho] = useState(null)             // id do cartão que pode ser corrigido
+  const [corrigivel, setCorrigivel] = useState(null)       // { id, sozinho } do cartão que pode ser corrigido
+  const sozinho = corrigivel?.id ?? null
   useEffect(() => {
     if (!aberto || aberto.status !== 'concluido' || aberto.comanda_id) return
     let vivo = true
-    concluiuSozinho({ ...aberto, date: aberto.date ?? dia }, { semPrazo: Boolean(mestre) }).then((sim) => { if (vivo && sim) setSozinho(aberto.id) }, () => {})
+    concluiuSozinho({ ...aberto, date: aberto.date ?? dia }, { semPrazo: Boolean(mestre) }).then((r) => { if (vivo && r) setCorrigivel({ id: aberto.id, sozinho: r.sozinho }) }, () => {})
     return () => { vivo = false }
   }, [aberto, mestre]) // eslint-disable-line react-hooks/exhaustive-deps
   const [adicionarEm, setAdicionarEm] = useState(null)    // horário que vai ganhar mais um serviço
@@ -343,7 +344,7 @@ export default function QuadroDoDia({ dia, agenda, semana = [], onTrocarDia, pro
                 </span>
               </div>
             )}
-            {ehAgenda && aberto.status === 'concluido' && sozinho === aberto.id && <p className="muted quadro-dica" data-teste="quadro-concluiu-sozinho">Concluído sozinho: o horário passou sem baixa. Se ela não veio, dá para corrigir{mestre ? '' : ' por até 30 dias'}.</p>}
+            {ehAgenda && aberto.status === 'concluido' && sozinho === aberto.id && <p className="muted quadro-dica" data-teste="quadro-concluiu-sozinho">{corrigivel.sozinho ? 'Concluído sozinho: o horário passou sem baixa.' : 'Concluído por engano?'} Se ela não veio, dá para corrigir{mestre ? '' : ' por até 30 dias'}.</p>}
             {ehAgenda ? (() => {
               // 4.0 (agenda): as ações num bloco só, e nada (nem a linha) quando não sobra ação (concluído com comanda)
               const vivo = (aberto.status === 'pendente' || aberto.status === 'confirmado') && !aberto.comanda_id

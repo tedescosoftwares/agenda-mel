@@ -19,7 +19,7 @@ import { soltarSeMorta, criarComCalma } from '../_shared/instancia.ts'
 import { marcarCruzadas } from '../_shared/copiloto_inteligencia.ts'
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import { iaJsonDe } from '../_shared/ia_json.ts'
-import { MODELO_PADRAO } from '../_shared/guia_whats.ts'
+import { MODELO_PADRAO, RAIZ_SITE, textoLinkNovo } from '../_shared/guia_whats.ts'
 import { planosTexto, type Plano } from '../_shared/comercial.ts'
 import { SPEC_COMERCIAL_MIMO } from '../_shared/spec_comercial_mimo.ts'
 import { selecionarConhecimento, blocoConhecimento, type Conhecimento } from '../_shared/copiloto_conhecimento.ts'
@@ -467,6 +467,35 @@ Deno.serve(async (req) => {
       const r=await servico.rpc('abordagem_trocar_numero',{conversa_:id,para_:para,por_:autor,so_conferir:conferir})
       if(r.error)return json({erro:r.error.message},400)
       return json(r.data)
+    }
+    // 5.103 (414): a equipe manda um link novo de criar a senha, pela conversa. O link sai direto para a dona; aqui
+    // ninguém o vê (o histórico guarda "[link enviado]"). Cada link novo invalida o anterior.
+    if(acao==='implantacao_link'){
+      const id=String(corpo.conversa??'')
+      if(!/^[0-9a-f-]{36}$/i.test(id))return json({erro:'Conversa inválida.'},400)
+      const {data:c,error}=await quem.rpc('abordagem_conversa',{id_:id})
+      if(error||!c)return json({erro:'Conversa indisponível.'},404)
+      if(c.arquivada_em)return json({erro:'Conversa arquivada. Selecione a conversa atual.'},409)
+      if(await estadoDe(c.instancia)!=='open')return json({erro:'O número desta conversa está desconectado. Conecte o chip antes de mandar o link.'},409)
+      const g=await servico.rpc('implantacao_link_novo',{id_:id})
+      if(g.error)return json({erro:/implantacao_link_novo/.test(g.error.message??'')?'O banco ainda não tem a migração 414 (rode o bat B).':g.error.message},500)
+      const d=(g.data??{}) as {ok?:boolean;motivo?:string;token?:string;lead?:number;telefone?:string;instancia?:string;dias?:number}
+      if(!d.ok||!d.token){
+        const porque:Record<string,string>={sem_implantacao:'Esta conversa não está em implantação.',ocupada:'A assistente está respondendo agora. Espere um instante e tente de novo.',bloqueado:'Este contato pediu para não receber mensagens.',ja_criou:'Esta cliente já criou a conta: não precisa mais do link.',sem_link:'O link só existe depois que a assistente termina o cadastro e manda o primeiro. Até lá, não há o que reenviar.'}
+        return json({erro:porque[d.motivo??'']??'Não foi possível gerar o link.'},409)
+      }
+      const texto=textoLinkNovo(`https://pro.${RAIZ_SITE}/finalizar-cadastro?c=${d.token}`,d.dias,'Oi!',true)
+      const inicio=new Date().toISOString()
+      let saiu=0
+      for(const parte of texto.split(/\n{2,}/).map(x=>x.trim()).filter(Boolean)){
+        const envio=await mandar(c.instancia,c.telefone,parte,1200)
+        if(!envio.ok)return json({erro:saiu?'Parte da mensagem não saiu. Confira a conversa antes de tentar de novo.':'O link novo não saiu pelo WhatsApp. O anterior já deixou de valer: tente de novo.'},502)
+        saiu++
+        await servico.rpc('abordagem_capturar',{instancia_:c.instancia,telefone_:c.telefone,msg_:envio.id||crypto.randomUUID(),direcao_:'equipe',texto_:parte})
+      }
+      // entra na memória da Clara como fala dela: é o texto que ela mesma manda ao reenviar
+      await servico.rpc('guia_onboarding_conversa_salvar',{id_:d.lead,tel_:c.telefone,estado_:null,dados_:null,novas_:[{q:'mel',t:texto,em:inicio}]})
+      return json({ok:true})
     }
     if(acao==='implantacao_iniciar'||acao==='implantacao_controle'){
       const id=String(corpo.conversa??'')

@@ -1,7 +1,7 @@
 // Rascunho operacional: nenhuma alteração de agenda antes do aceite.
 import type { Config, Dados, Deps, LeituraOnb } from './guia_onboarding.ts'
 import { iaJsonDe, type Ambiente, type Fetch, type Mensagem } from './ia_json.ts'
-import { MODELO_PADRAO, palavra } from './guia_whats.ts'
+import { MODELO_PADRAO, palavra, MARCA_EQUIPE, REGRA_EQUIPE } from './guia_whats.ts'
 type Hora={weekday:number;open:boolean;start_time:string;end_time:string}
 type Servico={nome:string;preco:number|null;duracao:number|null;a_partir:boolean;catalogo_id:string|null;categoria_id:string|null;observacao?:string|null}
 type Prof={nome:string;telefone:string|null;servicos:string[];herda:boolean|null;horarios:Hora[]}
@@ -130,7 +130,8 @@ export async function atenderOperacaoV1(deps:Deps,cfg:Config,d:Dados,texto:strin
  // 5.25: um "sim" escrito antes de a última pergunta chegar não confirma essa pergunta; a IA decide a que ele se refere
  const confirma=sim&&cruzou!=='tudo'
  // A confirmação se refere à pergunta imediatamente anterior, nunca só à quantidade de agendas.
- const ultima=historico.filter(m=>m.role==='assistant').at(-1)?.content??''
+ // 5.103: a última fala DA CLARA (o que uma pessoa da equipe escreveu não é pergunta dela)
+ const ultima=historico.filter(m=>m.role==='assistant'&&!m.content.startsWith(MARCA_EQUIPE)).at(-1)?.content??''
  if(d.dona_atende===undefined && o.quantidade===1 && (ultima.includes('Posso vincular a agenda à sua conta de responsável')||ultima.includes('é você mesma quem realiza os atendimentos'))){
   if(confirma||/^(?:sim |isso |claro )?(?:sou eu|eu|eu mesma|eu mesmo|sou eu mesma|sou eu mesmo|sou apenas eu|sou so eu|so eu|apenas eu|eu que atendo|eu atendo)(?: mesma| mesmo| sim)?$/.test(p)){
    d.dona_atende=true
@@ -188,6 +189,7 @@ export async function atenderOperacaoV1(deps:Deps,cfg:Config,d:Dados,texto:strin
  'SAÍDA: retorne somente alterações desta interação, não reescreva o estado completo. servicos e equipe são listas de novos registros ou alterações; use o mesmo nome dos registros existentes ao complementar. Campos numéricos/IDs/booleanos desconhecidos ficam null, listas vazias significam sem alteração. Para remover algo use remover_servicos ou remover_equipe SOMENTE quando cliente pediu explicitamente. Não inclua em campos estruturados sugestões ainda não aceitas. Quando a cliente confirmar uma sugestão, interprete-a em relação à mensagem anterior e registre. Use os IDs reais do catálogo apenas quando houver correspondência, nunca invente. Serviço personalizado permitido. pendencias deve ficar vazio; o sistema calcula o que falta. passo_concluido somente se a cliente explicitamente pediu finalizar ou todos os dados operacionais estão completos. Se faltarem dados, primeiro ajude a resolver, especialmente números da equipe e duração. Não marque conclusão só porque confirmou horários.',
  'Estado já anotado: '+JSON.stringify({responsavel:d.responsavel_nome,whatsapp:d.telefone_salao,contexto:d.implantacao_contexto,sugestoes:d.implantacao_sugestoes,dadosOperacionaisAnteriores:d.implantacao_contexto_operacional,rascunho:o}),
  ...(cruzou?['MENSAGENS CRUZADAS: '+(cruzou==='tudo'?'a mensagem atual da cliente foi escrita':'as primeiras mensagens atuais da cliente foram escritas')+' ANTES de ela ler a sua última mensagem. Não use isso como resposta à sua última pergunta. Ligue ao que estava em aberto antes: se responde claramente a uma pergunta anterior sua, pode registrar essa resposta; se for só uma confirmação curta ("sim", "ok", "tá ótimo"), ela vale para o assunto anterior. Em seguida refaça a sua última pergunta, curta, sem repetir listas que já enviou.']:[]),
+ ...(historico.some(m=>m.content.startsWith(MARCA_EQUIPE))?[REGRA_EQUIPE]:[]),
  'Mensagens da cliente ainda não processadas (interprete TODAS sem duplicar serviços): '+JSON.stringify(lote),
  'Catálogo relevante MIMO: '+JSON.stringify(catalogo)
  ].join('\n')

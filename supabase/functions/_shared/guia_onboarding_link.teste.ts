@@ -1,6 +1,7 @@
-// 5.102: o passo do link na implantação pelo WhatsApp (Clara). Roda o atenderOnboarding de verdade, com banco e IA de
+// 5.102 e 5.103: o passo do link na implantação pelo WhatsApp (Clara) e a leitura do que a equipe escreveu. Roda o atenderOnboarding de verdade, com banco e IA de
 // mentira e dados fictícios. node --experimental-strip-types supabase/functions/_shared/guia_onboarding_link.teste.ts
 import { atenderOnboarding } from './guia_onboarding.ts'
+import { MARCA_EQUIPE, REGRA_EQUIPE, textoLinkNovo } from './guia_whats.ts'
 const dia = (w: number, f: string, open = true) => ({ weekday: w, open, start_time: '09:00', end_time: f })
 const horarios = [dia(0, '18:00', false), dia(1, '18:00'), dia(2, '18:00'), dia(3, '18:00'), dia(4, '18:00'), dia(5, '18:00'), dia(6, '14:00')]
 const servicos = [['Manicure', 35, 60], ['Pedicure', 35, 60]].map(([nome, preco, duracao]) => ({ nome, preco, duracao, a_partir: false, catalogo_id: null, categoria_id: null, observacao: null }))
@@ -16,6 +17,7 @@ function banco(extra: Record<string, unknown> = {}) {
     operacao_v1: { servicos, quantidade: 1, horarios, pausas: [], pendencias: [], equipe: [{ nome: 'Marina Souza Lima', telefone: TEL, servicos: servicos.map((s) => s.nome), herda: true, horarios: [] }] },
     ...extra,
   }
+  const pedidos: Array<{ sistema: string; mensagens: Array<{ role: string; content: string }>; modo?: string }> = []
   const b = { conversa: { id: 1, telefone: TEL, origem: 'dona', estado: 'coletando', dados, mensagens: [{ q: 'mel', t: PERGUNTA, em: '2026-12-17T14:00:00Z' }] as Linha[] }, links: 0, avisos: [] as string[], ia: 0, relogio: Date.parse('2026-12-17T14:01:00Z') }
   const deps = {
     agora: () => new Date(b.relogio),
@@ -26,7 +28,7 @@ function banco(extra: Record<string, unknown> = {}) {
       if (nome === 'subdominio_disponivel') return Promise.resolve({ data: { ok: true, nome: a.nome }, error: null })
       return Promise.resolve({ data: null, error: null })
     },
-    ia: () => { b.ia++; return Promise.resolve({ leitura: null, erro: 'sem IA no teste' }) },
+    ia: (pd: { sistema: string; mensagens: Array<{ role: string; content: string }>; modo?: string }) => { b.ia++; pedidos.push(pd); return Promise.resolve({ leitura: null, erro: 'sem IA no teste' }) },
     enviar: (_i: string, _t: string, texto: string) => { b.avisos.push(texto); return Promise.resolve({ ok: true }) },
     consultarCnpj: () => Promise.resolve({ ok: false }),
   }
@@ -36,7 +38,7 @@ function banco(extra: Record<string, unknown> = {}) {
     const r = await atenderOnboarding(deps as any, { telefone: TEL, texto, nomePerfil: 'Marina' }, { comercial: true, instancia: 'comercial' })
     return { ...r, tudo: (r.bolhas?.length ? r.bolhas : r.responder ? [r.responder] : []).join('\n\n') }
   }
-  return { b, diz }
+  return { b, diz, pedidos }
 }
 let n = 0
 const certo = (cond: unknown, o_que: string) => { if (!cond) throw new Error('FALHOU: ' + o_que); n++ }
@@ -108,5 +110,39 @@ const enderecos = (t: string) => (t.match(/[a-z0-9.-]+\.mimo\.com\.vc\S*|mimo\.c
   await diz('ok')
   const r = await diz('ajuda')
   certo(r.acao === 'ajuda' && !/continua o cadastro/.test(r.tudo), 'F: ajuda sem "continua o cadastro"')
+}
+// G. o que uma pessoa da equipe escreveu chega marcado à IA, com a regra; sem equipe, o prompt é o de sempre
+{
+  const equipe = (b: ReturnType<typeof banco>['b']) => b.conversa.mensagens.push(
+    { q: 'cliente', t: 'esse valor de 49,90 é por mês mesmo?', em: '2026-12-17T14:00:20Z' },
+    { q: 'equipe', t: 'É sim, R$ 49,90 por mês, e os 7 primeiros dias são grátis, sem cartão.', em: '2026-12-17T14:00:40Z' })
+  // na montagem da agenda (IA da operação)
+  const um = banco({ operacao_revisao: false }); equipe(um.b)
+  await um.diz('muda a manicure para 40 reais')
+  const p1 = um.pedidos.at(-1)
+  certo(p1?.modo === 'operacao_v1' && p1.sistema.includes(REGRA_EQUIPE), 'G: a regra da equipe vai para a IA da operação')
+  certo(p1!.mensagens.some((m) => m.role === 'assistant' && m.content === MARCA_EQUIPE + 'É sim, R$ 49,90 por mês, e os 7 primeiros dias são grátis, sem cartão.'), 'G: a fala da equipe entra marcada')
+  certo(p1!.mensagens.some((m) => m.role === 'user' && m.content.startsWith('esse valor de 49,90')), 'G: a mensagem da dona que a Clara não atendeu também entra')
+  // depois do link (IA da conversa)
+  const dois = banco(); await dois.diz('ok'); equipe(dois.b)
+  await dois.diz('entendi, obrigada')
+  const p2 = dois.pedidos.at(-1)
+  certo(p2 && !p2.modo && p2.sistema.includes(REGRA_EQUIPE) && p2.mensagens.some((m) => m.content.startsWith(MARCA_EQUIPE)), 'G: a regra e a fala marcada vão para a IA da conversa')
+  // sem ninguém da equipe na conversa, nada muda no prompt
+  const tres = banco({ operacao_revisao: false })
+  await tres.diz('muda a manicure para 40 reais')
+  certo(tres.pedidos.at(-1) && !tres.pedidos.at(-1)!.sistema.includes('MENSAGENS DA EQUIPE'), 'G: sem equipe, sem a regra')
+  // a pergunta do resumo continua valendo como "última fala da Clara" mesmo com a equipe escrevendo depois
+  const quatro = banco(); quatro.b.conversa.mensagens.push({ q: 'equipe', t: 'Pode confirmar com ela, está tudo certo.', em: '2026-12-17T14:00:40Z' })
+  const r4 = await quatro.diz('link de acesso')
+  certo(r4.acao === 'link' && quatro.b.ia === 0, 'G: a fala da equipe não atrapalha o pedido do link')
+}
+// H. o texto do link novo: o da Clara oferece chamar a equipe; o que a equipe manda não
+{
+  const clara = textoLinkNovo('https://pro.mimo.com.vc/finalizar-cadastro?c=x', 1)
+  const equipe = textoLinkNovo('https://pro.mimo.com.vc/finalizar-cadastro?c=x', 7, 'Oi!', true)
+  certo(/vale 1 dia\)/.test(clara) && /eu chamo uma pessoa da equipe/.test(clara), 'H: texto da Clara')
+  certo(/^Oi! Este é um link novo/.test(equipe) && /vale 7 dias\)/.test(equipe) && /me avisa por aqui/.test(equipe) && !/chamo uma pessoa/.test(equipe), 'H: texto da equipe')
+  certo(equipe.split(/\n{2,}/)[1] === 'https://pro.mimo.com.vc/finalizar-cadastro?c=x', 'H: o link sai sozinho numa mensagem')
 }
 console.log(`passo do link da implantação: ${n} verificações, tudo certo`)

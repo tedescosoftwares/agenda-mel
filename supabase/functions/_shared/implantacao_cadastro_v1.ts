@@ -2,7 +2,7 @@
 // A evidência de cada valor deve estar na mensagem da cliente; confirmações e validações continuam no controlador.
 import type { Config, Dados, Deps } from './guia_onboarding.ts'
 import type { Mensagem } from './ia_json.ts'
-import { MODELO_PADRAO, palavra } from './guia_whats.ts'
+import { MODELO_PADRAO, palavra, MARCA_EQUIPE, REGRA_EQUIPE } from './guia_whats.ts'
 export type CampoCadastroV1='nome'|'responsavel'|'nascimento'|'email'|'telefone'
 export type PendentesCadastroV1=Partial<Record<CampoCadastroV1,string>>
 export type InterpretacaoCadastroV1={acao:'confirmar'|'negar'|'responder'|'conversar'|'sem_cnpj';atual:string;campos:PendentesCadastroV1;operacao:string;fala:string}
@@ -33,6 +33,7 @@ export async function interpretarCadastroV1(deps:Deps,cfg:Config,d:Dados,passo:s
  // 5.24: numa conversa real a fala livre disse 'não preciso de mais nada' e 'assim que o sistema liberar', com o cadastro no meio.
  'Você não decide etapas e não sabe o que já foi validado. NUNCA diga que não falta nada, que terminou, que vai avisar depois, nem que está aguardando o sistema liberar algo. Se ela perguntar o que falta ou disser que está sem tempo, diga o que ainda falta usando a lista "faltam" do estado e que pode continuar depois, com tudo guardado. Se a última mensagem traz o dado do passo atual, mesmo curta (ex.: só o nome do salão, ou "isso mesmo, Studio Azul"), a acao é responder e o dado vai em atual e no campo correspondente; nunca conversar. "Anotei para confirmar depois" só vale para dado de etapa FUTURA, nunca para o passo atual. Não elogie o dado nem diga que anotou o dado do passo atual: o sistema confirma.',
  ...(cruzou?['MENSAGENS CRUZADAS: a última mensagem da cliente foi escrita ANTES de ela ler a sua pergunta anterior. Não a trate como sim/não nem como resposta a essa pergunta, a menos que traga claramente o dado pedido; relacione-a ao que vinha antes e, na dúvida, acao conversar.']:[]),
+ ...(historico.some(m=>m.content.startsWith(MARCA_EQUIPE))?[REGRA_EQUIPE]:[]),
  'Estado confiável do sistema: '+JSON.stringify(estado),'Pergunta anterior: '+JSON.stringify(perguntaAnterior)].join('\n')
  const r=await deps.ia({provedor:cfg.provedor,modelo:cfg.modelo||MODELO_PADRAO[cfg.provedor]||MODELO_PADRAO.groq,sistema,mensagens:historico})
  return r.leitura?lerInterpretacaoV1(r.leitura,texto):null

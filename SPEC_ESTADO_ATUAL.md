@@ -1750,3 +1750,12 @@ Só front. `CopilotoAbordagem.jsx`: componente `Selo` (`pa-selo enviado|entregue
 - "ajuda" com o link já enviado não diz mais "a gente continua o cadastro".
 - Não mudou: quando a equipe escreve na conversa, a Clara ainda não lê essa mensagem nem se cala por causa dela (só nos casos acima).
 
+## Evolução 5.103.0 — A Clara lê a equipe; link novo pela Plataforma (migração 414)
+
+- `implantacao_mensagens_com_equipe(conversa, lead)`: memória da ficha + mensagens de `abordagem_mensagens` que a Clara não atendeu nem escreveu, a partir do começo da implantação, em ordem de horário. Uma bolha é "da Clara" quando é um trecho de uma resposta da ficha enviada até 10 minutos antes; uma mensagem da dona foi "atendida" quando está numa leitura da ficha feita até 3 minutos depois. O aviso do tutorial fica de fora. No máximo 40 mensagens de fora.
+- `implantacao_contexto` devolve `conversa.mensagens` já com elas. `historico()` marca `q = 'equipe'` com `MARCA_EQUIPE`; `REGRA_EQUIPE` entra nos prompts da operação, do cadastro e da conversa só quando há fala marcada. A "última fala da Clara" usada nas confirmações ignora as falas da equipe.
+- `implantacao_link_novo(conversa)` (service role): exige implantação ativa ou pausada, ficha em `enviado`, sem conta criada, sem a Clara respondendo no momento; gera o link, soma `reenvios` e desfaz `pediu_cancelar`. Motivos de recusa: `sem_implantacao`, `ocupada`, `bloqueado`, `ja_criou`, `sem_link`.
+- `disparo` › `implantacao_link`: confere o chip conectado, manda o texto em três mensagens (`textoLinkNovo`, versão da equipe), captura no histórico (link mascarado) e grava na memória da Clara.
+- `seguirImplantacao`: `link_com_equipe` (com resposta) e `cancelou_depois_do_link` pausam a implantação com o motivo em `implantacao_erro`.
+- Tela: `CopilotoAbordagem.jsx`, bloco `impl-link-novo` no cartão da implantação, com confirmação. Os botões do cartão quebram linha no celular.
+

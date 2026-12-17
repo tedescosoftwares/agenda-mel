@@ -514,6 +514,20 @@ cartão do contato e o flutuante); no app: `src/components/LinkSuporte.jsx`.
 >
 > **O modo master cria a agenda da dona (5.12.3, migração 310).** Na etapa Profissionais, o cartão "Você também atende?" mostrava o nome de quem estava logado; pelo modo master aparecia a pessoa da MIMO, e `dona_atender` recusava o clique. Agora `dona_atender` aceita também a Plataforma (a ficha criada é sempre a de `salons.owner_id`, nunca a de quem clicou), `salao_dona(salao)` devolve nome e foto da dona, e no modo master o cartão mostra a dona, com "A dona também atende?" e "Sim, criar a agenda dela".
 >
+> **A Clara lê a equipe, e o link novo pela Plataforma (5.103.0; migração 414; B, 9 e A).** (1) A implantação corre no
+> chip de abordagem e a memória da Clara (`guia_onboarding_leads.mensagens`) só tinha o que ela mesma atendeu. O que
+> a equipe escrevia na conversa (Copiloto, WhatsApp Web ou celular) e o que a dona dizia durante a pausa ficavam só em
+> `abordagem_mensagens`: ao retomar, a Clara não sabia o que tinha sido combinado. Agora `implantacao_contexto` entrega
+> a memória junto com essas mensagens, em ordem (`implantacao_mensagens_com_equipe`; as da equipe com `q = 'equipe'`),
+> e os três prompts da Clara recebem as falas marcadas com "[equipe da MIMO]" e a regra de não contradizer nem repetir
+> (só quando há alguma). Nada é gravado na ficha: é leitura. (2) No cartão da implantação da conversa (Comercial ›
+> Conversas), com o primeiro link já enviado, aparece **Mandar link novo de criar a senha**: a função `disparo`
+> (`implantacao_link`) gera o link (`implantacao_link_novo`, só service role), manda para a dona e grava. O link não
+> aparece na Plataforma, e o anterior deixa de valer. (3) Quando a Clara chama a equipe porque o link não abre, ou a
+> dona pede para cancelar, a implantação fica **pausada** com o motivo escrito no cartão. Vale para a implantação pelo
+> chip de abordagem; o cadastro pelo número comercial (Lia) não mudou. Ensaio: `ensaio_clara_le_a_equipe_e_link_novo.sql`;
+> teste: `guia_onboarding_link.teste.ts` (33 verificações).
+>
 > **O passo do link da implantação pelo WhatsApp (5.102.0; 9 e A; sem migração).** Duas conversas reais de 16/12
 > quebraram no mesmo ponto: a cliente pedia o "link de acesso" e recebia antes o "link exclusivo de agendamentos",
 > escrito como `nome.mimo.com.vc`, que o WhatsApp transforma em link e que ainda não existia. Ela clicava, não abria (ou

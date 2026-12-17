@@ -59,8 +59,11 @@ export async function seguirImplantacao(db:DB,instancia:string,tel:string,espera
     video=v.arquivo
    }
    if(bolhas.length)await vigiarPresenca(instancia,p.telefone)
-   const pausa=o.acao==='ajuda'||o.acao==='passa'||o.estado==='encerrada'||!!o.erro
-   await finalizar(o.erro?'O agente não concluiu a resposta; revise a conversa.':null,pausa,video)
+   // 5.103: o link não abre mesmo depois do link novo, ou ela pediu para cancelar: a Clara avisou e a conversa passa
+   // para a equipe, com o motivo escrito no painel
+   const comEquipe=bolhas.length&&o.acao==='link_com_equipe'?'A cliente disse que o link de criar a senha não abre, mesmo depois de um link novo. Fale com ela e, se precisar, mande outro pelo botão abaixo.':o.acao==='cancelou_depois_do_link'?'A cliente pediu para cancelar depois de receber o link. A assistente parou; fale com ela se fizer sentido.':null
+   const pausa=o.acao==='ajuda'||o.acao==='passa'||o.estado==='encerrada'||!!o.erro||!!comEquipe
+   await finalizar(o.erro?'O agente não concluiu a resposta; revise a conversa.':comEquipe,pausa,video)
    if(pausa)return
   }catch(e){console.error('implantacao: execução interrompida',p.id);await finalizar('Implantação interrompida. Confira a conversa antes de retomar.',true);return}
  }

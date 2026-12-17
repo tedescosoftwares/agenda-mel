@@ -105,6 +105,15 @@ export type Pedido = {
 }
 type LeadSalao = { id: number; salao_nome: string; status: string; ja_respondeu: boolean; voto?: string | null }
 
+// 5.103 (migração 414): a equipe na conversa da implantação. As falas de uma pessoa da equipe entram no histórico da
+// Clara com esta marca; a regra vai para o prompt só quando há alguma.
+export const MARCA_EQUIPE = '[equipe da MIMO] '
+export const REGRA_EQUIPE = 'MENSAGENS DA EQUIPE: no histórico, as falas que começam com "[equipe da MIMO]" foram escritas por uma PESSOA da equipe da MIMO, nesta mesma conversa, enquanto você estava em pausa. Leve em conta o que ela explicou, combinou ou prometeu: não contradiga, não repita o que ela já resolveu, não peça de novo o que a cliente já respondeu a ela e não se apresente de novo. As mensagens da cliente que aparecem junto dessas falas foram respondidas por essa pessoa. Retome de onde o cadastro parou, com naturalidade, sem comentar a pausa. Nunca escreva o marcador "[equipe da MIMO]" nas suas respostas.'
+// o link de criar a senha da implantação: o mesmo texto quando a Clara reenvia e quando a equipe manda pela Plataforma
+export function validadeDoLink(dias: unknown): string { const n = Math.max(1, Math.round(Number(dias ?? 7)) || 7); return `${n} dia${n === 1 ? '' : 's'}` }
+export function textoLinkNovo(link: string, dias: unknown, abertura = 'Sem problema!', daEquipe = false): string {
+  return `${abertura} Este é um link novo para criar a sua senha (vale ${validadeDoLink(dias)}):\n\n${link}\n\nUse só este: os links que mandei antes deixam de valer. ${daEquipe ? 'Se ele também não abrir, me avisa por aqui.' : 'Se ele também não abrir, me avisa que eu chamo uma pessoa da equipe.'}`
+}
 export const MODELO_PADRAO: Record<string, string> = { groq: 'openai/gpt-oss-120b', claude: 'claude-haiku-5-5' }
 export const RAIZ_SITE = 'mimo.com.vc'
 // 3.78: a autônoma sai do cadastro por enquanto. A Mel não pergunta mais "salão ou autônoma" no cadastro pelo

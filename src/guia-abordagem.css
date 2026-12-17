@@ -769,3 +769,12 @@
 /* 5.71.0: mensagem nossa escrita por fora da MIMO */
 .pa-fora { display: inline-block; margin-left: .25rem; padding: .08rem .5rem; border-radius: 999px; background: #fff; color: #b3134d; font-size: .68rem; font-weight: 700; letter-spacing: .01em; opacity: 1; }
 .pa-copiloto-bolha.equipe > small:first-child:has(.pa-fora) { opacity: 1; }
+
+/* 5.103 (414): a equipe manda um link novo de criar a senha, no cartão da implantação */
+.pa-link-novo { display: grid; gap: .4rem; padding-top: .6rem; border-top: 1px dashed var(--fio); }
+.pa-link-novo > .btn { justify-self: start; display: inline-flex; align-items: center; gap: .4rem; }
+.pa-copiloto-perfil .pa-link-novo small.pa-link-novo-ok { color: #246844; font-weight: 600; }
+/* no celular os botões compridos deste cartão ("Retomar na próxima mensagem da cliente", o do link novo) não cabiam
+   numa linha e empurravam o cartão para fora da tela */
+.pa-copiloto-editor .pa-copiloto-perfil { min-width: 0; }
+.pa-copiloto-editor .pa-copiloto-perfil .btn { white-space: normal; max-width: 100%; text-align: left; }

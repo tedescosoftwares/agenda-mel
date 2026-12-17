@@ -35,7 +35,7 @@
 //
 // Como a Mel, este arquivo não fala com a rede nem com o banco por conta própria: tudo vem em `Deps`.
 
-import { so, palavra, telefoneBonito, preencher, comercialLigado, RAIZ_SITE, MODELO_PADRAO, AUTONOMA_NO_CADASTRO } from './guia_whats.ts'
+import { so, palavra, telefoneBonito, preencher, comercialLigado, RAIZ_SITE, MODELO_PADRAO, AUTONOMA_NO_CADASTRO, MARCA_EQUIPE, REGRA_EQUIPE, validadeDoLink, textoLinkNovo } from './guia_whats.ts'
 import { atenderOperacaoV1, iaOperacaoV1De, resumoOperacaoV1, formatarClara, type OperacaoV1 } from './implantacao_v1.ts'
 import { interpretarCadastroV1, guardarPendentesV1, controleDiretoV1, nascimentoV1, type CampoCadastroV1, type PendentesCadastroV1 } from './implantacao_cadastro_v1.ts'
 import { iaJsonDe, type Ambiente, type Fetch, type Mensagem } from './ia_json.ts'
@@ -538,7 +538,7 @@ async function chamar(deps: Deps, nome: string, args: Record<string, unknown>): 
 }
 
 // 5.102: "vale 1 dia" / "vale 7 dias" (a mensagem antiga dizia "1 dias")
-function validadeDe(cfg: Pick<Config, 'link_dias'>): string { const n = Math.max(1, Number(cfg.link_dias ?? 7) || 7); return `${n} dia${n === 1 ? '' : 's'}` }
+function validadeDe(cfg: Pick<Config, 'link_dias'>): string { return validadeDoLink(cfg.link_dias) }
 function primeiroNome(d: Dados): string { const n = String(d.responsavel_nome ?? '').trim().split(/\s+/)[0] ?? ''; return /^[\p{L}'-]{2,20}$/u.test(n) ? n.charAt(0).toUpperCase() + n.slice(1).toLowerCase() : '' }
 export function linkDoCadastro(token: string, v1 = false): string {
   return v1 ? `https://pro.${RAIZ_SITE}/finalizar-cadastro?c=${token}` : `https://${RAIZ_SITE}/comecar?c=${token}`
@@ -976,7 +976,7 @@ export async function atenderOnboarding(deps: Deps, e: Entrada, opcoes: { teste?
       if (pediu || (reclamou && reenvios < 1)) {
         const token = String(await chamar(deps, 'guia_onboarding_gerar_link', { id_: conversa!.id }))
         const link = linkDoCadastro(token, true)
-        resposta = `${pediu ? 'Claro!' : 'Sem problema!'} Este é um link novo para criar a sua senha (vale ${validadeDe(cfg)}):\n\n${link}\n\nUse só este: os links que mandei antes deixam de valer. Se ele também não abrir, me avisa que eu chamo uma pessoa da equipe.`
+        resposta = textoLinkNovo(link, cfg.link_dias, pediu ? 'Claro!' : 'Sem problema!')
         const d = { ...dados, reenvios: reenvios + 1, pediu_cancelar: false, pos_link: Math.min(posLink, 5) }
         await guardar(resposta, 'enviado', d)
         return fim({ responder: resposta, acao: 'link_reenviado', estado: 'enviado', passo: 'link', dados: d, link })
@@ -1217,7 +1217,9 @@ export async function atenderOnboarding(deps: Deps, e: Entrada, opcoes: { teste?
   const perguntaFeita = pergunta && !inicio && estadoAntes !== 'enviado' && (perguntou(passo) || dados.confirmando || (passo === 'endereco' && !dados.sem_cep) || (passo === 'telefone' && dados.perguntou_telefone) || (passo === 'resumo' && dados.resumo_mostrado))
     ? (dados.confirmando ? trocar(T('msg_dado_confirmar'), { rotulo: ROTULO[dados.confirmando.campo] ?? dados.confirmando.campo, valor: dados.confirmando.valor }) : textoPergunta(passo))
     : null
-  const r = await deps.ia({ provedor: cfg.provedor, modelo: cfg.modelo || MODELO_PADRAO[cfg.provedor] || MODELO_PADRAO.groq, sistema: sistema(cfg, dados, passo, proximo, nota, e.nomePerfil, agora, perguntaFeita), mensagens: historico(conversa, texto) })
+  const hist = historico(conversa, texto)
+  const daEquipe = hist.some((m) => m.content.startsWith(MARCA_EQUIPE))
+  const r = await deps.ia({ provedor: cfg.provedor, modelo: cfg.modelo || MODELO_PADRAO[cfg.provedor] || MODELO_PADRAO.groq, sistema: sistema(cfg, dados, passo, proximo, nota, e.nomePerfil, agora, perguntaFeita) + (daEquipe ? `\n\n${REGRA_EQUIPE}` : ''), mensagens: hist })
   if (!r.leitura) {
     const resposta = 'Desculpa, me enrolei aqui. Pode me mandar de novo?'
     await guardar(resposta, estadoAntes === 'enviado' ? 'enviado' : 'coletando', { ...dados, passo })
@@ -1323,7 +1325,8 @@ export async function atenderOnboarding(deps: Deps, e: Entrada, opcoes: { teste?
 }
 
 function historico(conversa: Conversa | null, texto: string): Mensagem[] {
-  const h: Mensagem[] = (conversa?.mensagens ?? []).slice(-20).map((m) => ({ role: m.q === 'cliente' ? 'user' as const : 'assistant' as const, content: String(m.t ?? '').slice(0, conversa?.dados?.implantacao_v1 ? 3000 : 600) }))
+  // 5.103 (414): o que uma pessoa da equipe escreveu na conversa chega com q = 'equipe' e entra marcado
+  const h: Mensagem[] = (conversa?.mensagens ?? []).slice(-20).map((m) => ({ role: m.q === 'cliente' ? 'user' as const : 'assistant' as const, content: (m.q === 'equipe' ? MARCA_EQUIPE : '') + String(m.t ?? '').slice(0, conversa?.dados?.implantacao_v1 ? 3000 : 600) }))
   h.push({ role: 'user', content: texto })
   return h
 }

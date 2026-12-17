@@ -350,9 +350,9 @@ export default function QuadroDoDia({ dia, agenda, semana = [], onTrocarDia, pro
                 faltaValor(aberto) && <button key="v" type="button" className="btn btn-primary" disabled={ocupado} onClick={() => acao(() => informarValor(aberto, pedirValor))}><CircleDollarSign size={15} /> Informar o valor</button>,
                 aberto.status === 'confirmado' && passouDaTolerancia(aberto, dia) && <button key="f" type="button" className="btn btn-ghost" disabled={ocupado} onClick={() => acao(() => marcarFalta(aberto, confirmar))}><UserX size={15} /> Não veio</button>,
                 aberto.status === 'faltou' && <button key="p" type="button" className="btn btn-ghost" disabled={ocupado} onClick={() => acao(() => perdoarFalta(aberto))}><RotateCcw size={15} /> Perdoar a falta</button>,
-                aberto.status === 'concluido' && sozinho === aberto.id && <button key="s" type="button" className="btn btn-ghost" disabled={ocupado} data-teste="quadro-nao-veio-depois" onClick={() => acao(() => naoVeioDepois(aberto, confirmar))}><UserX size={15} /> Não veio</button>,
                 vivo && <button key="r" type="button" className="btn btn-ghost" onClick={() => { setRemarcando(aberto); setAberto(null) }}><CalendarClock size={15} /> Remarcar</button>,
                 zapDaCliente(aberto) && <a key="w" className="btn btn-ghost" href={zapDaCliente(aberto)} target="_blank" rel="noopener noreferrer"><MessageCircle size={15} /> WhatsApp</a>,
+                aberto.status === 'concluido' && sozinho === aberto.id && <button key="s" type="button" className="btn btn-ghost" disabled={ocupado} data-teste="quadro-nao-veio-depois" onClick={() => acao(() => naoVeioDepois({ ...aberto, date: aberto.date ?? dia }, confirmar))}><UserX size={15} /> Não veio</button>,
                 vivo && <button key="a" type="button" className="btn btn-ghost" onClick={() => { setAdicionarEm(aberto); setAberto(null) }}><Plus size={15} /> Adicionar serviço</button>,
                 vivo && <button key="x" type="button" className="btn btn-ghost" onClick={() => cancelar(aberto)}><Ban size={15} /> Cancelar horário</button>,
               ].filter(Boolean)

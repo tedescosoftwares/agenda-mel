@@ -1785,3 +1785,8 @@ Só front. `CopilotoAbordagem.jsx`: componente `Selo` (`pa-selo enviado|entregue
 - `QuadroDoDia.jsx` (modo agenda): ao abrir um cartão concluído sem comanda, consulta e mostra o aviso e o botão. O banco confere de novo (avaliação já feita ou indicação creditada continuam barrando).
 - Não mudou: no modo master, a tela Fechar o dia lista as baixas pendentes de todos os salões, porque `pendencias_de_baixa()` usa `is_admin_do_salao`, que vale para a Plataforma em qualquer salão.
 
+## Evolução 5.105.3 — Confirmação do "Não veio" depois de concluído
+
+- `naoVeioDepois`: título "Marcar que <cliente> não veio?"; texto com o valor do atendimento (quando há) e o dia; botões "Voltar" e "Marcar falta".
+- `QuadroDoDia.jsx`: o botão fica depois do WhatsApp na lista de ações do cartão.
+

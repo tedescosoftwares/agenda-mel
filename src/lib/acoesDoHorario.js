@@ -140,9 +140,12 @@ export async function concluiuSozinho(a, agora = Date.now()) {
   return agora - fimDe(data) < PRAZO_DE_CORRECAO_H * 3600000
 }
 export async function naoVeioDepois(a, confirmar) {
+  // 5.105.3: a confirmação diz as duas consequências: vira falta e o valor sai do faturamento do dia (que só soma concluídos)
+  const valor = precoCents(a) > 0 ? `, ${formatarCents(precoCents(a))},` : ''
+  const diaDele = a.date ? ` de ${String(a.date).slice(8, 10)}/${String(a.date).slice(5, 7)}` : ''
   const ok = await confirmar({
-    titulo: 'Ela não veio?',
-    texto: `O atendimento de ${nome(a)} foi concluído sozinho, porque o horário passou sem baixa. Marcar que ela não veio desfaz a conclusão e fica registrado como falta na ficha dela.`,
+    titulo: `Marcar que ${nome(a)} não veio?`,
+    texto: `Este atendimento será marcado como falta. O valor dele${valor} deixa de contar no faturamento do dia${diaDele}, e a falta fica registrada na ficha dela.`,
     ok: 'Marcar falta', perigo: true,
   })
   if (!ok) return desistiu

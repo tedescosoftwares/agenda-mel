@@ -21,11 +21,12 @@ declare
   -- 2. OS DADOS (serviços, horários, agenda)
   -- =====================================================================================================================
   categoria_slug text := 'unhas';   -- a categoria da MIMO em que os serviços entram
-  -- chave, nome no painel, preço, duração em minutos (a duração vale para quem marcar daqui para a frente)
+  -- chave, subcategoria (fica dentro da categoria acima), nome no painel, preço, duração em minutos (a duração vale
+  -- para quem marcar daqui para a frente)
   servicos jsonb := $dados$[
-    {"k": "gm", "nome": "Esmaltação em gel (mãos)", "preco": 80, "min": 60},
-    {"k": "gp", "nome": "Esmaltação em gel (pés)", "preco": 80, "min": 60},
-    {"k": "pm", "nome": "Pé e mão (manicure e pedicure)", "preco": 70, "min": 60}
+    {"k": "gm", "sub": "Esmaltação em gel", "nome": "Esmaltação em gel (mãos)", "preco": 80, "min": 60},
+    {"k": "gp", "sub": "Esmaltação em gel", "nome": "Esmaltação em gel (pés)", "preco": 80, "min": 60},
+    {"k": "pm", "sub": "", "nome": "Pé e mão (manicure e pedicure)", "preco": 70, "min": 60}
   ]$dados$;
   -- horário de funcionamento sugerido (só entra se o salão não tiver nenhum): weekday 0 = domingo
   horarios jsonb := $dados$[
@@ -56,7 +57,7 @@ declare
   para_isso  text := 'aaaaaeeeeiiiiooooouuuucAAAAAEEEEIIIIOOOOOUUUUC';
   alvo text; quantos integer; nomes text;
   s public.salons; dono uuid; prof uuid; cat uuid;
-  it jsonb; chaves text[]; k text; sv uuid; ids jsonb := '{}'::jsonb;
+  it jsonb; chaves text[]; k text; sv uuid; ids jsonb := '{}'::jsonb; sub uuid; onde uuid; n_sub integer := 0;
   cliente text; ficha uuid; appt uuid; dia date; hora time; fim time; anotado numeric;
   n_serv integer := 0; n_serv_ja integer := 0; n_cli integer := 0; n_at integer := 0; n_at_ja integer := 0; n_passado integer := 0; n_bloq integer := 0;
   conflitos text := ''; pos_horarios boolean := false; virou_prof boolean := false; total_cents bigint := 0; resumo text;
@@ -97,12 +98,25 @@ begin
 
   -- os serviços: o que ela já tiver com o mesmo nome fica como está
   for it in select value from jsonb_array_elements(servicos) loop
+    -- a subcategoria do salão, dentro da categoria da MIMO (criada na primeira vez que aparece)
+    onde := cat;
+    if nullif(btrim(it->>'sub'), '') is not null then
+      select c.id into sub from public.categorias_de_servico c where c.salon_id = s.id and c.pai_id = cat and lower(btrim(c.nome)) = lower(btrim(it->>'sub')) limit 1;
+      if sub is null then
+        insert into public.categorias_de_servico (salon_id, nome, pai_id) values (s.id, left(btrim(it->>'sub'), 40), cat) returning id into sub;
+        n_sub := n_sub + 1;
+      end if;
+      onde := sub;
+    end if;
     select v.id into sv from public.services v where v.salon_id = s.id and lower(btrim(v.name)) = lower(btrim(it->>'nome')) order by v.active desc limit 1;
     if sv is null then
       insert into public.services (salon_id, name, price, duration_minutes, categoria_id, active)
-      values (s.id, it->>'nome', (it->>'preco')::numeric, (it->>'min')::integer, cat, true) returning id into sv;
+      values (s.id, it->>'nome', (it->>'preco')::numeric, (it->>'min')::integer, onde, true) returning id into sv;
       n_serv := n_serv + 1;
-    else n_serv_ja := n_serv_ja + 1;
+    else
+      n_serv_ja := n_serv_ja + 1;
+      -- o serviço que este script já tinha posto direto na categoria passa para a subcategoria dele
+      update public.services set categoria_id = onde where id = sv and categoria_id = cat and onde <> cat;
     end if;
     ids := ids || jsonb_build_object(it->>'k', sv);
   end loop;
@@ -170,8 +184,8 @@ begin
     end if;
   end loop;
 
-  resumo := format('Salão: %s. Serviços criados: %s (já existiam: %s). Clientes cadastradas: %s. Atendimentos lançados: %s, somando R$ %s (já estavam: %s; antes de %s, de fora: %s). Horários bloqueados: %s.%s%s%s',
-    s.name, n_serv, n_serv_ja, n_cli, n_at, translate(to_char(total_cents / 100.0, 'FM999G990D00'), ',.', '.,'), n_at_ja, to_char(a_partir_de, 'DD/MM'), n_passado, n_bloq,
+  resumo := format('Salão: %s. Subcategorias criadas: %s. Serviços criados: %s (já existiam: %s). Clientes cadastradas: %s. Atendimentos lançados: %s, somando R$ %s (já estavam: %s; antes de %s, de fora: %s). Horários bloqueados: %s.%s%s%s',
+    s.name, n_sub, n_serv, n_serv_ja, n_cli, n_at, translate(to_char(total_cents / 100.0, 'FM999G990D00'), ',.', '.,'), n_at_ja, to_char(a_partir_de, 'DD/MM'), n_passado, n_bloq,
     case when virou_prof then ' A agenda da dona foi aberta.' else '' end,
     case when pos_horarios then ' Horário de funcionamento gravado.' else '' end,
     case when conflitos <> '' then ' NÃO ENTRARAM, por já haver outro atendimento no horário:' || conflitos else '' end);

@@ -514,6 +514,19 @@ cartão do contato e o flutuante); no app: `src/components/LinkSuporte.jsx`.
 >
 > **O modo master cria a agenda da dona (5.12.3, migração 310).** Na etapa Profissionais, o cartão "Você também atende?" mostrava o nome de quem estava logado; pelo modo master aparecia a pessoa da MIMO, e `dona_atender` recusava o clique. Agora `dona_atender` aceita também a Plataforma (a ficha criada é sempre a de `salons.owner_id`, nunca a de quem clicou), `salao_dona(salao)` devolve nome e foto da dona, e no modo master o cartão mostra a dona, com "A dona também atende?" e "Sim, criar a agenda dela".
 >
+> **O passo do link da implantação pelo WhatsApp (5.102.0; 9 e A; sem migração).** Duas conversas reais de 16/12
+> quebraram no mesmo ponto: a cliente pedia o "link de acesso" e recebia antes o "link exclusivo de agendamentos",
+> escrito como `nome.mimo.com.vc`, que o WhatsApp transforma em link e que ainda não existia. Ela clicava, não abria (ou
+> caía no app da cliente), reclamava, e a Clara recomeçava o passo. O que mudou em `guia_onboarding.ts` e
+> `implantacao_v1.ts`: (1) o endereço da página deixou de ser um passo da conversa: o sistema escolhe sozinho um nome
+> livre a partir do nome do salão e a cliente vê só o **nome**, sem endereço clicável, junto do link de criar a senha
+> (ela troca em Ajustes); (2) nessa etapa só existe **um** link na conversa; (3) "conferir e receber o link" mostra os
+> detalhes e o "sim" seguinte libera o acesso; (4) depois do link, "não está entrando", "não abre", "deu erro" e
+> parecidos mandam mesmo um link novo, dizendo que os anteriores deixam de valer (cada link novo invalida o anterior);
+> na segunda reclamação a equipe é avisada e a Clara se cala por 30 minutos; "novo link" sempre reenvia; (5) pedido de
+> cancelamento depois do link ganha uma resposta só, avisa a equipe e desliga os lembretes; (6) a IA dessa etapa não
+> promete mais "vou mandar de novo" nem escreve endereços. Teste: `guia_onboarding_link.teste.ts` (24 verificações).
+>
 > **"Serviço inteiro" como opção própria (5.101.1; só o A). EM TESTE.** Cobrar o serviço todo pelo app já funcionava
 > (era o atalho "O valor inteiro", 100%), mas ficava escondido dentro da porcentagem. Em `/admin/sinal` › Como cobrar,
 > "Quanto a cliente paga ao marcar" tem agora três opções: **Porcentagem**, **Valor fixo** e **Serviço inteiro**, esta

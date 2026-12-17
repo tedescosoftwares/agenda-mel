@@ -94,7 +94,7 @@ export type Dados = {
   etapas_puladas?: string[]; resumo_escolhido?: boolean
   implantacao_pendentes_v1?: PendentesCadastroV1; implantacao_contexto_operacional?: string[]
   implantacao_operacao_pendentes?: string[]; implantacao_adiar_confirmado?: boolean
-  dona_atende?: boolean; subdominio?: string; subdominio_sugerido?: string; operacao_v1?: OperacaoV1; operacao_confirmada?: boolean; operacao_revisao?: boolean; implantacao_instancia?: string
+  dona_atende?: boolean; subdominio?: string; subdominio_sugerido?: string; subdominio_depois?: boolean; reenvios?: number; link_com_equipe_em?: string; pediu_cancelar?: boolean; operacao_v1?: OperacaoV1; operacao_confirmada?: boolean; operacao_revisao?: boolean; implantacao_instancia?: string
   responsavel_nome?: string; responsavel_nascimento?: string; implantacao_v1?: boolean; ultimo_contato_em?: string; lembrete_optout?: boolean
 }
 export type Saida = { responder: string | null; acao: string; estado?: string; passo?: string; dados?: Dados; link?: string | null; previaAviso?: string | null; erro?: string; bolhas?: string[]; pausa?: number; pausas?: number[] }
@@ -234,7 +234,7 @@ export function passoFeito(d: Dados, passo: string): boolean {
     case 'servicos': return (d.servicos?.length ?? 0) > 0
     case 'horarios': return !!d.horarios
     case 'operacao': return !!d.operacao_confirmada
-    case 'subdominio': return !!d.subdominio
+    case 'subdominio': return !!d.subdominio || !!d.subdominio_depois
     case 'responsavel': return !!d.responsavel_nome
     case 'nascimento': return !!d.responsavel_nascimento
     case 'email': return !!d.email && !d.confirmando_email
@@ -324,7 +324,7 @@ export function sistema(cfg: Config, d: Dados, passo: string, proximo: string | 
   const oQueFazer = passo === 'confirmar'
     ? 'ela recebeu a pergunta se quer criar a conta na MIMO Agenda e respondeu algo que não é um sim nem um não claros. Descubra, com uma pergunta curta e gentil, se ela é profissional de beleza querendo criar a conta (passo_concluido = true quando ela confirmar que sim) ou se é cliente querendo marcar um horário (nao_e_profissional = true).'
     : passo === 'link'
-      ? 'o link seguro já foi enviado. Só tire dúvidas, curto; se ela disser que não recebeu, que expirou ou que não abre, diga que vai mandar de novo (o sistema reenvia). Se ela quiser ajuda para configurar a agenda, diga que a equipe da MIMO acompanha por aqui, é só chamar.'
+      ? (d.implantacao_v1 ? 'o link de criar a senha já foi enviado, e é o ÚNICO link desta conversa. Só tire dúvidas, curto. Você NÃO envia links: nunca diga que vai mandar, reenviar ou encaminhar o link. Se ela precisar de outro, peça para responder *novo link*. Não escreva endereço nenhum (nada terminado em mimo.com.vc): o endereço da página de agendamentos aparece no painel depois que ela entrar. Se ela quiser ajuda para configurar a agenda ou falar com uma pessoa, diga para escrever *ajuda*.' : 'o link seguro já foi enviado. Só tire dúvidas, curto; se ela disser que não recebeu, que expirou ou que não abre, diga que vai mandar de novo (o sistema reenvia). Se ela quiser ajuda para configurar a agenda, diga que a equipe da MIMO acompanha por aqui, é só chamar.')
       : perguntaFeita
         ? `${guia(passo)} O sistema já fez a pergunta deste passo («${perguntaFeita.replace(/\s+/g, ' ').slice(0, 300)}») e ela respondeu com uma dúvida: responda a dúvida de forma direta; retome a pergunta somente se ainda for necessária, sem insistir. NÃO anote dado nenhum.`
         : passo === 'documento' && d.sem_cnpj && !d.cpf
@@ -495,6 +495,13 @@ const CLIENTE = /\b(sou cliente|quero marcar|marcar (um )?horario|agendar|sou so
 const NAO_TENHO = /\b(nao tenho( cnpj)?|sem cnpj|nao possuo|nao tem cnpj|so (tenho )?cpf|tenho so cpf|e cpf|usa o cpf|pelo cpf|no cpf)\b/
 const NAO_SEI = /\b(nao sei|nao lembro|nao tenho (o )?cep|sem cep|nao conheco|nao faco ideia|nao sei o cep)\b/
 const APAGAR = /\b(apag|exclu|delet|remov)[a-z]*\b.*\b(dados|conversa|numero|informac|cadastro)/
+// 5.102: depois do link, na implantação. PEDIU_LINK é o pedido explícito (sempre sai um link novo); NAO_ABRIU é a
+// reclamação ("não está indo", "não entra", "deu erro"): a primeira ganha um link novo, a segunda chama a equipe.
+// Em 16/12 duas conversas reais pararam aqui: "não tá entrando" não casava com a lista antiga e a resposta prometia
+// um link que não saía.
+const PEDIU_LINK = /\b(novo link|link novo|outro link|link de novo|me manda o link|manda (de novo|outra vez|o link)|reenvia|reenviar|reenvie)\b/
+const NAO_ABRIU = /\b(nao recebi|nao chegou|expirou|venceu|nao abre|nao abriu|nao funciona|nao funcionou|nao (esta|ta|tava|estava) (entrando|indo|abrindo|funcionando|carregando|aparecendo|dando certo)|nao (entra|entrou|carrega|carregou|deu certo|da certo)|nao (consigo|consegui) (abrir|entrar|acessar|criar)|(deu|da|dando|aparece|apareceu|aparecendo) erro|nenhum (esta |ta )?(abre|abrindo|funciona|funcionando)|link (nao|n) (vai|foi|entra))\b/
+const CANCELAR_DEPOIS = /\b(cancela|cancelar|cancelamento|cancele|cancelem|desisto|desisti|quero desistir|nao quero mais)\b/
 const REENVIAR = /\b(nao recebi|nao chegou|manda (de novo|outra vez|o link)|reenvia|reenviar|expirou|venceu|nao abre|nao abriu|nao funciona|link de novo|outro link|me manda o link)\b/
 const AUTONOMA = /\b(autonoma|autonomo|sozinha|sozinho|so eu|por conta|por minha conta|freelancer|em casa|a domicilio|domicilio|atendo em casa|eu mesma)\b/
 const SALAO = /\b(salao|equipe|estudio|studio|clinica|espaco|barbearia|funcionari[ao]s?|minhas meninas|tenho (um |uma )?(salao|espaco|estudio|studio|clinica))\b/
@@ -530,6 +537,9 @@ async function chamar(deps: Deps, nome: string, args: Record<string, unknown>): 
   return data
 }
 
+// 5.102: "vale 1 dia" / "vale 7 dias" (a mensagem antiga dizia "1 dias")
+function validadeDe(cfg: Pick<Config, 'link_dias'>): string { const n = Math.max(1, Number(cfg.link_dias ?? 7) || 7); return `${n} dia${n === 1 ? '' : 's'}` }
+function primeiroNome(d: Dados): string { const n = String(d.responsavel_nome ?? '').trim().split(/\s+/)[0] ?? ''; return /^[\p{L}'-]{2,20}$/u.test(n) ? n.charAt(0).toUpperCase() + n.slice(1).toLowerCase() : '' }
 export function linkDoCadastro(token: string, v1 = false): string {
   return v1 ? `https://pro.${RAIZ_SITE}/finalizar-cadastro?c=${token}` : `https://${RAIZ_SITE}/comecar?c=${token}`
 }
@@ -598,7 +608,7 @@ export async function atenderOnboarding(deps: Deps, e: Entrada, opcoes: { teste?
   // 3.61: "ajuda" a qualquer momento da conversa → a equipe é avisada e um humano assume; a conversa não fecha
   if (conversa && AJUDA.test(p)) {
     const d: Dados = { ...(conversa.dados ?? {}), ajudas: Number(conversa.dados?.ajudas ?? 0) + 1, pediu_ajuda_em: em }
-    const resposta = preencher(T('msg_ajuda'), { atendimento: linkAtendimento })
+    const resposta = preencher(T('msg_ajuda'), { atendimento: linkAtendimento }).replace(conversa.estado === 'enviado' ? /\n+Enquanto isso[^\n]*$/ : /$^/, '')
     await guardar(resposta, conversa.estado, d)
     const aviso = avisoEquipe('ajuda', d, tel, NOME_PASSO[d.passo ?? ''] ?? d.passo ?? 'início')
     await avisar(aviso)
@@ -700,7 +710,6 @@ export async function atenderOnboarding(deps: Deps, e: Entrada, opcoes: { teste?
     if (pz === 'servicos') return 'Quais serviços você oferece? Pode mandar a lista de uma vez. Se preferir configurar depois no painel, diga *pular*.'
     if (pz === 'horarios') return 'Quais dias e horários você atende? Pode mandar todos de uma vez, incluindo intervalos. Se preferir configurar no painel, diga *pular*.'
     if (pz === 'telefone') return !dados.telefone_salao ? trocar(cfg.msg_telefone || 'O WhatsApp do salão vai ser este número de onde você está falando, {numero}? Ele precisa ser o WhatsApp do salão, porque a MIMO se conecta a ele para mandar confirmações e lembretes. Responde *sim* ou me manda o número certo, com DDD.', { numero: telefoneBonito(numeroDela) }) : paragrafos(cfg.msg_telefone_extra || 'Quer cadastrar mais algum telefone (fixo ou outro WhatsApp)? Me manda o número com DDD, ou responde *não*.', 2000)
-    if (pz === 'subdominio') return 'Agora vamos escolher seu link exclusivo de agendamentos. Posso sugerir um endereço com o nome do seu espaço?'
     if (pz === 'resumo') return dados.resumo_escolhido ? trocar(cfg.msg_resumo || PADRAO.msg_resumo, { resumo: montarResumo(dados) }) : 'Terminamos esta parte! Você prefere receber um resumo para conferir ou receber o link de acesso agora? Responda *resumo* ou *link*.'
     if (pz === 'endereco') {
       if (dados.confirmando_empresa) return trocar(T('msg_empresa_confirmar'), { ficha: montarFicha(dados) })
@@ -746,11 +755,11 @@ export async function atenderOnboarding(deps: Deps, e: Entrada, opcoes: { teste?
   // (b) se a IA achou o dado do passo atual mas classificou como conversa, o dado vale como resposta; (c) repetir o
   // valor que está sendo confirmado é confirmar; (d) "continuar" retoma direto, sem IA; (e) "sim" digitado errado.
   // 5.25: um "sim", "ok" ou "não" escrito ANTES de a pergunta chegar (as mensagens se cruzaram) não responde a ela.
-  const cruzada=opcoes.cruzou==='tudo' && !!dados.implantacao_v1 && estadoAntes!=='enviado' && !['operacao','resumo','link'].includes(passo) && /^(sim|s|ss|aim|sin|simm+|ssim+|siim+|sum|dim|isso|isso mesmo|ok|okay|certo|ta certo|ta bom|ta otimo|otimo|beleza|blz|pode|pode ser|perfeito|nao|n|nn|nao e|errado)$/.test(p)
+  const cruzada=opcoes.cruzou==='tudo' && !!dados.implantacao_v1 && estadoAntes!=='enviado' && !['operacao','subdominio','resumo','link'].includes(passo) && /^(sim|s|ss|aim|sin|simm+|ssim+|siim+|sum|dim|isso|isso mesmo|ok|okay|certo|ta certo|ta bom|ta otimo|otimo|beleza|blz|pode|pode ser|perfeito|nao|n|nn|nao e|errado)$/.test(p)
   if(!cruzada && dados.implantacao_v1 && estadoAntes!=='enviado' && /^(aim|sin|simm+|ssim+|siim+|sum|dim)$/.test(p) && (dados.confirmando||dados.confirmando_empresa||dados.confirmando_email||dados.confirmando_endereco_ok)){texto='sim';p='sim';disseSim=true}
-  else if(dados.implantacao_v1 && estadoAntes!=='enviado' && !['operacao','resumo','link'].includes(passo) && !emojiSo && (cruzada || !controleDiretoV1(dados,passo,textoOriginal))){
+  else if(dados.implantacao_v1 && estadoAntes!=='enviado' && !['operacao','subdominio','resumo','link'].includes(passo) && !emojiSo && (cruzada || !controleDiretoV1(dados,passo,textoOriginal))){
     const ultimaPergunta=(conversa?.mensagens??[]).filter(m=>m.q==='mel').at(-1)?.t??''
-    const NOME_PASSO:Record<string,string>={documento:'o documento',endereco:'o endereço',nome:'o nome do negócio',responsavel:'o nome da responsável',nascimento:'a data de nascimento',email:'o e-mail',telefone:'o WhatsApp do salão',operacao:'serviços, equipe e horários',subdominio:'o endereço do seu link'}
+    const NOME_PASSO:Record<string,string>={documento:'o documento',endereco:'o endereço',nome:'o nome do negócio',responsavel:'o nome da responsável',nascimento:'a data de nascimento',email:'o e-mail',telefone:'o WhatsApp do salão',operacao:'serviços, equipe e horários'}
     const faltam=passos.slice(Math.max(0,passos.indexOf(passo))).map(x=>NOME_PASSO[x]).filter(Boolean)
     const pendente=():string=>{
       if(dados.confirmando)return trocar(T('msg_dado_confirmar'),{rotulo:ROTULO[dados.confirmando.campo]??dados.confirmando.campo,valor:dados.confirmando.valor})
@@ -927,20 +936,69 @@ export async function atenderOnboarding(deps: Deps, e: Entrada, opcoes: { teste?
     if(dados.operacao_confirmada&&dados.resumo_ok){passo=avancar(dados,passos)}
     else {const fala=formatarClara(out);await guardar(fala,'coletando',{...dados,passo:prox});return fim({responder:fala,acao:'operacao',estado:'coletando',passo:prox,dados})}
   }
+  // 5.102: o endereço da página (nome.mimo.com.vc) deixou de ser um passo da conversa. Ele ia escrito como endereço, o
+  // WhatsApp transformava em link e a cliente clicava achando que era o acesso, antes de a conta existir (duas conversas
+  // de 16/12 quebraram aí). Agora o sistema reserva sozinho um nome livre, a partir do nome do salão; ela vê só o NOME,
+  // junto do link de criar a senha, e troca no painel se quiser.
   if(dados.implantacao_v1 && passo==='subdominio' && estadoAntes!=='enviado'){
-    const confirmar=!!dados.subdominio_sugerido && (disseSim || /^(gostei|pode ser|pode ser esse|esse mesmo|perfeito|tudo certo|isso mesmo)$/.test(p));
-    const base=String(dados.nome||'meuespaco').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'').slice(0,32);
-    const informado=dados.subdominio_sugerido&&!confirmar ? textoOriginal.trim().toLowerCase().replace(/^https?:\/\//,'').replace(/\.mimo\.com\.vc\/?$/,'') : '';
-    const candidato=confirmar?dados.subdominio_sugerido!: /^[a-z0-9-]{3,40}$/.test(informado)?informado:base.length>=3?base:'meuespaco';
+    const base=String(dados.nome||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'').slice(0,32);
+    const candidatos=[dados.subdominio_sugerido,base.length>=3?base:'meuespaco'].filter(Boolean) as string[];
     let escolhido='';
-    for(let i=0;i<6;i++){const nome=i?`${candidato.slice(0,32)}-${i+1}`:candidato; const chk=await deps.rpc('subdominio_disponivel',{nome,salao:null});if(chk.data?.ok){escolhido=String(chk.data.nome);break}if(chk.error)break;}
-    if(confirmar&&escolhido===dados.subdominio_sugerido){dados.subdominio=escolhido;passo=avancar(dados,passos)}
-    else {dados.subdominio_sugerido=escolhido||undefined;const fala=escolhido?`🔗 *Seu link exclusivo de agendamentos*\n\n${escolhido}.mimo.com.vc\n\nVocê poderá divulgar esse endereço no Instagram e no WhatsApp. Gostou ou prefere outro nome?`:'Não consegui consultar um endereço disponível agora. Pode me sugerir outro nome curto para o seu link?';await guardar(fala,'coletando',{...dados,passo:'subdominio'});return fim({responder:fala,acao:'subdominio',estado:'coletando',passo:'subdominio',dados})}
+    try{
+      for(const candidato of candidatos){
+        for(let i=0;i<6&&!escolhido;i++){const nome=i?`${candidato.slice(0,32)}-${i+1}`:candidato; const chk=await deps.rpc('subdominio_disponivel',{nome,salao:null}) as {data:{ok?:boolean;nome?:string}|null;error:unknown};if(chk.data?.ok){escolhido=String(chk.data.nome)}if(chk.error)break;}
+        if(escolhido)break
+      }
+    }catch{/* sem endereço reservado: ela escolhe no painel */}
+    if(escolhido)dados.subdominio=escolhido;else dados.subdominio_depois=true
+    delete dados.subdominio_sugerido
+    passo=avancar(dados,passos)
   }
   const antesDet = JSON.stringify(dados)   // o que o sistema decidir sozinho abaixo "consome" a mensagem: a IA então só pergunta, não relê
   // 2a. depois do link: dúvidas (poucas) e o reenvio
   if (estadoAntes === 'enviado') {
     const posLink = Number(dados.pos_link ?? 0)
+    if (dados.implantacao_v1) {
+      const reenvios = Number(dados.reenvios ?? 0)
+      const pediu = PEDIU_LINK.test(p), reclamou = NAO_ABRIU.test(p)
+      // quer cancelar: uma resposta só, a equipe é avisada e a Clara se cala (sem "seu link está aí em cima")
+      // uma pergunta ("como cancelo depois?") não é um pedido: essa vai para a conversa normal
+      const perguntaSobreCancelar = /\?/.test(textoOriginal) || /^(como|se|e se|posso|da pra|da para|consigo|quando|tem como|precisa)\b/.test(p)
+      if (CANCELAR_DEPOIS.test(p) && !pediu && !perguntaSobreCancelar) {
+        if (dados.pediu_cancelar) return { responder: null, acao: 'pos_link', estado: 'enviado' }
+        resposta = `Tudo bem${primeiroNome(dados) ? `, ${primeiroNome(dados)}` : ''}. Nada é cobrado e eu não te mando mais mensagens por aqui.\n\nAvisei a equipe da MIMO do seu pedido de cancelamento. Se mudar de ideia, é só responder *novo link*.`
+        const d = { ...dados, pediu_cancelar: true, lembrete_optout: true, pos_link: 7 }
+        await guardar(resposta, 'enviado', d)
+        const aviso = avisoEquipe('encerrou', d, tel, 'ela pediu para cancelar depois de receber o link de criar a senha')
+        await avisar(aviso)
+        return fim({ responder: resposta, acao: 'cancelou_depois_do_link', estado: 'enviado', passo: 'link', dados: d, previaAviso: teste ? aviso : null })
+      }
+      if (pediu || (reclamou && reenvios < 1)) {
+        const token = String(await chamar(deps, 'guia_onboarding_gerar_link', { id_: conversa!.id }))
+        const link = linkDoCadastro(token, true)
+        resposta = `${pediu ? 'Claro!' : 'Sem problema!'} Este é um link novo para criar a sua senha (vale ${validadeDe(cfg)}):\n\n${link}\n\nUse só este: os links que mandei antes deixam de valer. Se ele também não abrir, me avisa que eu chamo uma pessoa da equipe.`
+        const d = { ...dados, reenvios: reenvios + 1, pediu_cancelar: false, pos_link: Math.min(posLink, 5) }
+        await guardar(resposta, 'enviado', d)
+        return fim({ responder: resposta, acao: 'link_reenviado', estado: 'enviado', passo: 'link', dados: d, link })
+      }
+      if (reclamou) {
+        // já reenviou e continua sem abrir: uma pessoa assume. Por 30 minutos a Clara não responde a novas reclamações.
+        const desde = dados.link_com_equipe_em ? agora.getTime() - new Date(dados.link_com_equipe_em).getTime() : Infinity
+        if (desde < 30 * 60 * 1000) return { responder: null, acao: 'link_com_equipe', estado: 'enviado' }
+        resposta = 'Entendi, o link continua sem abrir. Chamei uma pessoa da equipe da MIMO para resolver isso com você aqui mesmo, nesta conversa.\n\nSe puder, me manda um print do que aparece na tela: ajuda a equipe a ver o que aconteceu.'
+        const d = { ...dados, link_com_equipe_em: em, ajudas: Number(dados.ajudas ?? 0) + 1, pediu_ajuda_em: em }
+        await guardar(resposta, 'enviado', d)
+        const aviso = avisoEquipe('ajuda', d, tel, 'o link de criar a senha, que não abre para ela (já mandei um link novo)')
+        await avisar(aviso)
+        return fim({ responder: resposta, acao: 'link_com_equipe', estado: 'enviado', passo: 'link', dados: d, previaAviso: teste ? aviso : null })
+      }
+      if (posLink >= 6) {
+        if (posLink > 6) return { responder: null, acao: 'pos_link', estado: 'enviado' }
+        resposta = 'Para criar a senha, vale o último link que te mandei aqui. 💗 Se precisar de outro, responda *novo link*. Se preferir falar com uma pessoa, escreva *ajuda*.'
+        await guardar(resposta, 'enviado', { ...dados, pos_link: posLink + 1 })
+        return fim({ responder: resposta, acao: 'pos_link', estado: 'enviado', dados })
+      }
+    } else
     if (REENVIAR.test(p)) {
       const token = String(await chamar(deps, 'guia_onboarding_gerar_link', { id_: conversa!.id }))
       const link = linkDoCadastro(token, !!dados.implantacao_v1)
@@ -948,7 +1006,7 @@ export async function atenderOnboarding(deps: Deps, e: Entrada, opcoes: { teste?
       await guardar(resposta, 'enviado', { ...dados, pos_link: posLink + 1 })
       return fim({ responder: resposta, acao: 'link_reenviado', estado: 'enviado', passo: 'link', dados, link })
     }
-    if (posLink >= 6) {
+    if (!dados.implantacao_v1 && posLink >= 6) {
       if (posLink > 6) return { responder: null, acao: 'pos_link', estado: 'enviado' }
       resposta = 'Seu link está aí em cima 💗 Quando terminar o cadastro, a gente se vê no painel! Se precisar de ajuda para configurar, é só chamar.'
       await guardar(resposta, 'enviado', { ...dados, pos_link: posLink + 1 })
@@ -1129,14 +1187,16 @@ export async function atenderOnboarding(deps: Deps, e: Entrada, opcoes: { teste?
     const link = linkDoCadastro(token, !!dados.implantacao_v1)
     const msg = preencher(cfg.msg_link, { link, nome: dados.nome || dados.nome_fantasia || dados.razao_social || 'seu negócio', dias: String(cfg.link_dias ?? 7) })
     const antes = dados.implantacao_v1 ? '' : [prefixo, paragrafos(T('msg_criando'), 600)].filter(Boolean).join('\n\n')
-    const depois = dados.implantacao_v1 ? `Sua implantação está preparada! Crie sua senha para acessar a MIMO. Depois, entre com o WhatsApp que você usou nesta conversa e sua senha. O que ficou pendente poderá completar no painel.\n\n${link}` : [msg, paragrafos(T('msg_final'), 1500)].filter(Boolean).join('\n\n')
+    const pagina = dados.subdominio ? `A sua página de agendamentos, a que você divulga para as clientes, vai ter o nome *${dados.subdominio}*. O endereço completo aparece no painel, e dá para trocar o nome por lá.` : 'O endereço da sua página de agendamentos, a que você divulga para as clientes, você escolhe no painel.'
+    const pendente = dados.operacao_v1?.pendencias?.length ? ' O que ficou pendente você completa por lá.' : ''
+    const depois = dados.implantacao_v1 ? `Tudo pronto${primeiroNome(dados) ? `, ${primeiroNome(dados)}` : ''}! 🎉 Sua agenda está montada. Falta só você criar a sua senha, por este link (vale ${validadeDe(cfg)}):\n\n${link}\n\nDepois de criar a senha, você entra no painel com o WhatsApp desta conversa.${pendente}\n\n${pagina}` : [msg, paragrafos(T('msg_final'), 1500)].filter(Boolean).join('\n\n')
     const resposta = [antes, depois].filter(Boolean).join('\n\n')
     const b1 = cfg.bolhas === false ? (antes ? [antes] : []) : dividir(antes, cfg)
     const b2 = cfg.bolhas === false ? [depois] : dividir(depois, cfg)
     const espera = dados.implantacao_v1 ? 0 : Math.max(0, Math.min(90, Number(cfg.criar_espera_seg ?? PADRAO.criar_espera_seg) || 0))
     const bolhas = [...b1, ...b2]
     const pausas = bolhas.map((_, i) => (i === b1.length ? Math.max(pausa, espera) : pausa))
-    const d = { ...dados, passo: 'link', link_enviado: true, pos_link: 0 }
+    const d = { ...dados, passo: 'link', link_enviado: true, pos_link: 0, reenvios: 0 }
     await guardar(resposta, 'enviado', d)
     const aviso = avisoEquipe('link', d, tel, String(cfg.link_dias ?? 7))
     await avisar(aviso)
@@ -1275,7 +1335,7 @@ export function avisoEquipe(tipo: 'link' | 'encerrou' | 'ajuda', d: Dados, tel: 
   const doc = d.cnpj ? `CNPJ ${cnpjBonito(d.cnpj)}` : d.cpf ? 'CPF anotado' : 'sem documento ainda'
   if (tipo === 'link') {
     return ['🎉 MIMO — novo cadastro pelo WhatsApp', quem, `${doc}${d.tipo !== 'autonoma' && d.profissionais ? ` · ${d.profissionais} profissional(is)` : ''}${d.email ? ` · ${d.email}` : ''}${d.telefone_salao ? ` · WhatsApp do salão ${telefoneBonito(d.telefone_salao)}` : ''}`,
-      `Número: ${telefoneBonito(tel)}`, `O link para criar a senha foi enviado (vale ${extra} dias).`].join('\n')
+      `Número: ${telefoneBonito(tel)}`, `O link para criar a senha foi enviado (vale ${extra} dia${extra === '1' ? '' : 's'}).`].join('\n')
   }
   if (tipo === 'ajuda') {
     return ['🙋 MIMO — pediu ajuda humana no onboarding', quem, `Está no passo: ${extra}.`, doc, `Número: ${telefoneBonito(tel)} — chama ela por aqui.`].join('\n')

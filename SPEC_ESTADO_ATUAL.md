@@ -1742,3 +1742,11 @@ Só front. `CopilotoAbordagem.jsx`: componente `Selo` (`pa-selo enviado|entregue
 - `ValorDoSinal` (`AdminSinal.jsx`): três jeitos (`pct`, `fixo`, `inteiro`). `inteiro` grava `{ sinal_modo: 'pct', sinal_pct: 100 }`; o estado salvo é lido como `inteiro` quando não é fixo e `sinal_pct >= 100`. Ao voltar para porcentagem, o campo começa em 50.
 - Textos: cartões de "Como cobrar" ("Só com Pix", "A cobrança fica pausada"), simulador ("A cliente paga pelo app", "por Pix recebido", "pagamentos").
 
+## Evolução 5.102.0 — O passo do link da implantação pelo WhatsApp
+
+- Passo `subdominio` (implantação v1): sem pergunta. O sistema consulta `subdominio_disponivel` com o nome sugerido antes (se houver) e com o nome do salão, grava `dados.subdominio` e segue; sem nome livre, `dados.subdominio_depois = true` e a dona escolhe em Ajustes. Conversas paradas no passo antigo seguem direto para o link na próxima mensagem.
+- Mensagem do link (v1): "Tudo pronto… por este link (vale N dia/dias)", o link sozinho numa bolha, como entrar depois e o **nome** da página (nunca o endereço completo).
+- Depois do link (v1), em `estado = 'enviado'`: `PEDIU_LINK` (pedido explícito) sempre gera link novo; `NAO_ABRIU` (reclamação) gera link novo na primeira vez (`dados.reenvios`), avisa a equipe na segunda (`dados.link_com_equipe_em`) e fica em silêncio para novas reclamações por 30 minutos; `CANCELAR_DEPOIS` responde uma vez, avisa a equipe, marca `pediu_cancelar` e `lembrete_optout` e cala. Pergunta sobre cancelar não conta como pedido. O fluxo que não é v1 não mudou.
+- "ajuda" com o link já enviado não diz mais "a gente continua o cadastro".
+- Não mudou: quando a equipe escreve na conversa, a Clara ainda não lê essa mensagem nem se cala por causa dela (só nos casos acima).
+

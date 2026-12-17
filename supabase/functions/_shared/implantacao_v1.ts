@@ -153,10 +153,13 @@ export async function atenderOperacaoV1(deps:Deps,cfg:Config,d:Dados,texto:strin
   d.operacao_v1={...o,pendencias:pendenciasDe(o)};d.operacao_confirmada=true;d.operacao_revisao=false;d.profissionais=o.quantidade??undefined;d.servicos=o.servicos.map(s=>s.nome);d.resumo_ok=true
   return 'Combinado! Vou te passar o acesso.'
  }
+ // 5.102: "conferir e receber o link" pede as duas coisas. Antes não casava com nenhuma das listas, ia para a IA e
+ // ela prometia "um link para conferir". Agora mostra os detalhes e o "sim" seguinte já libera o acesso.
+ if(d.operacao_revisao&&!sobreAgendamento&&/\b(conferir|revisar|resumo|detalhes)\b/.test(p)&&/\b(link|acesso)\b/.test(p))return resumoOperacaoV1(o,true)+'\n\nEstá tudo certo? Respondendo *sim*, eu já te mando o link de acesso.'
  const pedeDetalhes=/^(?:(?:quero |prefiro |pode |me |deixa eu |deixa |vamos )*)(?:resumo|o resumo|conferir|revisar|ver|mostrar|mostra|detalhes|os detalhes|conferir os detalhes|ver os detalhes|revisar os detalhes|conferir tudo|ver tudo|conferir o resumo|ver o resumo)$/.test(p)
  if(d.operacao_revisao&&pedeDetalhes)return resumoOperacaoV1(o,true)+'\n\nEstá tudo certo ou quer ajustar alguma coisa?'
  // Pergunta sobre o link de agendamento no meio da revisão: responde e segue, sem repetir o resumo.
- if(d.operacao_revisao&&sobreAgendamento&&/\blink\b|\bendereco\b|\bqr\b/.test(p))return 'O seu link de agendamento, o endereço que você divulga para as clientes, é a próxima etapa: escolhemos juntas assim que você confirmar esta parte. 😊\n\nPosso seguir? Responda *link de acesso* para continuar, ou *conferir* para ver os detalhes antes.'
+ if(d.operacao_revisao&&sobreAgendamento&&/\blink\b|\bendereco\b|\bqr\b/.test(p))return 'A sua página de agendamentos, a que você divulga para as clientes, fica pronta junto com o seu acesso: o endereço aparece no painel assim que você entrar. 😊\n\nPosso seguir? Responda *link de acesso* para continuar, ou *conferir* para ver os detalhes antes.'
  const estavaEmRevisao=!!d.operacao_revisao
  // Persiste os trechos ainda não processados; se a IA falhar, não pede que o cliente repita a tabela.
  // Recupera inclusive as mensagens que falharam antes desta versão, sem exigir reenvio.

@@ -1896,3 +1896,16 @@ Só front. `CopilotoAbordagem.jsx`: componente `Selo` (`pa-selo enviado|entregue
 
 **Trocar o endereço pela Plataforma.** A troca saiu do painel da dona na 4.67. `components/plataforma/TrocarEndereco.jsx` (botão `ficha-trocar-endereco` na ficha cadastral, modal `trocar-endereco`) chama `subdominio_definir`, que já aceitava a plataforma; o endereço antigo fica em `subdominios_antigos` e continua levando para o novo.
 
+## Evolução 5.116.0: telas que carregavam duas vezes, apresentação do Pix e Novidades maiores
+
+**Carregar duas vezes.** `supabase-js` (auth-js 2.112) emite `INITIAL_SESSION` ao assinar e `SIGNED_IN` no `_recoverAndRefresh`, que roda ao iniciar e a cada vez que a aba volta a ficar visível, sempre com a sessão relida do armazenamento (objeto novo). O `AuthContext` fazia `setSession(objeto novo)`, o efeito `[session]` refazia `carregarPerfil` e todos os estados ganhavam identidade nova; quem dependia de `user`, `salao`, `professional`, `vinculos` (a caixa de avisos, as faxinas, várias telas) buscava de novo.
+- `firmarSessao(antes, nova)`: mesma conta e mesmos tokens devolve o objeto de antes; token novo com a mesma conta troca a sessão e mantém o `user`.
+- `manter(novo)`: os `set` de perfil, ficha, salão, salões, papéis, negócio, vínculos e acesso só trocam o objeto quando o conteúdo muda (comparação por JSON).
+- `vez`: a aba voltou depois de mais de 60 s fora, o perfil é conferido de novo em silêncio (efeito `[session, vez]`); antes isso acontecia em todo retorno.
+- Demo: `onAuthStateChange` passa a avisar como a biblioteca (sessão inicial, "entrou" logo depois e a cada volta da aba, com cópia nova) e `window.__chamadas` (só quando o teste cria) lista o que cada tela pediu.
+- Não mudou: o recarregamento único quando sai versão nova (`controllerchange`) e o de quem ficou mais de 20 min com o app no fundo.
+
+**Apresentação do Pix pelo app.** `components/pix/ApresentacaoPix.jsx` + `pix-apresentacao.css` (classes `pxi-`): 4 passos com desenho em SVG, tarifas lidas do `sinal_painel` (`simularSinal(10000, …)`), setas do teclado e Esc. Abre em `AdminSinal` quando `d.liberado` e `mimo-pix-apresentado-<salão>` não está no `localStorage`; "Rever a apresentação" (`pix-rever-apresentacao`) na aba Como funciona. Sai da inversão do modo escuro.
+
+**Novidades (migração 424).** `DESTINOS` ganha `/admin/sinal` ("Pix pelo app"); `LIMITES.texto` e o banco (`novidades_texto_check`, `plataforma_novidade_publicar`) vão de 600 para 1.200. Salão sem o Pix liberado que tocar no botão vê "Este recurso ainda não está disponível para o seu salão". Ensaio `ensaio_novidade_com_texto_maior.sql`.
+

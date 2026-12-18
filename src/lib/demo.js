@@ -1260,7 +1260,16 @@ const sessao = PAPEL === 'sair' ? null : { user: { id: UID, email: PAPEL + '@mim
 export const demo = {
   auth: {
     getSession: async () => ({ data: { session: sessao } }),
-    onAuthStateChange: () => ({ data: { subscription: { unsubscribe() {} } } }),
+    // 5.116: avisa como a biblioteca de verdade avisa: a sessão inicial, um "entrou" logo em seguida e outro
+    // cada vez que a aba volta ao foco, sempre com um objeto novo. É o que fazia as telas carregarem duas vezes.
+    onAuthStateChange: (fn) => {
+      const copia = () => (sessao ? JSON.parse(JSON.stringify(sessao)) : null)
+      const t1 = setTimeout(() => fn('INITIAL_SESSION', copia()), 0)
+      const t2 = setTimeout(() => { if (sessao) fn('SIGNED_IN', copia()) }, 900)
+      const voltou = () => { if (document.visibilityState === 'visible' && sessao) fn('SIGNED_IN', copia()) }
+      if (typeof document !== 'undefined') document.addEventListener('visibilitychange', voltou)
+      return { data: { subscription: { unsubscribe() { clearTimeout(t1); clearTimeout(t2); if (typeof document !== 'undefined') document.removeEventListener('visibilitychange', voltou) } } } }
+    },
     signInWithPassword: async () => ({ data: { session: sessao }, error: null }),
     // 3.60: "ir ao Google" na demo é virar a Larissa (conta nova, sem WhatsApp) e voltar para onde o botão mandou
     signInWithOAuth: async ({ options } = {}) => { try { localStorage.setItem('mimo-demo-papel', 'google') } catch { /* nada */ } ; window.location.href = options?.redirectTo || '/'; return { data: { provider: 'google', url: options?.redirectTo || '/' }, error: null } },
@@ -1271,8 +1280,10 @@ export const demo = {
     resetPasswordForEmail: async () => ({ error: null }),
     updateUser: async () => ({ data: { user: { id: UID } }, error: null }),
   },
-  from: (t) => consulta(TABELAS[t] ?? CONTEUDO[t] ?? [], t),
+  // window.__chamadas (só nos testes): a lista do que cada tela pediu, para achar tela que busca a mesma coisa duas vezes
+  from: (t) => { if (typeof window !== 'undefined' && window.__chamadas) window.__chamadas.push('t:' + t); return consulta(TABELAS[t] ?? CONTEUDO[t] ?? [], t) },
   rpc: async (nome, args) => {
+    if (typeof window !== 'undefined' && window.__chamadas) window.__chamadas.push('f:' + nome)
     // 3.39: um atraso de rede de mentira, só quando um teste pede (window.__demoAtrasoMs): sem ele tudo responde na hora e
     // as corridas que só acontecem com a rede de verdade (a troca de cidade depois de importar) não aparecem no demo
     const atraso = Number(globalThis.__demoAtrasoMs) || 0

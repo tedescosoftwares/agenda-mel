@@ -27,6 +27,19 @@ function lerMestre() {
 }
 const MESTRE = lerMestre()
 
+// 5.116: as telas carregavam duas vezes. A biblioteca de login avisa "entrou" de novo logo depois de abrir e toda
+// vez que a aba volta ao foco, sempre com um objeto novo de sessão; cada aviso refazia o perfil inteiro e entregava
+// objetos novos (conta, perfil, salão, ficha), e toda tela que dependia deles buscava tudo outra vez.
+// Agora o que não mudou continua sendo o MESMO objeto: quem depende dele não percebe nada.
+const igual = (a, b) => { if (a === b) return true; try { return JSON.stringify(a) === JSON.stringify(b) } catch { return false } }
+const manter = (novo) => (antes) => (igual(antes, novo) ? antes : novo)
+function firmarSessao(antes, nova) {
+  if (!antes || !nova || antes.user?.id !== nova.user?.id) return nova
+  const mesmaConta = igual(antes.user, nova.user)
+  if (mesmaConta && antes.access_token === nova.access_token && antes.refresh_token === nova.refresh_token) return antes
+  return mesmaConta ? { ...nova, user: antes.user } : nova
+}
+
 // exportado para a montagem da Plataforma (4.61), que mostra as telas do painel com o salão que ela está montando
 export const AuthContext = createContext(null)
 
@@ -45,19 +58,35 @@ export function AuthProvider({ children }) {
   const [erroRede, setErroRede] = useState('')
   const [loading, setLoading] = useState(isSupabaseConfigured)
   const [mestreAtivo, setMestreAtivo] = useState(false)   // 4.94: a Plataforma dentro do painel de um salão
+  const [vez, setVez] = useState(0)   // 5.116: confere o perfil de novo, em silêncio, quando a aba volta depois de um tempo fora
+
+  // Antes, todo retorno à aba refazia o perfil (e as telas junto). O que valia a pena ali era pegar o que mudou
+  // enquanto ela estava fora (plano, dados do salão): continua, só que depois de pelo menos 1 minuto fora e sem
+  // mexer em nada na tela quando está tudo igual.
+  useEffect(() => {
+    if (!isSupabaseConfigured) return
+    let saiuEm = 0
+    function mudou() {
+      if (document.visibilityState === 'hidden') { saiuEm = Date.now(); return }
+      if (saiuEm && Date.now() - saiuEm > 60 * 1000) setVez((v) => v + 1)
+      saiuEm = 0
+    }
+    document.addEventListener('visibilitychange', mudou)
+    return () => document.removeEventListener('visibilitychange', mudou)
+  }, [])
 
   useEffect(() => {
     if (!isSupabaseConfigured) return
 
     supabase.auth.getSession().then(({ data: { session } }) => {
-      setSession(session)
+      setSession((antes) => firmarSessao(antes, session))
       if (!session) setLoading(false)
     })
 
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((evento, session) => {
-      setSession(session)
+      setSession((antes) => firmarSessao(antes, session))
       if (!session) {
         setProfile(null)
         setProfessional(null)
@@ -93,7 +122,7 @@ export function AuthProvider({ children }) {
         if (!cancelled && window.location.pathname !== '/login') window.location.replace('/login')
         return
       }
-      setProfile(perfil)
+      setProfile(manter(perfil))
       // 4.94: modo master. Abre a licença do salão (meus_saloes, migração 286/287) e carrega o salão no lugar do "meu".
       let emMestre = false
       if (perfil?.role === 'plataforma' && MESTRE) {
@@ -102,7 +131,7 @@ export function AuthProvider({ children }) {
         if (cancelled) return
         if (s) {
           emMestre = true
-          setSaloes([s]); setSalao(s); setNegocio(s); setPapeis({}); setProfessional(null)
+          setSaloes(manter([s])); setSalao(manter(s)); setNegocio(manter(s)); setPapeis(manter({})); setProfessional(null)
           await carregarAcesso(s.id)
           if (cancelled) return
         }
@@ -121,20 +150,20 @@ export function AuthProvider({ children }) {
           .in('papel', ['admin', 'recepcao'])
         if (cancelled) return
         // 4.51 (migração 279): o papel dela em cada salão (a recepção vê só agenda, clientes e comanda)
-        setPapeis(Object.fromEntries((vinculos ?? []).filter((v) => v.salons).map((v) => [v.salon_id, v.papel])))
+        setPapeis(manter(Object.fromEntries((vinculos ?? []).filter((v) => v.salons).map((v) => [v.salon_id, v.papel]))))
         const lista = (vinculos ?? []).map((v) => v.salons).filter(Boolean).sort((a, b) => String(a.name).localeCompare(String(b.name)))
         let preferido = null
         try { preferido = localStorage.getItem('mimo-salao-admin') } catch { /* sem armazenamento */ }
-        setSaloes(lista)
+        setSaloes(manter(lista))
         const atual = lista.find((x) => x.id === preferido) ?? lista[0] ?? null
-        setSalao(atual)
+        setSalao(manter(atual))
         await carregarAcesso(atual?.id)
         if (cancelled) return
         // a dona que também atende (2.99): a ficha dela no salão, ativa, vira a "Minha agenda"
         if (atual?.id) {
           const { data: ficha } = await supabase.from('professionals').select('*').eq('user_id', session.user.id).eq('salon_id', atual.id).maybeSingle()
           if (cancelled) return
-          setProfessional(ficha && ficha.situacao !== 'inativa' ? ficha : null)
+          setProfessional(manter(ficha && ficha.situacao !== 'inativa' ? ficha : null))
         } else setProfessional(null)
       } else if (!emMestre) {
         setSaloes([])
@@ -149,7 +178,7 @@ export function AuthProvider({ children }) {
           .eq('user_id', session.user.id)
           .maybeSingle()
         if (cancelled) return
-        setProfessional(ficha ?? null)
+        setProfessional(manter(ficha ?? null))
         await carregarAcesso(ficha?.salon_id)
         if (cancelled) return
       } else if (perfil?.role !== 'admin') {
@@ -179,7 +208,7 @@ export function AuthProvider({ children }) {
         // falhou a rede? fica "não sei" — a tela espera e tenta de novo,
         // em vez de mandar para o QR como se não houvesse agenda nenhuma
         if (erroAgendas) { setErroRede(erroAgendas.message); setVinculos(null) }
-        else { setErroRede(''); setVinculos(Array.isArray(agendas) ? agendas : []) }
+        else { setErroRede(''); setVinculos(manter(Array.isArray(agendas) ? agendas : [])) }
       } else {
         setVinculos([])
       }
@@ -191,7 +220,7 @@ export function AuthProvider({ children }) {
     return () => {
       cancelled = true
     }
-  }, [session])
+  }, [session, vez])
 
   // usada quando a própria pessoa muda algo no seu perfil
   async function recarregarPerfil() {
@@ -201,18 +230,18 @@ export function AuthProvider({ children }) {
       .select('*')
       .eq('id', session.user.id)
       .maybeSingle()
-    if (data) setProfile(data)
+    if (data) setProfile(manter(data))
     if (!mestreAtivo) await carregarNegocio(session.user.id)
     // 4.9: quem acabou de ativar o convite (ou de salvar a página do salão) não precisa recarregar a tela
     let ficha = professional
     if (data?.role === 'profissional') {
       const r = await supabase.from('professionals').select('*').eq('user_id', session.user.id).maybeSingle()
       ficha = r.data ?? null
-      setProfessional(ficha)
+      setProfessional(manter(ficha))
     }
     if ((data?.role === 'admin' || mestreAtivo) && salao?.id) {
       const r = await supabase.from('salons').select('*').eq('id', salao.id).maybeSingle()
-      if (r.data) { if (mestreAtivo) setNegocio(r.data); setSalao(r.data); setSaloes((l) => l.map((x) => (x.id === r.data.id ? r.data : x))) }
+      if (r.data) { if (mestreAtivo) setNegocio(manter(r.data)); setSalao(manter(r.data)); setSaloes((l) => manter(l.map((x) => (x.id === r.data.id ? r.data : x)))(l)) }
     }
     await carregarAcesso(salao?.id ?? ficha?.salon_id)
   }
@@ -221,14 +250,14 @@ export function AuthProvider({ children }) {
   async function carregarAcesso(salaoId) {
     if (!salaoId) { setAcesso(null); return null }
     const { data } = await supabase.rpc('acesso_do_salao', { salao: salaoId })
-    setAcesso(data ?? null)
+    setAcesso(manter(data ?? null))
     return data ?? null
   }
 
   // o negócio que a conta é dona (114): é por ele que o onboarding sabe onde está
   async function carregarNegocio(uid) {
     const { data } = await supabase.from('salons').select('*').eq('owner_id', uid).order('created_at', { ascending: false }).limit(1).maybeSingle()
-    setNegocio(data ?? null)
+    setNegocio(manter(data ?? null))
     return data ?? null
   }
 
@@ -240,7 +269,7 @@ export function AuthProvider({ children }) {
       .select('*')
       .eq('user_id', session.user.id)
       .maybeSingle()
-    setProfessional(data ?? null)
+    setProfessional(manter(data ?? null))
   }
 
   async function signIn(email, password) {
@@ -277,7 +306,7 @@ export function AuthProvider({ children }) {
     const { data, error } = await supabase.rpc('minhas_agendas')
     if (error) { setErroRede(error.message); return }
     setErroRede('')
-    setVinculos(Array.isArray(data) ? data : [])
+    setVinculos(manter(Array.isArray(data) ? data : []))
   }
 
   // o app voltou do fundo (iPhone corta a rede lá): confere as agendas
@@ -328,7 +357,7 @@ export function AuthProvider({ children }) {
     const alvo = saloes.find((x) => x.id === id)
     if (!alvo) return
     try { localStorage.setItem('mimo-salao-admin', id) } catch { /* sem armazenamento */ }
-    setSalao(alvo)
+    setSalao(manter(alvo))
     carregarAcesso(alvo.id)
   }
 

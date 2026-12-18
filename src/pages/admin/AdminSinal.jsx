@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router-dom'
 import { ArrowUpRight, BadgeCheck, Banknote, Check, ChevronRight, CircleAlert, CircleHelp, Clock, HandCoins, KeyRound, Landmark, LoaderCircle, Lock, Percent, QrCode, Receipt, ShieldCheck, SlidersHorizontal, Sparkles, Wallet, X } from 'lucide-react'
 import AdminShell from '../../components/AdminShell'
 import PagarComSaldo, { dataCheia } from '../../components/PagarComSaldo'
+import ApresentacaoPix, { jaViuApresentacao } from '../../components/pix/ApresentacaoPix'
 import { useAuth } from '../../context/AuthContext'
 import { useDialogo } from '../../context/DialogoContext'
 import { supabase } from '../../lib/supabase'
@@ -53,6 +54,8 @@ export default function AdminSinal() {
   // 5.108 (419): a mensalidade da MIMO paga com o saldo. Sem a migração (ou sem assinatura), fica null e o quadro some
   const [mens, setMens] = useState(null)
   const [pagando, setPagando] = useState(false)
+  // 5.116: a apresentação abre sozinha na primeira vez que o salão entra aqui (e pelo "Rever a apresentação")
+  const [apresentando, setApresentando] = useState(null)   // null = ainda não decidi; true/false depois
   const [vistos, setVistos] = useState(vistosGuardados)   // saques resolvidos que ela já fechou no topo
   const fecharSaque = (id) => setVistos((v) => { const n = [...v.filter((x) => x !== id), id].slice(-30); try { localStorage.setItem(CHAVE_VISTOS, JSON.stringify(n)) } catch { /* sem armazenamento */ } return n })
 
@@ -285,10 +288,11 @@ export default function AdminSinal() {
               </div>
             )}
 
-            {aba === 'ajuda' && <ComoFunciona d={d} s={s} cobrando={cobrando} />}
+            {aba === 'ajuda' && <ComoFunciona d={d} s={s} cobrando={cobrando} onRever={() => setApresentando(true)} />}
           </>
         )}
         {pagando && mens && <PagarComSaldo salaoId={salao.id} dados={mens} onFechar={() => setPagando(false)} onPagou={ler} />}
+        {(apresentando ?? !jaViuApresentacao(salao.id)) && <ApresentacaoPix d={d} salaoId={salao.id} prazoMin={PRAZO_DO_SAQUE_MIN} onFechar={() => setApresentando(false)} />}
       </div>
     </AdminShell>
   )
@@ -401,7 +405,7 @@ function Passo({ n, titulo, sub, estado, children }) {
 // 5.105: o quadro que ensina a usar. Os dois jeitos (sinal e serviço inteiro) aparecem lado a lado, com o mesmo exemplo
 // de R$ 100,00, e o que está valendo fica marcado. 5.107: virou a aba "Como funciona" (e abre a tela de quem ainda
 // não ligou).
-function ComoFunciona({ d, s, cobrando }) {
+function ComoFunciona({ d, s, cobrando, onRever }) {
   const inteiro = s.sinal_modo !== 'fixo' && Number(s.sinal_pct) >= 100
   const fixoMimo = d.taxa?.modo === 'fixo'
   const pctMimo = `${String(d.taxa?.pct ?? 0).replace('.', ',')}%`
@@ -410,7 +414,7 @@ function ComoFunciona({ d, s, cobrando }) {
   return (
     <div className="px-guia" data-teste="pix-guia">
       <section className="px-cartao">
-        <h2>Como funciona, do começo ao fim</h2>
+        <div className="px-guia-topo"><h2>Como funciona, do começo ao fim</h2><button type="button" className="btn btn-ghost btn-mini" onClick={onRever} data-teste="pix-rever-apresentacao"><Sparkles size={14} /> Rever a apresentação</button></div>
         <ol className="px-roteiro">
           <li><i><SlidersHorizontal size={18} /></i><b>Você decide o que cobrar</b><span>Um sinal ou o serviço inteiro, e o que acontece se a cliente cancelar.</span></li>
           <li><i><QrCode size={18} /></i><b>A cliente marca e paga por Pix</b><span>O Pix aparece para ela na hora de marcar. Pagou, o horário fica confirmado.</span></li>

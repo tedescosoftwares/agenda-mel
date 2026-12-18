@@ -14,7 +14,7 @@ export const DESTINOS = [
   ['', 'Sem botão (só o "Entendi")'],
   ['/admin/agenda', 'Agenda'], ['/admin/whatsapp', 'WhatsApp e assistente'], ['/admin/clientes', 'Clientes'], ['/admin/retornos', 'Retornos'], ['/admin/servicos', 'Serviços'],
   ['/admin/equipe', 'Profissionais'], ['/admin/link', 'Link e QR'], ['/admin/salao', 'Página do salão'], ['/admin/promocoes', 'Marketing'],
-  ['/admin/numeros', 'Relatórios'], ['/admin/horarios', 'Horários'], ['/admin/ajustes', 'Configurações'], ['/admin/assinatura', 'Plano e assinatura'], ['/admin/guia', 'Ajuda'],
+  ['/admin/numeros', 'Relatórios'], ['/admin/horarios', 'Horários'], ['/admin/ajustes', 'Configurações'], ['/admin/assinatura', 'Plano e assinatura'], ['/admin/sinal', 'Pix pelo app'], ['/admin/guia', 'Ajuda'],
 ]
 export const destinoValido = (d) => DESTINOS.some(([rota]) => rota && rota === d)
 
@@ -35,4 +35,5 @@ export function blocosDoTexto(texto) {
   return blocos
 }
 
-export const LIMITES = { titulo: 70, texto: 600, botao: 28 }
+// 5.116 (424): o texto foi de 600 para 1.200 letras (a janela rola quando o texto é comprido)
+export const LIMITES = { titulo: 70, texto: 1200, botao: 28 }

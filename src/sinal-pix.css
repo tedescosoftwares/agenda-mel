@@ -406,3 +406,6 @@ html[data-tema="escuro"] .admin-content .miolo > .pxa:not(.hd):not(.ags-pagina) 
 .px-andando.ruim > p { border-top-color: rgba(143, 92, 0, 0.16); }
 @media (max-width: 980px) { .px-andando.feito .px-trilha { padding-right: 0; } .px-andando-topo { padding-right: 30px; } }
 .px-andando-topo .px-pulso { color: #fff; }
+.px-guia-topo { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.px-guia-topo h2 { margin: 0; }
+.px-guia-topo .btn { display: inline-flex; align-items: center; gap: 6px; }

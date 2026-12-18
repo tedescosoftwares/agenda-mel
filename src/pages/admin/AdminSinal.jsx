@@ -423,27 +423,31 @@ function SimuladorDoSinal({ d }) {
   const fica = r.valor > 0 ? Math.max(0, 100 - leva) : 0
   const parte = (c) => (r.valor > 0 ? Math.max(0, Math.min(100, c * 100 / r.valor)) : 0)
   const saque = d.saque_tarifa_cents ?? 0
+  const valido = r.valor >= 100
   return (
     <section className="px-cartao px-sim px-fixo" data-teste="sinal-simulador">
-      <h2>Quanto fica com você</h2>
-      <p className="px-sub">É só uma conta: nada aqui muda o que está valendo.</p>
-      <div className="px-sim-entrada">
-        <label className="px-num">Se ela pagar <span>R$</span> <input value={texto} inputMode="decimal" maxLength={9} onChange={(e) => { setMexeu(true); setTexto(e.target.value.replace(/[^0-9,]/g, '')) }} aria-label="Valor para simular" data-teste="sinal-simular-valor" /></label>
-        <div className="px-chips">{[1000, 2000, 3000, 5000].map((c) => <button key={c} type="button" className={r.valor === c ? 'on' : ''} onClick={() => escolher(c)}>{formatCents(c).replace(',00', '')}</button>)}</div>
+      <div className="px-sim-topo">
+        <small>Simulador</small>
+        <label htmlFor="px-sim-valor">Se a cliente pagar pelo app</label>
+        <div className="px-sim-campo"><span>R$</span><input id="px-sim-valor" value={texto} inputMode="decimal" maxLength={9} size={Math.max(4, texto.length)} onChange={(e) => { setMexeu(true); setTexto(e.target.value.replace(/[^0-9,]/g, '')) }} onFocus={(e) => e.target.select()} aria-label="Valor para simular" data-teste="sinal-simular-valor" /></div>
+        <div className="px-sim-atalhos">{[3000, 5000, 10000, 20000].map((c) => <button key={c} type="button" className={r.valor === c ? 'on' : ''} onClick={() => escolher(c)}>{formatCents(c).replace(',00', '')}</button>)}</div>
       </div>
 
-      {r.valor >= 100 ? (
-        <>
-          <div className="px-barra" role="img" aria-label={`De cada ${formatCents(r.valor)}: ${formatCents(Math.max(0, r.fica))} ficam com você, ${formatCents(r.pix)} vão para a tarifa do Pix e ${formatCents(r.mimo)} para a MIMO`} data-teste="sinal-simular-barra">
-            {r.fica > 0 && <i className="voce" style={{ width: `${parte(r.fica)}%` }}></i>}
-            <i className="pix" style={{ width: `${parte(r.pix)}%` }}></i>
-            <i className="mimo" style={{ width: `${parte(r.mimo)}%` }}></i>
+      {valido ? (
+        <div className="px-sim-corpo">
+          <div className={'px-sim-fica' + (r.fica <= 0 ? ' ruim' : '')}>
+            <div>
+              <small>Fica com você</small>
+              <b data-teste="sinal-simular-fica">{formatCents(Math.max(0, r.fica))}</b>
+              <span>de cada {formatCents(r.valor)} que ela paga</span>
+            </div>
+            <span className="px-sim-anel" style={{ '--voce': parte(Math.max(0, r.fica)), '--pix': parte(r.pix) }} role="img" data-teste="sinal-simular-barra"
+              aria-label={`De cada ${formatCents(r.valor)}: ${formatCents(Math.max(0, r.fica))} ficam com você, ${formatCents(r.pix)} vão para a tarifa do Pix e ${formatCents(r.mimo)} para a MIMO`}><b>{fica}%</b></span>
           </div>
-          <ul className="px-conta">
-            <li><span>A cliente paga pelo app</span><b>{formatCents(r.valor)}</b></li>
-            <li><span><i className="px-ponto pix"></i>Tarifa do Pix <small>a mesma em qualquer valor</small></span><b className="menos">− {formatCents(r.pix)}</b></li>
-            <li><span><i className="px-ponto mimo"></i>Taxa da MIMO <small>{fixoMimo ? 'valor fixo por pagamento' : `${pctMimo} do valor pago`}</small></span><b className="menos">− {formatCents(r.mimo)}</b></li>
-            <li className={'total' + (r.fica <= 0 ? ' ruim' : '')}><span><i className="px-ponto voce"></i>Entra no seu saldo{r.fica > 0 ? <small>{fica}% do valor</small> : null}</span><b data-teste="sinal-simular-fica">{formatCents(r.fica)}</b></li>
+
+          <ul className="px-sim-saem">
+            <li><i className="px-ponto pix"></i><span><strong>Tarifa do Pix</strong><small>fixa, em qualquer valor</small></span><b>− {formatCents(r.pix)}</b></li>
+            <li><i className="px-ponto mimo"></i><span><strong>Taxa da MIMO</strong><small>{fixoMimo ? 'valor fixo por pagamento' : `${pctMimo} do valor pago`}</small></span><b>− {formatCents(r.mimo)}</b></li>
           </ul>
 
           {r.fica <= 0
@@ -452,15 +456,16 @@ function SimuladorDoSinal({ d }) {
 
           {r.fica > 0 && (
             <div className="px-sim-saque" data-teste="sinal-simular-saque">
-              <strong>Na hora de sacar</strong>
-              <small>O saque custa {formatCents(saque)} por saque, não por pagamento. Juntar pagamentos antes de sacar dilui essa tarifa.</small>
+              <strong>Quanto chega na sua conta</strong>
+              <small>O saque custa {formatCents(saque)} por saque, não por pagamento. Quanto mais pagamentos você junta, menos ele pesa.</small>
               <ul>{[1, 5, 10].map((n) => { const chegam = n * r.fica - saque; return (
-                <li key={n}><span>{n === 1 ? '1 pagamento' : `${n} pagamentos`}</span><b className={chegam <= 0 ? 'ruim' : ''}>{chegam > 0 ? formatCents(chegam) : 'não cobre'}</b></li>
+                <li key={n}><span>{n === 1 ? 'Sacando 1' : `Juntando ${n}`}</span><b className={chegam <= 0 ? 'ruim' : ''}>{chegam > 0 ? formatCents(chegam) : 'não cobre'}</b></li>
               ) })}</ul>
             </div>
           )}
-        </>
-      ) : <p className="px-sub">Digite um valor a partir de R$ 1,00.</p>}
+        </div>
+      ) : <div className="px-sim-corpo"><p className="px-sub">Digite um valor a partir de R$ 1,00.</p></div>}
+      <p className="px-sim-nota">É só uma conta. Nada aqui muda o que está valendo.</p>
     </section>
   )
 }

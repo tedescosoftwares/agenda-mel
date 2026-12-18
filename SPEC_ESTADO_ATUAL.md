@@ -1832,3 +1832,8 @@ Só front. `CopilotoAbordagem.jsx`: componente `Selo` (`pa-selo enviado|entregue
 
 - `ClienteShell`: `NO_FLUXO` cobre todo `/cliente/agendamento/…` (antes só data, hora, confirmar e sucesso). O `AvaliarConvite` não aparece na tela de um agendamento, que já abre a própria folha com `?avaliar=1`.
 - `AvaliarModal`: não envia duas vezes; erro 23505 (avaliação que já existe) chama `onPronto`; 42501 (regra de quem pode avaliar) e os demais têm mensagem em português.
+
+## Evolução 5.108.2 — simulador do Pix pelo app redesenhado (só app)
+
+- `SimuladorDoSinal`: `.px-sim-topo` (valor em campo grande, atalhos de R$ 30, 50, 100 e 200), `.px-sim-fica` (resultado e o anel `.px-sim-anel`, um `conic-gradient` com `--voce` e `--pix` em porcentagem; mantém `data-teste="sinal-simular-barra"`), `.px-sim-saem` (tarifa do Pix e taxa da MIMO) e `.px-sim-saque`. Mesma conta de `simularSinal`; nada mudou no banco.
+- Modo escuro: `.px-sim-topo` é invertido de volta, como o topo da página.

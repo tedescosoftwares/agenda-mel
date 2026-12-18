@@ -1854,3 +1854,10 @@ Só front. `CopilotoAbordagem.jsx`: componente `Selo` (`pa-selo enviado|entregue
 - `ComoFunciona` (`AdminSinal.jsx`): `px-roteiro` (quatro passos com ícone), `px-precos` (tarifa do Pix, taxa da MIMO, tarifa do saque) e `px-exemplo` (a conta de `simularSinal(10000, …)`), `px-jeitos`, `px-saber`.
 - 421: `plataforma_sinal().resumo` ganha `saques_pagos` e `saques_tarifa_cents` (saques pagos nos últimos 30 dias). `Sinal.jsx` soma `mimo_cents + saques_tarifa_cents` no número e descreve as duas parcelas; sem a migração, mostra como antes.
 - Instalação do app da cliente (396): revisado, sem defeito encontrado no código (anota em `appinstalled` ou ao abrir pelo ícone, com a cliente logada). Falta olhar os dados de produção.
+
+## Evolução 5.111.0 — convite de instalar em mais lugares e acabamento do app da cliente (só app)
+
+- `LembreteInstalar({ titulo, texto, lembrar })` (`InstalarApp.jsx`): com `lembrar`, o "Agora não" grava `mimo-instalar-<lembrar>` e esconde por 7 dias. Usos: `inicio` (`ClienteHome`), `avisos` (`Notificacoes`), `horario` (`ClienteAgendamento`, quando `podeMexer`), `pago` (`ClientePagamento`, horário futuro) e o de antes em `AgendarSucesso`. Some sozinho com o app instalado.
+- `src/cliente-polimento.css`, importado em `ClienteShell`: `.trilha*`, `.slot`, `.resumo-*`, `.aviso-suave`, `.rodape-fixo`, `.sucesso-check`, `.agdt-topo` (por estado: confirmado/pendente em roxo, concluído em verde, cancelado/faltou em cinza), `.pag-estado`, `.agdt-item`, `.ia-lembrete`. Nenhuma classe foi renomeada.
+- `AgendarConfirmar`: o bloco do pagamento virou `cx-pix` (`data-teste="conf-pix"`): título, caixa de marcar no modo opcional, "Agora, pelo app" / "No atendimento" e a política (`textoPoliticaDoSalao` ou `textoPolitica`).
+- Revisão do registro de instalação da cliente (396): os dados de produção mostram que grava (iPhone e Android); a adesão é que é baixa.

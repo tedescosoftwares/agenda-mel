@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import ClienteShell from '../../components/ClienteShell'
 import { useNotificacoes } from '../../context/NotificacoesContext'
 import LimparAvisos from '../../components/LimparAvisos'
+import { LembreteInstalar } from '../../components/InstalarApp'
 import { ICONE_AVISO as ICONE, destinoDoAviso, relativo } from '../../lib/avisos'
 import { ChevronRight } from 'lucide-react'
 
@@ -19,6 +20,7 @@ export default function Notificacoes() {
 
   return (
     <ClienteShell titulo="Notificações">
+      <LembreteInstalar lembrar="avisos" titulo="Receba estes avisos na hora" texto="Com a MIMO instalada, a confirmação do salão e o lembrete chegam como notificação no celular. Leva 30 segundos." />
       {loading ? (
         <p className="carregando">Carregando…</p>
       ) : avisos.length === 0 ? (

@@ -3,6 +3,7 @@ import { useNavigate, useParams, Link } from 'react-router-dom'
 import QRCode from 'qrcode'
 import { CalendarClock, Check, CircleAlert, Clock, Copy, HandCoins, Receipt, RotateCcw, ShieldCheck, Store, Wallet } from 'lucide-react'
 import ClienteShell from '../../components/ClienteShell'
+import { LembreteInstalar } from '../../components/InstalarApp'
 import { supabase } from '../../lib/supabase'
 import { useAuth } from '../../context/AuthContext'
 import { useDialogo } from '../../context/DialogoContext'
@@ -322,6 +323,7 @@ export default function ClientePagamento() {
               {pago.cobranca_id && <p className="pgc-miudo">Identificação do pagamento: {pago.cobranca_id}</p>}
               {pago.termos_aceitos_em && <p className="pgc-miudo">Condições aceitas em {dataHora(pago.termos_aceitos_em)}.</p>}
             </section>
+            {futuro && <LembreteInstalar lembrar="pago" titulo="Instale a MIMO e receba o lembrete deste horário" />}
             {futuro ? <Link to={`/cliente/agendamento/sucesso/${appt}`} className="btn btn-primary btn-block">Tudo certo, seguir</Link> : <Link to={`/cliente/agendamento/${appt}`} className="btn btn-primary btn-block">Ver o horário</Link>}
             {futuro && <Link to={`/cliente/agendamento/${appt}`} className="btn btn-ghost btn-block">Ver o horário</Link>}
             {comanda && <Link to={`/cliente/comanda/${comanda.id}?de=${appt}`} className="btn btn-ghost btn-block">Comprovante completo do atendimento</Link>}

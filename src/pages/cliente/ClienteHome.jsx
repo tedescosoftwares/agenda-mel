@@ -5,6 +5,7 @@ import AvisosNovos from '../../components/AvisosNovos'
 import LigarAvisos from '../../components/LigarAvisos'
 import ProximosHorarios from '../../components/ProximosHorarios'
 import BannerPromocoes from '../../components/BannerPromocoes'
+import { LembreteInstalar } from '../../components/InstalarApp'
 import { supabase } from '../../lib/supabase'
 import { useAuth } from '../../context/AuthContext'
 import { SearchIcon } from '../../components/icons'
@@ -186,6 +187,9 @@ export default function ClienteHome() {
         <h2>Olá, {nome}!</h2>
         <p className="muted">Como podemos te ajudar hoje?</p>
       </div>
+
+      {/* 5.111: quem ainda não instalou vê o convite aqui também (o "Agora não" vale por 7 dias) */}
+      <LembreteInstalar lembrar="inicio" titulo="Instale a MIMO no seu celular" texto="Lembrete antes do horário e aviso quando o salão confirmar. Leva 30 segundos e não baixa nada da loja." />
 
       {/* a busca fica colada na pergunta da saudação, não enterrada no meio da página */}
       <label className="cl-busca">

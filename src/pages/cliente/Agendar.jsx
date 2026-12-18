@@ -10,7 +10,7 @@ import { useAuth } from '../../context/AuthContext'
 import { formatPreco, labelDuracao, formatDuracao } from '../../lib/format'
 import { precoEscrito, prefixoAPartir, ehAPartir, AVISO_A_PARTIR } from '../../../packages/core/salao.js'
 import { formatDataLonga } from '../../lib/booking'
-import { Check, Sparkles, Repeat, Plus, Users, Hourglass, Search, BadgePercent } from 'lucide-react'
+import { Check, Sparkles, Repeat, Plus, Users, Hourglass, Search, BadgePercent, QrCode } from 'lucide-react'
 import { useCategorias, agruparPorCategoria, bate } from '../../lib/categorias'
 import { formatCents, textoPolitica, textoPoliticaDoSalao, valorDoSinal, textoSinalDe } from '../../lib/pagamento'
 
@@ -660,22 +660,34 @@ export function AgendarConfirmar() {
           <span className="muted">Do sinal de {credito.de ?? 'um horário'} que você cancelou. Ele entra como sinal deste pedido e você não paga nada agora. Vale até {new Date(credito.ate + 'T12:00:00').toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })}.</span>
         </div>
       )}
-      {!remarcando && !credito && partesDetalhadas.length === 0 && pagamento && pagamento.modo !== 'nao' && (
-        <div className={'card pag-escolha' + (pagamento.modo === 'obrigatorio' || querPagar ? ' on' : '')}>
-          {pagamento.modo === 'obrigatorio' ? (
-            <>
-              <strong>Reserva com pagamento</strong>
-              <span className="muted">Aqui o horário só fica guardado depois do PIX: {textoSinalDe(pagamento)}, {formatCents(valorDoSinal(pagamento, Math.round(totalComDesconto * 100)))} agora, pelo app. Você tem 15 minutos para pagar.</span>
-            </>
-          ) : (
-            <label className="pag-escolha-check">
-              <input type="checkbox" checked={querPagar} onChange={(e) => setQuerPagar(e.target.checked)} />
-              <span><strong>Pagar agora pelo app</strong><span className="muted">{textoSinalDe(pagamento)}, {formatCents(valorDoSinal(pagamento, Math.round(totalComDesconto * 100)))} por PIX. Sem obrigação: dá para pagar no atendimento.</span></span>
+      {/* 5.111: a reserva com Pix, no mesmo desenho da tela de pagar: quanto vai agora, quanto fica para o atendimento,
+          e a política do salão em destaque */}
+      {!remarcando && !credito && partesDetalhadas.length === 0 && pagamento && pagamento.modo !== 'nao' && (() => {
+        const obrigatorio = pagamento.modo === 'obrigatorio'
+        const ligado = obrigatorio || querPagar
+        const totalCents = Math.round(totalComDesconto * 100)
+        const agoraCents = valorDoSinal(pagamento, totalCents)
+        const restoCents = Math.max(0, totalCents - agoraCents)
+        return (
+          <div className={'cx-pix' + (ligado ? ' on' : '')} data-teste="conf-pix">
+            <label className="cx-pix-topo">
+              <span className="cx-pix-icone"><QrCode size={20} /></span>
+              <span className="cx-pix-titulo"><strong>{obrigatorio ? 'Reserva com Pix' : 'Pagar agora pelo app'}</strong><small>{obrigatorio ? 'Aqui o horário só fica guardado depois do Pix.' : 'Opcional: se preferir, você paga no atendimento.'}</small></span>
+              {!obrigatorio && <input type="checkbox" checked={querPagar} onChange={(e) => setQuerPagar(e.target.checked)} aria-label="Pagar agora pelo app" />}
             </label>
-          )}
-          {(pagamento.modo === 'obrigatorio' || querPagar) && <span className="muted pag-politica">{pagamento.modelo === 'mimo' ? `${textoPoliticaDoSalao(pagamento.politica, pagamento.salao_nome || 'O salão')} A devolução é tratada direto com o salão.` : textoPolitica(pagamento.politica)}</span>}
-        </div>
-      )}
+            {ligado && (
+              <>
+                <div className="cx-pix-divisao">
+                  <div className="agora"><small>Agora, pelo app</small><b>{formatCents(agoraCents)}</b><span>{textoSinalDe(pagamento)}</span></div>
+                  <div><small>No atendimento</small><b>{restoCents > 0 ? formatCents(restoCents) : 'nada'}</b></div>
+                </div>
+                <p className="cx-pix-politica">{pagamento.modelo === 'mimo' ? textoPoliticaDoSalao(pagamento.politica, pagamento.salao_nome || 'O salão') : textoPolitica(pagamento.politica)}</p>
+                <small className="cx-pix-nota">Depois de confirmar, você tem 15 minutos para pagar.{pagamento.modelo === 'mimo' ? ' A devolução é tratada direto com o salão.' : ''}</small>
+              </>
+            )}
+          </div>
+        )
+      })()}
 
       <div className="card aviso-suave">
         <strong>{remarcando ? 'Seu horário atual continua guardado' : 'Confirmação pelo WhatsApp'}</strong>

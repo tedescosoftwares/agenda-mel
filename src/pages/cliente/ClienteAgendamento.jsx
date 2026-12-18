@@ -9,6 +9,7 @@ import { useDialogo } from '../../context/DialogoContext'
 import { formatPreco, formatDuracao } from '../../lib/format'
 import { formatDataLonga, iniciais } from '../../lib/booking'
 import ComoChegar from '../../components/ComoChegar'
+import { LembreteInstalar } from '../../components/InstalarApp'
 import { Receipt } from 'lucide-react'
 const nomeDoServico = (a) => a.service_name || a.services?.name
 const ajustadoNoSalao = (a) => Boolean(a.service_name && a.services?.name && a.service_name !== a.services.name)
@@ -201,6 +202,9 @@ export default function ClienteAgendamento() {
       </div>
 
       {erro && <div className="alert alert-error">{erro}</div>}
+
+      {/* 5.111: horário que ainda vai acontecer: o convite de instalar para receber o lembrete */}
+      {podeMexer && <LembreteInstalar lembrar="horario" titulo="Instale a MIMO e receba o lembrete deste horário" />}
 
       {recusadas.length > 0 && podeMexer && (
         <div className="card visita-decisao">

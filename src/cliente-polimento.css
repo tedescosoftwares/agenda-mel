@@ -1,0 +1,102 @@
+/* 5.111: acabamento do app da cliente. Só aparência, por cima do que já existia (app.css), e só dentro do
+   .cliente-shell. As telas continuam com as mesmas classes; a de pagar pelo app tem a folha dela (pagar.css). */
+.cliente-shell { --cx-tinta: #24102e; --cx-texto: #4d4356; --cx-suave: #7d7486; --cx-fio: #ece7ee; --cx-rosa: #f8195e; --cx-rosa-2: #d4124f; --cx-verde: #12855a; --cx-veu: #faf7fb; }
+
+/* títulos de seção */
+.cliente-shell .content .secao-titulo { font-size: 0.72rem; font-weight: 700; letter-spacing: 0.08em; color: var(--cx-suave); }
+
+/* a trilha de marcar horário: os mesmos passos da tela de pagar */
+.cliente-shell .trilha { margin: 2px 0 14px; }
+.cliente-shell .trilha-passo button { gap: 5px; }
+.cliente-shell .trilha-num { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font-size: 0.8rem; font-weight: 700; background: #fff; border: 2px solid #e8e0ea; color: #a39aa8; box-shadow: none; }
+.cliente-shell .trilha-rotulo { font-size: 0.76rem; font-weight: 600; color: #a39aa8; }
+.cliente-shell .trilha-passo.atual .trilha-num { background: #fff; border-color: var(--cx-rosa); color: var(--cx-rosa-2); box-shadow: 0 0 0 4px rgba(248, 25, 94, 0.12); }
+.cliente-shell .trilha-passo.atual .trilha-rotulo { color: var(--cx-tinta); }
+.cliente-shell .trilha-passo.feito .trilha-num { background: #17a56b; border-color: #17a56b; color: #fff; }
+.cliente-shell .trilha-passo.feito .trilha-rotulo { color: var(--cx-verde); }
+.cliente-shell .trilha-passo + .trilha-passo::before { border-top-width: 2px; border-color: #e8e0ea; }
+.cliente-shell .trilha-passo.feito::before, .cliente-shell .trilha-passo.atual::before { border-color: var(--cx-rosa); background: var(--cx-rosa); }
+
+/* horários disponíveis */
+.cliente-shell .slots-grid { gap: 9px; }
+.cliente-shell .slot { padding: 13px 4px; border-radius: 14px; border: 1.5px solid #e6dfe8; background: #fff; font-size: 0.95rem; font-weight: 600; color: var(--cx-tinta); font-variant-numeric: tabular-nums; transition: border-color 0.15s ease, background 0.15s ease, transform 0.1s ease; }
+.cliente-shell .slot:hover { border-color: #f6a9c4; background: #fff8fb; }
+.cliente-shell .slot.active { border-color: var(--cx-rosa); background: linear-gradient(135deg, #ff4d8d, #d4124f); color: #fff; box-shadow: 0 6px 16px rgba(248, 25, 94, 0.28); }
+
+/* o resumo do pedido */
+.cliente-shell .resumo-pedido { padding: 6px 18px; }
+.cliente-shell .resumo-linha { padding: 11px 0; font-size: 0.92rem; }
+.cliente-shell .resumo-linha + .resumo-linha { border-top: 1px dashed #e9e2ec; }
+.cliente-shell .resumo-linha > .muted:first-child, .cliente-shell .resumo-linha > span.muted { color: var(--cx-suave); }
+.cliente-shell .resumo-linha strong { color: var(--cx-tinta); font-weight: 600; }
+.cliente-shell .resumo-total { border-top: 1.5px solid #d9cfdc !important; margin-top: 0; padding-top: 14px; }
+.cliente-shell .resumo-total strong { font-size: 1.35rem; font-weight: 700; letter-spacing: -0.02em; color: var(--cx-rosa-2); }
+
+/* avisos suaves e o rodapé com o botão */
+.cliente-shell .aviso-suave { border: 0; background: #f3effa; color: #45356f; padding: 14px 16px; box-shadow: none; }
+.cliente-shell .aviso-suave strong { color: #2d2057; font-size: 0.92rem; }
+.cliente-shell .aviso-suave span { color: #5a4a86; }
+.cliente-shell .rodape-fixo { background: rgba(255, 255, 255, 0.86); backdrop-filter: blur(10px); border-top: 1px solid var(--cx-fio); }
+.cliente-shell .rodape-fixo .btn-primary { box-shadow: 0 8px 20px rgba(248, 25, 94, 0.26); }
+
+/* pedido enviado */
+.cliente-shell .sucesso-check { background: linear-gradient(135deg, #22b877, #12855a); color: #fff; box-shadow: 0 0 0 8px #dff5ea; }
+.cliente-shell .sucesso h2 { font-size: 1.3rem; letter-spacing: -0.02em; color: var(--cx-tinta); }
+
+/* a reserva com Pix, na confirmação do pedido */
+.cx-pix { display: grid; gap: 12px; padding: 16px; border-radius: 20px; border: 1.5px solid #e6dfe8; background: #fff; }
+.cx-pix.on { border-color: #f9bcd2; background: linear-gradient(135deg, #fff 0%, #fff7fa 100%); }
+.cx-pix-topo { display: flex; align-items: center; gap: 12px; cursor: pointer; }
+.cx-pix-icone { width: 40px; height: 40px; flex: none; border-radius: 13px; display: grid; place-items: center; color: #fff; background: #b9b1bd; }
+.cx-pix.on .cx-pix-icone { background: linear-gradient(135deg, #ff4d8d, #d4124f); }
+.cx-pix-titulo { flex: 1; min-width: 0; display: grid; gap: 1px; }
+.cx-pix-titulo strong { font-size: 0.98rem; font-weight: 600; color: #24102e; }
+.cx-pix-titulo small { font-size: 0.82rem; line-height: 1.4; color: #7d7486; }
+.cx-pix-topo input { width: 22px; height: 22px; flex: none; accent-color: #f8195e; }
+.cx-pix-divisao { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.cx-pix-divisao > div { display: grid; gap: 2px; align-content: start; padding: 12px 14px; border-radius: 16px; background: #faf7fb; }
+.cx-pix-divisao small { font-size: 0.72rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: #7d7486; }
+.cx-pix-divisao b { font-size: 1.2rem; font-weight: 700; letter-spacing: -0.01em; color: #24102e; }
+.cx-pix-divisao span { font-size: 0.78rem; color: #7d7486; }
+.cx-pix-divisao .agora { background: #fff0f5; box-shadow: inset 0 0 0 1.5px #f9bcd2; }
+.cx-pix-divisao .agora small, .cx-pix-divisao .agora b { color: #d4124f; }
+.cx-pix-politica { margin: 0; padding: 11px 13px; border-radius: 13px; background: #fff6e0; color: #6b4700; font-size: 0.87rem; font-weight: 600; line-height: 1.45; }
+.cx-pix-nota { font-size: 0.8rem; line-height: 1.45; color: #7d7486; }
+
+/* o horário marcado (detalhe): o topo vira destaque, com a cor do estado */
+.cliente-shell .agdt-topo { position: relative; overflow: hidden; display: grid; gap: 8px; justify-items: start; padding: 22px; border: 0; border-radius: 24px; color: #fff; background: linear-gradient(135deg, #2a0b37 0%, #4a1160 100%); box-shadow: none; }
+.cliente-shell .agdt-topo::after { content: ''; position: absolute; width: 300px; height: 300px; right: -110px; top: -150px; border-radius: 50%; border: 1px solid rgba(255, 255, 255, 0.08); pointer-events: none; }
+.cliente-shell .agdt-topo .badge { background: rgba(255, 255, 255, 0.14); color: #fff; border: 0; padding: 5px 11px; border-radius: 999px; font-size: 0.74rem; font-weight: 700; }
+.cliente-shell .agdt-topo .agdt-servico { margin: 4px 0 0; font-size: 1.5rem; font-weight: 600; letter-spacing: -0.025em; line-height: 1.2; color: #fff; }
+.cliente-shell .agdt-topo .agdt-quando { margin: 0; display: flex; align-items: flex-start; gap: 9px; font-size: 0.92rem; line-height: 1.45; color: rgba(255, 255, 255, 0.82); }
+.cliente-shell .agdt-topo .agdt-quando svg { color: #ffb3d1; flex: none; margin-top: 2px; }
+.cliente-shell .agdt-topo .agdt-quando strong { color: #fff; font-weight: 600; }
+.cliente-shell .agdt-topo .agdt-nota { margin: 6px 0 0; padding-top: 12px; width: 100%; border-top: 1px solid rgba(255, 255, 255, 0.14); font-size: 0.84rem; line-height: 1.5; color: rgba(255, 255, 255, 0.74); }
+.cliente-shell .agdt-topo.concluido { background: linear-gradient(135deg, #0d5c3f 0%, #12855a 100%); }
+.cliente-shell .agdt-topo.cancelado, .cliente-shell .agdt-topo.faltou { background: linear-gradient(135deg, #4b4350 0%, #6d6473 100%); }
+.cliente-shell .agdt-topo.pendente .badge, .cliente-shell .agdt-topo.aguardando_pagamento .badge { background: #ffd58a; color: #5a3b00; }
+.cliente-shell .agdt-topo.confirmado .badge { background: #c9f2dd; color: #0a5435; }
+
+/* o estado do pagamento, no detalhe */
+.cliente-shell .pag-estado { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 14px 16px; border: 1.5px solid #f9bcd2; background: linear-gradient(135deg, #fff 0%, #fff7fa 100%); }
+.cliente-shell .pag-estado > svg { width: 40px; height: 40px; flex: none; padding: 10px; border-radius: 13px; color: #fff; background: linear-gradient(135deg, #ff4d8d, #d4124f); }
+.cliente-shell .pag-estado > span { flex: 1 1 180px; min-width: 0; display: grid; gap: 2px; }
+.cliente-shell .pag-estado > .btn { margin-left: 52px; }
+.cliente-shell .pag-estado strong { font-size: 0.95rem; font-weight: 600; color: var(--cx-tinta); }
+.cliente-shell .pag-estado .muted { font-size: 0.83rem; line-height: 1.45; }
+
+/* as linhas do detalhe: ícone num quadradinho, rótulo pequeno em cima */
+.cliente-shell .agdt-dados { padding: 6px 18px; }
+.cliente-shell .agdt-item { display: flex; align-items: flex-start; gap: 13px; padding: 14px 0; }
+.cliente-shell .agdt-item + .agdt-item { border-top: 1px solid #f3eef4; }
+.cliente-shell .agdt-item > svg { width: 36px; height: 36px; flex: none; padding: 9px; border-radius: 12px; color: var(--cx-rosa-2); background: #fff0f5; }
+.cliente-shell .agdt-rotulo { display: block; font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.07em; color: var(--cx-suave); }
+.cliente-shell .agdt-item strong { color: var(--cx-tinta); font-weight: 600; }
+.cliente-shell .agdt-acoes { display: grid; gap: 9px; }
+.cliente-shell .agdt-acoes .btn { display: inline-flex; align-items: center; justify-content: center; gap: 7px; }
+
+/* avisos (Notificações e o bloco "Novidades" do Início) */
+.cliente-shell .cliente-list .cliente-item, .cliente-shell .cliente-list > a.card { border-radius: 18px; }
+
+/* o convite de instalar em forma de cartão: mesmo desenho em todas as telas */
+.cliente-shell .ia-lembrete { border: 1.5px solid #e7defa; background: linear-gradient(135deg, #fff 0%, #fbf7ff 100%); border-radius: 20px; }

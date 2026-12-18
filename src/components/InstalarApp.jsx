@@ -62,24 +62,29 @@ export function CartaoInstalar({ para = 'pro' }) {
 
 // 4.79: o segundo convite da cliente, na tela de "horário marcado": o motivo certo na hora certa. Não olha o "Agora não"
 // da semana (é outro momento); some no app instalado.
-export function LembreteInstalar() {
+// 5.111: o lembrete aparece em mais lugares (Início, depois de pagar, no horário marcado, nos Avisos), cada um com o
+// seu texto. `lembrar` guarda o "Agora não" por 7 dias naquele lugar; sem ele, some só até a tela ser aberta de novo.
+const SEMANA = 7 * 86400e3
+const adiado = (chave) => { try { const t = Number(localStorage.getItem('mimo-instalar-' + chave) || 0); return t > 0 && Date.now() - t < SEMANA } catch { return false } }
+export function LembreteInstalar({ titulo = 'Instale a MIMO para não perder este horário', texto = null, lembrar = null }) {
   const { instalado, direto } = useInstalacao()
   const [guia, setGuia] = useState(false)
-  const [fora, setFora] = useState(false)
+  const [fora, setFora] = useState(() => (lembrar ? adiado(lembrar) : false))
   if (instalado || fora) return null
   const ap = aparelho()
+  const fechar = () => { if (lembrar) { try { localStorage.setItem('mimo-instalar-' + lembrar, String(Date.now())) } catch { /* sem armazenamento */ } } setFora(true) }
   return (
     <>
       <div className="card ia-cartao ia-lembrete" data-teste="ia-lembrete">
         <img src={ICONE_APP} alt="" className="ia-cartao-icone" width="48" height="48" />
         <div className="ia-cartao-texto">
-          <strong>Instale a MIMO para não perder este horário</strong>
-          <span>{ap.ios ? 'No iPhone, o lembrete só chega pelo app instalado. ' : 'Instalada, ela te lembra antes do horário e avisa quando o salão confirmar. '}Leva 30 segundos e não baixa nada da loja.</span>
+          <strong>{titulo}</strong>
+          <span>{texto ?? (ap.ios ? 'No iPhone, o lembrete só chega pelo app instalado. ' : 'Instalada, ela te lembra antes do horário e avisa quando o salão confirmar. ')}{texto ? '' : 'Leva 30 segundos e não baixa nada da loja.'}</span>
           <div className="ia-cartao-botoes">
             {direto
               ? <button type="button" className="btn btn-primary btn-mini" onClick={() => instalarDireto()}><Download size={15} /> Instalar</button>
               : <button type="button" className="btn btn-primary btn-mini" onClick={() => setGuia(true)}>Ver como instalar</button>}
-            <button type="button" className="btn btn-ghost btn-mini" onClick={() => setFora(true)}>Agora não</button>
+            <button type="button" className="btn btn-ghost btn-mini" onClick={fechar}>Agora não</button>
           </div>
         </div>
       </div>

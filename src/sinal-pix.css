@@ -270,3 +270,77 @@
 html[data-tema="escuro"] .pxa .px-heroi { filter: invert(1) hue-rotate(180deg); }
 html[data-tema="escuro"] .pxa .px-heroi .px-estado { filter: invert(0.93) hue-rotate(180deg); box-shadow: none; }
 html[data-tema="escuro"] .admin-content .miolo > .pxa:not(.hd):not(.ags-pagina) .px-heroi > .px-heroi-texto .btn-primary { color: #fff; }
+
+/* 5.108: o saque em processamento (abaixo do topo, em todas as abas) */
+.px-andando { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 14px 28px; align-items: center; padding: 20px 22px; border-radius: 22px; border: 1px solid #e3d9f6; background: linear-gradient(135deg, #f6f1ff 0%, #fff5f9 100%); }
+.px-andando-topo { display: flex; align-items: center; gap: 14px; min-width: 0; }
+.px-andando-topo > div { display: grid; gap: 2px; min-width: 0; }
+.px-andando-topo small { font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: #6b3fd0; }
+.px-andando-topo strong { font-size: 1.08rem; font-weight: 600; letter-spacing: -0.01em; color: var(--px-tinta); }
+.px-andando-topo span { font-size: 0.82rem; color: var(--px-suave); }
+.px-pulso { position: relative; width: 46px; height: 46px; flex: none; border-radius: 50%; display: grid; place-items: center; color: #fff; background: linear-gradient(135deg, #8a5cf0, #6b3fd0); }
+.px-pulso::after { content: ''; position: absolute; inset: 0; border-radius: 50%; border: 2px solid #8a5cf0; animation: px-pulso 1.8s ease-out infinite; }
+@keyframes px-pulso { from { transform: scale(1); opacity: 0.7; } to { transform: scale(1.55); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .px-pulso::after { animation: none; opacity: 0; } }
+.px-trilha { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.px-trilha li { position: relative; display: grid; justify-items: center; gap: 6px; text-align: center; }
+.px-trilha li::before { content: ''; position: absolute; top: 12px; left: -50%; width: 100%; border-top: 2px solid #e3d9f6; }
+.px-trilha li:first-child::before { display: none; }
+.px-trilha li.feito::before, .px-trilha li.agora::before { border-color: #8a5cf0; }
+.px-trilha i { position: relative; z-index: 1; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-size: 0.76rem; font-weight: 700; background: #fff; border: 2px solid #e3d9f6; color: var(--px-suave); }
+.px-trilha li.feito i { background: #8a5cf0; border-color: #8a5cf0; color: #fff; }
+.px-trilha li.agora i { border-color: #8a5cf0; color: #6b3fd0; box-shadow: 0 0 0 4px rgba(138, 92, 240, 0.16); }
+.px-trilha b { font-size: 0.8rem; font-weight: 600; color: var(--px-suave); line-height: 1.25; }
+.px-trilha li.feito b, .px-trilha li.agora b { color: var(--px-tinta); }
+.px-andando > p { grid-column: 1 / -1; margin: 0; padding-top: 14px; border-top: 1px solid rgba(107, 63, 208, 0.14); font-size: 0.87rem; line-height: 1.5; color: var(--px-texto); }
+.px-andando > p b { color: var(--px-tinta); }
+
+/* 5.108: a mensalidade da MIMO paga com o saldo (o quadro do Resumo e a janela) */
+.px-av.uso { color: #6b3fd0; background: #efe9fb; }
+.px-mensal { background: linear-gradient(135deg, #fff 0%, #fbf7ff 100%); border-color: #e7defa; }
+.px-mensal-topo { display: flex; align-items: center; gap: 12px; }
+.px-mensal-icone { width: 40px; height: 40px; flex: none; border-radius: 13px; display: grid; place-items: center; color: #fff; background: linear-gradient(135deg, #8a5cf0, #6b3fd0); }
+.px-mensal-topo > div { display: grid; gap: 1px; min-width: 0; }
+.px-mensal-topo strong { font-size: 0.98rem; font-weight: 600; color: var(--px-tinta); }
+.px-mensal-topo small { font-size: 0.8rem; color: var(--px-suave); }
+.px-mensal .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+
+.modal-caixa.px-pagar { --px-tinta: #24102e; --px-texto: #4d4356; --px-suave: #7d7486; --px-fio: #ece7ee; --px-rosa: #f8195e; --px-rosa-2: #d4124f; --px-verde: #12855a; --px-veu: #faf7fb;
+  max-width: 500px; padding: 26px 24px 22px; display: grid; gap: 16px; color: var(--px-texto); }
+.px-pagar b { font-weight: 600; }
+.px-pagar-x { position: absolute; top: 14px; right: 14px; width: 34px; height: 34px; border: 0; border-radius: 50%; display: grid; place-items: center; background: var(--px-veu); color: var(--px-suave); cursor: pointer; }
+.px-pagar-topo { display: flex; align-items: flex-start; gap: 13px; padding-right: 36px; }
+.px-pagar-icone { width: 44px; height: 44px; flex: none; border-radius: 14px; display: grid; place-items: center; color: #fff; background: linear-gradient(135deg, #8a5cf0, #6b3fd0); }
+.px-pagar h3 { margin: 0; font-size: 1.12rem; font-weight: 600; letter-spacing: -0.01em; line-height: 1.25; color: var(--px-tinta); }
+.px-pagar-topo p { margin: 3px 0 0; font-size: 0.87rem; line-height: 1.45; color: var(--px-suave); }
+.px-pagar-planos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.px-pagar-planos button { position: relative; text-align: left; font: inherit; cursor: pointer; display: grid; gap: 3px; align-content: start; padding: 13px 12px; border-radius: 16px; border: 1.5px solid #e6dfe8; background: #fff; color: var(--px-tinta); transition: border-color 0.15s ease, background 0.15s ease; }
+.px-pagar-planos button.on { border-color: var(--px-rosa); background: #fff5f8; box-shadow: 0 0 0 3px rgba(248, 25, 94, 0.1); }
+.px-pagar-planos button.falta { cursor: default; background: var(--px-veu); color: var(--px-suave); }
+.px-pagar-nome { display: flex; align-items: center; flex-wrap: wrap; gap: 5px; font-size: 0.82rem; font-weight: 600; color: var(--px-suave); }
+.px-pagar-nome em { font-style: normal; font-size: 0.64rem; font-weight: 700; padding: 2px 6px; border-radius: 999px; background: #e2f7ec; color: #0d7a4f; }
+.px-pagar-planos strong { font-size: 1.08rem; font-weight: 700; letter-spacing: -0.01em; }
+.px-pagar-planos small { font-size: 0.74rem; line-height: 1.35; color: var(--px-suave); }
+.px-pagar-planos button.falta small { color: #8f5c00; }
+.px-pagar-conta { padding: 6px 16px; border-radius: 16px; background: var(--px-veu); }
+.px-pagar-conta span { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+.px-pagar-conta span small { flex-basis: 100%; }
+.px-pagar .btn-primary { display: inline-flex; align-items: center; justify-content: center; gap: 7px; }
+.px-pagar-nota { margin: 0; font-size: 0.78rem; line-height: 1.45; text-align: center; color: var(--px-suave); }
+.px-pagar-feito { display: grid; justify-items: center; gap: 12px; text-align: center; padding-top: 6px; }
+.px-pagar-feito .px-conta { width: 100%; text-align: left; padding: 6px 16px; border-radius: 16px; background: var(--px-veu); }
+.px-pagar-feito p { margin: 0; font-size: 0.93rem; color: var(--px-texto); }
+.px-pagar-feito p b { color: var(--px-tinta); }
+.px-pagar-selo { width: 68px; height: 68px; border-radius: 50%; display: grid; place-items: center; color: #fff; background: linear-gradient(135deg, #22b877, #12855a); box-shadow: 0 0 0 8px #e2f7ec; animation: px-selo 0.35s ease-out; }
+@keyframes px-selo { from { transform: scale(0.6); opacity: 0; } to { transform: none; opacity: 1; } }
+@media (min-width: 641px) { .modal-fundo:has(> .px-pagar) { align-items: center; } .modal-caixa.px-pagar { border-radius: 24px; } }
+@media (max-width: 980px) { .px-andando { grid-template-columns: 1fr; } }
+@media (max-width: 640px) { .px-andando { padding: 18px 16px; border-radius: 20px; } .px-pagar-planos { grid-template-columns: 1fr; } .px-pagar-planos button { grid-template-columns: 1fr auto; align-items: center; } .px-pagar-planos small { grid-column: 1 / -1; } .modal-caixa.px-pagar { padding: 22px 18px calc(18px + env(safe-area-inset-bottom)); } }
+
+/* Plano e mensalidade: o atalho para pagar com o saldo */
+.assin-saldo { width: 100%; margin-top: 10px; display: flex; align-items: center; gap: 12px; text-align: left; font: inherit; cursor: pointer; padding: 12px 14px; border-radius: 16px; border: 1.5px solid #e7defa; background: linear-gradient(135deg, #fff 0%, #fbf7ff 100%); color: #24102e; }
+.assin-saldo:hover:not(:disabled) { border-color: #c9b6f5; }
+.assin-saldo-icone { width: 38px; height: 38px; flex: none; border-radius: 12px; display: grid; place-items: center; color: #fff; background: linear-gradient(135deg, #8a5cf0, #6b3fd0); }
+.assin-saldo > span:last-child { display: grid; gap: 1px; }
+.assin-saldo strong { font-size: 0.93rem; font-weight: 600; }
+.assin-saldo small { font-size: 0.8rem; color: #7d7486; }

@@ -1817,3 +1817,13 @@ Só front. `CopilotoAbordagem.jsx`: componente `Selo` (`pa-selo enviado|entregue
 - Montagem: `Passo` (feito, agora, depois); `ChaveDoSaque` aceita `embutida` (sem a moldura de cartão).
 - Modo escuro: a página é invertida pelo painel; `.px-heroi` é invertido de volta e `.px-estado` de novo, e o botão principal do topo volta a ter letra branca.
 - Nenhuma função do banco mudou; os `data-teste` de antes continuam, menos `pix-guia-abre` (o guia não recolhe mais).
+
+## Evolução 5.108.0 — mensalidade pelo saldo, saques sem limite, saque em processamento (migração 419)
+
+- **Saldo**: `sinal_usos` (`tipo` = `mensalidade`, `valor_cents`, `cobranca_id` único) guarda o que sai do saldo sem ser saque; `sinal_saldo` = pagamentos − saques − usos. `sinal_painel` devolve `usos` (20 últimos, com `meses` e `ate`) e `composicao.usos_cents` (os usos desde o último saque); na tela, "saldo anterior" = `saldo − liquido + usos`.
+- **Pagar**: `assinatura_pelo_saldo(salao)` (o saldo, os planos de `planos_do_salao`, `cobre`, `falta_cents` e `ate` de cada um; `disponivel` falso sem liberação, sem assinatura ou em autônoma). `assinatura_pagar_com_saldo(salao, meses_)`: admin do salão; trava `sinal_contas` (a mesma trava do saque); `cobranca_renovacao_preparar(salao, 'saldo', meses)`; recusa se o saldo não cobre (nada fica gravado); grava o uso; confirma por `cobranca_mimo_confirmar_interna`; avisa a Plataforma (`mensalidade_pelo_saldo`).
+- **Cobranças**: `cobrancas_mimo.metodo` aceita `saldo` (sem `cobranca_id`). `cobranca_renovacao_preparar` com `saldo` não reaproveita cobrança aberta: cancela as abertas com `apagar_no_asaas` quando já estavam no Asaas (a `assinatura-cuidar` apaga). `cobranca_mimo_confirmar` virou casca (só Plataforma ou serviço) de `cobranca_mimo_confirmar_interna`, que não é executável por `authenticated` nem `anon`.
+- **Saques**: sem o índice `sinal_saques_um_por_dia` e sem a recusa "um por dia" em `sinal_saque_pedir` e `sinal_painel`. O saque pedido já sai do saldo, então dois pedidos seguidos não levam o mesmo valor.
+- **Tela**: `PagarComSaldo.jsx` (planos, a conta "saldo hoje − mensalidade = fica no saldo", estado de pago); no Pix pelo app, o quadro `pix-mensalidade`, a lista `pix-saidas` (saques e mensalidades) e `SaqueAndando` (`saque-andando`: três marcos e o prazo `PRAZO_DO_SAQUE_MIN` = 15; depois do prazo o texto muda). Em Plano e mensalidade, o botão `assin-pagar-saldo`. Rótulos do saque: "Em análise", "Enviando", "Enviado".
+- Termo do salão na versão `sinal-2026-12e` (o item do saque troca "no máximo um por dia" por "passa por uma análise da MIMO antes de ser enviado").
+- O envio do saque continua manual (aprovação no app do Asaas); os 15 minutos dependem de a equipe aprovar nesse prazo.

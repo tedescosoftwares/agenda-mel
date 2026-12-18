@@ -24,7 +24,7 @@ export const TAXA_PIX_TEXTO = 'até R$ 1,99'
 // ativar e das condições que a cliente aceita antes de pagar; mude quando o texto mudar.
 // 5.105: o nome do recurso. Era "Sinal por Pix"; como também cobra o serviço inteiro, virou "Pix pelo app".
 export const NOME_PIX = 'Pix pelo app'
-export const SINAL_TERMO_VERSAO = 'sinal-2026-12d'
+export const SINAL_TERMO_VERSAO = 'sinal-2026-12e'
 // a política, contada no modelo em que é o salão quem devolve. 'sem_devolucao' (5.98.0, migração 403) só existe aqui.
 export const POLITICAS_DO_SALAO = {
   flexivel: { rotulo: 'Flexível', horas: 6, explica: 'Você devolve o valor pago a quem cancelar até 6 h antes.' },

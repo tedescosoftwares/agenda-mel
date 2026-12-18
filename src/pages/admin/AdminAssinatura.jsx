@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { CalendarClock, Check, Receipt, RefreshCw, ShieldCheck, Smartphone, Sparkles, Wrench } from 'lucide-react'
+import { CalendarClock, Check, Receipt, RefreshCw, ShieldCheck, Smartphone, Sparkles, Wallet, Wrench } from 'lucide-react'
 import AdminShell from '../../components/AdminShell'
 import { QrPix } from '../../components/FormasDePagar'
+import PagarComSaldo from '../../components/PagarComSaldo'
 import { useAuth } from '../../context/AuthContext'
 import { supabase } from '../../lib/supabase'
 import { reais, PLANOS, precoPara } from '../../lib/planos'
@@ -23,6 +24,9 @@ export default function AdminAssinatura() {
   const [pix, setPix] = useState(null)
   const [erro, setErro] = useState('')
   const [indo, setIndo] = useState(false)
+  // 5.108 (419): quem usa o Pix pelo app pode pagar a mensalidade com o saldo que tem na MIMO
+  const [peloSaldo, setPeloSaldo] = useState(null)
+  const [pagandoSaldo, setPagandoSaldo] = useState(false)
 
   const carregar = useCallback(async () => {
     if (!salao?.id) return
@@ -37,6 +41,7 @@ export default function AdminAssinatura() {
     ])
     setCobrancas(lista.data ?? [])
     setPlanos(pl.data?.planos ?? null)
+    supabase.rpc('assinatura_pelo_saldo', { salao: salao.id }).then(({ data, error }) => setPeloSaldo(error || !data?.disponivel ? null : data), () => setPeloSaldo(null))
   }, [salao?.id])
 
   useEffect(() => { carregar() }, [carregar, acesso?.fase, acesso?.pendente?.status])
@@ -201,6 +206,12 @@ export default function AdminAssinatura() {
               <button type="button" className="btn btn-primary btn-block assin-pagar" onClick={abrirPix} disabled={indo || !atual}>
                 <Smartphone size={16} /> {indo ? 'Gerando o Pix…' : abertaDesteplano ? `Ver o Pix de ${reais(atual.total_cents / 100)}` : `Pagar ${reais((atual?.total_cents ?? 0) / 100)} com Pix`}
               </button>
+              {peloSaldo && peloSaldo.planos?.some((p) => p.cobre) && (
+                <button type="button" className="assin-saldo" onClick={() => setPagandoSaldo(true)} disabled={indo} data-teste="assin-pagar-saldo">
+                  <span className="assin-saldo-icone"><Wallet size={18} /></span>
+                  <span><strong>Pagar com o saldo do Pix pelo app</strong><small>Você tem {reais(peloSaldo.saldo_cents / 100)} de saldo. Sem Pix e sem tarifa.</small></span>
+                </button>
+              )}
               {aberta && !abertaDesteplano && <p className="muted assin-nota">Gerar o Pix deste plano cancela o Pix em aberto ({NOME[aberta.meses] ?? 'Mensal'}).</p>}
             </>
           )}
@@ -223,7 +234,7 @@ export default function AdminAssinatura() {
               <li key={c.id} className={c.status}>
                 <div>
                   <strong>{reais(c.total_cents / 100)}{c.meses > 1 ? ` · ${NOME[c.meses]}` : ''}</strong>
-                  <span className="muted">{c.inicio_no_pagamento && c.status !== 'pago' ? 'começa no dia do pagamento' : `${dataCurta(c.periodo_inicio)} a ${dataCurta(c.periodo_fim)}`} · {c.metodo === 'cartao' ? 'cartão' : 'Pix'}{c.desconto_cents > 0 ? ` · ${reais(c.desconto_cents / 100)} de desconto` : ''}{['aguardando', 'a_criar'].includes(c.status) ? ` · vence ${dataCurta(c.vencimento)}` : ''}</span>
+                  <span className="muted">{c.inicio_no_pagamento && c.status !== 'pago' ? 'começa no dia do pagamento' : `${dataCurta(c.periodo_inicio)} a ${dataCurta(c.periodo_fim)}`} · {c.metodo === 'cartao' ? 'cartão' : c.metodo === 'saldo' ? 'saldo do Pix pelo app' : 'Pix'}{c.desconto_cents > 0 ? ` · ${reais(c.desconto_cents / 100)} de desconto` : ''}{['aguardando', 'a_criar'].includes(c.status) ? ` · vence ${dataCurta(c.vencimento)}` : ''}</span>
                 </div>
                 <span className={'assin-st ' + c.status}>{ST[c.status] ?? c.status}{c.status === 'pago' && c.pago_em ? ` ${dataCurta(c.pago_em)}` : ''}</span>
               </li>
@@ -239,6 +250,8 @@ export default function AdminAssinatura() {
           <p className="muted">O desconto de {REGRAS.descontoInicialPct}% é da primeira mensalidade, para quem paga na ativação. Os planos semestral (10%) e anual (15%) valem sempre.</p>
         </div>
       )}
+
+      {pagandoSaldo && peloSaldo && <PagarComSaldo salaoId={salao.id} dados={peloSaldo} mesesInicial={meses} onFechar={() => setPagandoSaldo(false)} onPagou={async () => { await recarregarAcesso?.(); await carregar() }} />}
 
       {modal === 'pix' && (
         <ModalManual titulo={`Pix · ${NOME[pix?.meses ?? meses] ?? 'Mensal'}`} onVoltar={() => setModal(null)}>

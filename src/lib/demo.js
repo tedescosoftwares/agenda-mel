@@ -127,7 +127,7 @@ function demoSinal() {
   }
   // "saque": a dona acabou de pedir o saque do saldo todo (para a Plataforma ter o que enviar)
   if (modo === 'saque') {
-    _sinal.saques.unshift({ id: 'sq2', salon_id: 's1', salao: 'Studio Mel', valor_cents: 13463, tarifa_cents: 200, liquido_cents: 13263, status: 'solicitado', chave_tipo: 'CPF', chave: '11144477735', titular_nome: 'Mel Ramos Duarte', chave_banco: 'Banco Exemplo S.A.', solicitado_em: ha(1), resolvido_em: null, nota: null, erro: null, transfer_id: null })
+    _sinal.saques.unshift({ id: 'sq2', salon_id: 's1', salao: 'Studio Mel', valor_cents: 13463, tarifa_cents: 200, liquido_cents: 13263, status: 'solicitado', chave_tipo: 'CPF', chave: '11144477735', titular_nome: 'Mel Ramos Duarte', chave_banco: 'Banco Exemplo S.A.', solicitado_em: new Date(Date.now() - 4 * 60000).toISOString(), resolvido_em: null, nota: null, erro: null, transfer_id: null })
     _sinal.saldo_cents = 0
   }
   // "analise": termo aceito, e a chave informada espera a conferência da Plataforma (o banco não mostrou o titular)
@@ -157,15 +157,14 @@ function painelDoSinal() {
   const x = demoSinal()
   globalThis.__demoSinalPropor = (p) => { if (p.situacao === 'recusada') sinalEvento(x, 'recusada', p, 'o titular não tem o CPF/CNPJ do cadastro'); else x.proposta = { ...p, em: new Date().toISOString(), declarada_em: null } }
   if (!x.liberado) return { liberado: false }
-  const jaHoje = x.saques.some((q) => q.status !== 'falhou' && q.status !== 'recusado' && new Date(q.solicitado_em).toDateString() === new Date().toDateString())
-  const motivo = !x.chave?.confere ? 'Registre a chave Pix do saque primeiro.' : jaHoje ? 'Você já pediu um saque hoje. É um por dia.' : x.saldo_cents <= x.config.saque_tarifa_cents ? 'O saldo precisa ser maior que a tarifa do saque.' : null
+  const motivo = !x.chave?.confere ? 'Registre a chave Pix do saque primeiro.' : x.saldo_cents <= x.config.saque_tarifa_cents ? 'O saldo precisa ser maior que a tarifa do saque.' : null
   return { liberado: true, ativo: x.ativo, no_ar: x.no_ar, termo_versao: 'sinal-2026-12b', termo_aceito_em: x.termo_aceito_em, eh_titular: true, pela_plataforma: (() => { try { return localStorage.getItem('mimo-demo-sinal-master') === '1' } catch { return false } })(), documento: '11144477735', documento_tipo: 'CPF', chave: x.chave,
     composicao: (() => { const v = x.saldo_cents > 0 ? x.extrato.filter((m) => m.status === 'pago') : []
       const soma = (c) => v.reduce((t, m) => t + m[c], 0)
-      return { desde: x.saques.find((q) => q.status === 'pago')?.solicitado_em ?? null, quantos: v.length, bruto_cents: soma('valor_cents'), pix_cents: soma('tarifa_pix_cents'), mimo_cents: soma('taxa_mimo_cents'), liquido_cents: soma('liquido_cents'), sinais: v } })(),
+      return { usos_cents: (x.usos ?? []).reduce((t2, u) => t2 + u.valor_cents, 0), desde: x.saques.find((q) => q.status === 'pago')?.solicitado_em ?? null, quantos: v.length, bruto_cents: soma('valor_cents'), pix_cents: soma('tarifa_pix_cents'), mimo_cents: soma('taxa_mimo_cents'), liquido_cents: soma('liquido_cents'), sinais: v } })(),
     proposta: x.proposta, troca_liberada: x.troca_liberada, troca: x.troca, chave_zerada: !x.chave && !x.proposta ? (x.zerada ?? null) : null,
     taxa: { modo: x.config.taxa_modo, pct: x.config.taxa_pct, fixo_cents: x.config.taxa_fixo_cents }, saque_tarifa_cents: x.config.saque_tarifa_cents, pix_tarifa_cents: x.config.pix_tarifa_cents,
-    saldo_cents: x.saldo_cents, pode_sacar: !motivo, motivo_saque: motivo, sinal: x.sinal, saques: x.saques, extrato: x.extrato }
+    saldo_cents: x.saldo_cents, pode_sacar: !motivo, motivo_saque: motivo, sinal: x.sinal, saques: x.saques, usos: x.usos ?? [], extrato: x.extrato }
 }
 function sinalDaPlataforma() {
   const x = demoSinal()
@@ -880,6 +879,16 @@ const RPC = {
   // 5.97.0: o Sinal por Pix recebido pela MIMO (em teste). O estado do demo mora em demoSinal(), mais abaixo.
   sinal_liberado: () => demoSinal().liberado,
   sinal_painel: () => painelDoSinal(),
+  // 5.108 (419): a mensalidade paga com o saldo do Pix pelo app
+  assinatura_pelo_saldo: () => { const x = demoSinal(); if (!x.liberado) return { disponivel: false }
+    const base = new Date(Date.now() + 9 * 86400e3); const ate = (m) => { const d = new Date(base); d.setMonth(d.getMonth() + m); return d.toISOString().slice(0, 10) }
+    return { disponivel: true, saldo_cents: x.saldo_cents, mes_cents: valorDemo(), em_dia_ate: (x.pagoAte ?? base.toISOString().slice(0, 10)), no_teste: false,
+      planos: planosDemo(false).map((p) => ({ ...p, cobre: x.saldo_cents >= p.total_cents, falta_cents: Math.max(0, p.total_cents - x.saldo_cents), ate: ate(p.meses + (x.mesesPagos ?? 0)) })) } },
+  assinatura_pagar_com_saldo: ({ meses_ } = {}) => { const x = demoSinal(); const o = RPC.assinatura_pelo_saldo(); const p = o.planos.find((y) => y.meses === (meses_ ?? 1))
+    if (!p?.cobre) throw new Error('O saldo não cobre este plano.')
+    x.saldo_cents -= p.total_cents; x.usos = [{ id: 'us' + Date.now(), tipo: 'mensalidade', valor_cents: p.total_cents, quando: new Date().toISOString(), meses: p.meses, ate: p.ate }, ...(x.usos ?? [])]
+    x.pagoAte = p.ate; x.mesesPagos = (x.mesesPagos ?? 0) + p.meses
+    return { ok: true, total_cents: p.total_cents, meses: p.meses, ate: p.ate, saldo_cents: x.saldo_cents } },
   sinal_termo_aceitar: () => { demoSinal().termo_aceito_em = new Date().toISOString(); return painelDoSinal() },
   sinal_ativar: ({ ligar } = {}) => { const x = demoSinal(); x.ativo = ligar === true; x.no_ar = x.ativo && Boolean(x.termo_aceito_em) && Boolean(x.chave?.confere); return painelDoSinal() },
   sinal_saque_pedir: () => { const x = demoSinal(); x.saques.unshift({ id: 'sq' + Date.now(), salon_id: SALAO, salao: 'Studio Mel', valor_cents: x.saldo_cents, tarifa_cents: 200, liquido_cents: x.saldo_cents - 200, status: 'solicitado', chave_tipo: x.chave.tipo, chave: x.chave.chave, titular_nome: x.chave.titular_nome, chave_banco: x.chave.banco ?? null, solicitado_em: new Date().toISOString(), resolvido_em: null, nota: null, erro: null, transfer_id: null }); x.saldo_cents = 0; return painelDoSinal() },

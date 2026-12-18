@@ -57,7 +57,7 @@ export default function Mensalidades({ salao = null, abertas = false, onMudou })
             <li key={c.id} className={'st-' + c.status}>
               <span className="plat-mens-ico"><Receipt size={15} /></span>
               <span className="plat-mens-info">
-                <strong>{reais(c.total_cents)} <small>· {TIPO[c.tipo] ?? c.tipo} · {c.metodo === 'cartao' ? 'cartão' : 'Pix'}</small></strong>
+                <strong>{reais(c.total_cents)} <small>· {TIPO[c.tipo] ?? c.tipo} · {c.metodo === 'cartao' ? 'cartão' : c.metodo === 'saldo' ? 'saldo do Pix pelo app' : 'Pix'}</small></strong>
                 <small className="muted">
                   {!salao && <>{c.salao} · </>}aberta {quando(c.criado_em)}
                   {c.pago_em && <> · paga {quando(c.pago_em)}</>}

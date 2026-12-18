@@ -106,7 +106,7 @@ begin
   if (select status from public.appointments where id = a1) not in ('pendente', 'confirmado') or (select pago_cents from public.appointments where id = a1) <> 3000 then raise exception 'E: o horário não andou'; end if;
   raise notice 'E pagou: o horário anda e o saldo do salão é o recebido menos a tarifa do Pix e a taxa da MIMO (R$ 51,02)';
 
-  -- F: saque: tudo de uma vez, um por dia, com a tarifa descontada; recusado volta para o saldo
+  -- F: saque: tudo de uma vez, com a tarifa descontada; recusado volta para o saldo (419: sem limite por dia)
   perform set_config('request.jwt.claim.sub', dona::text, true);
   r := public.sinal_saque_pedir(sal);
   select id into sq from public.sinal_saques where salon_id = sal;
@@ -114,7 +114,7 @@ begin
     raise exception 'F: saque: %', (select to_jsonb(q) from public.sinal_saques q where id = sq); end if;
   if public.sinal_saldo(sal) <> 0 or (r ->> 'pode_sacar')::boolean then raise exception 'F: o saldo não zerou'; end if;
   begin perform public.sinal_saque_pedir(sal); raise exception 'F: dois saques no mesmo dia';
-  exception when others then if sqlerrm not like 'Você já pediu um saque hoje%' then raise; end if; end;
+  exception when others then if sqlerrm not like 'O saldo precisa ser maior que a tarifa do saque%' then raise; end if; end;   -- 419: sem limite por dia; quem barra é o saldo, que o saque pedido já levou
   begin perform public.sinal_saque_resolver(sq, 'pago'); raise exception 'F: a dona deu baixa no próprio saque';
   exception when others then if sqlerrm not like 'Só a Plataforma%' then raise; end if; end;
   if (select count(*) from public.notifications where user_id = chefe and kind = 'saque_pedido') <> 1 then raise exception 'F: a equipe não foi avisada do saque'; end if;
@@ -122,7 +122,7 @@ begin
   perform public.sinal_saque_resolver(sq, 'recusado', null, null, 'chave digitada errada');
   if public.sinal_saldo(sal) <> 5102 then raise exception 'F: recusado não voltou para o saldo'; end if;
   perform set_config('request.jwt.claim.sub', dona::text, true);
-  perform public.sinal_saque_pedir(sal);   -- recusado não conta no "um por dia"
+  perform public.sinal_saque_pedir(sal);   -- o recusado devolveu o saldo: dá para pedir de novo
   select id into sq from public.sinal_saques where salon_id = sal and status = 'solicitado';
   perform set_config('request.jwt.claim.sub', chefe::text, true);
   -- dois cliques em "enviar" não viram duas transferências: só o primeiro pega a vez; se o Asaas recusar, a vez volta
@@ -135,7 +135,7 @@ begin
   if not (r ->> 'repetido')::boolean or (select status || '/' || transfer_id from public.sinal_saques where id = sq) <> 'pago/tra_ensaio_1' then raise exception 'F: saque pago mudou depois'; end if;
   if (select count(*) from public.notifications where user_id = dona and kind = 'saque_pago') <> 1 or (select count(*) from public.notifications where user_id = dona and kind = 'saque_recusado') <> 1 then
     raise exception 'F: a dona não foi avisada'; end if;
-  raise notice 'F saque: leva o saldo todo, um por dia, tarifa descontada; recusado volta ao saldo; pago avisa a dona e não muda mais';
+  raise notice 'F saque: leva o saldo todo, tarifa descontada; recusado volta ao saldo; pago avisa a dona e não muda mais';
 
   -- G: a cliente cancela um horário com sinal pago: a MIMO não devolve; os dois são avisados; o saldo fica
   perform public.confirmar_pagamento(p3, 'pay_ensaio_3', 2801, now());

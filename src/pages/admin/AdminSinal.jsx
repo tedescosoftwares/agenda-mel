@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { ArrowUpRight, BadgeCheck, Banknote, Check, ChevronRight, CircleAlert, CircleHelp, Clock, HandCoins, KeyRound, Landmark, LoaderCircle, Lock, Percent, QrCode, Receipt, ShieldCheck, SlidersHorizontal, Wallet } from 'lucide-react'
+import { ArrowUpRight, BadgeCheck, Banknote, Check, ChevronRight, CircleAlert, CircleHelp, Clock, HandCoins, KeyRound, Landmark, LoaderCircle, Lock, Percent, QrCode, Receipt, ShieldCheck, SlidersHorizontal, Sparkles, Wallet } from 'lucide-react'
 import AdminShell from '../../components/AdminShell'
+import PagarComSaldo, { dataCheia } from '../../components/PagarComSaldo'
 import { useAuth } from '../../context/AuthContext'
 import { useDialogo } from '../../context/DialogoContext'
 import { supabase } from '../../lib/supabase'
@@ -10,7 +11,7 @@ import '../../sinal-pix.css'
 
 // Pix pelo app (5.105; nasceu como "Sinal por Pix" na 5.97.0, migração 402). EM TESTE: só aparece para o salão que a Plataforma liberou.
 // A cliente paga o sinal pelo app; o Pix entra na conta da MIMO e vira saldo do salão (menos a tarifa do Pix e a taxa
-// da MIMO). O salão pede o saque, um por dia, para a chave Pix dele (mesmo CPF/CNPJ do cadastro). Cancelou: a
+// da MIMO). O salão pede o saque (5.108: quantos quiser; antes era um por dia) para a chave Pix dele (mesmo CPF/CNPJ do cadastro). Cancelou: a
 // devolução é combinada entre o salão e a cliente; a MIMO não devolve.
 // 5.98.0 (migração 403): o valor do sinal é livre (qualquer porcentagem ou valor fixo), existe a política "não devolvo",
 // e a chave Pix do saque tem registro único: a titular informa, o banco mostra o titular, ela declara e registra.
@@ -19,7 +20,7 @@ import '../../sinal-pix.css'
 const TIPOS = [['CPF', 'CPF'], ['CNPJ', 'CNPJ'], ['PHONE', 'Celular'], ['EMAIL', 'E-mail'], ['EVP', 'Chave aleatória']]
 const EXEMPLO = { CPF: '000.000.000-00', CNPJ: '00.000.000/0000-00', PHONE: '(13) 99999-0000', EMAIL: 'voce@email.com', EVP: 'a chave aleatória, com os traços' }
 const MODOS = [['obrigatorio', 'Só com Pix', 'O horário só fica guardado depois que o Pix cai.'], ['opcional', 'A cliente escolhe', 'Ela paga pelo app ou acerta com você no atendimento.'], ['nao', 'Não cobrar agora', 'A cobrança fica pausada. O saldo e o saque continuam.']]
-const SAQUE = { solicitado: ['Pedido', 'espera'], aguardando_aprovacao: ['Sendo enviado', 'espera'], pago: ['Enviado', 'ok'], falhou: ['Não saiu', 'erro'], recusado: ['Não enviado', 'erro'] }
+const SAQUE = { solicitado: ['Em análise', 'espera'], aguardando_aprovacao: ['Enviando', 'espera'], pago: ['Enviado', 'ok'], falhou: ['Não saiu', 'erro'], recusado: ['Não enviado', 'erro'] }
 const docBonito = (d) => (String(d ?? '').length === 14 ? String(d).replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/, '$1.$2.$3/$4-$5') : String(d ?? '').replace(/^(\d{3})(\d{3})(\d{3})(\d{2})$/, '$1.$2.$3-$4'))
 const quando = (v) => new Date(v).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })
 const quandoCompleto = (v) => new Date(v).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })
@@ -30,6 +31,9 @@ const dia = (v) => (v ? new Date(String(v).slice(0, 10) + 'T12:00').toLocaleDate
 // 5.107: a tela em abas. O saldo e o estado ficam no topo; o resto se divide em quatro assuntos.
 const ABAS = [['resumo', 'Resumo', Wallet], ['cobrar', 'Como cobrar', SlidersHorizontal], ['conta', 'Conta e tarifas', Landmark], ['ajuda', 'Como funciona', CircleHelp]]
 const iniciais = (n) => String(n ?? '').trim().split(/\s+/).slice(0, 2).map((x) => x[0] ?? '').join('').toUpperCase() || '?'
+const NOME_PLANO = { 1: 'Mensal', 6: 'Semestral', 12: 'Anual' }
+// 5.108: todo saque passa pela análise da MIMO; o prazo combinado é de até 15 minutos
+const PRAZO_DO_SAQUE_MIN = 15
 const cobrancaDeHoje = (s) => (s.sinal_modo === 'fixo' && s.sinal_fixo_cents ? `Sinal de ${formatCents(s.sinal_fixo_cents)} por horário` : Number(s.sinal_pct) >= 100 ? 'Serviço inteiro' : `Sinal de ${s.sinal_pct}%`)
 
 export default function AdminSinal() {
@@ -42,9 +46,13 @@ export default function AdminSinal() {
   const [erroEm, setErroEm] = useState('topo')   // 'topo' | 'sinal' (Como cobrar) | 'saque'
   const [indo, setIndo] = useState('')
   const [li, setLi] = useState(false)
+  // 5.108 (419): a mensalidade da MIMO paga com o saldo. Sem a migração (ou sem assinatura), fica null e o quadro some
+  const [mens, setMens] = useState(null)
+  const [pagando, setPagando] = useState(false)
 
   const ler = useCallback(() => {
     if (!salao?.id) return
+    supabase.rpc('assinatura_pelo_saldo', { salao: salao.id }).then(({ data, error }) => setMens(error || !data?.disponivel ? null : data), () => setMens(null))
     supabase.rpc('sinal_painel', { salao: salao.id }).then(({ data, error }) => {
       if (error) { setD({ liberado: false }); return }
       setD(data ?? { liberado: false })
@@ -62,7 +70,7 @@ export default function AdminSinal() {
   const salvarSinal = (novo) => fazer('sinal', () => rpc('sinal_regras_salvar', { salao: salao.id, regras: novo }))
   const sacar = async () => {
     const liquido = d.saldo_cents - d.saque_tarifa_cents
-    const ok = await confirmar({ titulo: `Sacar ${formatCents(d.saldo_cents)}?`, texto: `Vão ${formatCents(liquido)} por Pix para a sua chave (${d.chave.titular_nome || 'titular conferido'}). A tarifa do saque, ${formatCents(d.saque_tarifa_cents)}, é descontada. É um saque por dia, e o envio passa pela conferência da MIMO.`, ok: 'Pedir o saque' })
+    const ok = await confirmar({ titulo: `Sacar ${formatCents(d.saldo_cents)}?`, texto: `Vão ${formatCents(liquido)} por Pix para a sua chave (${d.chave.titular_nome || 'titular conferido'}). A tarifa do saque, ${formatCents(d.saque_tarifa_cents)}, é descontada. Todo saque passa por uma análise da MIMO e é aprovado em até ${PRAZO_DO_SAQUE_MIN} minutos.`, ok: 'Pedir o saque' })
     if (!ok) return
     fazer('saque', () => rpc('sinal_saque_pedir', { salao: salao.id }))
   }
@@ -80,6 +88,9 @@ export default function AdminSinal() {
   const comp = d.composicao
   const chega = d.saldo_cents - d.saque_tarifa_cents
   const noSaldo = new Set((comp?.sinais ?? []).map((m) => m.id))
+  const andando = saques.filter((q) => q.status === 'solicitado' || q.status === 'aguardando_aprovacao')
+  // as saídas do saldo, numa lista só: saques e mensalidades pagas com ele
+  const saidas = [...saques.map((q) => ({ ...q, saque: true, quando: q.solicitado_em })), ...(d.usos ?? []).map((u) => ({ ...u, saque: false }))].sort((a, b) => new Date(b.quando) - new Date(a.quando))
   const padrao = d.ativo || extrato.length > 0 || saques.length > 0 ? 'resumo' : 'cobrar'
   const aba = ABAS.some(([k]) => k === q.get('aba')) ? q.get('aba') : padrao
   const irPara = (k) => { setErro(''); setQ((p) => { const n = new URLSearchParams(p); n.set('aba', k); return n }, { replace: true }) }
@@ -134,6 +145,7 @@ export default function AdminSinal() {
           </header>
         )}
         {erro && erroEm === 'topo' && <div className="alert alert-error" role="alert">{erro}</div>}
+        {pronto && andando.map((q) => <SaqueAndando key={q.id} q={q} chave={d.chave} />)}
 
         {!pronto && (
           <>
@@ -145,7 +157,7 @@ export default function AdminSinal() {
                       <li>A MIMO <b>apenas intermedia</b> o pagamento entre a cliente e o seu salão. O serviço, a política de cancelamento e <b>qualquer devolução são responsabilidade do salão</b>.</li>
                       <li>Se a cliente cancelar, <b>a devolução é combinada e feita por você, direto com ela</b>. A MIMO não devolve valores.</li>
                       <li>De cada pagamento, seja sinal ou serviço inteiro, saem a <b>tarifa do Pix</b> e a <b>taxa da MIMO</b>, nos valores que estiverem valendo no momento do pagamento, mostrados nesta tela. Os valores podem mudar; os novos valem só para os pagamentos feitos depois da mudança.</li>
-                      <li>O saque é por Pix, <b>no máximo um por dia</b>, para a chave registrada. A chave é registrada <b>uma vez só</b>, pela titular da conta, e o titular dela tem de ter o <b>mesmo CPF ou CNPJ do cadastro do salão</b>. <b>Trocar a chave depende de pedido e análise da MIMO.</b> A tarifa do saque é descontada do valor sacado.</li>
+                      <li>O saque é por Pix, para a chave registrada, e <b>passa por uma análise da MIMO antes de ser enviado</b>. A chave é registrada <b>uma vez só</b>, pela titular da conta, e o titular dela tem de ter o <b>mesmo CPF ou CNPJ do cadastro do salão</b>. <b>Trocar a chave depende de pedido e análise da MIMO.</b> A tarifa do saque é descontada do valor sacado.</li>
                       <li>Se um pagamento for contestado ou devolvido pelo banco, o valor sai do seu saldo; se o saldo não cobrir, você devolve a diferença à MIMO.</li>
                       <li>Os tributos sobre o que você recebe são de sua responsabilidade.</li>
                     </ol>
@@ -194,14 +206,21 @@ export default function AdminSinal() {
                   )}
                 </section>
                 <div className="px-coluna">
+                  {mens && <Mensalidade mens={mens} onPagar={() => setPagando(true)} />}
                   {comp && <ContaDoSaldo d={d} />}
-                  <section className="px-cartao">
-                    <h2>Saques</h2>
-                    {saques.length === 0 ? <Vazio icone={<ArrowUpRight size={20} />} titulo="Nenhum saque ainda" texto="É um saque por dia, do saldo inteiro." /> : (
-                      <ul className="px-lista">{saques.map((sq) => { const [rot, tom] = SAQUE[sq.status] ?? [sq.status, 'espera']; return (
-                        <li key={sq.id}>
+                  <section className="px-cartao" data-teste="pix-saidas">
+                    <h2>Saídas do saldo</h2>
+                    {saidas.length === 0 ? <Vazio icone={<ArrowUpRight size={20} />} titulo="Nenhuma saída ainda" texto="Saques e mensalidades pagas com o saldo aparecem aqui." /> : (
+                      <ul className="px-lista">{saidas.map((x) => { if (!x.saque) return (
+                        <li key={'u' + x.id}>
+                          <span className="px-av uso"><Sparkles size={17} /></span>
+                          <div className="px-quem"><strong>{formatCents(x.valor_cents)}</strong><small>Mensalidade da MIMO{x.meses ? ` · ${NOME_PLANO[x.meses] ?? ''}` : ''} · {quando(x.quando)}</small>{x.ate && <small>Em dia até {dataCheia(x.ate)}</small>}</div>
+                          <span className="px-tag ok">Pago</span>
+                        </li>
+                      ); const [rot, tom] = SAQUE[x.status] ?? [x.status, 'espera']; return (
+                        <li key={x.id}>
                           <span className="px-av saque"><ArrowUpRight size={17} /></span>
-                          <div className="px-quem"><strong>{formatCents(sq.liquido_cents)}</strong><small>Pedido em {quando(sq.solicitado_em)} · tarifa de {formatCents(sq.tarifa_cents)}</small>{(sq.nota || sq.erro) && <small className="px-atencao">{[sq.nota, sq.erro].filter(Boolean).join(' · ')}</small>}</div>
+                          <div className="px-quem"><strong>{formatCents(x.liquido_cents)}</strong><small>Saque · {quando(x.solicitado_em)} · tarifa de {formatCents(x.tarifa_cents)}</small>{(x.nota || x.erro) && <small className="px-atencao">{[x.nota, x.erro].filter(Boolean).join(' · ')}</small>}</div>
                           <span className={'px-tag ' + tom}>{rot}</span>
                         </li>
                       ) })}</ul>
@@ -243,7 +262,7 @@ export default function AdminSinal() {
                   <ul className="px-tarifas">
                     <li><i><QrCode size={18} /></i><span><strong>Tarifa do Pix</strong><small>por Pix recebido</small></span><b>{d.pix_tarifa_cents != null ? formatCents(d.pix_tarifa_cents) : 'do banco'}</b></li>
                     <li><i><Percent size={18} /></i><span><strong>Taxa da MIMO</strong><small>{d.taxa?.modo === 'fixo' ? 'por pagamento' : 'de cada pagamento'}</small></span><b>{d.taxa?.modo === 'fixo' ? formatCents(d.taxa.fixo_cents) : `${String(d.taxa?.pct ?? 0).replace('.', ',')}%`}</b></li>
-                    <li><i><ArrowUpRight size={18} /></i><span><strong>Tarifa do saque</strong><small>por saque, um por dia</small></span><b>{formatCents(d.saque_tarifa_cents)}</b></li>
+                    <li><i><ArrowUpRight size={18} /></i><span><strong>Tarifa do saque</strong><small>por saque, quantos você quiser</small></span><b>{formatCents(d.saque_tarifa_cents)}</b></li>
                   </ul>
                   <p className="px-sub">Você só paga quando recebe. Horário marcado sem pagamento pelo app não paga nada.</p>
                 </section>
@@ -253,8 +272,58 @@ export default function AdminSinal() {
             {aba === 'ajuda' && <ComoFunciona d={d} s={s} cobrando={cobrando} taxa={taxa} />}
           </>
         )}
+        {pagando && mens && <PagarComSaldo salaoId={salao.id} dados={mens} onFechar={() => setPagando(false)} onPagou={ler} />}
       </div>
     </AdminShell>
+  )
+}
+
+// 5.108: o saque que ainda não saiu. Três marcos (pedido, análise da MIMO, Pix enviado) e o prazo combinado.
+function SaqueAndando({ q, chave }) {
+  const [agora, setAgora] = useState(() => Date.now())
+  useEffect(() => { const t = setInterval(() => setAgora(Date.now()), 30000); return () => clearInterval(t) }, [])
+  const enviando = q.status === 'aguardando_aprovacao'
+  const min = Math.max(0, Math.floor((agora - new Date(q.solicitado_em).getTime()) / 60000))
+  const noPrazo = min < PRAZO_DO_SAQUE_MIN
+  const hora = new Date(q.solicitado_em).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })
+  return (
+    <section className="px-andando" data-teste="saque-andando" aria-live="polite">
+      <div className="px-andando-topo">
+        <span className="px-pulso" aria-hidden="true"><ArrowUpRight size={20} /></span>
+        <div>
+          <small>Saque em processamento</small>
+          <strong>{formatCents(q.liquido_cents)} a caminho da sua chave Pix</strong>
+          <span>{chave?.banco ? `${chave.banco} · ` : ''}pedido às {hora}{min >= 1 ? ` · há ${min < 60 ? `${min} min` : `${Math.floor(min / 60)} h`}` : ''}</span>
+        </div>
+      </div>
+      <ol className="px-trilha">
+        <li className="feito"><i><Check size={13} strokeWidth={3} /></i><b>Pedido</b></li>
+        <li className={enviando ? 'feito' : 'agora'}><i>{enviando ? <Check size={13} strokeWidth={3} /> : 2}</i><b>Análise da MIMO</b></li>
+        <li className={enviando ? 'agora' : ''}><i>3</i><b>Pix enviado</b></li>
+      </ol>
+      <p data-teste="saque-andando-prazo">{noPrazo
+        ? <>Todos os saques passam por uma análise da MIMO e são aprovados em até <b>{PRAZO_DO_SAQUE_MIN} minutos</b>. Você recebe um aviso quando o Pix sair.</>
+        : <>Está levando mais que os {PRAZO_DO_SAQUE_MIN} minutos de costume. O valor continua reservado para você e a equipe da MIMO já tem o pedido.</>}</p>
+    </section>
+  )
+}
+
+// 5.108 (419): o quadro da mensalidade no Resumo: paga com o saldo, sem Pix e sem tarifa
+function Mensalidade({ mens, onPagar }) {
+  const mensal = (mens.planos ?? []).find((p) => p.meses === 1)
+  const algumCabe = (mens.planos ?? []).some((p) => p.cobre)
+  if (!mensal) return null
+  return (
+    <section className="px-cartao px-mensal" data-teste="pix-mensalidade">
+      <div className="px-mensal-topo">
+        <span className="px-mensal-icone"><Sparkles size={19} /></span>
+        <div><strong>Mensalidade da MIMO</strong><small>{mens.em_dia_ate ? `${mens.no_teste ? 'Teste grátis' : 'Em dia'} até ${dataCheia(mens.em_dia_ate)}` : 'Período encerrado'} · {formatCents(mensal.total_cents)} por mês</small></div>
+      </div>
+      {algumCabe
+        ? <><p className="px-sub">Pague com o saldo: sem Pix, sem tarifa, e o período já anda.</p>
+            <button type="button" className="btn btn-primary btn-block" onClick={onPagar} data-teste="pix-mensalidade-pagar">Pagar com o saldo</button></>
+        : <p className="px-sub">Quando o saldo chegar a {formatCents(mensal.total_cents)}, dá para pagar a mensalidade por aqui, sem Pix e sem tarifa.{mens.saldo_cents > 0 ? ` Faltam ${formatCents(mensal.falta_cents)}.` : ''}</p>}
+    </section>
   )
 }
 
@@ -287,7 +356,7 @@ function ComoFunciona({ d, s, cobrando, taxa }) {
         <li><b>Você liga e escolhe</b><span>Sinal ou serviço inteiro, e a sua política de devolução.</span></li>
         <li><b>A cliente marca e paga</b><span>O Pix aparece no app na hora, e ela lê a sua política antes de pagar.</span></li>
         <li><b>O valor entra no seu saldo</b><span>Com as tarifas já descontadas, pagamento por pagamento.</span></li>
-        <li><b>Você saca para a sua chave Pix</b><span>Um saque por dia, do saldo inteiro.</span></li>
+        <li><b>Você saca para a sua chave Pix</b><span>Quando quiser. A MIMO analisa e aprova em até {PRAZO_DO_SAQUE_MIN} minutos.</span></li>
       </ol>
       <div className="px-jeitos">
         <article className={cobrando && !inteiro ? 'on' : ''} data-teste="pix-guia-sinal">
@@ -317,8 +386,9 @@ function ComoFunciona({ d, s, cobrando, taxa }) {
 // saque que voltou ou Pix devolvido. 5.107: os pagamentos, um a um, ficam na lista ao lado (marcados "no saldo").
 function ContaDoSaldo({ d }) {
   const c = d.composicao
-  const anterior = d.saldo_cents - c.liquido_cents
-  if (c.quantos === 0 && anterior === 0) return null
+  const usos = Number(c.usos_cents ?? 0)   // 419: a mensalidade paga com o saldo, desde o último saque
+  const anterior = d.saldo_cents - c.liquido_cents + usos
+  if (c.quantos === 0 && anterior === 0 && usos === 0) return null
   const chega = d.saldo_cents - d.saque_tarifa_cents
   return (
     <section className="px-cartao" data-teste="sinal-composicao">
@@ -327,6 +397,7 @@ function ContaDoSaldo({ d }) {
         {c.quantos > 0 && <li><span>{c.quantos === 1 ? '1 pagamento' : `${c.quantos} pagamentos`}{c.desde ? ' desde o último saque' : ''}</span><b>{formatCents(c.bruto_cents)}</b></li>}
         {c.quantos > 0 && <li><span>Tarifa do Pix</span><b className="menos">− {formatCents(c.pix_cents)}</b></li>}
         {c.quantos > 0 && <li><span>Taxa da MIMO</span><b className="menos">− {formatCents(c.mimo_cents)}</b></li>}
+        {usos > 0 && <li><span>Mensalidade da MIMO <small>paga com o saldo</small></span><b className="menos">− {formatCents(usos)}</b></li>}
         {anterior !== 0 && <li><span>Saldo anterior <small>{anterior > 0 ? 'saque que voltou para o saldo' : 'Pix devolvido à cliente depois de sacado'}</small></span><b className={anterior > 0 ? '' : 'menos'}>{anterior > 0 ? '' : '− '}{formatCents(Math.abs(anterior))}</b></li>}
         <li className="total"><span>Saldo para sacar</span><b data-teste="sinal-composicao-saldo">{formatCents(d.saldo_cents)}</b></li>
         {d.saldo_cents > 0 && <li><span>Tarifa do saque</span><b className="menos">− {formatCents(d.saque_tarifa_cents)}</b></li>}

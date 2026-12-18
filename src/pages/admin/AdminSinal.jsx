@@ -3,7 +3,7 @@ import { useSearchParams } from 'react-router-dom'
 import { ArrowUpRight, BadgeCheck, Banknote, Check, ChevronRight, CircleAlert, CircleHelp, Clock, HandCoins, KeyRound, Landmark, LoaderCircle, Lock, Percent, QrCode, Receipt, ShieldCheck, SlidersHorizontal, Sparkles, Wallet, X } from 'lucide-react'
 import AdminShell from '../../components/AdminShell'
 import PagarComSaldo, { dataCheia } from '../../components/PagarComSaldo'
-import ApresentacaoPix, { jaViuApresentacao } from '../../components/pix/ApresentacaoPix'
+import ApresentacaoPix, { vistaNoAparelho, marcarVista } from '../../components/pix/ApresentacaoPix'
 import { useAuth } from '../../context/AuthContext'
 import { useDialogo } from '../../context/DialogoContext'
 import { supabase } from '../../lib/supabase'
@@ -56,6 +56,23 @@ export default function AdminSinal() {
   const [pagando, setPagando] = useState(false)
   // 5.116: a apresentação abre sozinha na primeira vez que o salão entra aqui (e pelo "Rever a apresentação")
   const [apresentando, setApresentando] = useState(null)   // null = ainda não decidi; true/false depois
+  // 5.117 (425): quem viu fica no banco. Sem a migração (ou sem rede) vale só o que o aparelho lembra.
+  const liberado = d?.liberado === true
+  const gravarApresentacao = useCallback((concluiu) => {
+    if (!salao?.id) return
+    supabase.rpc('sinal_apresentacao_marcar', { salao: salao.id, concluiu }).then(({ data, error }) => { if (!error && data?.contou) marcarVista(salao.id, true) }, () => {})
+  }, [salao?.id])
+  useEffect(() => {
+    if (!liberado || !salao?.id || apresentando !== null) return
+    let vivo = true
+    const aqui = vistaNoAparelho(salao.id)
+    if (aqui) { if (aqui === '1') gravarApresentacao(false); setApresentando(false); return }
+    supabase.rpc('sinal_apresentacao_vi', { salao: salao.id }).then(({ data, error }) => {
+      if (!vivo) return
+      if (!error && data === true) { marcarVista(salao.id, true); setApresentando(false) } else { setApresentando(true); gravarApresentacao(false) }
+    }, () => { if (vivo) setApresentando(true) })
+    return () => { vivo = false }
+  }, [liberado, salao?.id, apresentando, gravarApresentacao])
   const [vistos, setVistos] = useState(vistosGuardados)   // saques resolvidos que ela já fechou no topo
   const fecharSaque = (id) => setVistos((v) => { const n = [...v.filter((x) => x !== id), id].slice(-30); try { localStorage.setItem(CHAVE_VISTOS, JSON.stringify(n)) } catch { /* sem armazenamento */ } return n })
 
@@ -292,7 +309,7 @@ export default function AdminSinal() {
           </>
         )}
         {pagando && mens && <PagarComSaldo salaoId={salao.id} dados={mens} onFechar={() => setPagando(false)} onPagou={ler} />}
-        {(apresentando ?? !jaViuApresentacao(salao.id)) && <ApresentacaoPix d={d} salaoId={salao.id} prazoMin={PRAZO_DO_SAQUE_MIN} onFechar={() => setApresentando(false)} />}
+        {apresentando === true && <ApresentacaoPix d={d} salaoId={salao.id} prazoMin={PRAZO_DO_SAQUE_MIN} onFechar={(concluiu) => { setApresentando(false); if (concluiu) gravarApresentacao(true) }} />}
       </div>
     </AdminShell>
   )

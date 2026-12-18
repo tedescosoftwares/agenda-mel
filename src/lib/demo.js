@@ -180,8 +180,8 @@ function sinalDaPlataforma() {
   return { config: { ...x.config, atualizado_em: null }, saldo_total_cents: x.saldo_cents,
     saloes: [
       { id: 's1', nome: 'Studio Mel', liberado: x.liberado, ativo: x.ativo, termo_aceito_em: x.termo_aceito_em, chave_tipo: x.chave?.tipo ?? null, chave: x.chave?.chave ?? null, chave_confere: Boolean(x.chave?.confere), titular_nome: x.chave?.titular_nome ?? null, chave_banco: x.chave?.banco ?? null, chave_registrada_em: x.chave?.registrada_em ?? null, troca_liberada: x.troca_liberada, documento: x.liberado ? '11144477735' : null,
-        analise: x.proposta?.situacao === 'analise' && x.proposta.declarada_em ? { tipo: x.proposta.tipo, chave: x.proposta.chave, declarada_em: x.proposta.declarada_em } : null, no_ar: x.no_ar, saldo_cents: x.saldo_cents },
-      { id: 's2', nome: 'Espaço Bela', liberado: x.outros.s2 === true, ativo: false, termo_aceito_em: null, chave_tipo: null, chave_confere: false, titular_nome: null, no_ar: false, saldo_cents: 0 },
+        analise: x.proposta?.situacao === 'analise' && x.proposta.declarada_em ? { tipo: x.proposta.tipo, chave: x.proposta.chave, declarada_em: x.proposta.declarada_em } : null, no_ar: x.no_ar, saldo_cents: x.saldo_cents, apresentacao: x.liberado ? { vista_em: '2026-12-17T14:10:00-03:00', concluida_em: '2026-12-17T14:12:00-03:00', pessoas: 2, quem: 'Mel Tedesco' } : null },
+      { id: 's2', nome: 'Espaço Bela', apresentacao: x.outros.s2 === true ? { vista_em: '2026-12-18T09:30:00-03:00', concluida_em: null, pessoas: 1, quem: 'Paula Reis' } : null, liberado: x.outros.s2 === true, ativo: false, termo_aceito_em: null, chave_tipo: null, chave_confere: false, titular_nome: null, no_ar: false, saldo_cents: 0 },
       { id: 's6', nome: 'Agenda Mel', liberado: x.outros.s6 === true, ativo: false, termo_aceito_em: null, chave_tipo: null, chave_confere: false, titular_nome: null, no_ar: false, saldo_cents: 0 },
     ], saques: x.saques, eventos: x.eventos.slice(0, 40),
     resumo: (() => { const v = x.extrato.filter((m) => m.status === 'pago'); const soma = (c) => v.reduce((t, m) => t + m[c], 0)
@@ -907,6 +907,8 @@ const RPC = {
   sinal_ativar: ({ ligar } = {}) => { const x = demoSinal(); x.ativo = ligar === true; x.no_ar = x.ativo && Boolean(x.termo_aceito_em) && Boolean(x.chave?.confere); return painelDoSinal() },
   sinal_saque_pedir: () => { const x = demoSinal(); x.saques.unshift({ id: 'sq' + Date.now(), salon_id: SALAO, salao: 'Studio Mel', valor_cents: x.saldo_cents, tarifa_cents: 200, liquido_cents: x.saldo_cents - 200, status: 'solicitado', chave_tipo: x.chave.tipo, chave: x.chave.chave, titular_nome: x.chave.titular_nome, chave_banco: x.chave.banco ?? null, solicitado_em: new Date().toISOString(), resolvido_em: null, nota: null, erro: null, transfer_id: null }); x.saldo_cents = 0; return painelDoSinal() },
   plataforma_sinal: () => sinalDaPlataforma(),
+  sinal_apresentacao_vi: () => false,
+  sinal_apresentacao_marcar: () => ({ ok: true, contou: true }),
   plataforma_sinal_config_salvar: ({ cfg } = {}) => { Object.assign(demoSinal().config, cfg ?? {}); return sinalDaPlataforma() },
   plataforma_sinal_liberar: ({ salao, ligar } = {}) => { const x = demoSinal(); if (salao === SALAO) x.liberado = ligar === true; else x.outros[salao] = ligar === true; return sinalDaPlataforma() },
   plataforma_sinal_chave_confirmar: ({ confere } = {}) => { const x = demoSinal(); if (x.proposta) { if (confere) sinalEfetivar(x, 'plataforma'); else { sinalEvento(x, 'analise_recusada', x.proposta, 'a Plataforma não confirmou o titular'); x.proposta = null } } return sinalDaPlataforma() },

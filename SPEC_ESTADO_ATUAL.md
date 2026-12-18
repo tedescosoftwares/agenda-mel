@@ -1909,3 +1909,10 @@ Só front. `CopilotoAbordagem.jsx`: componente `Selo` (`pa-selo enviado|entregue
 
 **Novidades (migração 424).** `DESTINOS` ganha `/admin/sinal` ("Pix pelo app"); `LIMITES.texto` e o banco (`novidades_texto_check`, `plataforma_novidade_publicar`) vão de 600 para 1.200. Salão sem o Pix liberado que tocar no botão vê "Este recurso ainda não está disponível para o seu salão". Ensaio `ensaio_novidade_com_texto_maior.sql`.
 
+## Evolução 5.117.0: quem viu a apresentação do Pix pelo app
+
+- Migração 425: tabela `sinal_apresentacoes (salon_id, user_id, vista_em, concluida_em)`, sem acesso direto; `sinal_apresentacao_vi(salao)` (a pessoa já viu?) e `sinal_apresentacao_marcar(salao, concluiu)` (só quem administra o salão; a Plataforma devolve `contou: false`; a primeira vez e o fim nunca são apagados). `plataforma_sinal().saloes[].apresentacao` = `{ vista_em, concluida_em, pessoas, quem }` ou nulo.
+- `AdminSinal`: decide abrir pelo aparelho (`mimo-pix-apresentado-<salão>`: `1` vi aqui, `2` o banco já sabe) e, sem marca no aparelho, pergunta ao banco. Abrir grava `vista`; "Começar a usar" grava `concluida`. Sem a migração, vale só o aparelho.
+- Plataforma `Sinal.jsx`: coluna "Apresentação" (`sinal-salao-apresentacao`, componente `ApresentacaoVista`).
+- Ensaio `ensaio_quem_viu_a_apresentacao_do_pix.sql` (A–D).
+

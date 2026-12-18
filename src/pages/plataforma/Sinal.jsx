@@ -28,6 +28,20 @@ const diaBr = (v) => (v ? new Date(v).toLocaleDateString('pt-BR', { day: '2-digi
 const quando = (v) => (v ? new Date(v).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '')
 const situacaoDoSalao = (s) => (!s.liberado ? ['Não liberado', 'cinza'] : s.no_ar ? ['Cobrando sinal', 'menta'] : !s.termo_aceito_em ? ['Falta aceitar o termo', 'ambar']
   : !s.chave_confere ? (s.analise ? ['Chave para você conferir', 'ambar'] : ['Falta registrar a chave', 'ambar']) : ['Pronto, sem cobrar agora', 'roxo'])
+// 5.117 (425): a apresentação do Pix pelo app (o passo a passo que abre na primeira vez): quem do salão já viu
+function ApresentacaoVista({ s }) {
+  const a = s.apresentacao
+  if (!s.liberado && !a) return <small className="muted">—</small>
+  if (!a?.vista_em) return <small className="muted">Ainda não viu</small>
+  const quem = [a.quem ? String(a.quem).split(' ')[0] : null, Number(a.pessoas) > 1 ? `+${Number(a.pessoas) - 1}` : null].filter(Boolean).join(' ')
+  return (
+    <div className="sps-chave">
+      <Pilula tom={a.concluida_em ? 'menta' : 'ambar'}>{a.concluida_em ? 'Viu até o fim' : 'Abriu, não terminou'}</Pilula>
+      <small className="muted">{diaBr(a.concluida_em ?? a.vista_em)}{quem ? ` · ${quem}` : ''}</small>
+    </div>
+  )
+}
+
 const ABAS = [['saques', 'Saques', ArrowDownToLine], ['chaves', 'Chaves Pix', KeyRound], ['saloes', 'Salões', Store], ['taxas', 'Taxas', SlidersHorizontal], ['historico', 'Histórico', History]]
 
 export default function Sinal() {
@@ -260,11 +274,12 @@ function Saloes({ d, indo, fazer, rpc, confirmar, setErro }) {
       </div>
       {lista.length === 0 ? <Vazio>Nenhum salão nesse filtro.</Vazio> : (
         <div className="sps-rolagem"><table className="plat-tabela sps-tabela" data-teste="sinal-saloes">
-          <thead><tr><th>Salão</th><th>Situação</th><th>Chave Pix do saque</th><th className="num">Saldo</th><th>Liberado</th></tr></thead>
+          <thead><tr><th>Salão</th><th>Situação</th><th>Apresentação</th><th>Chave Pix do saque</th><th className="num">Saldo</th><th>Liberado</th></tr></thead>
           <tbody>{lista.map((s) => { const [rot, tom] = situacaoDoSalao(s); return (
             <tr key={s.id} data-teste="sinal-salao">
               <td><b>{s.nome}</b></td>
               <td><Pilula tom={tom}>{rot}</Pilula>{s.troca_liberada && <small className="muted sps-nota">troca de chave liberada</small>}</td>
+              <td data-teste="sinal-salao-apresentacao"><ApresentacaoVista s={s} /></td>
               <td>{s.chave_confere ? (
                 <div className="sps-chave"><small><b>{TIPO[s.chave_tipo] ?? s.chave_tipo}</b> {s.chave}</small><small className="muted">{s.chave_banco ? `${s.chave_banco} · ` : ''}{s.titular_nome || 'titular conferido'}{s.chave_registrada_em ? ` · desde ${diaBr(s.chave_registrada_em)}` : ''}</small>
                   {zerando?.id !== s.id && <button type="button" className="plat-link" onClick={() => setZerando({ id: s.id, motivo: '' })} disabled={!!indo} data-teste="chave-zerar">Zerar a chave</button>}</div>

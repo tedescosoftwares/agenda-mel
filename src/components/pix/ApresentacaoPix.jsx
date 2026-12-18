@@ -7,12 +7,14 @@ import '../../pix-apresentacao.css'
 // 5.116: a apresentação do Pix pelo app. Abre sozinha na primeira vez que o salão entra na tela (e de novo pelo
 // "Rever a apresentação", na aba Como funciona). Quatro passos, cada um com um desenho: o que é, como a cliente
 // paga, quanto custa (com as tarifas de verdade daquele salão) e como sacar.
+// 5.117 (425): quem viu fica gravado no banco (a MIMO vê na Plataforma e a apresentação não repete em outro
+// aparelho). O aparelho guarda '1' (vi aqui) ou '2' (vi e o banco já sabe) só para não perguntar de novo a cada visita.
 const CHAVE = 'mimo-pix-apresentado'
-export function jaViuApresentacao(salaoId) {
-  try { return localStorage.getItem(`${CHAVE}-${salaoId}`) === '1' } catch { return true }
+export function vistaNoAparelho(salaoId) {
+  try { return localStorage.getItem(`${CHAVE}-${salaoId}`) } catch { return null }
 }
-function marcarVista(salaoId) {
-  try { localStorage.setItem(`${CHAVE}-${salaoId}`, '1') } catch { /* sem armazenamento */ }
+export function marcarVista(salaoId, noBanco = false) {
+  try { localStorage.setItem(`${CHAVE}-${salaoId}`, noBanco ? '2' : '1') } catch { /* sem armazenamento */ }
 }
 
 // ---- os desenhos (viewBox 360×210, sobre o roxo da casa) ----
@@ -177,19 +179,20 @@ export default function ApresentacaoPix({ d, salaoId, prazoMin = 15, onFechar })
   ]
   const p = passos[i]
   const ultimo = i === passos.length - 1
-  const fechar = () => { marcarVista(salaoId); onFechar?.() }
+  // concluiu = chegou ao último passo e tocou em "Começar a usar"
+  const fechar = (concluiu = false) => { if (!vistaNoAparelho(salaoId)) marcarVista(salaoId); onFechar?.(concluiu === true) }
   useEffect(() => {
-    const tecla = (e) => { if (e.key === 'Escape') { marcarVista(salaoId); onFechar?.() } else if (e.key === 'ArrowRight') setI((v) => Math.min(passos.length - 1, v + 1)); else if (e.key === 'ArrowLeft') setI((v) => Math.max(0, v - 1)) }
+    const tecla = (e) => { if (e.key === 'Escape') { if (!vistaNoAparelho(salaoId)) marcarVista(salaoId); onFechar?.(false) } else if (e.key === 'ArrowRight') setI((v) => Math.min(passos.length - 1, v + 1)); else if (e.key === 'ArrowLeft') setI((v) => Math.max(0, v - 1)) }
     window.addEventListener('keydown', tecla)
     return () => window.removeEventListener('keydown', tecla)
   }, [salaoId, onFechar, passos.length])
 
   return (
-    <Portal><div className="modal-fundo pxi-fundo" onClick={fechar}>
+    <Portal><div className="modal-fundo pxi-fundo" onClick={() => fechar(false)}>
       <div className="modal-caixa pxi" role="dialog" aria-modal="true" aria-labelledby="pxi-t" onClick={(e) => e.stopPropagation()} data-teste="pix-apresentacao">
         <div className="pxi-arte" key={i}>
           {p.arte}
-          <button type="button" className="pxi-fechar" onClick={fechar} aria-label="Fechar"><X size={18} /></button>
+          <button type="button" className="pxi-fechar" onClick={() => fechar(false)} aria-label="Fechar"><X size={18} /></button>
         </div>
         <div className="pxi-corpo">
           <span className="pxi-selo">{p.selo}</span>
@@ -205,7 +208,7 @@ export default function ApresentacaoPix({ d, salaoId, prazoMin = 15, onFechar })
           <div className="pxi-botoes">
             {i > 0 && <button type="button" className="btn btn-ghost pxi-voltar" onClick={() => setI(i - 1)} aria-label="Voltar" data-teste="pix-apresentacao-voltar"><ChevronLeft size={16} /> <span>Voltar</span></button>}
             {ultimo
-              ? <button type="button" className="btn btn-primary" onClick={fechar} data-teste="pix-apresentacao-ok">Começar a usar</button>
+              ? <button type="button" className="btn btn-primary" onClick={() => fechar(true)} data-teste="pix-apresentacao-ok">Começar a usar</button>
               : <button type="button" className="btn btn-primary" onClick={() => setI(i + 1)} data-teste="pix-apresentacao-proximo">Continuar <ArrowRight size={16} /></button>}
           </div>
         </div>

@@ -20,6 +20,7 @@ import { urlDoAmbiente } from '../../lib/ambiente'
 import { useInstalacoesPro, IndicadorInstalacao } from '../../components/plataforma/InstalacoesPro'
 import SinalPixPlataforma from '../../components/plataforma/SinalPixPlataforma'
 import { PlanoDoSalao, CobrarVencidos, AvisosAutomaticos, HistoricoDeCobrancas, VENCIDAS } from '../../components/plataforma/CobrancaDosSaloes'
+import TrocarEndereco from '../../components/plataforma/TrocarEndereco'
 
 // Salões e autônomas: a lista de unidades com tamanho e ações, o
 // checklist de implantação de quem ainda não começou, e o ranking do
@@ -346,7 +347,7 @@ export function Salao() {
               {[['cadastro', 'Cadastro'], ['mensalidades', 'Mensalidades'], ['equipe', `Equipe (${d.equipe?.length ?? 0})`], ['clientes', `Clientes (${d.clientes?.length ?? 0})`], ['ultimos', 'Últimos horários'], ['whatsapp', 'WhatsApp']].map(([k, r]) => <button key={k} className={aba === k ? 'aba active' : 'aba'} onClick={() => setAba(k)}>{r}</button>)}
             </div>
             <Painel titulo={aba === 'cadastro' ? 'Ficha cadastral' : aba === 'mensalidades' ? 'Mensalidades da MIMO' : aba === 'equipe' ? 'Equipe' : aba === 'clientes' ? 'Clientes vinculadas' : aba === 'whatsapp' ? 'WhatsApp do salão' : 'Últimos 30 horários'}>
-              {aba === 'cadastro' && <FichaCadastral s={s} dona={d.dona} />}
+              {aba === 'cadastro' && <FichaCadastral s={s} dona={d.dona} onMudou={carregar} />}
               {aba === 'whatsapp' && <WhatsappDoSalao salaoId={id} />}
               {aba === 'mensalidades' && <Mensalidades salao={id} onMudou={carregar} />}
               {aba === 'equipe' && (
@@ -484,7 +485,8 @@ function Entrega({ salaoId, nome, dona, onFechar }) {
 // 3.84: a ficha cadastral inteira, como está no banco: quem é, documento, contatos, endereços, plano e datas
 const dataBr = (v) => (v ? new Date(v).toLocaleDateString('pt-BR') : '—')
 const enderecoTexto = (e) => (e && typeof e === 'object' ? [e.address ?? e.logradouro, e.bairro, [e.city ?? e.cidade, e.uf].filter(Boolean).join('/'), e.cep].filter(Boolean).join(' · ') : '')
-function FichaCadastral({ s, dona }) {
+function FichaCadastral({ s, dona, onMudou }) {
+  const [trocando, setTrocando] = useState(false)
   const doc = s.documento_tipo === 'cpf' || (!s.cnpj && s.responsavel_cpf)
     ? (s.responsavel_cpf ? `CPF ${formatarCpf(s.responsavel_cpf)}` : '—')
     : (s.cnpj ? `CNPJ ${formatarCnpj(s.cnpj)}` : '—')
@@ -505,7 +507,12 @@ function FichaCadastral({ s, dona }) {
     ['Endereço do salão', [s.address, s.bairro, [s.city, s.uf].filter(Boolean).join('/'), s.cep].filter(Boolean).join(' · ')],
     ['Endereço fiscal', s.endereco_igual ? 'o mesmo do salão' : enderecoTexto(s.endereco_fiscal)],
     ['Ramo', s.ramo],
-    ['Endereço próprio', s.subdominio ? `${s.subdominio}.mimo.com.vc` : null],
+    ['Endereço próprio', s.tipo === 'autonoma' ? null : (
+      <span className="plat-ficha-endereco">
+        {s.subdominio ? `${s.subdominio}.mimo.com.vc` : <span className="muted">sem endereço</span>}
+        <button type="button" className="btn btn-ghost btn-mini" onClick={() => setTrocando(true)} data-teste="ficha-trocar-endereco"><Pencil size={13} aria-hidden="true" /> {s.subdominio ? 'Trocar' : 'Escolher'}</button>
+      </span>
+    )],
     ['Código (clientes) · equipe', [s.codigo, s.codigo_equipe].filter(Boolean).join(' · ')],
     ['Plano · agendas previstas', [{ autonoma: 'Autônoma', pro: 'Pro', promais: 'Pro+' }[s.plano] ?? s.plano, s.equipe_prevista ? `${s.equipe_prevista} ${Number(s.equipe_prevista) === 1 ? 'agenda' : 'agendas'}` : null].filter(Boolean).join(' · ')],
     ['A dona também atende', s.dona_atende ? 'sim' : 'não'],
@@ -517,8 +524,11 @@ function FichaCadastral({ s, dona }) {
     ['No guia de salões', s.aberto_no_guia ? 'sim' : 'não'],
   ]
   return (
-    <dl className="plat-ficha">
-      {linhas.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v || <span className="muted">—</span>}</dd></div>)}
-    </dl>
+    <>
+      <dl className="plat-ficha">
+        {linhas.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v || <span className="muted">—</span>}</dd></div>)}
+      </dl>
+      {trocando && <TrocarEndereco salao={s} onFechar={() => setTrocando(false)} onTrocou={() => { setTrocando(false); onMudou?.() }} />}
+    </>
   )
 }

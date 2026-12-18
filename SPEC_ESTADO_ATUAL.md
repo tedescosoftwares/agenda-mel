@@ -1880,3 +1880,19 @@ Só front. `CopilotoAbordagem.jsx`: componente `Selo` (`pa-selo enviado|entregue
 - Salão: `acoesDoHorario.js` (`pixDoSalao` com cache de 1 minuto, `podePedirSinal`, `sinalPedidoEm`, `pedirSinal`); botões `ags-pedir-sinal` (`FolhaDoHorario`, com a nota `ags-sinal-pedido`) e `quadro-pedir-sinal` (`QuadroDoDia`). A agenda da profissional (`AgendaDia`) não tem o botão.
 - Cliente: `ClienteAgendamento` mostra `agdt-sinal-pedido` (e esconde o "Pagar agora pelo app" genérico); `ClientePagamento` lê `sinal_pedido_em` numa consulta à parte (tolerante à falta da coluna) e usa `valorDoSinal`.
 - Demo: `pedir_sinal`; `mimo-demo-sinal-pedido=1` marca o pedido no horário `ap1`.
+
+## Evolução 5.115.0: desistir de pagar não é cancelamento, capa do salão e troca de endereço pela Plataforma
+
+**Desistir na tela de pagamento (migração 423).** Com o Pix obrigatório o horário nasce `aguardando_pagamento` e só vira horário marcado quando o Pix cai. "Desistir do horário" gravava `cancelado_por = 'cliente'`; como quase sempre faltavam menos de 24 h, abria a página de ciência ("Sobre o cancelamento em cima da hora"), contava um tardio na ficha e avisava a profissional de um horário que ela nunca viu.
+- `marca_quem_cancelou`: saindo de `aguardando_pagamento` para `cancelado` sem `cancelado_por`, grava `sistema` e `motivo_cancelamento = 'desistiu antes de pagar'` (a reserva vencida continua `reserva não paga`). Com isso `cancelou_tarde` é falso: sem ciência e sem marca na ficha.
+- `avisa_profissional_do_cancelamento`: sai sem avisar quando `old.status = 'aguardando_pagamento'` (os pedidos de aceite abertos continuam sendo fechados antes).
+- Conserto do passado, no fim da 423: reservas de salão com `pagamento_modo = 'obrigatorio'`, nunca pagas, "canceladas pela cliente" em até 20 min da criação, sem remarcação nem pedido de sinal, viram `sistema`, e a ciência aberta delas é anulada.
+- Ensaio `ensaio_desistir_de_pagar_nao_e_cancelamento.sql` (A desistência, B cancelamento de verdade continua abrindo a ciência, C reserva vencida, D regra do conserto).
+
+**Capa do salão.**
+- Cartão do salão na Início da cliente: com `.cliente-shell .home-salao-capa { height: auto }` a foto mandava na altura; foto em pé levava a moldura de 78 para 277 px. A foto (`.home-salao-foto`) agora é `position: absolute; inset: 0; object-fit: cover`.
+- `components/salao/CapaGerada.jsx` + `capa-gerada.css`: capa desenhada para quem não tem foto. Paleta escolhida pelo nome (`paletaDoNome`, 6 paletas), formas em SVG, inicial ao fundo, bairro/cidade em caixa alta e o nome por extenso (tamanho por faixa de comprimento, limitado pela largura e pela altura com `cqw`/`cqh`, até 3 linhas). `mini` mostra só as iniciais. Usada em `PaginaSalao` (página da cliente e página pública) e no cartão da Início.
+- Demo: `mimo-demo-sem-capa=1` tira as fotos do salão.
+
+**Trocar o endereço pela Plataforma.** A troca saiu do painel da dona na 4.67. `components/plataforma/TrocarEndereco.jsx` (botão `ficha-trocar-endereco` na ficha cadastral, modal `trocar-endereco`) chama `subdominio_definir`, que já aceitava a plataforma; o endereço antigo fica em `subdominios_antigos` e continua levando para o novo.
+

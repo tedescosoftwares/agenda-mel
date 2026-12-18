@@ -6,6 +6,7 @@ import LigarAvisos from '../../components/LigarAvisos'
 import ProximosHorarios from '../../components/ProximosHorarios'
 import BannerPromocoes from '../../components/BannerPromocoes'
 import { LembreteInstalar } from '../../components/InstalarApp'
+import CapaGerada from '../../components/salao/CapaGerada'
 import { supabase } from '../../lib/supabase'
 import { useAuth } from '../../context/AuthContext'
 import { SearchIcon } from '../../components/icons'
@@ -223,7 +224,7 @@ export default function ClienteHome() {
             <section key={ag.salao.id}>
               <Link to={`/cliente/salao/${ag.salao.id}`} className="card home-salao">
                 <span className="home-salao-capa">
-                  {s?.fotos?.[0] ? <img src={s.fotos[0]} alt="" /> : <span className="home-salao-sem-foto"><Store size={28} /></span>}
+                  {s?.fotos?.[0] ? <img className="home-salao-foto" src={s.fotos[0]} alt="" /> : <CapaGerada nome={ag.salao.nome} mini />}
                   {s?.logo_url && <img className="home-salao-logo" src={s.logo_url} alt="" />}
                 </span>
                 <span className="home-salao-corpo">

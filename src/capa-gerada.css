@@ -1,0 +1,24 @@
+/* 5.115: a capa desenhada com o nome do salão, para quem ainda não pôs foto */
+.capa-g { position: absolute; inset: 0; overflow: hidden; display: flex; align-items: center; color: #fff;
+  background: linear-gradient(125deg, var(--cg1) 0%, var(--cg1) 18%, var(--cg2) 100%); container-type: size; }
+.capa-g-arte { position: absolute; inset: 0; width: 100%; height: 100%; }
+.capa-g-letra { position: absolute; right: 4%; top: 50%; transform: translateY(-52%); font-weight: 800; line-height: 0.8;
+  font-size: 150cqh; color: #fff; opacity: 0.09; letter-spacing: -0.06em; user-select: none; }
+.capa-g-texto { position: relative; display: flex; flex-direction: column; gap: 0.5rem; padding: 0 7%; max-width: 78%; }
+.capa-g-linha { font-size: 0.72rem; font-weight: 600; letter-spacing: 0.18em; text-transform: uppercase; color: var(--cg-luz); }
+.capa-g-nome { font-weight: 700; line-height: 1.04; letter-spacing: -0.025em; font-size: clamp(1.5rem, min(9cqw, 21cqh), 3.6rem);
+  text-wrap: balance; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden;
+  text-shadow: 0 2px 18px rgba(20, 6, 30, 0.35); padding-bottom: 0.08em; }
+.capa-g.curto .capa-g-nome { font-size: clamp(1.8rem, min(11cqw, 26cqh), 4.4rem); }
+.capa-g.longo .capa-g-nome { font-size: clamp(1.25rem, min(7cqw, 14.5cqh), 2.8rem); }
+.capa-g.enorme .capa-g-nome { font-size: clamp(1.1rem, min(5.6cqw, 12cqh), 2.2rem); }
+.capa-g-fio { width: 54px; height: 4px; border-radius: 99px; background: var(--cg-luz); }
+
+/* a miniatura: só as iniciais */
+.capa-g.mini { justify-content: center; }
+.capa-g.mini .capa-g-sigla { position: relative; font-weight: 800; letter-spacing: -0.03em; font-size: clamp(1.3rem, 34cqw, 2.4rem); line-height: 1;
+  text-shadow: 0 2px 10px rgba(20, 6, 30, 0.3); }
+
+/* na página do salão o cartão de quem é sobe 46px por cima da capa: o nome se centra no que sobra à vista */
+.sal-capa > .capa-g { padding-bottom: 46px; }
+@media (min-width: 960px) { .sal-publico .sal-capa > .capa-g { padding-bottom: 0; } .sal-publico .sal-capa .capa-g-texto { max-width: 60%; } }

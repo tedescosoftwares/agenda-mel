@@ -3,6 +3,7 @@ import { MapPin, Clock, Store, BadgePercent, MessageCircle, Star, Wallet, Share2
 import ComoChegar from '../ComoChegar'
 import { StarIcon, InstagramIcon } from '../icons'
 import { iniciais } from '../../lib/booking'
+import CapaGerada from './CapaGerada'
 import { formatPreco, formatDuracao } from '../../lib/format'
 import { agruparPorCategoria, capaPadrao } from '../../lib/categorias'
 import { imagemDaCategoria } from '../../lib/catalogo'
@@ -106,7 +107,7 @@ export default function PaginaSalao({ pg, cats, modo = 'cliente', onAgendar, onC
           <div className="sal-capa-faixa" ref={faixa} onScroll={() => { const el = faixa.current; if (el) setFoto(Math.round(el.scrollLeft / Math.max(1, el.clientWidth))) }}>
             {fotos.map((f, i) => <img key={f} src={f} alt="" loading={i === 0 ? 'eager' : 'lazy'} />)}
           </div>
-        ) : <div className="sal-capa-vazia" aria-hidden="true"><Store size={56} strokeWidth={1.4} /></div>}
+        ) : <CapaGerada nome={s.nome} linha={local || null} />}
         <span className="sal-capa-veu" aria-hidden="true" />
         {fotos.length > 1 && (
           <div className="sal-capa-pontos">

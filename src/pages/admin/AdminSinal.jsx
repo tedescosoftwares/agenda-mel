@@ -94,7 +94,6 @@ export default function AdminSinal() {
   if (!d.liberado) return <AdminShell><div className="pxa"><section className="px-cartao"><h2>{NOME_PIX}</h2><p className="px-sub">Este recurso ainda não está disponível para o seu salão.</p></section></div></AdminShell>
 
   const s = d.sinal ?? {}
-  const taxa = d.taxa?.modo === 'fixo' ? `${formatCents(d.taxa.fixo_cents)} por pagamento` : `${String(d.taxa?.pct ?? 0).replace('.', ',')}% de cada pagamento`
   const pol = POLITICAS_DO_SALAO[s.politica] ?? POLITICAS_DO_SALAO.moderada
   const pronto = Boolean(d.termo_aceito_em) && Boolean(d.chave?.confere)
   const cobrando = d.no_ar && s.pagamento_modo !== 'nao'
@@ -188,7 +187,7 @@ export default function AdminSinal() {
               </Passo>
               <Passo n={3} titulo="Como cobrar e ligar" sub="Sinal ou serviço inteiro, e a sua política de devolução." estado="depois" />
             </section>
-            <ComoFunciona d={d} s={s} cobrando={false} taxa={taxa} />
+            <ComoFunciona d={d} s={s} cobrando={false} />
           </>
         )}
 
@@ -286,7 +285,7 @@ export default function AdminSinal() {
               </div>
             )}
 
-            {aba === 'ajuda' && <ComoFunciona d={d} s={s} cobrando={cobrando} taxa={taxa} />}
+            {aba === 'ajuda' && <ComoFunciona d={d} s={s} cobrando={cobrando} />}
           </>
         )}
         {pagando && mens && <PagarComSaldo salaoId={salao.id} dados={mens} onFechar={() => setPagando(false)} onPagou={ler} />}
@@ -402,38 +401,64 @@ function Passo({ n, titulo, sub, estado, children }) {
 // 5.105: o quadro que ensina a usar. Os dois jeitos (sinal e serviço inteiro) aparecem lado a lado, com o mesmo exemplo
 // de R$ 100,00, e o que está valendo fica marcado. 5.107: virou a aba "Como funciona" (e abre a tela de quem ainda
 // não ligou).
-function ComoFunciona({ d, s, cobrando, taxa }) {
+function ComoFunciona({ d, s, cobrando }) {
   const inteiro = s.sinal_modo !== 'fixo' && Number(s.sinal_pct) >= 100
-  const custos = [d.pix_tarifa_cents != null ? `${formatCents(d.pix_tarifa_cents)} por Pix recebido` : 'a tarifa do Pix', taxa, `${formatCents(d.saque_tarifa_cents)} por saque`]
+  const fixoMimo = d.taxa?.modo === 'fixo'
+  const pctMimo = `${String(d.taxa?.pct ?? 0).replace('.', ',')}%`
+  // o exemplo de R$ 100,00, com as tarifas de hoje (a mesma conta do simulador)
+  const ex = simularSinal(10000, d.taxa, d.pix_tarifa_cents ?? 0)
   return (
-    <section className="px-cartao px-guia" data-teste="pix-guia">
-      <h2>Como funciona</h2>
-      <ol className="px-roteiro">
-        <li><b>Você liga e escolhe</b><span>Sinal ou serviço inteiro, e a sua política de devolução.</span></li>
-        <li><b>A cliente marca e paga</b><span>O Pix aparece no app na hora, e ela lê a sua política antes de pagar.</span></li>
-        <li><b>O valor entra no seu saldo</b><span>Com as tarifas já descontadas, pagamento por pagamento.</span></li>
-        <li><b>Você saca para a sua chave Pix</b><span>Quando quiser. A MIMO analisa e aprova em até {PRAZO_DO_SAQUE_MIN} minutos.</span></li>
-      </ol>
-      <div className="px-jeitos">
-        <article className={cobrando && !inteiro ? 'on' : ''} data-teste="pix-guia-sinal">
-          <span className="px-jeito-icone"><HandCoins size={20} /></span>
-          <div><h3>Só um sinal {cobrando && !inteiro && <em>você usa hoje</em>}</h3>
-            <p>Ela paga uma parte ao marcar e o resto no atendimento. Bom para serviço longo e para se proteger de falta.</p>
-            <small>Serviço de R$ 100,00 com sinal de 30%: R$ 30,00 no app e R$ 70,00 no salão.</small></div>
-        </article>
-        <article className={cobrando && inteiro ? 'on' : ''} data-teste="pix-guia-inteiro">
-          <span className="px-jeito-icone"><Banknote size={20} /></span>
-          <div><h3>O serviço inteiro {cobrando && inteiro && <em>você usa hoje</em>}</h3>
-            <p>Ela paga tudo ao marcar. No dia é só atender: não sobra nada para cobrar no balcão.</p>
-            <small>Serviço de R$ 100,00: R$ 100,00 no app e nada no salão.</small></div>
-        </article>
-      </div>
-      <ul className="px-saber">
-        <li><b>Quanto custa</b><span>{custos[0]}, {custos[1]} e {custos[2]}. Você só paga quando recebe.</span></li>
-        <li><b>Devolução</b><span>É combinada e feita por você, direto com a cliente. A MIMO não devolve valores.</span></li>
-        <li><b>Quem prefere pagar no salão</b><span>Em “A cliente escolhe”, ela marca sem pagar pelo app e você não paga tarifa nenhuma nesse horário.</span></li>
-      </ul>
-    </section>
+    <div className="px-guia" data-teste="pix-guia">
+      <section className="px-cartao">
+        <h2>Como funciona, do começo ao fim</h2>
+        <ol className="px-roteiro">
+          <li><i><SlidersHorizontal size={18} /></i><b>Você decide o que cobrar</b><span>Um sinal ou o serviço inteiro, e o que acontece se a cliente cancelar.</span></li>
+          <li><i><QrCode size={18} /></i><b>A cliente marca e paga por Pix</b><span>O Pix aparece para ela na hora de marcar. Pagou, o horário fica confirmado.</span></li>
+          <li><i><Wallet size={18} /></i><b>O dinheiro entra no seu saldo</b><span>Na hora, já com as tarifas descontadas. Você vê pagamento por pagamento.</span></li>
+          <li><i><ArrowUpRight size={18} /></i><b>Você saca quando quiser</b><span>Vai por Pix para a sua chave. A MIMO analisa e aprova em até {PRAZO_DO_SAQUE_MIN} minutos.</span></li>
+        </ol>
+      </section>
+
+      <section className="px-cartao">
+        <h2>Quanto custa</h2>
+        <p className="px-sub">Você só paga quando recebe. Não tem mensalidade a mais nem taxa de adesão.</p>
+        <ul className="px-precos">
+          <li><i><QrCode size={18} /></i><b>{d.pix_tarifa_cents != null ? formatCents(d.pix_tarifa_cents) : 'tarifa do Pix'}</b><strong>por Pix recebido</strong><span>Valor fixo, igual para um Pix pequeno ou grande.</span></li>
+          <li><i><Percent size={18} /></i><b>{fixoMimo ? formatCents(d.taxa.fixo_cents) : pctMimo}</b><strong>{fixoMimo ? 'por pagamento' : 'de cada pagamento'}</strong><span>A taxa da MIMO por cobrar, confirmar e guardar o seu saldo.</span></li>
+          <li><i><ArrowUpRight size={18} /></i><b>{formatCents(d.saque_tarifa_cents)}</b><strong>por saque</strong><span>Não é por pagamento: juntar vários antes de sacar dilui esse valor.</span></li>
+        </ul>
+        {d.pix_tarifa_cents != null && (
+          <p className="px-exemplo"><b>Na prática:</b> de um pagamento de R$ 100,00, saem {formatCents(ex.pix)} do Pix e {formatCents(ex.mimo)} da MIMO. <b>Entram {formatCents(ex.fica)} no seu saldo.</b></p>
+        )}
+      </section>
+
+      <section className="px-cartao">
+        <h2>Os dois jeitos de cobrar</h2>
+        <div className="px-jeitos">
+          <article className={cobrando && !inteiro ? 'on' : ''} data-teste="pix-guia-sinal">
+            <span className="px-jeito-icone"><HandCoins size={20} /></span>
+            <div><h3>Só um sinal {cobrando && !inteiro && <em>você usa hoje</em>}</h3>
+              <p>A cliente paga uma parte ao marcar e o resto no atendimento. Protege você de falta sem pesar para ela.</p>
+              <small>Serviço de R$ 100,00 com sinal de 30%: <b>R$ 30,00 pelo app</b> e R$ 70,00 no salão.</small></div>
+          </article>
+          <article className={cobrando && inteiro ? 'on' : ''} data-teste="pix-guia-inteiro">
+            <span className="px-jeito-icone"><Banknote size={20} /></span>
+            <div><h3>O serviço inteiro {cobrando && inteiro && <em>você usa hoje</em>}</h3>
+              <p>A cliente paga tudo ao marcar. No dia é só atender, sem cobrar nada no balcão.</p>
+              <small>Serviço de R$ 100,00: <b>R$ 100,00 pelo app</b> e nada no salão.</small></div>
+          </article>
+        </div>
+      </section>
+
+      <section className="px-cartao">
+        <h2>Bom saber</h2>
+        <ul className="px-saber">
+          <li><i><ShieldCheck size={18} /></i><div><b>Devolução é com você</b><span>Se a cliente cancelar, você devolve direto para ela, conforme a política que escolheu. A MIMO não devolve valores.</span></div></li>
+          <li><i><HandCoins size={18} /></i><div><b>Cliente que prefere pagar no salão</b><span>Em “A cliente escolhe”, ela marca sem pagar pelo app, e esse horário não paga tarifa nenhuma.</span></div></li>
+          <li><i><KeyRound size={18} /></i><div><b>O saque vai só para a sua chave</b><span>A chave Pix é registrada uma vez, no mesmo CPF ou CNPJ do cadastro do salão.</span></div></li>
+        </ul>
+      </section>
+    </div>
   )
 }
 

@@ -51,6 +51,8 @@ begin
   perform set_config('request.jwt.claim.role', '', true); perform set_config('request.jwt.claim.sub', chefe::text, true);
   r := public.plataforma_sinal() -> 'resumo';
   if (r ->> 'saques_pagos_cents')::int <> 5102 then raise exception 'B: saques pagos: %', r; end if;
+  -- 421: a tarifa do saque concluído entra na receita da MIMO
+  if (r ->> 'saques_pagos')::int <> 1 or (r ->> 'saques_tarifa_cents')::int <> (select tarifa_cents from public.sinal_saques where salon_id = sal) or (r ->> 'saques_tarifa_cents')::int <= 0 then raise exception 'B: tarifa dos saques: %', r; end if;
   raise notice 'B o resumo conta os sinais dos últimos 30 dias (1 sinal, R$ 30,00, R$ 1,50 da MIMO) e os saques pagos (R$ 51,02); o aviso do saque abre /plataforma/sinal';
 
   -- C: o aviso do pedido de troca também abre a tela nova

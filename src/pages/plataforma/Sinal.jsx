@@ -70,7 +70,11 @@ export default function Sinal() {
         <Kpi Icon={ArrowDownToLine} cor={esperando.length ? 'ambar' : 'menta'} n={esperando.length} rotulo="Saques esperando você" sub={esperando.length ? `${reais(aEnviar)} a enviar` : 'nenhum na fila'} />
         <Kpi Icon={KeyRound} cor={nChaves ? 'ambar' : 'menta'} n={nChaves} rotulo="Chaves esperando você" sub={nChaves ? 'trocas e conferências' : 'nenhuma pendência'} />
         <Kpi Icon={Wallet} cor="roxo" n={reais(d.saldo_total_cents)} rotulo="Saldo dos salões" sub={`a pagar quando pedirem · ${cobrando.length} de ${liberados.length} cobrando`} />
-        <Kpi Icon={CircleDollarSign} cor="rosa" n={reais(r.mimo_cents)} rotulo="Parte da MIMO em 30 dias" sub={`${r.sinais ?? 0} ${Number(r.sinais) === 1 ? 'sinal' : 'sinais'} · ${reais(r.bruto_cents)} recebidos`} />
+        {/* 5.110 (421): a parte da MIMO soma a taxa de cada pagamento e a tarifa dos saques concluídos */}
+        <Kpi Icon={CircleDollarSign} cor="rosa" n={reais(Number(r.mimo_cents ?? 0) + Number(r.saques_tarifa_cents ?? 0))} rotulo="Parte da MIMO em 30 dias"
+          sub={r.saques_tarifa_cents != null
+            ? `${reais(r.mimo_cents)} de taxa (${r.sinais ?? 0} ${Number(r.sinais) === 1 ? 'pagamento' : 'pagamentos'}) + ${reais(r.saques_tarifa_cents)} de ${r.saques_pagos ?? 0} ${Number(r.saques_pagos) === 1 ? 'saque' : 'saques'}`
+            : `${r.sinais ?? 0} ${Number(r.sinais) === 1 ? 'sinal' : 'sinais'} · ${reais(r.bruto_cents)} recebidos`} />
       </div>
 
       <div className="abas plat-abas-linha sps-abas" role="tablist">

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { ArrowUpRight, BadgeCheck, Banknote, Check, ChevronRight, CircleAlert, CircleHelp, Clock, HandCoins, KeyRound, Landmark, LoaderCircle, Lock, Percent, QrCode, Receipt, ShieldCheck, SlidersHorizontal, Sparkles, Wallet } from 'lucide-react'
+import { ArrowUpRight, BadgeCheck, Banknote, Check, ChevronRight, CircleAlert, CircleHelp, Clock, HandCoins, KeyRound, Landmark, LoaderCircle, Lock, Percent, QrCode, Receipt, ShieldCheck, SlidersHorizontal, Sparkles, Wallet, X } from 'lucide-react'
 import AdminShell from '../../components/AdminShell'
 import PagarComSaldo, { dataCheia } from '../../components/PagarComSaldo'
 import { useAuth } from '../../context/AuthContext'
@@ -20,7 +20,7 @@ import '../../sinal-pix.css'
 const TIPOS = [['CPF', 'CPF'], ['CNPJ', 'CNPJ'], ['PHONE', 'Celular'], ['EMAIL', 'E-mail'], ['EVP', 'Chave aleatória']]
 const EXEMPLO = { CPF: '000.000.000-00', CNPJ: '00.000.000/0000-00', PHONE: '(13) 99999-0000', EMAIL: 'voce@email.com', EVP: 'a chave aleatória, com os traços' }
 const MODOS = [['obrigatorio', 'Só com Pix', 'O horário só fica guardado depois que o Pix cai.'], ['opcional', 'A cliente escolhe', 'Ela paga pelo app ou acerta com você no atendimento.'], ['nao', 'Não cobrar agora', 'A cobrança fica pausada. O saldo e o saque continuam.']]
-const SAQUE = { solicitado: ['Em análise', 'espera'], aguardando_aprovacao: ['Enviando', 'espera'], pago: ['Enviado', 'ok'], falhou: ['Não saiu', 'erro'], recusado: ['Não enviado', 'erro'] }
+const SAQUE = { solicitado: ['Em análise', 'espera'], aguardando_aprovacao: ['Enviando', 'espera'], pago: ['Concluído', 'ok'], falhou: ['Não saiu', 'erro'], recusado: ['Não enviado', 'erro'] }
 const docBonito = (d) => (String(d ?? '').length === 14 ? String(d).replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/, '$1.$2.$3/$4-$5') : String(d ?? '').replace(/^(\d{3})(\d{3})(\d{3})(\d{2})$/, '$1.$2.$3-$4'))
 const quando = (v) => new Date(v).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })
 const quandoCompleto = (v) => new Date(v).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })
@@ -34,6 +34,10 @@ const iniciais = (n) => String(n ?? '').trim().split(/\s+/).slice(0, 2).map((x) 
 const NOME_PLANO = { 1: 'Mensal', 6: 'Semestral', 12: 'Anual' }
 // 5.108: todo saque passa pela análise da MIMO; o prazo combinado é de até 15 minutos
 const PRAZO_DO_SAQUE_MIN = 15
+// 5.109: o saque resolvido continua no topo por um dia (concluído em verde; o que não saiu, com o motivo), até ela fechar
+const SAQUE_NO_TOPO_H = 24
+const CHAVE_VISTOS = 'mimo-saques-vistos'
+const vistosGuardados = () => { try { return JSON.parse(localStorage.getItem(CHAVE_VISTOS) || '[]') } catch { return [] } }
 const cobrancaDeHoje = (s) => (s.sinal_modo === 'fixo' && s.sinal_fixo_cents ? `Sinal de ${formatCents(s.sinal_fixo_cents)} por horário` : Number(s.sinal_pct) >= 100 ? 'Serviço inteiro' : `Sinal de ${s.sinal_pct}%`)
 
 export default function AdminSinal() {
@@ -49,6 +53,8 @@ export default function AdminSinal() {
   // 5.108 (419): a mensalidade da MIMO paga com o saldo. Sem a migração (ou sem assinatura), fica null e o quadro some
   const [mens, setMens] = useState(null)
   const [pagando, setPagando] = useState(false)
+  const [vistos, setVistos] = useState(vistosGuardados)   // saques resolvidos que ela já fechou no topo
+  const fecharSaque = (id) => setVistos((v) => { const n = [...v.filter((x) => x !== id), id].slice(-30); try { localStorage.setItem(CHAVE_VISTOS, JSON.stringify(n)) } catch { /* sem armazenamento */ } return n })
 
   const ler = useCallback(() => {
     if (!salao?.id) return
@@ -59,6 +65,15 @@ export default function AdminSinal() {
     })
   }, [salao?.id])
   useEffect(() => { ler() }, [ler])
+  // 5.109: com saque em processamento a tela se atualiza sozinha (a cada 20 s e ao voltar para o app): a situação
+  // muda quando a MIMO envia e quando confere que o Pix saiu
+  const temSaqueAndando = (d?.saques ?? []).some((q) => q.status === 'solicitado' || q.status === 'aguardando_aprovacao')
+  useEffect(() => {
+    const aoVoltar = () => { if (document.visibilityState === 'visible') ler() }
+    document.addEventListener('visibilitychange', aoVoltar)
+    const t = temSaqueAndando ? setInterval(() => { if (document.visibilityState === 'visible') ler() }, 20000) : null
+    return () => { document.removeEventListener('visibilitychange', aoVoltar); if (t) clearInterval(t) }
+  }, [ler, temSaqueAndando])
 
   const fazer = async (nome, f) => { setIndo(nome); setErro(''); setErroEm(nome === 'sinal' || nome === 'saque' ? nome : 'topo'); try { await f() } catch (e) { setErro(e.message) } finally { setIndo('') } }
   const erroDoSinal = (m) => { setErroEm('sinal'); setErro(m) }
@@ -88,7 +103,9 @@ export default function AdminSinal() {
   const comp = d.composicao
   const chega = d.saldo_cents - d.saque_tarifa_cents
   const noSaldo = new Set((comp?.sinais ?? []).map((m) => m.id))
-  const andando = saques.filter((q) => q.status === 'solicitado' || q.status === 'aguardando_aprovacao')
+  // no topo: os saques em processamento e, por um dia, os que acabaram de ser resolvidos (até ela fechar)
+  const noTopo = saques.filter((q) => q.status === 'solicitado' || q.status === 'aguardando_aprovacao'
+    || (q.resolvido_em && !vistos.includes(q.id) && Date.now() - new Date(q.resolvido_em).getTime() < SAQUE_NO_TOPO_H * 3600e3)).slice(0, 3)
   // as saídas do saldo, numa lista só: saques e mensalidades pagas com ele
   const saidas = [...saques.map((q) => ({ ...q, saque: true, quando: q.solicitado_em })), ...(d.usos ?? []).map((u) => ({ ...u, saque: false }))].sort((a, b) => new Date(b.quando) - new Date(a.quando))
   const padrao = d.ativo || extrato.length > 0 || saques.length > 0 ? 'resumo' : 'cobrar'
@@ -145,7 +162,7 @@ export default function AdminSinal() {
           </header>
         )}
         {erro && erroEm === 'topo' && <div className="alert alert-error" role="alert">{erro}</div>}
-        {pronto && andando.map((q) => <SaqueAndando key={q.id} q={q} chave={d.chave} />)}
+        {pronto && noTopo.map((q) => <SaqueNoTopo key={q.id} q={q} chave={d.chave} onFechar={() => fecharSaque(q.id)} />)}
 
         {!pronto && (
           <>
@@ -278,22 +295,59 @@ export default function AdminSinal() {
   )
 }
 
-// 5.108: o saque que ainda não saiu. Três marcos (pedido, análise da MIMO, Pix enviado) e o prazo combinado.
-function SaqueAndando({ q, chave }) {
+// 5.108: o saque no topo da tela. Três marcos (pedido, análise da MIMO, Pix enviado) e o prazo combinado.
+// 5.109 (420): só vira "concluído" quando a MIMO confere no Asaas que o Pix saiu; aí o quadro fica verde por um dia.
+// O que não saiu (recusado, ou o Pix falhou) aparece com o motivo e a notícia de que o valor voltou ao saldo.
+function SaqueNoTopo({ q, chave, onFechar }) {
   const [agora, setAgora] = useState(() => Date.now())
   useEffect(() => { const t = setInterval(() => setAgora(Date.now()), 30000); return () => clearInterval(t) }, [])
+  const hora = (v) => new Date(v).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })
+  const diaHora = (v) => (new Date(v).toDateString() === new Date(agora).toDateString() ? `hoje às ${hora(v)}` : quando(v))
+  const banco = chave?.banco ? `${chave.banco} · ` : ''
+  if (q.status === 'pago') return (
+    <section className="px-andando feito" data-teste="saque-concluido">
+      <div className="px-andando-topo">
+        <span className="px-pulso" aria-hidden="true"><Check size={22} strokeWidth={3} /></span>
+        <div>
+          <small>Saque concluído</small>
+          <strong>{formatCents(q.liquido_cents)} enviados para a sua chave Pix</strong>
+          <span>{banco}concluído {diaHora(q.resolvido_em)}</span>
+        </div>
+      </div>
+      <ol className="px-trilha">
+        <li className="feito"><i><Check size={13} strokeWidth={3} /></i><b>Pedido</b></li>
+        <li className="feito"><i><Check size={13} strokeWidth={3} /></i><b>Análise da MIMO</b></li>
+        <li className="feito"><i><Check size={13} strokeWidth={3} /></i><b>Pix enviado</b></li>
+      </ol>
+      <p>A MIMO conferiu que o Pix saiu. Se ele não aparecer na sua conta em alguns minutos, fale com o suporte.</p>
+      <button type="button" className="px-andando-x" onClick={onFechar} aria-label="Fechar este aviso"><X size={16} /></button>
+    </section>
+  )
+  if (q.status === 'recusado' || q.status === 'falhou') return (
+    <section className="px-andando ruim" data-teste="saque-nao-saiu">
+      <div className="px-andando-topo">
+        <span className="px-pulso" aria-hidden="true"><CircleAlert size={22} /></span>
+        <div>
+          <small>{q.status === 'recusado' ? 'Saque não enviado' : 'O Pix do saque não saiu'}</small>
+          <strong>{formatCents(q.valor_cents)} voltaram para o seu saldo</strong>
+          <span>{diaHora(q.resolvido_em)}</span>
+        </div>
+      </div>
+      <p>{q.nota ? <>Motivo: <b>{q.nota}</b>. </> : null}Nada foi descontado. Você pode pedir o saque de novo quando quiser.</p>
+      <button type="button" className="px-andando-x" onClick={onFechar} aria-label="Fechar este aviso"><X size={16} /></button>
+    </section>
+  )
   const enviando = q.status === 'aguardando_aprovacao'
   const min = Math.max(0, Math.floor((agora - new Date(q.solicitado_em).getTime()) / 60000))
   const noPrazo = min < PRAZO_DO_SAQUE_MIN
-  const hora = new Date(q.solicitado_em).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })
   return (
     <section className="px-andando" data-teste="saque-andando" aria-live="polite">
       <div className="px-andando-topo">
-        <span className="px-pulso" aria-hidden="true"><ArrowUpRight size={20} /></span>
+        <span className="px-pulso vivo" aria-hidden="true"><ArrowUpRight size={20} /></span>
         <div>
           <small>Saque em processamento</small>
           <strong>{formatCents(q.liquido_cents)} a caminho da sua chave Pix</strong>
-          <span>{chave?.banco ? `${chave.banco} · ` : ''}pedido às {hora}{min >= 1 ? ` · há ${min < 60 ? `${min} min` : `${Math.floor(min / 60)} h`}` : ''}</span>
+          <span>{banco}pedido às {hora(q.solicitado_em)}{min >= 1 ? ` · há ${min < 60 ? `${min} min` : `${Math.floor(min / 60)} h`}` : ''}</span>
         </div>
       </div>
       <ol className="px-trilha">
@@ -301,9 +355,11 @@ function SaqueAndando({ q, chave }) {
         <li className={enviando ? 'feito' : 'agora'}><i>{enviando ? <Check size={13} strokeWidth={3} /> : 2}</i><b>Análise da MIMO</b></li>
         <li className={enviando ? 'agora' : ''}><i>3</i><b>Pix enviado</b></li>
       </ol>
-      <p data-teste="saque-andando-prazo">{noPrazo
-        ? <>Todos os saques passam por uma análise da MIMO e são aprovados em até <b>{PRAZO_DO_SAQUE_MIN} minutos</b>. Você recebe um aviso quando o Pix sair.</>
-        : <>Está levando mais que os {PRAZO_DO_SAQUE_MIN} minutos de costume. O valor continua reservado para você e a equipe da MIMO já tem o pedido.</>}</p>
+      <p data-teste="saque-andando-prazo">{enviando
+        ? <>A MIMO aprovou o saque e o Pix está sendo enviado. Ele só aparece como concluído aqui depois que a MIMO confere que saiu.</>
+        : noPrazo
+          ? <>Todos os saques passam por uma análise da MIMO e são aprovados em até <b>{PRAZO_DO_SAQUE_MIN} minutos</b>. Você recebe um aviso em cada etapa.</>
+          : <>Está levando mais que os {PRAZO_DO_SAQUE_MIN} minutos de costume. O valor continua reservado para você e a equipe da MIMO já tem o pedido.</>}</p>
     </section>
   )
 }

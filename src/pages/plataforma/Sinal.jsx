@@ -101,9 +101,6 @@ function Saques({ esperando, resolvidos, indo, fazer, rpc, ler, confirmar, copia
     await chamar('sinal-pix', { acao: 'saque_enviar', saque: x.id }); await ler()
   })
   const conferir = (x) => fazer('conf:' + x.id, async () => { await chamar('sinal-pix', { acao: 'saque_conferir', saque: x.id }); await ler() })
-  const pagoPorFora = async (x) => {
-    if (await confirmar({ titulo: `Marcar ${reais(x.liquido_cents)} como pago?`, texto: `Use quando você já fez o Pix para ${x.salao} por fora (pelo app do Asaas ou do banco). O salão é avisado de que o saque foi enviado.`, ok: 'Já paguei' })) fazer('pago:' + x.id, async () => { await rpc('sinal_saque_resolver', { saque: x.id, novo_status: 'pago', nota_: 'pago por fora pela Plataforma' }); await ler() })
-  }
   const recusar = (x) => fazer('rec:' + x.id, async () => { await rpc('sinal_saque_resolver', { saque: x.id, novo_status: 'recusado', nota_: recusando?.motivo?.trim() || null }); setRecusando(null); await ler() })
 
   return (
@@ -112,7 +109,7 @@ function Saques({ esperando, resolvidos, indo, fazer, rpc, ler, confirmar, copia
         <ol className="sps-como">
           <li><span>1</span><div><b>Enviar pelo Asaas</b><small>Cria a transferência Pix para a chave registrada do salão, no valor já sem a tarifa do saque.</small></div></li>
           <li><span>2</span><div><b>Aprovar no app do Asaas</b><small>Com o código de segurança. Enquanto você não aprovar lá, o dinheiro não sai.</small></div></li>
-          <li><span>3</span><div><b>Conferir se já saiu</b><small>O saque vira Pago e o salão recebe o aviso. Fez o Pix por fora? Use "Já paguei por fora".</small></div></li>
+          <li><span>3</span><div><b>Conferir se já saiu</b><small>O saque só vira Pago quando o Asaas confirma que a transferência saiu. Aí o salão vê "Saque concluído" e recebe o aviso.</small></div></li>
         </ol>
       </Painel>
 
@@ -138,7 +135,6 @@ function Saques({ esperando, resolvidos, indo, fazer, rpc, ler, confirmar, copia
               <div className="pc-sinal-acoes">
                 {!noAsaas && <button type="button" className="btn btn-primary" onClick={() => enviar(x)} disabled={!!indo} data-teste="saque-enviar">{indo === 'env:' + x.id ? <LoaderCircle size={15} className="girando" /> : <Send size={15} />} Enviar pelo Asaas</button>}
                 {noAsaas && <button type="button" className="btn btn-primary" onClick={() => conferir(x)} disabled={!!indo} data-teste="saque-conferir">{indo === 'conf:' + x.id ? <LoaderCircle size={15} className="girando" /> : <RefreshCw size={15} />} Conferir se já saiu</button>}
-                <button type="button" className="btn btn-ghost" onClick={() => pagoPorFora(x)} disabled={!!indo} data-teste="saque-pago">Já paguei por fora</button>
                 <button type="button" className="plat-link" onClick={() => setRecusando({ id: x.id, motivo: '' })} disabled={!!indo}>Recusar</button>
               </div>
               {recusando?.id === x.id && <div className="pc-sinal-recusa">

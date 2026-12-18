@@ -44,7 +44,11 @@ begin
   perform set_config('request.jwt.claim.sub', chefe::text, true);
   r := public.plataforma_sinal() -> 'resumo';
   if (r ->> 'sinais')::int <> 1 or (r ->> 'bruto_cents')::int <> 3000 or (r ->> 'mimo_cents')::int <> 150 or (r ->> 'pix_cents')::int <> 199 or (r ->> 'saques_pagos_cents')::int <> 0 then raise exception 'B: resumo: %', r; end if;
-  perform public.sinal_saque_resolver((select id from public.sinal_saques where salon_id = sal), 'pago', null, null, 'pago por fora pela Plataforma');
+  -- 420: só conclui quem conferiu no Asaas (chave de serviço), e com a transferência criada
+  perform public.sinal_saque_resolver((select id from public.sinal_saques where salon_id = sal), 'aguardando_aprovacao', 'tra_ensaio_plat');
+  perform set_config('request.jwt.claim.sub', '', true); perform set_config('request.jwt.claim.role', 'service_role', true);
+  perform public.sinal_saque_resolver((select id from public.sinal_saques where salon_id = sal), 'pago');
+  perform set_config('request.jwt.claim.role', '', true); perform set_config('request.jwt.claim.sub', chefe::text, true);
   r := public.plataforma_sinal() -> 'resumo';
   if (r ->> 'saques_pagos_cents')::int <> 5102 then raise exception 'B: saques pagos: %', r; end if;
   raise notice 'B o resumo conta os sinais dos últimos 30 dias (1 sinal, R$ 30,00, R$ 1,50 da MIMO) e os saques pagos (R$ 51,02); o aviso do saque abre /plataforma/sinal';

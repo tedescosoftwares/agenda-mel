@@ -1837,3 +1837,13 @@ Só front. `CopilotoAbordagem.jsx`: componente `Selo` (`pa-selo enviado|entregue
 
 - `SimuladorDoSinal`: `.px-sim-topo` (valor em campo grande, atalhos de R$ 30, 50, 100 e 200), `.px-sim-fica` (resultado e o anel `.px-sim-anel`, um `conic-gradient` com `--voce` e `--pix` em porcentagem; mantém `data-teste="sinal-simular-barra"`), `.px-sim-saem` (tarifa do Pix e taxa da MIMO) e `.px-sim-saque`. Mesma conta de `simularSinal`; nada mudou no banco.
 - Modo escuro: `.px-sim-topo` é invertido de volta, como o topo da página.
+
+## Evolução 5.109.0 — saque conferido no Asaas e avisado em cada etapa (migração 420)
+
+- `sinal_saque_resolver`: `pago` só com `auth.role() = 'service_role'` e com transferência (`transfer` ou `transfer_id`); a Plataforma continua podendo `aguardando_aprovacao`, `solicitado`, `falhou` e `recusado`. Avisa a dona quando a situação muda: `saque_em_envio` ("Saque aprovado"), `saque_pago` ("Saque concluído"), `saque_falhou` ("Seu saque não saiu") e `saque_recusado`; repetir a mesma situação não avisa de novo.
+- `sinal_saque_pedir`: além da Plataforma (`saque_pedido`), avisa a dona (`saque_em_analise`, com o prazo de 15 minutos).
+- `push_regras`: `saque_em_analise`, `saque_em_envio`, `saque_falhou` (ligados).
+- Função `sinal-pix`: quando o Asaas responde `DONE`, grava com o cliente de serviço (`servico`); os outros estados continuam com o token de quem chamou. `pagamento-webhook` já usava o de serviço.
+- Plataforma (`Sinal.jsx`): sem "Já paguei por fora"; o passo 3 explica que só o Asaas conclui.
+- Salão (`AdminSinal.jsx`): `SaqueNoTopo` no lugar de `SaqueAndando`: `saque-andando` (em análise ou sendo enviado), `saque-concluido` (verde, por `SAQUE_NO_TOPO_H` = 24 h depois de `resolvido_em`) e `saque-nao-saiu` (recusado ou falhou); os resolvidos fecham no x (`localStorage` `mimo-saques-vistos`). A tela relê `sinal_painel` a cada 20 s enquanto há saque em processamento e ao voltar para o app. Rótulo do saque pago: "Concluído".
+- Demo: `mimo-demo-sinal` = `saque-enviando`, `saque-pago`, `saque-falhou`.

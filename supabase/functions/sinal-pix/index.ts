@@ -9,7 +9,8 @@
 //                                              conferência da Plataforma.
 //     saque_enviar    { saque }                a Plataforma: cria a transferência Pix do saque. Ela fica esperando a
 //                                              aprovação no app do Asaas (aprovação manual, de propósito).
-//     saque_conferir  { saque }                a Plataforma: relê a transferência (aprovada e paga? falhou?)
+//     saque_conferir  { saque }                a Plataforma: relê a transferência (aprovada e paga? falhou?). É o único
+//                                              jeito de concluir um saque, além do aviso de transferência do Asaas (420).
 //
 // O banco decide quem pode (sinal_chave_preparar, sinal_saque_dados) e guarda tudo; aqui é só a conversa com o Asaas.
 
@@ -96,14 +97,18 @@ Deno.serve(async (req) => {
           return json({ erro: `O Asaas não aceitou a transferência: ${msg}` }, 502)
         }
         const st = situacaoDoSaque(t?.status)
-        await quem.rpc('sinal_saque_resolver', { saque, novo_status: st, transfer: String(t?.id ?? ''), erro_: st === 'falhou' ? String(t?.failReason ?? t?.status ?? 'falhou') : null })
+        // 420: "pago" só entra com a chave de serviço, e só daqui (o Asaas acabou de dizer que a transferência saiu)
+        await (st === 'pago' ? servico : quem).rpc('sinal_saque_resolver', { saque, novo_status: st, transfer: String(t?.id ?? ''), erro_: st === 'falhou' ? String(t?.failReason ?? t?.status ?? 'falhou') : null })
         return json({ ok: true, status: st, transfer_id: t?.id ?? null, asaas: t?.status ?? null })
       }
 
       if (!q.transfer_id) return json({ ok: true, status: q.status, sem_transferencia: true })
       const t = await asaas(chavePai(), 'GET', `/transfers/${encodeURIComponent(String(q.transfer_id))}`)
       const st = situacaoDoSaque(t?.status)
-      if (st !== q.status) await quem.rpc('sinal_saque_resolver', { saque, novo_status: st, erro_: st === 'falhou' ? String(t?.failReason ?? t?.status ?? 'falhou') : null })
+      if (st !== q.status) {
+        const { error: eR } = await (st === 'pago' ? servico : quem).rpc('sinal_saque_resolver', { saque, novo_status: st, erro_: st === 'falhou' ? String(t?.failReason ?? t?.status ?? 'falhou') : null })
+        if (eR) return json({ erro: eR.message }, 500)
+      }
       return json({ ok: true, status: st, asaas: t?.status ?? null })
     }
 

@@ -130,6 +130,15 @@ function demoSinal() {
     _sinal.saques.unshift({ id: 'sq2', salon_id: 's1', salao: 'Studio Mel', valor_cents: 13463, tarifa_cents: 200, liquido_cents: 13263, status: 'solicitado', chave_tipo: 'CPF', chave: '11144477735', titular_nome: 'Mel Ramos Duarte', chave_banco: 'Banco Exemplo S.A.', solicitado_em: new Date(Date.now() - 4 * 60000).toISOString(), resolvido_em: null, nota: null, erro: null, transfer_id: null })
     _sinal.saldo_cents = 0
   }
+  // 5.109: as outras situações do saque no topo: "saque-enviando" (aprovado, o Pix saindo), "saque-pago" (concluído há
+  // 10 minutos) e "saque-falhou" (não saiu: o valor voltou ao saldo)
+  if (modo === 'saque-enviando' || modo === 'saque-pago' || modo === 'saque-falhou') {
+    const min = (m) => new Date(Date.now() - m * 60000).toISOString()
+    const st = modo === 'saque-enviando' ? 'aguardando_aprovacao' : modo === 'saque-pago' ? 'pago' : 'recusado'
+    _sinal.saques.unshift({ id: 'sq3', salon_id: 's1', salao: 'Studio Mel', valor_cents: 13463, tarifa_cents: 200, liquido_cents: 13263, status: st, chave_tipo: 'CPF', chave: '11144477735', titular_nome: 'Mel Ramos Duarte', chave_banco: 'Banco Exemplo S.A.',
+      solicitado_em: min(st === 'aguardando_aprovacao' ? 6 : 22), resolvido_em: st === 'aguardando_aprovacao' ? null : min(10), nota: st === 'recusado' ? 'a chave Pix mudou de titular' : null, erro: null, transfer_id: 'tra_demo2' })
+    if (st !== 'recusado') _sinal.saldo_cents = 0
+  }
   // "analise": termo aceito, e a chave informada espera a conferência da Plataforma (o banco não mostrou o titular)
   if (modo === 'analise') {
     _sinal.termo_aceito_em = ha(3)

@@ -130,8 +130,11 @@ begin
   perform public.sinal_saque_resolver(sq, 'solicitado', null, 'o Asaas recusou');
   if (select erro from public.sinal_saques where id = sq) <> 'o Asaas recusou' or not public.sinal_saque_travar(sq) then raise exception 'F: depois da recusa do Asaas devia dar para tentar de novo'; end if;
   perform public.sinal_saque_resolver(sq, 'aguardando_aprovacao', 'tra_ensaio_1');
+  -- 420: só conclui quem conferiu no Asaas (chave de serviço)
+  perform set_config('request.jwt.claim.sub', '', true); perform set_config('request.jwt.claim.role', 'service_role', true);
   perform public.sinal_saque_resolver(sq, 'pago');
   r := public.sinal_saque_resolver(sq, 'falhou', null, 'tarde demais');
+  perform set_config('request.jwt.claim.role', '', true); perform set_config('request.jwt.claim.sub', chefe::text, true);
   if not (r ->> 'repetido')::boolean or (select status || '/' || transfer_id from public.sinal_saques where id = sq) <> 'pago/tra_ensaio_1' then raise exception 'F: saque pago mudou depois'; end if;
   if (select count(*) from public.notifications where user_id = dona and kind = 'saque_pago') <> 1 or (select count(*) from public.notifications where user_id = dona and kind = 'saque_recusado') <> 1 then
     raise exception 'F: a dona não foi avisada'; end if;

@@ -1866,3 +1866,8 @@ Só front. `CopilotoAbordagem.jsx`: componente `Selo` (`pa-selo enviado|entregue
 
 - `ClienteHome`: `section.cx-heroi` (`data-teste="home-heroi"`) envolve `.cl-saudacao` e `.cl-busca`; o `LembreteInstalar` desceu para logo abaixo. A pergunta virou "O que você quer marcar hoje?".
 - `cliente-polimento.css`: `.cx-heroi`, altura máxima de `.promo-banner`/`.promo-slide` (260 px), `.notif-row`/`.notif-icone` (as novas com fundo e ícone em rosa).
+
+## Evolução 5.113.0 — Agenda, página da profissional e Perfil da cliente (só app)
+
+- `cliente-polimento.css`: `.abas` (pílula), `.ag-secao`/`.ag-lista`/`.ag-data*`, `.perfil-capa`/`.perfil-capa-ini`/`.perfil-cabeca` (cartão sobre a capa), `.servico-linha*`, `.prof-row`, `.cl-topo-capa`/`.cl-topo-corpo` (retrato com fundo e moldura), `.cl-numeros`, `.ajuste-icone`, `.dado-linha`. Nenhuma tela teve JSX alterado nesta versão.
+- `PaginaSalao` (página do salão, também pública) ficou de fora de propósito.

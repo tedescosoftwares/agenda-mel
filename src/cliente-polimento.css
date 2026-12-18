@@ -125,3 +125,48 @@
 .cliente-shell .notif-seta { margin-top: 10px; color: #c9bfcc; }
 .cx-heroi > * { min-width: 0; }
 .cliente-shell .cx-heroi .cl-busca { width: 100%; box-sizing: border-box; }
+
+/* 5.113: Agenda, página da profissional, lista de profissionais e Perfil */
+
+/* abas (Agenda e página da profissional): pílula clara, a escolhida em branco */
+.cliente-shell .content .abas { padding: 5px; gap: 4px; border-radius: 16px; background: #f1ecf3; border: 0; }
+.cliente-shell .content .abas > button, .cliente-shell .content .abas > a { border: 0; border-radius: 12px; padding: 10px 12px; font-size: 0.88rem; font-weight: 600; color: var(--cx-suave); background: transparent; }
+.cliente-shell .content .abas > .ativo, .cliente-shell .content .abas > .active, .cliente-shell .content .abas > [aria-selected="true"] { background: #fff; color: var(--cx-tinta); box-shadow: 0 1px 4px rgba(42, 24, 48, 0.12); }
+
+/* Agenda: a lista de horários */
+.cliente-shell .ag-secao { margin: 18px 2px 8px; font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--cx-suave); }
+.cliente-shell .ag-lista { display: grid; gap: 10px; }
+.cliente-shell .ag-lista > .card, .cliente-shell .ag-lista > a, .cliente-shell .ag-lista > div { border-radius: 20px; }
+.cliente-shell .ag-data { border-radius: 14px; }
+.cliente-shell .ag-data-dia { font-size: 1.35rem; font-weight: 700; letter-spacing: -0.02em; }
+.cliente-shell .ag-servico { font-weight: 600; color: var(--cx-tinta); }
+.cliente-shell .ag-preco { font-weight: 700; color: var(--cx-tinta); }
+.cliente-shell .ag-vazio { border-radius: 22px; padding: 28px 20px; }
+
+/* página da profissional: capa mais baixa, o nome num cartão por cima dela (como a página do salão) */
+.cliente-shell .perfil-capa { height: 190px; border-radius: 0 0 26px 26px; overflow: hidden; background: linear-gradient(135deg, #2a0b37 0%, #4a1160 100%); display: grid; place-items: center; }
+.cliente-shell .perfil-capa img { width: 100%; height: 100%; object-fit: cover; }
+.cliente-shell .perfil-capa-ini { width: 92px; height: 92px; border-radius: 50%; display: grid; place-items: center; font-size: 1.9rem; font-weight: 700; color: #4a1160; background: #ffd9e8; box-shadow: 0 0 0 6px rgba(255, 255, 255, 0.14); }
+.cliente-shell .perfil-cabeca { position: relative; margin: -34px 12px 14px; padding: 18px 18px 16px; border-radius: 22px; background: #fff; border: 1px solid var(--cx-fio); box-shadow: 0 10px 28px rgba(31, 32, 38, 0.1); }
+.cliente-shell .perfil-cabeca h2 { margin: 0 0 2px; font-size: 1.35rem; font-weight: 600; letter-spacing: -0.02em; color: var(--cx-tinta); }
+.cliente-shell .perfil-nota { margin: 6px 0 0; font-weight: 600; color: var(--cx-tinta); }
+
+/* linhas de serviço (página da profissional) e de profissional (lista) */
+.cliente-shell .servico-linha { border-radius: 18px; }
+.cliente-shell .servico-linha-foto { border-radius: 13px; }
+.cliente-shell .servico-linha-agendar { padding: 8px 14px; border-radius: 999px; background: #fff0f5; color: var(--cx-rosa-2); font-weight: 700; text-decoration: none; }
+.cliente-shell .prof-row { border-radius: 18px; }
+.cliente-shell .cliente-list > .prof-row + .prof-row { margin-top: 8px; }
+.cliente-shell .filtro-chips button, .cliente-shell .filtro-chips a { border-radius: 999px; font-weight: 600; }
+
+/* Perfil: capa no roxo da casa, os números em quadros, as linhas com ícone num quadro */
+.cliente-shell .cl-topo-capa { background: linear-gradient(135deg, #2a0b37 0%, #4a1160 100%); }
+.cliente-shell .cl-numeros > * { border-radius: 16px; }
+.cliente-shell .cl-numeros strong, .cliente-shell .cl-numeros b { font-weight: 700; letter-spacing: -0.02em; color: var(--cx-tinta); }
+.cliente-shell .ajuste-icone { width: 40px; height: 40px; border-radius: 13px; display: grid; place-items: center; color: var(--cx-rosa-2); background: #fff0f5; }
+.cliente-shell .ajuste-icone svg { width: 19px; height: 19px; }
+.cliente-shell .dado-linha { padding: 12px 0; }
+.cliente-shell .dado-linha + .dado-linha { border-top: 1px dashed #e9e2ec; }
+/* o retrato do Perfil fica por cima da capa, com fundo próprio (sobre o roxo as iniciais sumiam) */
+.cliente-shell .cl-topo-corpo { position: relative; z-index: 1; }
+.cliente-shell .cl-topo-corpo > :first-child { position: relative; background: #ffe9f1; border-radius: 22px; box-shadow: 0 0 0 4px #fff, 0 8px 22px rgba(31, 32, 38, 0.14); }

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import ClienteShell from '../../components/ClienteShell'
 import AvaliarModal from '../../components/AvaliarModal'
-import { formatCents, textoPoliticaDoSalao } from '../../lib/pagamento'
+import { formatCents, textoPoliticaDoSalao, valorDoSinal } from '../../lib/pagamento'
 import { supabase } from '../../lib/supabase'
 import { useAuth } from '../../context/AuthContext'
 import { useDialogo } from '../../context/DialogoContext'
@@ -219,8 +219,17 @@ export default function ClienteAgendamento() {
         </div>
       )}
 
+      {/* 5.114 (422): o salão pediu o sinal deste horário: a cliente vê o pedido em destaque e paga daqui */}
+      {podeMexer && a.sinal_pedido_em && !(a.pago_cents > 0) && regras?.modelo === 'mimo' && regras.modo !== 'nao' && (
+        <div className="cx-pedido" data-teste="agdt-sinal-pedido">
+          <span className="cx-pedido-icone"><Wallet size={20} /></span>
+          <div><strong>{salao?.name ?? 'O salão'} pediu o sinal deste horário</strong><span>São {formatCents(valorDoSinal(regras, a.price_cents ?? 0))} por Pix, pelo app, para garantir a sua vaga. O restante você paga no atendimento.</span></div>
+          <Link className="btn btn-primary btn-block" to={`/cliente/pagamento/${a.id}`}>Pagar o sinal</Link>
+        </div>
+      )}
+
       <div className="agdt-acoes">
-        {podeMexer && regras && regras.modo !== 'nao' && a.pago_cents === 0 && a.status !== 'aguardando_pagamento' && (
+        {podeMexer && regras && regras.modo !== 'nao' && a.pago_cents === 0 && a.status !== 'aguardando_pagamento' && !(a.sinal_pedido_em && regras.modelo === 'mimo') && (
           <Link className="btn btn-primary btn-block" to={`/cliente/pagamento/${a.id}`}><Wallet size={16} /> Pagar agora pelo app</Link>
         )}
         {podeMexer && !troca && a.service_id && regras?.permite_remarcar !== false && (

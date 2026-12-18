@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react'
-import { Check, Ban, UserX, CalendarClock, MessageCircle, X, RotateCcw, Clock, Sparkles, Phone, Hourglass, Move, CircleDollarSign } from 'lucide-react'
+import { Check, Ban, UserX, CalendarClock, MessageCircle, X, RotateCcw, Clock, Sparkles, Phone, Hourglass, Move, CircleDollarSign, HandCoins } from 'lucide-react'
 import Portal from '../Portal'
 import { useDialogo } from '../../context/DialogoContext'
 import { formatPreco } from '../../lib/format'
-import { informarValor, faltaValor, textoDoValor, concluirHorario, marcarFalta, cancelarHorario, decidirPedido, perdoarFalta, jaComecou, passouDaTolerancia, ativo, zapDaCliente, aindaCorrige, naoVeioDepois } from '../../lib/acoesDoHorario'
+import { informarValor, faltaValor, textoDoValor, concluirHorario, marcarFalta, cancelarHorario, decidirPedido, perdoarFalta, jaComecou, passouDaTolerancia, ativo, zapDaCliente, aindaCorrige, naoVeioDepois, pixDoSalao, podePedirSinal, pedirSinal, sinalPedidoEm } from '../../lib/acoesDoHorario'
 import { useAuth } from '../../context/AuthContext'
 import { corDa, primeiroNome, iniciais, rotuloLongo } from './agendaComum'
 import { LinhaDoTempo } from '../QuadroDoDia'
@@ -23,8 +23,18 @@ const ESTADO = {
 }
 
 export default function FolhaDoHorario({ a, dia, profs, onFechar, onRemarcar, onMudou, completo = false, salaoId = null }) {
-  const { confirmar, pedirValor } = useDialogo()
-  const { mestre } = useAuth()
+  const { confirmar, pedirValor, avisar } = useDialogo()
+  const { mestre, salao } = useAuth()
+  // 5.114 (422): o salão que cobra pelo Pix pelo app pode pedir o sinal deste horário já marcado
+  const [pix, setPix] = useState(null)
+  const [pedidoEm, setPedidoEm] = useState(null)
+  useEffect(() => {
+    if (!podePedirSinal(a)) return
+    let vivo = true
+    pixDoSalao(salaoId ?? salao?.id).then((r) => { if (vivo) setPix(r) })
+    sinalPedidoEm(a).then((v) => { if (vivo) setPedidoEm(v) })
+    return () => { vivo = false }
+  }, [a.id]) // eslint-disable-line react-hooks/exhaustive-deps
   const [indo, setIndo] = useState(false)
   const [erro, setErro] = useState('')
   const [agora, setAgora] = useState(() => Date.now())
@@ -99,6 +109,8 @@ export default function FolhaDoHorario({ a, dia, profs, onFechar, onRemarcar, on
           {a.status === 'confirmado' && passouDaTolerancia(a, d, 15, agora) && <button type="button" className="ags-acao" disabled={indo} onClick={() => agir(() => marcarFalta(a, confirmar))}><UserX size={18} /> Não veio</button>}
           {a.status === 'faltou' && <button type="button" className="ags-acao" disabled={indo} onClick={() => agir(() => perdoarFalta(a))}><RotateCcw size={18} /> Perdoar a falta</button>}
           {ativo(a) && !a.comanda_id && <button type="button" className="ags-acao" disabled={indo} onClick={() => { onFechar(); onRemarcar(a) }}><CalendarClock size={18} /> Remarcar</button>}
+          {pix && podePedirSinal(a) && <button type="button" className="ags-acao" disabled={indo} data-teste="ags-pedir-sinal" onClick={() => agir(() => pedirSinal(a, confirmar, pix, avisar))}><HandCoins size={18} /> {pedidoEm ? 'Pedir o sinal de novo' : 'Pedir sinal'}</button>}
+          {pix && podePedirSinal(a) && pedidoEm && <p className="muted ags-folha-nota" data-teste="ags-sinal-pedido">Sinal pedido em {new Date(pedidoEm).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}. Ela ainda não pagou.</p>}
           {zapDaCliente(a) && <a className="ags-acao" href={zapDaCliente(a)} target="_blank" rel="noopener noreferrer"><MessageCircle size={18} /> Mandar WhatsApp</a>}
           {a.status === 'confirmado' && !a.comanda_id && <button type="button" className="ags-acao nao" disabled={indo} onClick={() => agir(() => cancelarHorario(a, confirmar))}><X size={18} /> Cancelar horário</button>}
           {corrige && <button type="button" className="ags-acao" disabled={indo} data-teste="ags-nao-veio-depois" onClick={() => agir(() => naoVeioDepois({ ...a, date: a.date ?? d }, confirmar))}><UserX size={18} /> Não veio</button>}

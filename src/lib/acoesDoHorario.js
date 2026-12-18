@@ -1,5 +1,6 @@
 import { supabase } from './supabase'
 import { formatarCents } from './indicacao'
+import { valorDoSinal } from './pagamento'
 
 // 4.0: as ações sobre um horário, num lugar só (o quadro da Agenda no computador, a lista do celular e a folha de
 // ações). As mesmas regras da AgendaDia: concluir oferece o crédito de indicação; não veio e cancelar pedem
@@ -158,6 +159,36 @@ export async function naoVeioDepois(a, confirmar) {
   if (!ok) return desistiu
   const { error } = await supabase.rpc('dar_baixa', { appt: a.id, resultado: 'nao_veio' })
   return error ? falhou(error) : { ok: true }
+}
+
+// 5.114 (migração 422): pedir o sinal de um horário que já estava marcado. O salão precisa estar cobrando pelo Pix
+// pelo app; a cliente precisa ter conta (sem conta ela não paga pelo app). O horário não é cancelado se ela não pagar.
+const _pix = {}
+export async function pixDoSalao(salaoId) {
+  if (!salaoId) return null
+  if (_pix[salaoId] && Date.now() - _pix[salaoId].em < 60000) return _pix[salaoId].r
+  let r = null
+  try { const { data } = await supabase.rpc('pagamento_do_salao', { salao: salaoId }); r = data?.modelo === 'mimo' && data.modo !== 'nao' ? data : null } catch { r = null }
+  _pix[salaoId] = { r, em: Date.now() }
+  return r
+}
+export const podePedirSinal = (a) => ativo(a) && !a.comanda_id && Boolean(a.client_id) && !(Number(a.pago_cents ?? 0) > 0) && precoCents(a) > 0
+// quando o sinal foi pedido (null = nunca, ou o banco ainda não tem a 422)
+export async function sinalPedidoEm(a) {
+  try { const { data, error } = await supabase.from('appointments').select('sinal_pedido_em').eq('id', a.id).maybeSingle(); return error ? null : data?.sinal_pedido_em ?? null } catch { return null }
+}
+export async function pedirSinal(a, confirmar, regras, avisar) {
+  const valor = valorDoSinal(regras, precoCents(a))
+  const ok = await confirmar({
+    titulo: `Pedir o sinal de ${formatarCents(valor)}?`,
+    texto: `${nome(a)} recebe um aviso com o link para pagar por Pix pelo app. O horário continua valendo mesmo se ela não pagar: quem decide é você.`,
+    ok: 'Pedir o sinal',
+  })
+  if (!ok) return desistiu
+  const { error } = await supabase.rpc('pedir_sinal', { appt: a.id })
+  if (error) return { ok: false, erro: semFuncao(error) ? 'Para pedir o sinal, o banco precisa da atualização 422 (opção B do .bat).' : error.message }
+  if (avisar) await avisar({ titulo: 'Sinal pedido', texto: `${nome(a)} foi avisada. Quando ela pagar, o horário aparece como "sinal pago" e o valor entra no seu saldo.` })
+  return { ok: true }
 }
 
 export async function perdoarFalta(a) {

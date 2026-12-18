@@ -170,3 +170,11 @@
 /* o retrato do Perfil fica por cima da capa, com fundo próprio (sobre o roxo as iniciais sumiam) */
 .cliente-shell .cl-topo-corpo { position: relative; z-index: 1; }
 .cliente-shell .cl-topo-corpo > :first-child { position: relative; background: #ffe9f1; border-radius: 22px; box-shadow: 0 0 0 4px #fff, 0 8px 22px rgba(31, 32, 38, 0.14); }
+
+/* 5.114: o pedido de sinal do salão, no horário marcado */
+.cx-pedido { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 12px 14px; align-items: start; padding: 16px; border-radius: 20px; border: 1.5px solid #f9bcd2; background: linear-gradient(135deg, #fff 0%, #fff5f8 100%); }
+.cx-pedido-icone { width: 42px; height: 42px; border-radius: 14px; display: grid; place-items: center; color: #fff; background: linear-gradient(135deg, #ff4d8d, #d4124f); }
+.cx-pedido > div { display: grid; gap: 3px; }
+.cx-pedido strong { font-size: 0.98rem; font-weight: 600; color: #24102e; }
+.cx-pedido span { font-size: 0.86rem; line-height: 1.45; color: #7d7486; }
+.cx-pedido .btn { grid-column: 1 / -1; }

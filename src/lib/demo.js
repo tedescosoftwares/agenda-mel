@@ -244,6 +244,7 @@ const AVISOS_PRO = [
   { id: 'np3', user_id: UID, kind: 'agendamento_cancelado', title: 'Horário cancelado', body: 'Carla Mendes cancelou a manicure de sexta às 14:00.', action_url: '/pro/agenda', created_at: new Date(Date.now() - 26 * 3600e3).toISOString(), read_at: new Date().toISOString() },
   { id: 'np4', user_id: UID, kind: 'recado', title: 'Studio Mel: Produtos novos chegaram', body: 'Chegou a linha nova de esmaltes em gel. Está no armário da sala 2.', data: { remetente: 'Studio Mel' }, created_at: new Date(Date.now() - 3 * 86400e3).toISOString(), read_at: new Date().toISOString() },
 ]
+try { if (typeof localStorage !== 'undefined' && localStorage.getItem('mimo-demo-sinal-pedido') === '1') { const h = agendamentos.find((x) => x.id === 'ap1'); if (h) h.sinal_pedido_em = new Date(Date.now() - 3600e3).toISOString() } } catch { /* sem armazenamento */ }
 const avisos = PAPEL === 'profissional' ? AVISOS_PRO : [
   { id: 'n1', user_id: UID, kind: 'agendamento_confirmado', title: 'Agendamento confirmado', body: 'Corte feminino · ' + mais(9) + ' às 10:30', created_at: new Date(Date.now() - 3600e3).toISOString(), read_at: null },
   { id: 'n2', user_id: UID, kind: 'lembrete_agendamento', title: 'Lembrete', body: 'Seu horário é amanhã às 14:00.', created_at: new Date(Date.now() - 86400e3).toISOString(), read_at: null },
@@ -888,6 +889,8 @@ const RPC = {
   // 5.97.0: o Sinal por Pix recebido pela MIMO (em teste). O estado do demo mora em demoSinal(), mais abaixo.
   sinal_liberado: () => demoSinal().liberado,
   sinal_painel: () => painelDoSinal(),
+  // 5.114 (422): pedir o sinal de um horário já marcado
+  pedir_sinal: ({ appt } = {}) => { const h = agendamentos.find((x) => x.id === appt) ?? {}; h.sinal_pedido_em = new Date().toISOString(); return { ok: true, valor_cents: Math.round((h.price_cents ?? 0) * 0.3), pedido_em: h.sinal_pedido_em } },
   // 5.108 (419): a mensalidade paga com o saldo do Pix pelo app
   assinatura_pelo_saldo: () => { const x = demoSinal(); if (!x.liberado) return { disponivel: false }
     const base = new Date(Date.now() + 9 * 86400e3); const ate = (m) => { const d = new Date(base); d.setMonth(d.getMonth() + m); return d.toISOString().slice(0, 10) }

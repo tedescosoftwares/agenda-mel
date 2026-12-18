@@ -38,6 +38,7 @@ export default function ClientePagamento() {
   const [erro, setErro] = useState('')
   const [copiado, setCopiado] = useState(false)
   const [restante, setRestante] = useState(null)
+  const [sinalPedido, setSinalPedido] = useState(false)   // 5.114 (422): o salão pediu o sinal deste horário já marcado
   const [comanda, setComanda] = useState(null)   // o fechamento no balcão, quando já houve (comprovante_da_comanda)
   const [estado, setEstado] = useState('carregando')   // carregando | resumo | cpf | gerando | aguardando | pago | expirado | erro
   const canvas = useRef(null)
@@ -58,6 +59,8 @@ export default function ClientePagamento() {
       if (!vivo) return
       setItens(it ?? [])
       setRegras(r ?? null)
+      // consulta à parte: antes da migração 422 a coluna não existe, e o erro não pode derrubar a tela
+      supabase.from('appointments').select('sinal_pedido_em').eq('id', data.id).maybeSingle().then(({ data: sp, error: eSp }) => { if (vivo && !eSp) setSinalPedido(Boolean(sp?.sinal_pedido_em)) }, () => {})
       // pago: comprovante do pagamento; devolvido (ou devolvendo): comprovante da devolução
       // se o salão já fechou a visita, o comprovante do sinal mostra também como o resto foi pago
       const { data: cm } = await supabase.from('comandas').select('id').eq('status', 'fechada').or(`appointment_id.eq.${data.id},appointment_ids.cs.{${data.id}}`).limit(1).maybeSingle()
@@ -140,7 +143,7 @@ export default function ClientePagamento() {
   const doSalao = regras?.modelo === 'mimo'
   // 5.98.0: nesse modelo o sinal pode ser um valor fixo ou qualquer porcentagem; a conta é a do banco (sinal só para o
   // horário que espera o pagamento; pagar depois é o valor inteiro)
-  const previa = doSalao && total > 0 ? (a?.status === 'aguardando_pagamento' ? valorDoSinal(regras, total) : total) : null
+  const previa = doSalao && total > 0 ? (a?.status === 'aguardando_pagamento' || sinalPedido ? valorDoSinal(regras, total) : total) : null
   const pct = pg?.sinal_pct ?? (previa != null ? Math.max(1, Math.min(100, Math.round(previa * 100 / total))) : regras?.sinal_pct ?? 100)
   const agora = pg?.valor_cents ?? previa ?? (total > 0 ? Math.max(100, Math.round(total * pct / 100)) : 0)
   const resto = Math.max(0, total - agora)

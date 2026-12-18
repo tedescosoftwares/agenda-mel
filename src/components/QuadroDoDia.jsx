@@ -9,7 +9,7 @@ import { agruparPorCategoria, bate } from '../lib/categorias'
 import Avatar from './Avatar'
 import AvaliacoesDaProfissional from './AvaliacoesDaProfissional'
 import RemarcarHorario from './agenda/RemarcarHorario'
-import { informarValor, faltaValor, textoDoValor, concluirHorario, marcarFalta, perdoarFalta, jaComecou, passouDaTolerancia, zapDaCliente, moverNoBanco, pedeAviso, concluiuSozinho, naoVeioDepois } from '../lib/acoesDoHorario'
+import { informarValor, faltaValor, textoDoValor, concluirHorario, marcarFalta, perdoarFalta, jaComecou, passouDaTolerancia, zapDaCliente, moverNoBanco, pedeAviso, concluiuSozinho, naoVeioDepois, pixDoSalao, podePedirSinal, pedirSinal, sinalPedidoEm } from '../lib/acoesDoHorario'
 
 // O quadro do dia (103): uma coluna por profissional, as horas descendo,
 // cada horário é um cartão que se arrasta para outra hora ou outra
@@ -43,7 +43,7 @@ const rotuloDia = (iso) => { const d = new Date(iso + 'T12:00:00'); const t = `$
 
 export default function QuadroDoDia({ dia, agenda, semana = [], onTrocarDia, profs, horas, servicos, cats, clientes, salaoId, onAbrirComanda, onMudou, modo = 'pdv', jornada = null, bloqueios = null, onAbrirBloqueio = null, onFecharHorario = null, todasProfs = null }) {
   const ehAgenda = modo === 'agenda'
-  const { confirmar, pedirValor } = useDialogo()
+  const { confirmar, pedirValor, avisar } = useDialogo()
   const [agora, setAgora] = useState(() => new Date())
   useEffect(() => { const t = setInterval(() => setAgora(new Date()), 60000); return () => clearInterval(t) }, [])
   const [arrastando, setArrastando] = useState(null)      // id do cartão no ar
@@ -61,6 +61,16 @@ export default function QuadroDoDia({ dia, agenda, semana = [], onTrocarDia, pro
     concluiuSozinho({ ...aberto, date: aberto.date ?? dia }, { semPrazo: Boolean(mestre) }).then((r) => { if (vivo && r) setCorrigivel({ id: aberto.id, sozinho: r.sozinho }) }, () => {})
     return () => { vivo = false }
   }, [aberto, mestre]) // eslint-disable-line react-hooks/exhaustive-deps
+  // 5.114 (422): pedir o sinal do horário já marcado (só com o Pix pelo app cobrando)
+  const [pix, setPix] = useState(null)
+  const [pedidoEm, setPedidoEm] = useState(null)   // { id, em }
+  useEffect(() => {
+    if (!aberto || !podePedirSinal(aberto)) return
+    let vivo = true
+    pixDoSalao(salaoId).then((r) => { if (vivo) setPix(r) })
+    sinalPedidoEm(aberto).then((v) => { if (vivo) setPedidoEm({ id: aberto.id, em: v }) })
+    return () => { vivo = false }
+  }, [aberto?.id]) // eslint-disable-line react-hooks/exhaustive-deps
   const [adicionarEm, setAdicionarEm] = useState(null)    // horário que vai ganhar mais um serviço
   const [erro, setErro] = useState('')
   const [ocupado, setOcupado] = useState(false)
@@ -354,6 +364,7 @@ export default function QuadroDoDia({ dia, agenda, semana = [], onTrocarDia, pro
                 aberto.status === 'confirmado' && passouDaTolerancia(aberto, dia) && <button key="f" type="button" className="btn btn-ghost" disabled={ocupado} onClick={() => acao(() => marcarFalta(aberto, confirmar))}><UserX size={15} /> Não veio</button>,
                 aberto.status === 'faltou' && <button key="p" type="button" className="btn btn-ghost" disabled={ocupado} onClick={() => acao(() => perdoarFalta(aberto))}><RotateCcw size={15} /> Perdoar a falta</button>,
                 vivo && <button key="r" type="button" className="btn btn-ghost" onClick={() => { setRemarcando(aberto); setAberto(null) }}><CalendarClock size={15} /> Remarcar</button>,
+                ehAgenda && pix && podePedirSinal(aberto) && <button key="ps" type="button" className="btn btn-ghost" disabled={ocupado} data-teste="quadro-pedir-sinal" title={pedidoEm?.id === aberto.id && pedidoEm.em ? 'Sinal já pedido: ela ainda não pagou' : undefined} onClick={() => acao(() => pedirSinal(aberto, confirmar, pix, avisar))}><CircleDollarSign size={15} /> {pedidoEm?.id === aberto.id && pedidoEm.em ? 'Pedir o sinal de novo' : 'Pedir sinal'}</button>,
                 zapDaCliente(aberto) && <a key="w" className="btn btn-ghost" href={zapDaCliente(aberto)} target="_blank" rel="noopener noreferrer"><MessageCircle size={15} /> WhatsApp</a>,
                 aberto.status === 'concluido' && sozinho === aberto.id && <button key="s" type="button" className="btn btn-ghost" disabled={ocupado} data-teste="quadro-nao-veio-depois" onClick={() => acao(() => naoVeioDepois({ ...aberto, date: aberto.date ?? dia }, confirmar))}><UserX size={15} /> Não veio</button>,
                 vivo && <button key="a" type="button" className="btn btn-ghost" onClick={() => { setAdicionarEm(aberto); setAberto(null) }}><Plus size={15} /> Adicionar serviço</button>,

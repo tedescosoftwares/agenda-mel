@@ -1871,3 +1871,12 @@ Só front. `CopilotoAbordagem.jsx`: componente `Selo` (`pa-selo enviado|entregue
 
 - `cliente-polimento.css`: `.abas` (pílula), `.ag-secao`/`.ag-lista`/`.ag-data*`, `.perfil-capa`/`.perfil-capa-ini`/`.perfil-cabeca` (cartão sobre a capa), `.servico-linha*`, `.prof-row`, `.cl-topo-capa`/`.cl-topo-corpo` (retrato com fundo e moldura), `.cl-numeros`, `.ajuste-icone`, `.dado-linha`. Nenhuma tela teve JSX alterado nesta versão.
 - `PaginaSalao` (página do salão, também pública) ficou de fora de propósito.
+
+## Evolução 5.114.0 — pedir o sinal de um horário já marcado (migração 422)
+
+- `appointments.sinal_pedido_em` e `sinal_pedido_por`. `pedir_sinal(appt)`: admin do salão ou a profissional do horário; exige `sinal_modelo_do_salao = 'mimo'` e `pagamento_modo <> 'nao'`, status `pendente`/`confirmado`, horário futuro, `pago_cents = 0`, `client_id`, `price_cents > 0` e 12 horas desde o último pedido. Atualiza com `silenciar_gatilho()` e chama `notificar(cliente, 'sinal_pedido', …, '/cliente/pagamento/<id>')`. Devolve `{ ok, valor_cents, pedido_em }`.
+- `pagamento_preparar`: o sinal (porcentagem ou valor fixo) vale quando `status = 'aguardando_pagamento'` **ou** `sinal_pedido_em is not null`; nos outros casos continua o valor inteiro. O prazo do pagamento de um horário já marcado segue sendo a hora do atendimento.
+- `montar_texto_whatsapp`: `sinal_pedido` leva o link `app_base()/cliente/pagamento/<id>`. `push_regras` e `whatsapp_regras` ganham `sinal_pedido` (ligado; respeita o silêncio).
+- Salão: `acoesDoHorario.js` (`pixDoSalao` com cache de 1 minuto, `podePedirSinal`, `sinalPedidoEm`, `pedirSinal`); botões `ags-pedir-sinal` (`FolhaDoHorario`, com a nota `ags-sinal-pedido`) e `quadro-pedir-sinal` (`QuadroDoDia`). A agenda da profissional (`AgendaDia`) não tem o botão.
+- Cliente: `ClienteAgendamento` mostra `agdt-sinal-pedido` (e esconde o "Pagar agora pelo app" genérico); `ClientePagamento` lê `sinal_pedido_em` numa consulta à parte (tolerante à falta da coluna) e usa `valorDoSinal`.
+- Demo: `pedir_sinal`; `mimo-demo-sinal-pedido=1` marca o pedido no horário `ap1`.

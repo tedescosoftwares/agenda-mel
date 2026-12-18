@@ -1916,3 +1916,9 @@ Só front. `CopilotoAbordagem.jsx`: componente `Selo` (`pa-selo enviado|entregue
 - Plataforma `Sinal.jsx`: coluna "Apresentação" (`sinal-salao-apresentacao`, componente `ApresentacaoVista`).
 - Ensaio `ensaio_quem_viu_a_apresentacao_do_pix.sql` (A–D).
 
+## Evolução 5.118.0: corrigir o valor de um atendimento concluído
+
+- `acoesDoHorario.js`: `podeCorrigirValor(a, dia, opcoes)` = `aindaCorrige` (concluído, sem comanda, dentro de 30 dias; sem prazo no modo master) e não `faltaValor`; `informarValor(…, { corrigindo: true })` troca o título e o texto da janela ("está registrado com R$ X. Qual foi o valor cobrado?").
+- Botões: `ags-corrigir-valor` (`FolhaDoHorario`: celular e Semana), `quadro-corrigir-valor` (`QuadroDoDia`, com a mesma consulta `concluiuSozinho` do "Não veio") e `dia-corrigir-valor` (`AgendaDia`, a agenda da profissional).
+- Sem migração: `informar_valor` já aceitava concluído sem comanda fechada, para quem administra o salão (a Plataforma inclusive) e para a profissional do horário; não deixa o valor ficar abaixo do sinal já pago.
+

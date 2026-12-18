@@ -3,7 +3,7 @@ import { Check, Ban, UserX, CalendarClock, MessageCircle, X, RotateCcw, Clock, S
 import Portal from '../Portal'
 import { useDialogo } from '../../context/DialogoContext'
 import { formatPreco } from '../../lib/format'
-import { informarValor, faltaValor, textoDoValor, concluirHorario, marcarFalta, cancelarHorario, decidirPedido, perdoarFalta, jaComecou, passouDaTolerancia, ativo, zapDaCliente, aindaCorrige, naoVeioDepois, pixDoSalao, podePedirSinal, pedirSinal, sinalPedidoEm } from '../../lib/acoesDoHorario'
+import { informarValor, faltaValor, textoDoValor, concluirHorario, marcarFalta, cancelarHorario, decidirPedido, perdoarFalta, jaComecou, passouDaTolerancia, ativo, zapDaCliente, aindaCorrige, podeCorrigirValor, naoVeioDepois, pixDoSalao, podePedirSinal, pedirSinal, sinalPedidoEm } from '../../lib/acoesDoHorario'
 import { useAuth } from '../../context/AuthContext'
 import { corDa, primeiroNome, iniciais, rotuloLongo } from './agendaComum'
 import { LinhaDoTempo } from '../QuadroDoDia'
@@ -115,6 +115,7 @@ export default function FolhaDoHorario({ a, dia, profs, onFechar, onRemarcar, on
           {a.status === 'confirmado' && !a.comanda_id && <button type="button" className="ags-acao nao" disabled={indo} onClick={() => agir(() => cancelarHorario(a, confirmar))}><X size={18} /> Cancelar horário</button>}
           {corrige && <button type="button" className="ags-acao" disabled={indo} data-teste="ags-nao-veio-depois" onClick={() => agir(() => naoVeioDepois({ ...a, date: a.date ?? d }, confirmar))}><UserX size={18} /> Não veio</button>}
           {faltaValor(a) && <button type="button" className="ags-acao ok" disabled={indo} onClick={() => agir(() => informarValor(a, pedirValor))}><CircleDollarSign size={18} /> Informar o valor</button>}
+          {podeCorrigirValor(a, d, { semPrazo: Boolean(mestre), agora }) && <button type="button" className="ags-acao" disabled={indo} data-teste="ags-corrigir-valor" onClick={() => agir(() => informarValor(a, pedirValor, { corrigindo: true }))}><CircleDollarSign size={18} /> Corrigir o valor</button>}
           {a.status === 'concluido' && (corrige
             ? <p className="muted ags-folha-nota" data-teste="ags-da-para-corrigir">Atendimento concluído. Se ela não veio, dá para corrigir{mestre ? '' : ' por até 30 dias'}.</p>
             : !completo && <p className="muted ags-folha-nota">Atendimento concluído{a.comanda_id ? ', com a comanda fechada' : ''}.</p>)}

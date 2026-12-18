@@ -31,12 +31,13 @@ async function variaComOCabelo(a) {
 }
 
 // pergunta "quanto ficou?" e grava. Devolve { ok, erro } como as outras; { ok: true, depois: true } quando ficou para depois.
-export async function informarValor(a, pedirValor, { concluindo = false } = {}) {
+export async function informarValor(a, pedirValor, { concluindo = false, corrigindo = false } = {}) {
   if (!pedirValor) return { ok: true, depois: true }
   const preco = precoCents(a), nomeServico = a.servico || a.service_name || a.services?.name || 'Esse serviço'
   const r = await pedirValor({
-    titulo: concluindo ? 'Quanto ficou?' : 'Informar o valor',
-    texto: preco > 0 ? `${nomeServico} é a partir de ${formatarCents(preco)}. Confirme ou acerte o valor cobrado de ${nome(a)}.` : `${nomeServico} está como "a combinar". Qual foi o valor cobrado de ${nome(a)}?`,
+    titulo: concluindo ? 'Quanto ficou?' : corrigindo ? 'Corrigir o valor' : 'Informar o valor',
+    texto: corrigindo ? `${nomeServico} de ${nome(a)} está registrado ${a.cortesia ? 'como cortesia' : `com ${formatarCents(preco)}`}. Qual foi o valor cobrado? O faturamento do dia acompanha a correção.`
+      : preco > 0 ? `${nomeServico} é a partir de ${formatarCents(preco)}. Confirme ou acerte o valor cobrado de ${nome(a)}.` : `${nomeServico} está como "a combinar". Qual foi o valor cobrado de ${nome(a)}?`,
     sugestaoCents: preco, minimoCents: Number(a.pago_cents ?? 0), ok: concluindo ? 'Concluir' : 'Salvar', semDepois: !concluindo,
   })
   if (!r) return desistiu
@@ -147,6 +148,10 @@ export async function concluiuSozinho(a, { semPrazo = false, agora = Date.now() 
 // 5.106.2: a mesma regra sem consulta, para a folha do celular/Semana e a agenda da profissional (o banco confere de novo)
 export const aindaCorrige = (a, dia, { semPrazo = false, agora = Date.now() } = {}) =>
   a.status === 'concluido' && !a.comanda_id && (semPrazo || agora - fimDe(a, dia) < PRAZO_DE_CORRECAO_DIAS * 86400000)
+// 5.118: o valor registrado saiu errado (concluiu com R$ 100,00 e cobrou R$ 80,00). O banco sempre deixou acertar
+// (informar_valor: concluído sem comanda fechada); faltava o botão, que só aparecia para horário sem valor nenhum.
+// Com comanda fechada o valor é o da comanda: aí é estornar no PDV e fechar de novo.
+export const podeCorrigirValor = (a, dia, opcoes) => aindaCorrige(a, dia, opcoes) && !faltaValor(a)
 export async function naoVeioDepois(a, confirmar) {
   // 5.105.3: a confirmação diz as duas consequências: vira falta e o valor sai do faturamento do dia (que só soma concluídos)
   const valor = precoCents(a) > 0 ? `, ${formatarCents(precoCents(a))},` : ''

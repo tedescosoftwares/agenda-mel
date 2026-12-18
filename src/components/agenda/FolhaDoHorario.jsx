@@ -3,7 +3,8 @@ import { Check, Ban, UserX, CalendarClock, MessageCircle, X, RotateCcw, Clock, S
 import Portal from '../Portal'
 import { useDialogo } from '../../context/DialogoContext'
 import { formatPreco } from '../../lib/format'
-import { informarValor, faltaValor, textoDoValor, concluirHorario, marcarFalta, cancelarHorario, decidirPedido, perdoarFalta, jaComecou, passouDaTolerancia, ativo, zapDaCliente } from '../../lib/acoesDoHorario'
+import { informarValor, faltaValor, textoDoValor, concluirHorario, marcarFalta, cancelarHorario, decidirPedido, perdoarFalta, jaComecou, passouDaTolerancia, ativo, zapDaCliente, aindaCorrige, naoVeioDepois } from '../../lib/acoesDoHorario'
+import { useAuth } from '../../context/AuthContext'
 import { corDa, primeiroNome, iniciais, rotuloLongo } from './agendaComum'
 import { LinhaDoTempo } from '../QuadroDoDia'
 import { JaMarcarRetorno } from '../Retorno'
@@ -23,12 +24,15 @@ const ESTADO = {
 
 export default function FolhaDoHorario({ a, dia, profs, onFechar, onRemarcar, onMudou, completo = false, salaoId = null }) {
   const { confirmar, pedirValor } = useDialogo()
+  const { mestre } = useAuth()
   const [indo, setIndo] = useState(false)
   const [erro, setErro] = useState('')
   const [agora, setAgora] = useState(() => Date.now())
   useEffect(() => { const t = setInterval(() => setAgora(Date.now()), 60000); return () => clearInterval(t) }, [])
   useEffect(() => { const esc = (e) => { if (e.key === 'Escape') onFechar() }; window.addEventListener('keydown', esc); return () => window.removeEventListener('keydown', esc) }, [onFechar])
   const d = dia ?? a.date
+  // 5.106.2: concluído (sozinho ou por engano) ainda pode virar "não veio": antes este botão só existia no quadro do dia, no computador
+  const corrige = aindaCorrige(a, d, { semPrazo: Boolean(mestre), agora })
   // retorno (5.90): concluiu um serviço com prazo de volta? A folha fica aberta e pergunta se já quer marcar
   const [concluiu, setConcluiu] = useState(false)
   async function concluir() {
@@ -97,8 +101,11 @@ export default function FolhaDoHorario({ a, dia, profs, onFechar, onRemarcar, on
           {ativo(a) && !a.comanda_id && <button type="button" className="ags-acao" disabled={indo} onClick={() => { onFechar(); onRemarcar(a) }}><CalendarClock size={18} /> Remarcar</button>}
           {zapDaCliente(a) && <a className="ags-acao" href={zapDaCliente(a)} target="_blank" rel="noopener noreferrer"><MessageCircle size={18} /> Mandar WhatsApp</a>}
           {a.status === 'confirmado' && !a.comanda_id && <button type="button" className="ags-acao nao" disabled={indo} onClick={() => agir(() => cancelarHorario(a, confirmar))}><X size={18} /> Cancelar horário</button>}
+          {corrige && <button type="button" className="ags-acao" disabled={indo} data-teste="ags-nao-veio-depois" onClick={() => agir(() => naoVeioDepois({ ...a, date: a.date ?? d }, confirmar))}><UserX size={18} /> Não veio</button>}
           {faltaValor(a) && <button type="button" className="ags-acao ok" disabled={indo} onClick={() => agir(() => informarValor(a, pedirValor))}><CircleDollarSign size={18} /> Informar o valor</button>}
-          {a.status === 'concluido' && !completo && <p className="muted ags-folha-nota">Atendimento concluído{a.comanda_id ? ', com a comanda fechada' : ''}.</p>}
+          {a.status === 'concluido' && (corrige
+            ? <p className="muted ags-folha-nota" data-teste="ags-da-para-corrigir">Atendimento concluído. Se ela não veio, dá para corrigir{mestre ? '' : ' por até 30 dias'}.</p>
+            : !completo && <p className="muted ags-folha-nota">Atendimento concluído{a.comanda_id ? ', com a comanda fechada' : ''}.</p>)}
         </div>
         {completo && ativo(a) && !concluiu && <p className="muted ags-folha-dica"><Move size={13} /> Também dá para remarcar arrastando o cartão para outro dia ou hora.</p>}
         {completo && a.client_id && salaoId && <LinhaDoTempo salaoId={salaoId} clienteId={a.client_id} atualId={a.id} />}

@@ -5,7 +5,7 @@ import { supabase } from '../lib/supabase'
 import AdiantarModal from './AdiantarModal'
 import EncaixeModal from './EncaixeModal'
 import { formatarCents } from '../lib/indicacao'
-import { valorAoConcluir, informarValor, faltaValor, textoDoValor } from '../lib/acoesDoHorario'
+import { valorAoConcluir, informarValor, faltaValor, textoDoValor, aindaCorrige, naoVeioDepois } from '../lib/acoesDoHorario'
 import { formatPreco, formatDuracao, toISODate } from '../lib/format'
 import { SITUACAO_EQUIPE } from '../lib/situacoes'
 
@@ -349,6 +349,12 @@ export default function AgendaDia({
                           Cancelar
                         </button>
                       </>
+                    )}
+                    {aindaCorrige(a, a.date, { agora }) && (
+                      <button className="btn-mini btn-mini-neutro" disabled={mudandoId === a.id} data-teste="dia-nao-veio-depois"
+                        onClick={async () => { const r = await naoVeioDepois(a, confirmar); if (r.erro) setError(r.erro); else if (r.ok) fetchAgenda() }}>
+                        Não veio
+                      </button>
                     )}
                     {a.status === 'faltou' && (
                       <button

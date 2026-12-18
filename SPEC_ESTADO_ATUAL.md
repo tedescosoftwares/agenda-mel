@@ -1802,3 +1802,8 @@ Só front. `CopilotoAbordagem.jsx`: componente `Selo` (`pa-selo enviado|entregue
 - `concluiuSozinho(a, { semPrazo })` devolve `null` ou `{ sozinho }`; `QuadroDoDia` guarda `{ id, sozinho }` e escolhe o texto do aviso.
 - Quando o sistema conclui: `perguntar_se_veio` marca `perguntado_em` 5 minutos depois do fim (entre 7h e 22h) e `concluir_atendimentos_passados` conclui 3 horas depois da pergunta, ou 24 horas depois do fim se não houve pergunta.
 
+## Evolução 5.106.2 — "Não veio" depois de concluído em todas as telas (só app)
+
+- O botão da 5.105.2 só existia em `QuadroDoDia` (visão do Dia, computador). `FolhaDoHorario` (lista do celular, Semana, aba Profissional) e `AgendaDia` (agenda da profissional) não tinham a ação.
+- `aindaCorrige(a, dia, { semPrazo, agora })` em `acoesDoHorario.js`: concluído, sem `comanda_id`, dentro de 30 dias (ou sem prazo no modo master). Sem consulta; o banco (`dar_baixa`) confere de novo.
+- `FolhaDoHorario`: botão `data-teste="ags-nao-veio-depois"` depois do WhatsApp e a nota "Se ela não veio, dá para corrigir". `AgendaDia`: botão `data-teste="dia-nao-veio-depois"`.

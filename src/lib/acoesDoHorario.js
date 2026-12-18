@@ -143,6 +143,9 @@ export async function concluiuSozinho(a, { semPrazo = false, agora = Date.now() 
   if (!semPrazo && agora - fimDe(data) >= PRAZO_DE_CORRECAO_DIAS * 86400000) return null
   return { sozinho: data.baixa_por === 'sistema' }
 }
+// 5.106.2: a mesma regra sem consulta, para a folha do celular/Semana e a agenda da profissional (o banco confere de novo)
+export const aindaCorrige = (a, dia, { semPrazo = false, agora = Date.now() } = {}) =>
+  a.status === 'concluido' && !a.comanda_id && (semPrazo || agora - fimDe(a, dia) < PRAZO_DE_CORRECAO_DIAS * 86400000)
 export async function naoVeioDepois(a, confirmar) {
   // 5.105.3: a confirmação diz as duas consequências: vira falta e o valor sai do faturamento do dia (que só soma concluídos)
   const valor = precoCents(a) > 0 ? `, ${formatarCents(precoCents(a))},` : ''

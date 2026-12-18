@@ -100,3 +100,28 @@
 
 /* o convite de instalar em forma de cartão: mesmo desenho em todas as telas */
 .cliente-shell .ia-lembrete { border: 1.5px solid #e7defa; background: linear-gradient(135deg, #fff 0%, #fbf7ff 100%); border-radius: 20px; }
+
+/* 5.112: o Início. A saudação e a busca num topo roxo; a promoção não fica gigante no computador. */
+.cx-heroi { position: relative; overflow: hidden; display: grid; gap: 16px; margin: 4px 0 16px; padding: 24px 22px 22px; border-radius: 24px; color: #fff; background: linear-gradient(135deg, #2a0b37 0%, #4a1160 100%); }
+.cx-heroi::before, .cx-heroi::after { content: ''; position: absolute; border-radius: 50%; border: 1px solid rgba(255, 255, 255, 0.08); pointer-events: none; }
+.cx-heroi::before { width: 300px; height: 300px; right: -100px; top: -160px; }
+.cx-heroi::after { width: 460px; height: 460px; right: -180px; top: -240px; }
+.cx-heroi > * { position: relative; z-index: 1; }
+.cliente-shell .cx-heroi .cl-saudacao { margin: 0; }
+.cliente-shell .cx-heroi .cl-saudacao h2 { margin: 0 0 2px; font-size: 1.55rem; font-weight: 600; letter-spacing: -0.025em; color: #fff; }
+.cliente-shell .cx-heroi .cl-saudacao p { color: rgba(255, 255, 255, 0.76); font-size: 0.92rem; }
+.cliente-shell .cx-heroi .cl-busca { margin: 0; border: 0; background: #fff; box-shadow: 0 10px 26px rgba(20, 4, 28, 0.26); }
+.cliente-shell .promo-banner { max-height: 260px; }
+.cliente-shell .promo-slide { max-height: 260px; }
+
+/* avisos: linhas com o ícone num quadro, as novas com um fio rosa */
+.cliente-shell .notif-row { display: flex; align-items: flex-start; gap: 13px; padding: 14px 16px; border-radius: 18px; }
+.cliente-shell .notif-icone { width: 40px; height: 40px; flex: none; border-radius: 13px; display: grid; place-items: center; color: var(--cx-rosa-2); background: #fff0f5; }
+.cliente-shell .notif-row.nova { border-color: #f9bcd2; background: linear-gradient(135deg, #fff 0%, #fff7fa 100%); }
+.cliente-shell .notif-row.nova .notif-icone { color: #fff; background: linear-gradient(135deg, #ff4d8d, #d4124f); }
+.cliente-shell .notif-row .cliente-nome { font-weight: 600; color: var(--cx-tinta); }
+.cliente-shell .notif-row .cliente-meta { line-height: 1.45; }
+.cliente-shell .notif-quando { font-size: 0.76rem; }
+.cliente-shell .notif-seta { margin-top: 10px; color: #c9bfcc; }
+.cx-heroi > * { min-width: 0; }
+.cliente-shell .cx-heroi .cl-busca { width: 100%; box-sizing: border-box; }

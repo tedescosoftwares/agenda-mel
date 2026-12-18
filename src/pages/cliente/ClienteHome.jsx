@@ -183,24 +183,26 @@ export default function ClienteHome() {
 
   return (
     <ClienteShell>
-      <div className="cl-saudacao">
-        <h2>Olá, {nome}!</h2>
-        <p className="muted">Como podemos te ajudar hoje?</p>
-      </div>
+      {/* 5.112: a saudação e a busca num topo de destaque, como o Início do salão */}
+      <section className="cx-heroi" data-teste="home-heroi">
+        <div className="cl-saudacao">
+          <h2>Olá, {nome}!</h2>
+          <p className="muted">O que você quer marcar hoje?</p>
+        </div>
+        {/* a busca fica colada na pergunta da saudação, não enterrada no meio da página */}
+        <label className="cl-busca">
+          <SearchIcon />
+          <input
+            value={busca}
+            onChange={(e) => setBusca(e.target.value)}
+            placeholder="Buscar profissional ou serviço"
+            aria-label="Buscar"
+          />
+        </label>
+      </section>
 
       {/* 5.111: quem ainda não instalou vê o convite aqui também (o "Agora não" vale por 7 dias) */}
       <LembreteInstalar lembrar="inicio" titulo="Instale a MIMO no seu celular" texto="Lembrete antes do horário e aviso quando o salão confirmar. Leva 30 segundos e não baixa nada da loja." />
-
-      {/* a busca fica colada na pergunta da saudação, não enterrada no meio da página */}
-      <label className="cl-busca">
-        <SearchIcon />
-        <input
-          value={busca}
-          onChange={(e) => setBusca(e.target.value)}
-          placeholder="Buscar profissional ou serviço"
-          aria-label="Buscar"
-        />
-      </label>
 
       <AvisosNovos />
       <ProximosHorarios />

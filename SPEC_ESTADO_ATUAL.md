@@ -1861,3 +1861,8 @@ Só front. `CopilotoAbordagem.jsx`: componente `Selo` (`pa-selo enviado|entregue
 - `src/cliente-polimento.css`, importado em `ClienteShell`: `.trilha*`, `.slot`, `.resumo-*`, `.aviso-suave`, `.rodape-fixo`, `.sucesso-check`, `.agdt-topo` (por estado: confirmado/pendente em roxo, concluído em verde, cancelado/faltou em cinza), `.pag-estado`, `.agdt-item`, `.ia-lembrete`. Nenhuma classe foi renomeada.
 - `AgendarConfirmar`: o bloco do pagamento virou `cx-pix` (`data-teste="conf-pix"`): título, caixa de marcar no modo opcional, "Agora, pelo app" / "No atendimento" e a política (`textoPoliticaDoSalao` ou `textoPolitica`).
 - Revisão do registro de instalação da cliente (396): os dados de produção mostram que grava (iPhone e Android); a adesão é que é baixa.
+
+## Evolução 5.112.0 — Início e Avisos da cliente (só app)
+
+- `ClienteHome`: `section.cx-heroi` (`data-teste="home-heroi"`) envolve `.cl-saudacao` e `.cl-busca`; o `LembreteInstalar` desceu para logo abaixo. A pergunta virou "O que você quer marcar hoje?".
+- `cliente-polimento.css`: `.cx-heroi`, altura máxima de `.promo-banner`/`.promo-slide` (260 px), `.notif-row`/`.notif-icone` (as novas com fundo e ícone em rosa).

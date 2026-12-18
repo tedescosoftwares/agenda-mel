@@ -16,13 +16,15 @@ function AvaliarModal({ appt, onFechar, onPronto }) {
   const [erro, setErro] = useState('')
 
   async function enviar() {
-    if (!nota) return
-    setSaving(true)
+    if (!nota || saving) return
+    setSaving(true); setErro('')
     const { error } = await supabase.from('reviews').insert({
       appointment_id: appt.id, client_id: user.id, professional_id: appt.professional_id, nota, comentario: texto.trim() || null,
     })
     setSaving(false)
-    if (error) setErro(error.message)
+    // 5.108.1: avaliação que já existe (ela tocou duas vezes, ou avaliou em outra tela) não é erro: está feito
+    if (error?.code === '23505') { onPronto(); return }
+    if (error) setErro(error.code === '42501' ? 'Só dá para avaliar um atendimento seu que já aconteceu. Se for o caso, feche e abra o app de novo.' : 'Não deu para enviar agora: ' + error.message)
     else onPronto()
   }
 

@@ -1827,3 +1827,8 @@ Só front. `CopilotoAbordagem.jsx`: componente `Selo` (`pa-selo enviado|entregue
 - **Tela**: `PagarComSaldo.jsx` (planos, a conta "saldo hoje − mensalidade = fica no saldo", estado de pago); no Pix pelo app, o quadro `pix-mensalidade`, a lista `pix-saidas` (saques e mensalidades) e `SaqueAndando` (`saque-andando`: três marcos e o prazo `PRAZO_DO_SAQUE_MIN` = 15; depois do prazo o texto muda). Em Plano e mensalidade, o botão `assin-pagar-saldo`. Rótulos do saque: "Em análise", "Enviando", "Enviado".
 - Termo do salão na versão `sinal-2026-12e` (o item do saque troca "no máximo um por dia" por "passa por uma análise da MIMO antes de ser enviado").
 - O envio do saque continua manual (aprovação no app do Asaas); os 15 minutos dependem de a equipe aprovar nesse prazo.
+
+## Evolução 5.108.1 — uma folha de avaliar só no link do WhatsApp (só app)
+
+- `ClienteShell`: `NO_FLUXO` cobre todo `/cliente/agendamento/…` (antes só data, hora, confirmar e sucesso). O `AvaliarConvite` não aparece na tela de um agendamento, que já abre a própria folha com `?avaliar=1`.
+- `AvaliarModal`: não envia duas vezes; erro 23505 (avaliação que já existe) chama `onPronto`; 42501 (regra de quem pode avaliar) e os demais têm mensagem em português.

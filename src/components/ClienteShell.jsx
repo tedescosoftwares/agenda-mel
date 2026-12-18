@@ -21,7 +21,9 @@ const TABS = [
 // Enquanto ela está marcando (serviços → data → hora → confirmar → sucesso)
 // ou pagando, o convite de avaliar não entra no topo: competia com a
 // tarefa e empurrava a trilha. Volta a aparecer nas outras telas.
-const NO_FLUXO = /^\/cliente\/(agendamento\/(data|hora|confirmar|sucesso)|pagamento\/|profissional\/[^/]+\/servicos)/
+// 5.108.1: a tela de um agendamento (/cliente/agendamento/<id>) também fica de fora: ela tem a própria folha de avaliar,
+// e com o convite junto abriam DUAS folhas iguais no link do WhatsApp (a segunda dava erro de avaliação repetida).
+const NO_FLUXO = /^\/cliente\/(agendamento\/|pagamento\/|profissional\/[^/]+\/servicos)/
 
 export default function ClienteShell({ children, titulo, voltar, semTopo = false }) {
   // só o miolo rola: ao trocar de página, volta para o topo dele

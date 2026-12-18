@@ -514,6 +514,8 @@ cartão do contato e o flutuante); no app: `src/components/LinkSuporte.jsx`.
 >
 > **O modo master cria a agenda da dona (5.12.3, migração 310).** Na etapa Profissionais, o cartão "Você também atende?" mostrava o nome de quem estava logado; pelo modo master aparecia a pessoa da MIMO, e `dona_atender` recusava o clique. Agora `dona_atender` aceita também a Plataforma (a ficha criada é sempre a de `salons.owner_id`, nunca a de quem clicou), `salao_dona(salao)` devolve nome e foto da dona, e no modo master o cartão mostra a dona, com "A dona também atende?" e "Sim, criar a agenda dela".
 >
+> **Pix pelo app redesenhado (5.107.0; só A).** A tela do salão era uma coluna só, com tudo empilhado (guia, chave, regras, simulador, saldo, saques, pagamentos). Agora: topo roxo com o saldo, "Pedir saque" e o estado (ligado ou não) num cartão; abaixo, quatro abas pela URL (`?aba=`): Resumo (pagamentos, a conta do saldo, saques), Como cobrar (quando, quanto, política; o simulador ao lado), Conta e tarifas (chave Pix e as três tarifas) e Como funciona. Quem ainda não aceitou o termo ou não registrou a chave vê três passos, só o de agora aberto. Nenhuma regra mudou, nem o banco.
+>
 > **"Não veio" depois de concluído em todas as telas (5.106.2; só A).** O botão só existia no quadro do Dia, no computador. No celular (lista), na Semana e na aba Profissional a folha do horário não tinha a ação, e a agenda da profissional também não: quem usa o painel no celular não via o botão. Agora as três mostram "Não veio" no concluído sem comanda (30 dias para o salão; sem prazo no modo master).
 >
 > **"Não veio" também no que a casa concluiu (5.106.1; migração 418; B e A).** A causa real do "o botão não aparece":

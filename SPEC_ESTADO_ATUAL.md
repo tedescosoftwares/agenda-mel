@@ -1807,3 +1807,13 @@ Só front. `CopilotoAbordagem.jsx`: componente `Selo` (`pa-selo enviado|entregue
 - O botão da 5.105.2 só existia em `QuadroDoDia` (visão do Dia, computador). `FolhaDoHorario` (lista do celular, Semana, aba Profissional) e `AgendaDia` (agenda da profissional) não tinham a ação.
 - `aindaCorrige(a, dia, { semPrazo, agora })` em `acoesDoHorario.js`: concluído, sem `comanda_id`, dentro de 30 dias (ou sem prazo no modo master). Sem consulta; o banco (`dar_baixa`) confere de novo.
 - `FolhaDoHorario`: botão `data-teste="ags-nao-veio-depois"` depois do WhatsApp e a nota "Se ela não veio, dá para corrigir". `AgendaDia`: botão `data-teste="dia-nao-veio-depois"`.
+
+## Evolução 5.107.0 — Pix pelo app redesenhado (só app)
+
+- `AdminSinal.jsx` usa `<AdminShell amplo>` e a raiz `.pxa`; as classes passaram de `sp-` para `px-` (o `sp-` batia com classes de `landing.css`, que fica carregada depois de visitar a página de entrada). `sinal-pix.css` foi reescrito.
+- Topo (`.px-heroi`): saldo, "Chegam R$ X na sua chave", `sinal-sacar` e o cartão `sinal-estado` (interruptor `sinal-chave-geral`, quantos pagamentos formam o saldo, atalho para Como cobrar). Enquanto monta (sem termo ou sem chave): a chamada e o anel de passos.
+- Abas (`ABAS`, `?aba=resumo|cobrar|conta|ajuda`, botões `pix-aba-*`). Padrão: Resumo se o salão já ligou ou tem movimento; senão Como cobrar. Com tudo pronto e desligado aparece o aviso `sinal-falta-ligar`.
+- Resumo: `sinal-extrato` (cada pagamento marcado "no saldo" ou "já sacado", a partir de `composicao.sinais`), `ContaDoSaldo` (`sinal-composicao`, só os totais) e os saques. Como cobrar: `sinal-regras` (quando, `ValorDoSinal`, política) e `SimuladorDoSinal` fixo ao lado. Conta e tarifas: `ChaveDoSaque` e `pix-tarifas`. Como funciona: `ComoFunciona` (ex-`ComoUsar`).
+- Montagem: `Passo` (feito, agora, depois); `ChaveDoSaque` aceita `embutida` (sem a moldura de cartão).
+- Modo escuro: a página é invertida pelo painel; `.px-heroi` é invertido de volta e `.px-estado` de novo, e o botão principal do topo volta a ter letra branca.
+- Nenhuma função do banco mudou; os `data-teste` de antes continuam, menos `pix-guia-abre` (o guia não recolhe mais).

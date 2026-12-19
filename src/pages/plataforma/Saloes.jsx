@@ -21,6 +21,8 @@ import { useInstalacoesPro, IndicadorInstalacao } from '../../components/platafo
 import SinalPixPlataforma from '../../components/plataforma/SinalPixPlataforma'
 import { PlanoDoSalao, CobrarVencidos, AvisosAutomaticos, HistoricoDeCobrancas, VENCIDAS } from '../../components/plataforma/CobrancaDosSaloes'
 import TrocarEndereco from '../../components/plataforma/TrocarEndereco'
+import EquipeDoSalao from '../../components/plataforma/EquipeDoSalao'
+import ConfiguracaoDoSalao from '../../components/plataforma/ConfiguracaoDoSalao'
 
 // Salões e autônomas: a lista de unidades com tamanho e ações, o
 // checklist de implantação de quem ainda não começou, e o ranking do
@@ -344,18 +346,14 @@ export function Salao() {
               <Kpi Icon={PulsoIcon} cor={s.active ? 'menta' : 'carmim'} n={s.active ? 'Ativo' : 'Off'} rotulo="status" sub={s.active ? 'aparece na vitrine' : 'desativado pela plataforma'} />
             </div>
             <div className="abas plat-abas">
-              {[['cadastro', 'Cadastro'], ['mensalidades', 'Mensalidades'], ['equipe', `Equipe (${d.equipe?.length ?? 0})`], ['clientes', `Clientes (${d.clientes?.length ?? 0})`], ['ultimos', 'Últimos horários'], ['whatsapp', 'WhatsApp']].map(([k, r]) => <button key={k} className={aba === k ? 'aba active' : 'aba'} onClick={() => setAba(k)}>{r}</button>)}
+              {[['cadastro', 'Cadastro'], ['configuracao', 'Configuração'], ['mensalidades', 'Mensalidades'], ['equipe', `Equipe (${d.equipe?.length ?? 0})`], ['clientes', `Clientes (${d.clientes?.length ?? 0})`], ['ultimos', 'Últimos horários'], ['whatsapp', 'WhatsApp']].map(([k, r]) => <button key={k} className={aba === k ? 'aba active' : 'aba'} onClick={() => setAba(k)}>{r}</button>)}
             </div>
-            <Painel titulo={aba === 'cadastro' ? 'Ficha cadastral' : aba === 'mensalidades' ? 'Mensalidades da MIMO' : aba === 'equipe' ? 'Equipe' : aba === 'clientes' ? 'Clientes vinculadas' : aba === 'whatsapp' ? 'WhatsApp do salão' : 'Últimos 30 horários'}>
+            <Painel titulo={aba === 'cadastro' ? 'Ficha cadastral' : aba === 'configuracao' ? 'O que o salão já configurou' : aba === 'mensalidades' ? 'Mensalidades da MIMO' : aba === 'equipe' ? 'Equipe' : aba === 'clientes' ? 'Clientes vinculadas' : aba === 'whatsapp' ? 'WhatsApp do salão' : 'Últimos 30 horários'}>
               {aba === 'cadastro' && <FichaCadastral s={s} dona={d.dona} onMudou={carregar} />}
+              {aba === 'configuracao' && <ConfiguracaoDoSalao s={s} d={d} apps={apps} />}
               {aba === 'whatsapp' && <WhatsappDoSalao salaoId={id} />}
               {aba === 'mensalidades' && <Mensalidades salao={id} onMudou={carregar} />}
-              {aba === 'equipe' && (
-                <table className="plat-tabela"><thead><tr><th>Profissional</th><th>Código</th><th>Trouxe</th><th>Atendimentos</th><th>Status</th><th>MIMO Pro</th></tr></thead><tbody>
-                  {(d.equipe ?? []).map((p) => <tr key={p.id} id={'equipe-' + p.id} style={foco === p.id ? { outline: '2px solid #b477ac', outlineOffset: '-2px' } : undefined}><td><div className="plat-pessoa"><Iniciais nome={p.nome} /><div><strong>{p.nome}</strong><small className="muted">{p.telefone || 'sem telefone'}{p.tem_conta ? '' : ' · sem conta'}</small></div></div></td><td className="mono">{p.codigo}</td><td>{p.trouxe}</td><td>{p.atendimentos}</td><td><Pilula>{p.ativa ? 'Ativa' : 'Saiu'}</Pilula></td><td><IndicadorInstalacao sistemas={apps?.equipe?.[p.id]} erro={instalacoes.erro} /></td></tr>)}
-                  {(d.equipe ?? []).length === 0 && <tr><td colSpan={6}><Vazio>Nenhuma profissional ainda.</Vazio></td></tr>}
-                </tbody></table>
-              )}
+              {aba === 'equipe' && <EquipeDoSalao equipe={d.equipe} apps={apps} erroApps={instalacoes.erro} foco={foco} />}
               {aba === 'clientes' && (
                 <table className="plat-tabela"><thead><tr><th>Cliente</th><th>Contato</th><th>Entrou</th><th>Canal</th><th>Trazida por</th></tr></thead><tbody>
                   {(d.clientes ?? []).map((c, i) => <tr key={i}><td><div className="plat-pessoa"><Iniciais nome={c.nome} /><strong>{c.nome || 'sem nome'}</strong></div></td><td className="muted">{c.telefone || '—'}</td><td className="muted">{new Date(c.entrou_em).toLocaleDateString('pt-BR')}</td><td><Pilula tom="roxo">{c.como}</Pilula></td><td>{c.trazida_por || <span className="muted">o salão</span>}</td></tr>)}

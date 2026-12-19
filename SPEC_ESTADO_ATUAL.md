@@ -1926,3 +1926,11 @@ Só front. `CopilotoAbordagem.jsx`: componente `Selo` (`pa-selo enviado|entregue
 
 - `plataforma/Saloes.jsx`: `dataHoraBr` (dia + hora, no fuso do aparelho) em "Cadastrado em", "Cadastro concluído em" e "Ativado em" da `FichaCadastral`. Sem data, a linha mostra o traço de sempre.
 
+## Evolução 5.119.0: a equipe e a configuração do salão, na Plataforma
+
+- Migração 426: `plataforma_salao()` devolve, em cada item de `equipe`: `situacao`, `dona`, `email`, `especialidade`, `vinculo`, `criada_em`, `configurada_em`, `ativada_em`, `excluida_em`, `convite { criado_em, enviado_em, usado_em }` (o último de `acessos_equipe`), `ultimo_acesso` (`auth.users.last_sign_in_at`), `avisos_ligados` (`push_subscriptions`), `servicos` e `servicos_nomes` (até 8), `dias`, `usa_horario_salao`, `tem_foto`, `tem_bio`, `aceite_manual`, `minutos_para_aceitar`, `ao_expirar`, `permissoes`. E `preferencias { servicos, servicos_sem_profissional, dias[], assistente }`. Continua só para `eh_plataforma()`.
+- `components/plataforma/EquipeDoSalao.jsx`: `etapaDe(p, temApp)` (inativa, rascunho, configurada, convidada, entrou, app) com `n` de 0 a 5 para a trilha; contagem por etapa; linha que abre com "Acesso ao app" e "O que já está configurado (N de 4: foto, serviços, dias, avisos)". Sem a 426 mostra o que o banco antigo devolve e avisa.
+- `components/plataforma/ConfiguracaoDoSalao.jsx`: aba `configuracao` da ficha, 8 blocos lidos de `salao` (linha inteira) + `preferencias` + a equipe.
+- `plataforma-salao.css` (`pse-`, `psc-`). Demo: `plataforma_salao` com as cinco etapas e `useInstalacoesPro` com um app identificado.
+- Ensaio `ensaio_plataforma_ve_a_equipe_e_as_preferencias.sql` (0 quem não é da MIMO não recebe; A rascunho; B convidada; C quem entrou; D preferências).
+

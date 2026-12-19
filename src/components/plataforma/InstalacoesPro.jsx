@@ -5,7 +5,8 @@ import { Pilula } from './Pecas'
 export function useInstalacoesPro() {
   const [estado, setEstado] = useState({ dados: null, erro: false })
   useEffect(() => {
-    if (isDemo) { setEstado({ dados: {}, erro: false }); return }
+    // demo: a dona e a primeira profissional com o app identificado, para as telas da Plataforma terem os dois casos
+    if (isDemo) { setEstado({ dados: { s1: { dona: ['android'], instaladas: 1, total: 5, equipe: { pr1: ['ios'], pr2: [], pr3: [], pr4: null, pr5: null } } }, erro: false }); return }
     let ativo = true
     async function carregar() {
       try {

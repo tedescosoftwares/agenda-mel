@@ -1934,3 +1934,10 @@ Só front. `CopilotoAbordagem.jsx`: componente `Selo` (`pa-selo enviado|entregue
 - `plataforma-salao.css` (`pse-`, `psc-`). Demo: `plataforma_salao` com as cinco etapas e `useInstalacoesPro` com um app identificado.
 - Ensaio `ensaio_plataforma_ve_a_equipe_e_as_preferencias.sql` (0 quem não é da MIMO não recebe; A rascunho; B convidada; C quem entrou; D preferências).
 
+## Evolução 5.119.1: a resposta ao lembrete com o número sem o nono dígito
+
+- Causa: `receber_resposta_whatsapp` acha a cliente por `cliente_pelo_telefone` (igualdade de `telefone_chave`) e exige `ultimo_assunto_enviado = 'lembrete_agendamento'` (igualdade de `message_outbox.telefone`). `telefone_e164` não põe nem tira o 9: `558788881234` ≠ `5587988881234`. O resultado era `sem_cadastro`, e o `whatsapp-webhook` passa `nada`, `sem_cadastro`, `fora_de_contexto` e `sem_horario` para a assistente.
+- Migração 427: `telefone_variantes(text) returns text[]` (o número e o par; regra `^55DD9[6-9]…` ↔ `^55DD[6-9]…`; fixo, faixa nova 9[1-5] e números de fora ficam sozinhos). Passam a usar `= any(telefone_variantes(tel))`: `cliente_pelo_telefone` (o idêntico ganha na ordenação), `ultimo_assunto_enviado`, `profissional_do_telefone`, `numero_sem_resposta`, `canal_para_responder` e a busca do aceite em `receber_mensagem`. `telefone_chave`/`telefone_e164` e o que está gravado não mudam.
+- Ensaio `ensaio_resposta_ao_lembrete_sem_o_nono_digito.sql` (0 variantes; A o idêntico ganha; B o "1" confirma; C o "2" desmarca; D lista "não responder").
+- `ensaio_assistente.sql` já falhava antes (passo Q, lista de horários de uma data): mesma falha com as funções antigas.
+

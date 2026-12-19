@@ -484,6 +484,8 @@ function Entrega({ salaoId, nome, dona, onFechar }) {
 
 // 3.84: a ficha cadastral inteira, como está no banco: quem é, documento, contatos, endereços, plano e datas
 const dataBr = (v) => (v ? new Date(v).toLocaleDateString('pt-BR') : '—')
+// 5.118.1: na ficha, o dia e a hora (a hora do aparelho de quem está olhando)
+const dataHoraBr = (v) => (v ? `${new Date(v).toLocaleDateString('pt-BR')} às ${new Date(v).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}` : '')
 const enderecoTexto = (e) => (e && typeof e === 'object' ? [e.address ?? e.logradouro, e.bairro, [e.city ?? e.cidade, e.uf].filter(Boolean).join('/'), e.cep].filter(Boolean).join(' · ') : '')
 function FichaCadastral({ s, dona, onMudou }) {
   const [trocando, setTrocando] = useState(false)
@@ -518,9 +520,9 @@ function FichaCadastral({ s, dona, onMudou }) {
     ['A dona também atende', s.dona_atende ? 'sim' : 'não'],
     ['Aceite dos pedidos', { automatico: 'automático', casa: 'a casa confirma', profissional: 'a profissional confirma' }[s.aceite_modo] ?? s.aceite_modo],
     ['Pagamento pelo app', s.pagamento_modo && s.pagamento_modo !== 'nao' ? `${s.pagamento_modo === 'obrigatorio' ? 'obrigatório' : 'opcional'}${s.sinal_pct ? ` · sinal de ${s.sinal_pct}%` : ''}` : 'não'],
-    ['Cadastrado em', dataBr(s.created_at)],
-    ['Cadastro concluído em', dataBr(s.onboarding_concluido_em)],
-    ['Ativado em', dataBr(s.ativado_em)],
+    ['Cadastrado em', dataHoraBr(s.created_at)],
+    ['Cadastro concluído em', dataHoraBr(s.onboarding_concluido_em)],
+    ['Ativado em', dataHoraBr(s.ativado_em)],
     ['No guia de salões', s.aberto_no_guia ? 'sim' : 'não'],
   ]
   return (

@@ -1922,3 +1922,7 @@ Só front. `CopilotoAbordagem.jsx`: componente `Selo` (`pa-selo enviado|entregue
 - Botões: `ags-corrigir-valor` (`FolhaDoHorario`: celular e Semana), `quadro-corrigir-valor` (`QuadroDoDia`, com a mesma consulta `concluiuSozinho` do "Não veio") e `dia-corrigir-valor` (`AgendaDia`, a agenda da profissional).
 - Sem migração: `informar_valor` já aceitava concluído sem comanda fechada, para quem administra o salão (a Plataforma inclusive) e para a profissional do horário; não deixa o valor ficar abaixo do sinal já pago.
 
+## Evolução 5.118.1: hora do cadastro na ficha do salão
+
+- `plataforma/Saloes.jsx`: `dataHoraBr` (dia + hora, no fuso do aparelho) em "Cadastrado em", "Cadastro concluído em" e "Ativado em" da `FichaCadastral`. Sem data, a linha mostra o traço de sempre.
+

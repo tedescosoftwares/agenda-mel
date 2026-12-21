@@ -64,10 +64,18 @@ export default function CodigoDeEntrada() {
         <div className="plat-codigo" data-teste="plat-codigo">
           <label className="cfg-chave"><input type="checkbox" checked={Boolean(d.ligado)} onChange={(e) => ligar(e.target.checked)} data-teste="plat-codigo-chave" /> <span>{d.ligado ? 'Ligado: sem código ninguém novo entra' : 'Desligado: vale o cadastro de antes (nome e WhatsApp, sem confirmar)'}</span></label>
           <p className="muted">
-            {ativos.length === 0 ? `Nenhum número marcado: o código sai pelo número da casa${d.casa ? ` (${d.casa})` : ', que não está definido'}.` : `${ativos.length} ${ativos.length === 1 ? 'número marcado' : 'números marcados'}: o envio sorteia entre eles e, se um falhar, tenta o próximo.`}
+            {ativos.length === 0 ? 'Nenhum número marcado: o código sai por qualquer número da MIMO que esteja conectado.' : `${ativos.length} ${ativos.length === 1 ? 'número marcado' : 'números marcados'}: o envio sorteia entre os que estão conectados. Se nenhum deles estiver de pé, o código sai sozinho por qualquer outro número da MIMO conectado.`}
             {' '}Códigos pedidos nas últimas 24 horas: <b>{d.codigos_24h}</b>.
           </p>
 
+          {/* 5.121: o código não depende de um número só. O aviso diz, agora, por onde ele está saindo */}
+          {inst && !erroEvo && inst.length > 0 && (() => {
+            const abertas = inst.filter((i) => i.estado === 'open')
+            const marcadasAbertas = abertas.filter((i) => doCanal(i.nome)?.ativo)
+            if (abertas.length === 0) return <div className="alert alert-error" data-teste="plat-codigo-sem-numero">Nenhum número da MIMO está conectado agora: nenhum código sai. Reconecte um número (qualquer um serve).</div>
+            if (ativos.length > 0 && marcadasAbertas.length === 0) return <div className="alert alert-info" data-teste="plat-codigo-na-reserva">Os números marcados estão fora do ar. O código está saindo pela reserva: <b>{abertas.map((i) => i.nome).join(', ')}</b>.</div>
+            return null
+          })()}
           {!d.casa && (
             <div className="alert alert-error" data-teste="plat-casa-falta">O número da MIMO não está definido: o convite de acesso das profissionais não sai pelo WhatsApp (o salão vê “envio não disponível”). Escolha um número conectado na lista abaixo, na coluna “Número da MIMO”.</div>
           )}
@@ -84,7 +92,7 @@ export default function CodigoDeEntrada() {
                 return (
                   <tr key={i.nome} data-teste="plat-codigo-instancia">
                     <td><input type="checkbox" checked={Boolean(c?.ativo)} disabled={mexendo === i.nome} onChange={(e) => usar(i, e.target.checked)} aria-label={`Usar ${i.nome} para mandar códigos`} /></td>
-                    <td><strong className="mono">{i.nome}</strong>{i.casa ? <small className="muted"> · número da casa</small> : null}</td>
+                    <td><strong className="mono">{i.nome}</strong>{i.casa ? <small className="muted"> · número da casa</small> : null}{!c?.ativo && i.estado === 'open' ? <small className="muted" title="Só manda código se os números marcados estiverem fora do ar"> · reserva</small> : null}</td>
                     <td>{i.numero || <span className="muted">sem número</span>}</td>
                     <td><Pilula tom={tom}>{rotulo}</Pilula>{c?.ativo && c.falhas_seguidas >= 3 ? <small className="muted plat-codigo-erro">falhando: {c.ultimo_erro || 'não enviou'}</small> : null}</td>
                     <td>{c ? c.enviados : <span className="muted">—</span>}</td>
@@ -97,7 +105,7 @@ export default function CodigoDeEntrada() {
           {orfaos.length > 0 && (
             <p className="muted">Marcados que não existem mais na Evolution: {orfaos.map((c) => <span key={c.id} className="plat-codigo-orfao"><b className="mono">{c.instancia}</b> <button type="button" className="plat-link" onClick={() => tirar(c)}>tirar</button></span>)}</p>
           )}
-          <small className="muted">O número da MIMO manda os convites de acesso das profissionais e serve de reserva quando o número de um salão cai. Só aparecem os números da MIMO; os números dos salões nunca mandam código. Marque só instâncias conectadas. Mandar mensagem para quem nunca falou com o número pode levar o WhatsApp a bloquear o chip: repartir entre vários reduz o volume de cada um, mas não tira o risco.</small>
+          <small className="muted">O número da MIMO manda os convites de acesso das profissionais e serve de reserva quando o número de um salão cai. Só aparecem os números da MIMO; os números dos salões nunca mandam código. Os marcados mandam no dia a dia; os outros números conectados ficam de reserva e só mandam código se os marcados caírem. Mandar mensagem para quem nunca falou com o número pode levar o WhatsApp a bloquear o chip: repartir entre vários reduz o volume de cada um, mas não tira o risco.</small>
         </div>
       )}
     </Painel>

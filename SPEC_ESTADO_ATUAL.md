@@ -1950,3 +1950,12 @@ Só front. `CopilotoAbordagem.jsx`: componente `Selo` (`pa-selo enviado|entregue
 - Plataforma: `etapaDe` ganha `semapp` ("Na agenda, sem app", azul, fora das pendências); `ConfiguracaoDoSalao` lista a contagem.
 - Ensaio `ensaio_profissional_sem_app.sql` (A–F). `ensaio_equipe.sql` já falhava no passo 4 antes da 427/428 (mesma falha com as funções antigas).
 
+## Evolução 5.121.0: o código de entrada sai por qualquer número conectado
+
+- Causa: `acesso` (`codigo_pedir`) tentava só `codigo_canais_para_enviar().slice(0, 3)` (os marcados) e, sem nenhum marcado, a instância da casa. Com um único marcado fora do ar, todo pedido terminava em "não saiu".
+- `_shared/codigo_reserva.ts`: `instanciasDaMimo(json)` (fetchInstances sem as `salao-<32 hex>`), `vivasNaEvolution(prazo = 4 s)` e `filaDeEnvio(marcados, vivas, maximo = 6)`: marcados com estado `open`, depois as outras `open`, depois até 2 marcados não abertos; `vivas` nulo devolve os 3 primeiros marcados. Quem não tem número no cadastro usa o que a Evolution informa.
+- `acesso/index.ts`: a lista e a leitura da Evolution em paralelo; o laço de envio percorre a fila; `console.warn('acesso codigo: saiu pela reserva', instancia)` quando sai por um não marcado. `codigo_canal_resultado` só mexe nos marcados (os da reserva não têm linha).
+- Não mudou: o caminho "ela chama a MIMO" (`enviar: false`, que a tela não usa hoje) e o `codigo_canal_e` do webhook; os envios que usam só a instância da casa (`pedir_link`, `convite_whats`).
+- Plataforma `CodigoDeEntrada`: texto novo, etiqueta "reserva" nos conectados não marcados e os avisos `plat-codigo-na-reserva` / `plat-codigo-sem-numero`.
+- Teste `codigo_reserva.teste.ts` (7 casos). Sem migração.
+

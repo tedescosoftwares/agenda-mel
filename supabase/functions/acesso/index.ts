@@ -23,6 +23,7 @@
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import { enviarPor } from '../_shared/canais.ts'
+import { filaDeEnvio, vivasNaEvolution, type Canal } from '../_shared/codigo_reserva.ts'
 import { numeroCompleto, telefoneEscondido, telefoneBonito, emailDoWhatsapp, nomeDeVerdade, tokenNovo, tokenValido, hashDoToken, urlDoLink, textoDoLinkPedido, senhaValida, emailValido, SITE_PADRAO } from '../_shared/acesso.ts'
 
 const URL_SUPABASE = Deno.env.get('SUPABASE_URL') ?? ''
@@ -247,8 +248,12 @@ Deno.serve(async (req) => {
       if (p2 === false) return json({ erro: 'Muita gente entrando agora. Tente de novo em alguns minutos.', cheio: true }, 429)
       const { data: ja } = (await numeroDeTeste(numero)) ? { data: null } : await servico.rpc('cliente_pelo_telefone', { tel: numero })
       const codigo = String(crypto.getRandomValues(new Uint32Array(1))[0] % 1000000).padStart(6, '0')
-      const { data: lista } = await servico.rpc('codigo_canais_para_enviar')
-      let canais = ((lista ?? []) as { instancia: string; numero: string | null }[]).slice(0, 3)
+      // 5.121: o código não depende de um número só. Os marcados conectados vão na frente; se nenhum estiver de pé,
+      // sai por qualquer outro número da MIMO conectado (os dos salões nunca entram). Ver _shared/codigo_reserva.ts.
+      const [{ data: lista }, vivas] = await Promise.all([servico.rpc('codigo_canais_para_enviar'), vivasNaEvolution()])
+      const marcados = (lista ?? []) as Canal[]
+      let canais = filaDeEnvio(marcados, vivas)
+      const eraMarcado = new Set(marcados.map((c) => c.instancia))
       if (!canais.length) { const { data: casa } = await servico.rpc('instancia_da_casa'); if (casa) canais = [{ instancia: String(casa), numero: null }] }
       // 4.80 (migração 294): o caminho principal é ela chamar a MIMO (enviar: false). O banco guarda um código que
       // ninguém conhece só para marcar o pedido; o código de verdade nasce no webhook, na resposta à mensagem dela.
@@ -269,7 +274,7 @@ Deno.serve(async (req) => {
       for (const c of canais) {
         const env = await enviarPor('evolution', { telefone: numero, corpo: texto, identificador: c.instancia }).catch((e) => ({ ok: false, erro: String(e) }))
         await servico.rpc('codigo_canal_resultado', { instancia_: c.instancia, deu_certo: Boolean(env.ok), erro_: env.ok ? null : String((env as { erro?: unknown }).erro ?? '') }).then(() => {}, () => {})
-        if (env.ok) { saiu = c; break }
+        if (env.ok) { saiu = c; if (!eraMarcado.has(c.instancia)) console.warn('acesso codigo: saiu pela reserva', c.instancia); break }
         erroDoEnvio = String((env as { erro?: unknown }).erro ?? 'não saiu').slice(0, 300)
         console.error('acesso codigo: não saiu por', c.instancia, (env as { erro?: unknown }).erro)
       }

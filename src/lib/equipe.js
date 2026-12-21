@@ -64,7 +64,12 @@ export const SITUACOES = {
   ativa: { rotulo: 'Ativa', cor: 'verde', texto: 'Ela já entrou e usa a agenda.' },
   inativa: { rotulo: 'Inativa', cor: 'cinza', texto: 'Não aparece para as clientes e não recebe horários.' },
 }
-export const situacaoDe = (p) => SITUACOES[p?.situacao] ?? (p?.user_id ? SITUACOES.ativa : SITUACOES.configurada)
+// 5.120: a profissional que o salão cadastrou para ficar só na agenda, sem acesso ao app (a dona cuida de tudo).
+// Em teste: a opção aparece no cadastro só no ambiente de demonstração até a entrega ser aprovada (e a migração entrar).
+export const SEM_APP_LIGADO = import.meta.env?.VITE_DEMO === '1'
+export const SEM_APP = { rotulo: 'Na agenda · sem app', cor: 'verde', texto: 'Recebe horários e aparece para as clientes. Quem cuida da agenda dela é o salão.' }
+export const ficaSemApp = (p) => Boolean(p?.sem_app) && !p?.user_id && p?.situacao === 'configurada'
+export const situacaoDe = (p) => (ficaSemApp(p) ? SEM_APP : SITUACOES[p?.situacao] ?? (p?.user_id ? SITUACOES.ativa : SITUACOES.configurada))
 
 // ---- resumos para a lista e o link ----------------------------------------------
 const DIAS_CURTOS = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb']

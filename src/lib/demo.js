@@ -72,7 +72,7 @@ const profissionais = [
   { id: 'pr3', user_id: 'p3', categorias: ['ct7', 'ct8'], name: 'Fernanda Lima', slug: 'fernanda-lima', bio: 'Esteticista facial e corporal.', photo_url: FOTO(44), active: true, salon_id: SALAO, aceite_manual: false },
   { id: 'pr4', user_id: 'p4', categorias: ['ct5', 'ct4'], name: 'Roberta Souza', slug: 'roberta-souza', bio: 'Maquiagem e sobrancelhas.', photo_url: FOTO(20), active: true, salon_id: SALAO, aceite_manual: true },
   { id: 'pr5', user_id: null, name: 'Carla Mendes', slug: 'carla-mendes', phone: '(11) 98765-4321', especialidade: 'Cabeleireira', photo_url: null, active: true, salon_id: SALAO, aceite_manual: true, vinculo: 'parceira', situacao: 'configurada', cota_pct: 30, permissoes: { confirmar: true, bloquear: true, clientes: 'proprias', servicos: false, ver_repasse: true }, token: 'demo0123456789ab' },
-].map((p) => ({ situacao: p.user_id ? 'ativa' : 'configurada', vinculo: 'funcionaria', permissoes: { confirmar: true, bloquear: true, clientes: 'salao', servicos: true, ver_repasse: true }, usa_horario_salao: true, ...p }))
+].map((p) => ({ sem_app: p.id === 'pr5' && typeof localStorage !== 'undefined' && localStorage.getItem('mimo-demo-sem-app') === '1', situacao: p.user_id ? 'ativa' : 'configurada', vinculo: 'funcionaria', permissoes: { confirmar: true, bloquear: true, clientes: 'salao', servicos: true, ver_repasse: true }, usa_horario_salao: true, ...p }))
 
 // as categorias da plataforma como ficam depois da 143 (slug, descrição, ativa; a Barba saiu na 230) e uma do salão
 const CATS = [

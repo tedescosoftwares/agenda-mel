@@ -281,3 +281,21 @@ body.com-gaveta { overflow: hidden; }
 .eq-saida-futuros .btn { background: #fff; }
 .eq-saida-futuros .eq-saida-cancelar { color: #b42318; border-color: #f3b3ad; }
 @media (max-width: 480px) { .eq-saida-futuros > div .btn { width: 100%; justify-content: center; white-space: normal; height: auto; padding-block: 0.6rem; } }
+
+/* 5.120: "Ela vai usar o app?" no cadastro da profissional */
+.gv-uso { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 4px 0 6px; }
+.gv-uso-titulo { grid-column: 1 / -1; font-size: 0.86rem; font-weight: 700; color: var(--eq-ameixa); }
+.gv-uso-op { position: relative; display: flex; gap: 12px; align-items: flex-start; text-align: left; font: inherit; color: inherit; cursor: pointer;
+  padding: 14px 40px 14px 14px; border-radius: 18px; border: 1.5px solid #ece4ef; background: #fff; transition: border-color 0.15s, background 0.15s, box-shadow 0.15s; }
+.gv-uso-op:hover { border-color: #f3b9cf; }
+.gv-uso-op.ativa { border-color: #ff2d7a; background: #fff6fa; box-shadow: 0 8px 22px rgba(255, 45, 122, 0.12); }
+.gv-uso-ico { flex: none; width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; background: #f6f1f7; color: #8a7b92; }
+.gv-uso-op.ativa .gv-uso-ico { background: linear-gradient(135deg, #ff5a94, #ff2d7a); color: #fff; }
+.gv-uso-txt { display: grid; gap: 3px; min-width: 0; }
+.gv-uso-txt strong { font-size: 0.94rem; color: var(--eq-ameixa); line-height: 1.25; }
+.gv-uso-txt small { font-size: 0.8rem; color: #6f6577; line-height: 1.4; }
+.gv-uso-marca { position: absolute; top: 12px; right: 12px; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; border: 1.5px solid #ddd2e2; color: transparent; }
+.gv-uso-op.ativa .gv-uso-marca { background: #ff2d7a; border-color: #ff2d7a; color: #fff; }
+.gv-sem-app { border-color: #cdebd9; background: #f3fbf6; }
+@media (max-width: 560px) { .gv-uso { grid-template-columns: minmax(0, 1fr); } }
+

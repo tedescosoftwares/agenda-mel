@@ -163,7 +163,7 @@ export default function AdminProfissionais() {
 
   const lista = equipe ?? []
   const ativas = lista.filter((p) => p.situacao === 'ativa').length
-  const pendentes = lista.filter((p) => p.situacao === 'configurada' && !p.user_id)
+  const pendentes = lista.filter((p) => p.situacao === 'configurada' && !p.user_id && !p.sem_app)
   const rascunhos = lista.filter((p) => p.situacao === 'rascunho')
 
   return (
@@ -225,7 +225,7 @@ export default function AdminProfissionais() {
         <div className="cliente-list">
           {lista.map((p) => {
             const sit = situacaoDe(p)
-            const pendente = p.situacao === 'configurada' && !p.user_id
+            const pendente = p.situacao === 'configurada' && !p.user_id && !p.sem_app   // 5.120: quem fica sem app não está "esperando ativar"
             return (
               <div key={p.id} className={'card prof-row' + (p.situacao === 'inativa' ? ' inactive' : '')}>
                 <Avatar nome={p.name} foto={p.photo_url} />

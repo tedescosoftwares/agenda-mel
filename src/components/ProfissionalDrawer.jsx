@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
-import { X, Check, ArrowRight, ArrowLeft, Camera, Copy, MessageCircle, Mail, Info, Sparkles, Clock, Percent, ShieldCheck, UserRound, Store, Link2 } from 'lucide-react'
+import { X, Check, ArrowRight, ArrowLeft, Camera, Copy, MessageCircle, Mail, Info, Sparkles, Clock, Percent, ShieldCheck, UserRound, Store, Link2, Smartphone, CalendarCheck } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { reduzirFoto } from '../lib/imagem'
 import { formatarFone } from '../lib/fone'
 import { formatPreco, formatDuracao } from '../lib/format'
 import { urlDoAmbiente } from '../lib/ambiente'
-import { VINCULOS, AVISO_VINCULO, PERMISSOES, PERMISSOES_RECOMENDADAS, presetDoVinculo, vinculoPor, FUNCOES, temContato, AVISO_CONTATO, cargosDe, alternarCargo, resumoDias, mensagemDeAcesso, primeiroNome, situacaoDe, enviarAcesso, enviarAcessoWhats, linkWhats } from '../lib/equipe'
+import { VINCULOS, AVISO_VINCULO, PERMISSOES, PERMISSOES_RECOMENDADAS, presetDoVinculo, vinculoPor, FUNCOES, temContato, AVISO_CONTATO, cargosDe, alternarCargo, resumoDias, mensagemDeAcesso, primeiroNome, situacaoDe, SEM_APP_LIGADO, SEM_APP, enviarAcesso, enviarAcessoWhats, linkWhats } from '../lib/equipe'
 import { categoriasDoSalao } from '../lib/categorias'
 import Avatar from './Avatar'
 import '../equipe.css'
@@ -81,6 +81,9 @@ export default function ProfissionalDrawer({ salao, profissional = null, servico
   useEffect(() => { document.body.classList.add('com-gaveta'); return () => document.body.classList.remove('com-gaveta') }, [])
 
   const nome = primeiroNome(f.name)
+  // 5.120: "só eu cuido da agenda": ela fica na agenda sem acesso ao app, e aí não precisa de WhatsApp nem de e-mail
+  const podeSemApp = SEM_APP_LIGADO && !dona && !profissional?.user_id
+  const semApp = podeSemApp && Boolean(f.sem_app)
   const escolhidos = servicos.filter((sv) => f.servicos[sv.id]?.on)
   const nomeCat = (id) => cats.find((c) => c.id === id)?.nome ?? 'Outros'
   // as categorias que ela pode atender (2.93): as do salão com serviço, mais as escolhidas pelo salão
@@ -99,7 +102,7 @@ export default function ProfissionalDrawer({ salao, profissional = null, servico
   // serviços agrupados por categoria, na ordem das categorias
   const grupos = (() => { const m = new Map(); for (const sv of servicos) { const k = sv.categoria_id ?? ''; if (!m.has(k)) m.set(k, []); m.get(k).push(sv) } return [...m.entries()].sort((a, b) => (cats.find((c) => c.id === a[0])?.ordem ?? 999) - (cats.find((c) => c.id === b[0])?.ordem ?? 999)) })()
   const link = salva?.token ? urlDoAmbiente('pro', `/ativar/${salva.token}`) : ''
-  const situacao = salva ? situacaoDe({ situacao: salva.situacao }) : null
+  const situacao = salva ? (salva.semApp ? SEM_APP : situacaoDe({ situacao: salva.situacao })) : null
 
   // 4.39: WhatsApp ou e-mail que já é de alguém da equipe trava aqui, no passo dos dados (antes só no salvar)
   const [colegas, setColegas] = useState([])
@@ -117,7 +120,7 @@ export default function ProfissionalDrawer({ salao, profissional = null, servico
   // WhatsApp e o e-mail estão completos, para o convite não quebrar só quando ela for ativar.
   const [conta, setConta] = useState(null)
   const emailOk = /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(emailDela)
-  const confere = !dona && !profissional?.user_id && foneDela.length >= 10 && emailOk && !dupFone && !dupEmail
+  const confere = !semApp && !dona && !profissional?.user_id && foneDela.length >= 10 && emailOk && !dupFone && !dupEmail
   useEffect(() => {
     if (!confere) return undefined
     let vivo = true
@@ -137,13 +140,13 @@ export default function ProfissionalDrawer({ salao, profissional = null, servico
   function validar(ate) {
     if (ate >= 1 && !f.name.trim()) { setAba(1); setErro('Diga o nome completo dela.'); return false }
     if (ate >= 1 && !dona && !editando && f.name.trim().split(/\s+/).length < 2) { setAba(1); setErro('Diga o nome e o sobrenome dela.'); return false }
-    if (ate >= 1 && !dona && !profissional?.user_id && !f.email.trim()) { setAba(1); setErro('Diga o e-mail dela: é com ele que ela entra na MIMO.'); return false }
+    if (ate >= 1 && !semApp && !dona && !profissional?.user_id && !f.email.trim()) { setAba(1); setErro('Diga o e-mail dela: é com ele que ela entra na MIMO.'); return false }
     if (ate >= 1 && !dona && (temContato(f.bio) || temContato(f.especialidade))) { setAba(1); setErro(AVISO_CONTATO); return false }
-    if (ate >= 1 && f.phone.replace(/\D/g, '').length < 10) { setAba(1); setErro('Diga o WhatsApp: é por ele que chegam os avisos.'); return false }
+    if (ate >= 1 && !semApp && f.phone.replace(/\D/g, '').length < 10) { setAba(1); setErro('Diga o WhatsApp: é por ele que chegam os avisos.'); return false }
     // 3.82: o e-mail não trava o caminho entre as etapas; no salvar, quem ainda não ativou precisa dele (o acesso vai por e-mail)
-    if (ate >= 1 && f.email.trim() && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(f.email.trim())) { setAba(1); setErro('Esse e-mail não parece certo. Confira, por favor.'); return false }
-    if (ate >= 1 && dupFone) { setAba(1); setErro(`Esse WhatsApp já é de ${dupFone.name}, que está na equipe. Cada profissional precisa do próprio número.`); return false }
-    if (ate >= 1 && travaConta) { setAba(1); setErro(travaConta); return false }
+    if (ate >= 1 && !semApp && f.email.trim() && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(f.email.trim())) { setAba(1); setErro('Esse e-mail não parece certo. Confira, por favor.'); return false }
+    if (ate >= 1 && !semApp && dupFone) { setAba(1); setErro(`Esse WhatsApp já é de ${dupFone.name}, que está na equipe. Cada profissional precisa do próprio número.`); return false }
+    if (ate >= 1 && !semApp && travaConta) { setAba(1); setErro(travaConta); return false }
     if (ate >= 1 && dupEmail) { setAba(1); setErro(`Esse e-mail já é de ${dupEmail.name}, que está na equipe. Cada profissional precisa do próprio e-mail.`); return false }
     if (ate >= 4 && !f.usa_horario_salao) for (const h of f.horarios ?? []) if (h.open && h.start_time >= h.end_time) { setAba(4); setErro(`${DIAS[h.weekday]}: o fim precisa ser depois do início.`); return false }
     if (ETAPAS_COMPLETAS && ate >= 5 && f.repasse !== 'nao') { const c = Number(f.cota_pct); if (!(c >= 0 && c <= 100)) { setAba(5); setErro('O percentual vai de 0 a 100.'); return false } }
@@ -166,7 +169,7 @@ export default function ProfissionalDrawer({ salao, profissional = null, servico
 
   async function salvar() {
     if (!validar(6)) return
-    if (!profissional?.user_id && !f.email.trim()) { setAba(1); setErro(`Diga o e-mail de ${nome || 'dela'}: é por ele que ela recebe o acesso para ativar. Ela já entra na agenda assim que você salvar.`); return }
+    if (!semApp && !profissional?.user_id && !f.email.trim()) { setAba(1); setErro(`Diga o e-mail de ${nome || 'dela'}: é por ele que ela recebe o acesso para ativar. Ela já entra na agenda assim que você salvar.`); return }
     setSalvando(true); setErro('')
     try {
       let photo_url = f.photo_url ?? null
@@ -178,7 +181,7 @@ export default function ProfissionalDrawer({ salao, profissional = null, servico
       }
       const dados = {
         id: profissional?.id ?? null,
-        name: f.name.trim(), phone: f.phone.trim(), email: f.email.trim() || null, especialidade: f.especialidade.trim() || null, photo_url, bio: f.bio.trim() || null, slug: editando ? f.slug.trim() : undefined,
+        name: f.name.trim(), phone: semApp ? null : f.phone.trim(), email: semApp ? null : f.email.trim() || null, ...(podeSemApp ? { sem_app: semApp } : {}), especialidade: f.especialidade.trim() || null, photo_url, bio: f.bio.trim() || null, slug: editando ? f.slug.trim() : undefined,
         ...(ETAPAS_COMPLETAS ? { vinculo: f.vinculo || null } : {}),
         ...(semServicos ? {} : { servicos: escolhidos.map((sv) => ({ service_id: sv.id, preco_cents: f.servicos[sv.id]?.personalizar ? centsDe(f.servicos[sv.id]?.preco) : null, duracao_minutos: f.servicos[sv.id]?.personalizar && Number(f.servicos[sv.id]?.duracao) > 0 ? Number(f.servicos[sv.id].duracao) : null })) }),
         usa_horario_salao: f.usa_horario_salao,
@@ -196,7 +199,7 @@ export default function ProfissionalDrawer({ salao, profissional = null, servico
       if (idSalvo && !semServicos) { const r2 = await supabase.rpc('equipe_definir_categorias', { prof: idSalvo, categorias }); if (r2.error) throw new Error(r2.error.message) }
       if (dona) { onSalvo?.(data); onFechar?.(); return }
       const situacaoSalva = data?.situacao ?? (profissional?.user_id ? 'ativa' : 'configurada')
-      setSalva({ id: data?.id ?? profissional?.id, situacao: situacaoSalva, token: data?.token ?? profissional?.token ?? null })
+      setSalva({ id: data?.id ?? profissional?.id, situacao: situacaoSalva, token: semApp ? null : data?.token ?? profissional?.token ?? null, semApp })
       setAba(7)
       onSalvo?.(data)
       // 4.38: nada sai sozinho; o salão escolhe na tela seguinte se o acesso vai por WhatsApp ou por e-mail
@@ -227,7 +230,7 @@ export default function ProfissionalDrawer({ salao, profissional = null, servico
           <button type="button" className="gv-fechar" onClick={onFechar} aria-label="Fechar"><X size={18} /></button>
         </header>
         <nav className="gv-abas" aria-label="Etapas">
-          {abas.map((a, i) => <button key={a.id} type="button" className={'gv-aba' + (aba === a.id ? ' atual' : '') + (i < pos || (a.id === 7 && salva) ? ' feita' : '')} onClick={() => (a.id === 7 && !salva ? ir(7) : ir(a.id))}><span>{i + 1}</span>{a.rotulo}</button>)}
+          {abas.map((a, i) => <button key={a.id} type="button" className={'gv-aba' + (aba === a.id ? ' atual' : '') + (i < pos || (a.id === 7 && salva) ? ' feita' : '')} onClick={() => (a.id === 7 && !salva ? ir(7) : ir(a.id))}><span>{i + 1}</span>{a.id === 7 && semApp ? 'Conferir' : a.rotulo}</button>)}
         </nav>
         <div className="gv-corpo">
           {erro && <div className="alert alert-error">{erro}</div>}
@@ -235,7 +238,22 @@ export default function ProfissionalDrawer({ salao, profissional = null, servico
           {aba === 1 && (
             <section className="gv-secao">
               <h3>{dona ? 'Seus dados na agenda' : 'Quem é ela'}</h3>
-              <p className="muted">{dona ? 'É assim que as clientes veem você na agenda. O login é o mesmo do painel.' : <>Você preenche tudo e ela já entra na agenda ao salvar: dá para distribuir os serviços e marcar horários com ela na hora. No fim você escolhe mandar o acesso dela por WhatsApp ou por e-mail.</>}</p>
+              <p className="muted">{dona ? 'É assim que as clientes veem você na agenda. O login é o mesmo do painel.' : <>Você preenche tudo e ela já entra na agenda ao salvar: dá para distribuir os serviços e marcar horários com ela na hora.{!podeSemApp && ' No fim você escolhe mandar o acesso dela por WhatsApp ou por e-mail.'}</>}</p>
+              {podeSemApp && (
+                <div className="gv-uso" role="radiogroup" aria-label="Ela vai usar o app?" data-teste="gv-uso">
+                  <span className="gv-uso-titulo">Ela vai usar o app?</span>
+                  <button type="button" role="radio" aria-checked={!semApp} className={'gv-uso-op' + (!semApp ? ' ativa' : '')} onClick={() => { setErro(''); setF((x) => ({ ...x, sem_app: false })) }} data-teste="gv-uso-sim">
+                    <span className="gv-uso-ico"><Smartphone size={20} /></span>
+                    <span className="gv-uso-txt"><strong>Sim, ela usa o app</strong><small>Vê a própria agenda no celular e recebe os avisos. Você manda o acesso no fim.</small></span>
+                    <span className="gv-uso-marca" aria-hidden="true"><Check size={13} strokeWidth={3} /></span>
+                  </button>
+                  <button type="button" role="radio" aria-checked={semApp} className={'gv-uso-op' + (semApp ? ' ativa' : '')} onClick={() => { setErro(''); setF((x) => ({ ...x, sem_app: true })) }} data-teste="gv-uso-nao">
+                    <span className="gv-uso-ico"><CalendarCheck size={20} /></span>
+                    <span className="gv-uso-txt"><strong>Não, só eu cuido da agenda</strong><small>Ela aparece na agenda e para as clientes, mas não entra no app. Não precisa de WhatsApp nem de e-mail.</small></span>
+                    <span className="gv-uso-marca" aria-hidden="true"><Check size={13} strokeWidth={3} /></span>
+                  </button>
+                </div>
+              )}
               <div className="gv-foto-linha">
                 <button type="button" className="gv-foto" onClick={() => arq.current?.click()} aria-label="Foto">
                   {f.fotoNova?.preview || f.photo_url ? <img src={f.fotoNova?.preview ?? f.photo_url} alt="" /> : <Avatar nome={f.name || "?"} grande />}
@@ -244,11 +262,11 @@ export default function ProfissionalDrawer({ salao, profissional = null, servico
                 <input ref={arq} type="file" accept="image/*" hidden onChange={trocarFoto} />
                 <div className="gv-form">
                   <label><span className="gv-rot">Nome e sobrenome <b>*</b></span><input value={f.name} onChange={m('name')} placeholder="Carla Mendes" autoFocus /></label>
-                  <label><span className="gv-rot">WhatsApp <b>*</b></span><input type="tel" inputMode="numeric" value={f.phone} onChange={(e) => setF((x) => ({ ...x, phone: formatarFone(e.target.value) }))} placeholder="(11) 98765-4321" />{dupFone ? <small className="gv-dup">Esse WhatsApp já é de {dupFone.name}, que está na equipe.</small> : <small className="muted">Precisa ser o número dela: o acesso e os avisos chegam por ele.</small>}</label>
+                  {!semApp && <label><span className="gv-rot">WhatsApp <b>*</b></span><input type="tel" inputMode="numeric" value={f.phone} onChange={(e) => setF((x) => ({ ...x, phone: formatarFone(e.target.value) }))} placeholder="(11) 98765-4321" />{dupFone ? <small className="gv-dup">Esse WhatsApp já é de {dupFone.name}, que está na equipe.</small> : <small className="muted">Precisa ser o número dela: o acesso e os avisos chegam por ele.</small>}</label>}
                 </div>
               </div>
               <div className="gv-form gv-form-2">
-                <label><span className="gv-rot">E-mail {!profissional?.user_id && <b>*</b>} <span className="muted">(é com ele que ela entra)</span></span><input type="email" value={f.email} onChange={m('email')} placeholder="carla@exemplo.com" />{dupEmail && <small className="gv-dup">Esse e-mail já é de {dupEmail.name}, que está na equipe.</small>}{travaConta && <small className="gv-dup">{travaConta}</small>}{caso === 'tem_conta' && <small className="muted">Ela já tem conta na MIMO: no convite, entra com a senha que já usa.</small>}</label>
+                {!semApp && <label><span className="gv-rot">E-mail {!profissional?.user_id && <b>*</b>} <span className="muted">(é com ele que ela entra)</span></span><input type="email" value={f.email} onChange={m('email')} placeholder="carla@exemplo.com" />{dupEmail && <small className="gv-dup">Esse e-mail já é de {dupEmail.name}, que está na equipe.</small>}{travaConta && <small className="gv-dup">{travaConta}</small>}{caso === 'tem_conta' && <small className="muted">Ela já tem conta na MIMO: no convite, entra com a senha que já usa.</small>}</label>}
                 <label><span className="gv-rot">Função <span className="muted">(opcional, pode ter mais de uma)</span></span><input value={f.especialidade} onChange={m('especialidade')} placeholder="Cabeleireira · Colorista" /></label>
               </div>
               <label className="gv-form gv-bio"><span className="gv-rot">Apresentação <span className="muted">(opcional, aparece na página dela; sem telefone, @ ou link)</span></span><textarea rows={2} value={f.bio} onChange={m('bio')} placeholder="Especialista em loiros e cortes modernos…" /></label>
@@ -409,6 +427,12 @@ export default function ProfissionalDrawer({ salao, profissional = null, servico
                       <p className="muted gv-canais-nota">O WhatsApp sai do número da MIMO, não do seu. Prefere mandar você mesma? <a href={whats} target="_blank" rel="noreferrer" onClick={marcarEnviado}>Abrir no meu WhatsApp</a> ou copie o link:</p>
                       <div className="gv-link"><input readOnly value={link} onFocus={(e) => e.target.select()} /><button type="button" className="btn-mini" onClick={copiar}><Copy size={12} /> {copiado ? 'Copiado!' : 'Copiar link'}</button></div>
                     </div>
+                  ) : salva.semApp ? (
+                    <div className="gv-acesso gv-sem-app" data-teste="gv-sem-app">
+                      <strong>Você cuida da agenda de {nome}</strong>
+                      <p className="muted">{nome} <b>já está na agenda</b>: você marca os horários com ela e as clientes já veem os serviços dela. Ela não recebe acesso ao app, e os pedidos de horário dela chegam para você confirmar.</p>
+                      <p className="muted">Mudou de ideia? É só editar a profissional e marcar "Sim, ela usa o app".</p>
+                    </div>
                   ) : salva.situacao === 'ativa' ? (
                     <p className="gv-vazio">Ela já entrou e usa a agenda. O que você mudou aqui já vale.</p>
                   ) : null}
@@ -417,7 +441,7 @@ export default function ProfissionalDrawer({ salao, profissional = null, servico
               ) : (
                 <>
                   <h3>Confira e salve</h3>
-                  <p className="muted">Ao salvar, {nome} <b>já entra na agenda</b>. Em seguida você escolhe se o acesso dela vai por WhatsApp ou por e-mail.{!ETAPAS_COMPLETAS && ' Repasse e permissões seguem o padrão da casa por enquanto.'}</p>
+                  <p className="muted">Ao salvar, {nome} <b>já entra na agenda</b>. {semApp ? 'Ela não recebe acesso ao app: quem cuida da agenda dela é você.' : 'Em seguida você escolhe se o acesso dela vai por WhatsApp ou por e-mail.'}{!ETAPAS_COMPLETAS && !semApp && ' Repasse e permissões seguem o padrão da casa por enquanto.'}</p>
                   <Resumo f={f} escolhidos={escolhidos} horasSalao={horasSalao} semServicos={semServicos} />
                 </>
               )}
@@ -470,7 +494,7 @@ function inicial(p, servicos) {
   for (const e of p?.cota_excecoes ?? []) exc[e.service_id] = e.cota_pct
   const horarios = p?.horarios?.length ? ORDEM_DIAS.map((d) => { const h = p.horarios.find((x) => x.weekday === d); return h ? { ...h, start_time: hhmm(h.start_time), end_time: hhmm(h.end_time) } : { weekday: d, open: false, start_time: '09:00', end_time: '18:00' } }) : null
   return {
-    name: p?.name ?? '', phone: p?.phone ?? '', email: p?.email ?? '', especialidade: p?.especialidade ?? '', photo_url: p?.photo_url ?? null, fotoNova: null, bio: p?.bio ?? '', slug: p?.slug ?? '',
+    name: p?.name ?? '', phone: p?.phone ?? '', email: p?.email ?? '', sem_app: Boolean(p?.sem_app), especialidade: p?.especialidade ?? '', photo_url: p?.photo_url ?? null, fotoNova: null, bio: p?.bio ?? '', slug: p?.slug ?? '',
     vinculo: p?.vinculo ?? '',
     categorias,
     servicos: sel,

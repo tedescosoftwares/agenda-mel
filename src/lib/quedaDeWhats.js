@@ -1,7 +1,6 @@
 // 5.123.0 (migração 430): o aviso ao salão quando o WhatsApp dele desconecta da MIMO.
-// Em aprovação: com a chave abaixo desligada o quadro da Plataforma só aparece no demo, e sem o quadro ninguém liga
-// os avisos (no banco eles nascem desligados).
-export const QUEDA_WHATS_LIGADO = false
+// Aprovado em 5.123.0: o quadro aparece na Plataforma. No banco os avisos nascem desligados; quem liga é a chave do quadro.
+export const QUEDA_WHATS_LIGADO = true
 
 // O texto que a dona recebe, para a prévia da Plataforma. O texto de verdade é montado no banco (whats_queda_avisar);
 // os dois andam juntos.

@@ -197,7 +197,7 @@ export default function Saloes() {
           {cob && <Painel titulo="Avisos no WhatsApp" sub="Os avisos automáticos de mensalidade, pelo número da MIMO">
             <AvisosAutomaticos casa={casa} onHistorico={() => setHistorico({ salao: null, nome: null })} />
           </Painel>}
-          {/* 5.123.0 (430): em aprovação; o quadro só desenha no demo ou com a chave de src/lib/quedaDeWhats.js ligada */}
+          {/* 5.123.0 (430): o WhatsApp dos salões que desconectou e o aviso à dona; sem a migração o quadro não desenha nada */}
           <QuedasDeWhats />
           {/* 5.97.0: em teste; sem a migração 402 o quadro não desenha nada */}
           <SinalPixPlataforma />

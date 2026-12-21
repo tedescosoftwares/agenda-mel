@@ -68,6 +68,7 @@ export default function ConfiguracaoDoSalao({ s, d, apps }) {
         <Item ok={quantas('app', 'entrou') > 0} rotulo="Já entraram">{quantas('app', 'entrou')}{quantas('app') ? ` (${quantas('app')} com o app)` : ''}</Item>
         <Item ok={quantas('convidada') === 0} rotulo="Convite sem resposta">{quantas('convidada')}</Item>
         <Item ok={quantas('configurada', 'rascunho') === 0} rotulo="Sem convite">{quantas('configurada', 'rascunho')}</Item>
+        {quantas('semapp') > 0 && <Item rotulo="Sem app, por escolha do salão">{quantas('semapp')}</Item>}
         <Item rotulo="A dona atende">{s.dona_atende ? 'sim' : 'não'}</Item>
       </Bloco>
 

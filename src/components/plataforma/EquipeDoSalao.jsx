@@ -18,6 +18,8 @@ export function etapaDe(p, temApp) {
   if (p.excluida_em) return { k: 'inativa', rotulo: 'Perfil excluído', tom: 'cinza', n: 0, texto: 'O salão excluiu o perfil dela.' }
   if (p.situacao === 'inativa' || (p.situacao == null && !p.ativa)) return { k: 'inativa', rotulo: 'Inativa', tom: 'cinza', n: 0, texto: 'Não recebe horários nem aparece para as clientes.' }
   if (p.situacao === 'rascunho') return { k: 'rascunho', rotulo: 'Só nome e WhatsApp', tom: 'cinza', n: 1, texto: 'Ela mandou os dados pelo link da equipe. O salão ainda não configurou.' }
+  // 5.120 (428): o salão escolheu "só eu cuido da agenda": ela não vai receber acesso, e isso não é pendência
+  if (p.sem_app && !p.tem_conta) return { k: 'semapp', rotulo: 'Na agenda, sem app', tom: 'azul', n: 2, texto: 'O salão escolheu cuidar da agenda dela: ela não recebe acesso ao app, e os pedidos de horário dela vão para a casa.' }
   if (p.tem_conta) return temApp
     ? { k: 'app', rotulo: 'Usando, com o app', tom: 'menta', n: 5, texto: 'Criou a senha, entra na agenda e instalou o MIMO Pro.' }
     : { k: 'entrou', rotulo: 'Entrou, sem o app', tom: 'menta', n: 4, texto: 'Criou a senha e entra na agenda. Ainda não instalou o MIMO Pro.' }
@@ -25,8 +27,8 @@ export function etapaDe(p, temApp) {
   return { k: 'configurada', rotulo: 'Na agenda, sem convite', tom: 'ambar', n: 2, texto: 'O salão configurou e ela já recebe horários, mas o acesso ao app não foi enviado.' }
 }
 
-const ORDEM = ['app', 'entrou', 'convidada', 'configurada', 'rascunho', 'inativa']
-const NOME_DA_ETAPA = { app: 'usando com o app', entrou: 'entraram, sem o app', convidada: 'com convite enviado', configurada: 'sem convite', rascunho: 'só nome e WhatsApp', inativa: 'inativas' }
+const ORDEM = ['app', 'entrou', 'convidada', 'configurada', 'semapp', 'rascunho', 'inativa']
+const NOME_DA_ETAPA = { app: 'usando com o app', entrou: 'entraram, sem o app', convidada: 'com convite enviado', configurada: 'sem convite', semapp: 'sem app, por escolha do salão', rascunho: 'só nome e WhatsApp', inativa: 'inativas' }
 
 function Fato({ ok, rotulo, children }) {
   return (
@@ -54,7 +56,7 @@ function Linha({ p, sistemas, erroApps, aberta, onAbrir, foco }) {
           <Iniciais nome={p.nome} />
           <span>
             <strong>{p.nome}{p.dona && <em>dona</em>}</strong>
-            <small className="muted">{[p.especialidade, p.telefone || 'sem telefone'].filter(Boolean).join(' · ')}</small>
+            <small className="muted">{[p.especialidade, p.telefone || (p.sem_app ? null : 'sem telefone')].filter(Boolean).join(' · ') || 'sem contato'}</small>
           </span>
         </span>
         <span className="pse-etapa">
@@ -78,10 +80,10 @@ function Linha({ p, sistemas, erroApps, aberta, onAbrir, foco }) {
                   {p.convite?.usado_em ? `usado em ${diaHora(p.convite.usado_em)}`
                     : p.convite?.enviado_em ? `enviado em ${diaHora(p.convite.enviado_em)}, ainda não aberto`
                     : p.convite?.criado_em ? `link criado em ${diaHora(p.convite.criado_em)}, envio não registrado`
-                    : p.tem_conta ? 'entrou sem convite pendente' : 'ainda não enviado'}
+                    : p.tem_conta ? 'entrou sem convite pendente' : p.sem_app ? 'o salão escolheu não dar acesso' : 'ainda não enviado'}
                 </Fato>}
                 <Fato ok={Boolean(p.tem_conta)} rotulo="Conta">
-                  {p.tem_conta ? (p.ativada_em ? `entrou em ${diaHora(p.ativada_em)}` : 'tem conta') : 'ainda não criou a senha'}
+                  {p.tem_conta ? (p.ativada_em ? `entrou em ${diaHora(p.ativada_em)}` : 'tem conta') : p.sem_app ? 'não vai ter (fica só na agenda)' : 'ainda não criou a senha'}
                 </Fato>
                 {novo && p.tem_conta && <Fato ok={Boolean(p.ultimo_acesso)} rotulo="Último acesso">{p.ultimo_acesso ? `${diaHora(p.ultimo_acesso)} (${haQuanto(p.ultimo_acesso)})` : 'sem registro'}</Fato>}
                 <Fato ok={temApp} rotulo="MIMO Pro instalado"><span className="pse-app"><IndicadorInstalacao sistemas={sistemas} erro={erroApps} /></span></Fato>

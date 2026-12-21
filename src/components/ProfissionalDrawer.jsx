@@ -193,7 +193,8 @@ export default function ProfissionalDrawer({ salao, profissional = null, servico
         ...(ETAPAS_COMPLETAS || !editando ? { permissoes: f.permissoes } : {}),
       }
       const { data, error } = await supabase.rpc('equipe_salvar_profissional', { salao: salao.id, dados })
-      if (error) throw new Error(error.message)
+      // banco ainda sem a 428: ele exige o WhatsApp de todo mundo
+      if (error) throw new Error(semApp && /^Diga o WhatsApp/.test(error.message) ? 'Para cadastrar sem acesso ao app, o sistema precisa da atualização 428 (opção B do .bat).' : error.message)
       const idSalvo = data?.id ?? profissional?.id
       const categorias = ETAPAS_COMPLETAS ? (f.categorias ?? []) : [...new Set(escolhidos.map((sv) => sv.categoria_id).filter(Boolean))]
       if (idSalvo && !semServicos) { const r2 = await supabase.rpc('equipe_definir_categorias', { prof: idSalvo, categorias }); if (r2.error) throw new Error(r2.error.message) }

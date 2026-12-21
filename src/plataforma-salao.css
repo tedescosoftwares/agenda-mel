@@ -5,6 +5,7 @@
 .pse-conta b { font-size: 0.98rem; color: #2a0b37; }
 .pse-conta.app, .pse-conta.entrou { background: #e2f7ec; color: #0d7a4f; } .pse-conta.app b, .pse-conta.entrou b { color: #0a6240; }
 .pse-conta.convidada, .pse-conta.configurada { background: #fff3d6; color: #9a6400; } .pse-conta.convidada b, .pse-conta.configurada b { color: #7a4f00; }
+.pse-conta.semapp { background: #e5ecfb; color: #2f4f9e; } .pse-conta.semapp b { color: #24407f; }
 .pse-legenda { font-size: 0.76rem; color: #8a8491; display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-bottom: 2px; }
 .pse-legenda span { display: inline-flex; align-items: center; gap: 4px; }
 .pse-legenda i { font-style: normal; color: #c9bfd0; }

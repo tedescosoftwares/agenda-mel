@@ -1941,3 +1941,12 @@ Só front. `CopilotoAbordagem.jsx`: componente `Selo` (`pa-selo enviado|entregue
 - Ensaio `ensaio_resposta_ao_lembrete_sem_o_nono_digito.sql` (0 variantes; A o idêntico ganha; B o "1" confirma; C o "2" desmarca; D lista "não responder").
 - `ensaio_assistente.sql` já falhava antes (passo Q, lista de horários de uma data): mesma falha com as funções antigas.
 
+## Evolução 5.120.0: profissional na agenda sem acesso ao app
+
+- Migração 428: `professionals.sem_app boolean not null default false`. `equipe_salvar_profissional` lê `dados.sem_app` (sem a chave, mantém o gravado; quem já tem `user_id` nunca fica sem app); com `sem_app`, telefone e e-mail são opcionais, o link de acesso não usado é apagado e o retorno traz `sem_app` e `token` nulo. `professionals_token` (gatilho) não gera link para quem é `sem_app`. `equipe_da_casa` e `plataforma_salao` devolvem `sem_app`. Coluna nova segue o padrão das anteriores (119, 146, 280): sem `grant` próprio; `anon` continua vendo só as colunas liberadas na 013/053.
+- `lib/equipe.js`: `SEM_APP_LIGADO`, `SEM_APP` (selo), `ficaSemApp(p)`, e `situacaoDe` devolve o selo "Na agenda · sem app".
+- `ProfissionalDrawer`: bloco `gv-uso` (`gv-uso-sim` / `gv-uso-nao`) no passo 1 para quem não é a dona e não tem conta; com `semApp` somem WhatsApp e e-mail, as validações deles são puladas, o passo 7 vira "Conferir" e a tela final mostra `gv-sem-app`. Banco sem a 428: a mensagem "Diga o WhatsApp" vira o aviso de rodar o B.
+- `AdminProfissionais`: `pendente` e a contagem de pendentes ignoram `sem_app` (sem botões de enviar acesso).
+- Plataforma: `etapaDe` ganha `semapp` ("Na agenda, sem app", azul, fora das pendências); `ConfiguracaoDoSalao` lista a contagem.
+- Ensaio `ensaio_profissional_sem_app.sql` (A–F). `ensaio_equipe.sql` já falhava no passo 4 antes da 427/428 (mesma falha com as funções antigas).
+

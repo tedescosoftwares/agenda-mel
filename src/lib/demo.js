@@ -245,7 +245,23 @@ const AVISOS_PRO = [
   { id: 'np4', user_id: UID, kind: 'recado', title: 'Studio Mel: Produtos novos chegaram', body: 'Chegou a linha nova de esmaltes em gel. Está no armário da sala 2.', data: { remetente: 'Studio Mel' }, created_at: new Date(Date.now() - 3 * 86400e3).toISOString(), read_at: new Date().toISOString() },
 ]
 try { if (typeof localStorage !== 'undefined' && localStorage.getItem('mimo-demo-sinal-pedido') === '1') { const h = agendamentos.find((x) => x.id === 'ap1'); if (h) h.sinal_pedido_em = new Date(Date.now() - 3600e3).toISOString() } } catch { /* sem armazenamento */ }
+function demoQuedas() {
+  let modo = ''
+  try { modo = localStorage.getItem('mimo-demo-quedas') || '' } catch { /* sem armazenamento */ }
+  const ligado = globalThis.__demoQuedasLigado ?? true
+  const ha = (min) => new Date(Date.now() - min * 60e3).toISOString()
+  const fora = modo === 'vazio' ? [] : [
+    { salon_id: 's1', salao: 'Studio Bela', fora_desde: ha(18), motivo: null, avisos: ligado ? 1 : 0, avisado_em: ha(4), tem_telefone: true, aceita: true, whatsapp: ligado ? 'enviado' : null },
+    { salon_id: 's2', salao: 'Espaço Jasmim', fora_desde: ha(11), motivo: '401', avisos: 0, avisado_em: null, tem_telefone: true, aceita: true, whatsapp: null },
+    { salon_id: 's3', salao: 'Ateliê das Unhas', fora_desde: ha(26 * 60), motivo: null, avisos: ligado ? 2 : 0, avisado_em: ha(110), tem_telefone: true, aceita: true, whatsapp: ligado ? 'enviado' : null },
+    { salon_id: 's4', salao: 'Salão Flor de Lis', fora_desde: ha(55), motivo: null, avisos: ligado ? 1 : 0, avisado_em: ha(42), tem_telefone: false, aceita: true, whatsapp: null },
+    { salon_id: 's5', salao: 'Casa Aurora Beleza', fora_desde: null, motivo: null, avisos: 0, avisado_em: null, tem_telefone: true, aceita: true, whatsapp: null },
+  ]
+  return { avisar: ligado, atualizado_em: null, relogio_em: ha(3), segurado: modo === 'massa', acompanhados: 23, enviados_7d: ligado ? 6 : 0, fora }
+}
+
 const avisos = PAPEL === 'profissional' ? AVISOS_PRO : [
+  ...((typeof localStorage !== 'undefined' && localStorage.getItem('mimo-demo-whats-caiu') === '1') ? [{ id: 'n0', user_id: UID, kind: 'whats_desconectado', title: 'O WhatsApp do salão desconectou', body: 'O WhatsApp de Studio Bela está desconectado da MIMO desde as 14:32. Os lembretes das clientes não saem pelo seu número e a assistente não responde. Toque para reconectar: leva 1 minuto.', action_url: '/admin/whatsapp', created_at: new Date(Date.now() - 4 * 60e3).toISOString(), read_at: null }] : []),
   { id: 'n1', user_id: UID, kind: 'agendamento_confirmado', title: 'Agendamento confirmado', body: 'Corte feminino · ' + mais(9) + ' às 10:30', created_at: new Date(Date.now() - 3600e3).toISOString(), read_at: null },
   { id: 'n2', user_id: UID, kind: 'lembrete_agendamento', title: 'Lembrete', body: 'Seu horário é amanhã às 14:00.', created_at: new Date(Date.now() - 86400e3).toISOString(), read_at: null },
   { id: 'n3', user_id: UID, kind: 'vaga_disponivel', title: 'Abriu uma vaga', body: 'Ana Oliveira tem horário livre dia ' + mais(1) + ' às 15:00.', created_at: new Date(Date.now() - 2 * 86400e3).toISOString(), read_at: new Date().toISOString() },
@@ -965,6 +981,9 @@ const RPC = {
   // 5.93.0: a chave dos avisos automáticos de mensalidade pelo WhatsApp
   plataforma_cobranca_config: () => ({ whatsapp_auto: globalThis.__demoAvisosZap === true, atualizado_em: null, na_fila: globalThis.__demoAvisosZap ? 1 : 0, esperando_numero: 0, enviados_7d: globalThis.__demoAvisosZap ? 4 : 0, falhas_7d: 0, ultimo_envio: globalThis.__demoAvisosZap ? new Date(Date.now() - 3 * 3600e3).toISOString() : null }),
   plataforma_cobranca_config_salvar: ({ ligar } = {}) => { globalThis.__demoAvisosZap = ligar === true; return { whatsapp_auto: ligar === true, atualizado_em: new Date().toISOString(), na_fila: ligar ? 1 : 0, esperando_numero: 0, enviados_7d: ligar ? 4 : 0, falhas_7d: 0, ultimo_envio: ligar ? new Date(Date.now() - 3 * 3600e3).toISOString() : null } },
+  // 5.123.0: o WhatsApp dos salões que desconectou. localStorage mimo-demo-quedas: "vazio" (ninguém fora) ou "massa" (segurado)
+  plataforma_whats_quedas: () => demoQuedas(),
+  plataforma_whats_quedas_salvar: ({ ligar } = {}) => { globalThis.__demoQuedasLigado = ligar === true; return demoQuedas() },
   // 5.92.0: a situação do plano de cada salão do demo e a cobrança dos vencidos
   plataforma_saloes_cobranca: () => ({
     [SALAO]: { fase: 'em_dia', teste: false, ate: mais(18) + 'T12:00:00-03:00', mensalidade_cents: 5980, tem_telefone: true, telefone_final: '0001', pix: null, ultimo_pagamento: mais(-12) + 'T12:00:00-03:00', avisos: 0, ultimo_aviso: null },

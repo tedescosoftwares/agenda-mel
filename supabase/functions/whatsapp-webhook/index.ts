@@ -22,7 +22,7 @@ import { atenderOnboarding, iaOnbDe, consultarCnpjDe, consultarCepDe, consultarR
 import { atenderComercial, iaComercialDe, textoCadencia, type Deps as DepsCom } from '../_shared/comercial.ts'
 import { seguirImplantacao } from '../_shared/implantacao_abordagem.ts'
 import { lerMidiaImplantacao } from '../_shared/implantacao_midia.ts'
-import { vigiarNumeros } from '../_shared/numeros_vigia.ts'
+import { vigiarNumeros, vigiarSaloes, estadosNaEvolution } from '../_shared/numeros_vigia.ts'
 import { buscarNaEvolution, parearPeloEco, parearPelaEvolution, recuperarRespostas } from '../_shared/identificador_interno.ts'
 
 const db = createClient(
@@ -375,8 +375,17 @@ Deno.serve(async (req) => {
       // painel: sem e-mail, sem push e sem WhatsApp. Num banco sem a 370, nada acontece.
       let numerosVigia: { conferidos: number; caiu: number; voltou: number } | null = null
       try {
-        const vg = await vigiarNumeros((f, a) => db.rpc(f, a))
+        // uma leitura só da Evolution serve aos dois vigias (o dos números da MIMO e o dos salões)
+        let lido: Awaited<ReturnType<typeof estadosNaEvolution>> | undefined
+        const estados = async () => (lido === undefined ? (lido = await estadosNaEvolution()) : lido)
+        const vg = await vigiarNumeros((f, a) => db.rpc(f, a), estados)
         if (vg) numerosVigia = { conferidos: vg.conferidos, caiu: vg.avisos.filter((a) => a.tipo === 'caiu').length, voltou: vg.avisos.filter((a) => a.tipo === 'voltou').length }
+        // 5.123.0 (430): o WhatsApp de cada salão. Quem caiu há 10 a 15 minutos recebe o aviso (se a chave da Plataforma
+        // estiver ligada); o envio é da fila dos avisos de mensalidade (enviar-whatsapp), por um número da MIMO.
+        try {
+          const vs = await vigiarSaloes((f, a) => db.rpc(f, a), estados)
+          if (vs && (vs.avisados || vs.segurado)) console.log(`vigia dos salões: ${vs.conferidos} conferidos, ${vs.fora} fora, ${vs.avisados} avisados${vs.segurado ? ' (segurado: queda em massa)' : ''}`)
+        } catch (e) { console.error('vigia dos salões:', String((e as Error)?.message ?? e).slice(0, 200)) }
       } catch (e) { console.error('vigia dos números:', String((e as Error)?.message ?? e).slice(0, 200)) }
       const { data, error } = await db.rpc('guia_whats_ociosas')
       if (error) return json({ erro: error.message }, 500)
@@ -806,10 +815,10 @@ Deno.serve(async (req) => {
     if (m.telefone && m.instancia && !/^salao-[0-9a-f]{32}$/i.test(m.instancia)) {
       try {
         const { data: rc, error: erc } = await db.rpc('cobranca_whats_resposta', { tel: m.telefone, instancia_: m.instancia, texto_: (m.texto ?? '').slice(0, 1000), id_provedor: m.id ?? null })
-        const c = erc ? null : rc as { da_cobranca?: boolean; responder?: boolean } | null
+        const c = erc ? null : rc as { da_cobranca?: boolean; responder?: boolean; assunto?: string } | null
         if (c?.da_cobranca) {
           if (c.responder) {
-            await enviarPor('evolution', { telefone: m.telefone, identificador: m.instancia, corpo: 'Oi! Aqui é a equipe MIMO 💗 Recebemos a sua mensagem sobre a mensalidade e já vamos te responder por aqui.\n\nSe quiser adiantar, o Pix e os detalhes ficam no seu painel, em Plano e mensalidade: https://pro.mimo.com.vc/admin/assinatura' })
+            await enviarPor('evolution', { telefone: m.telefone, identificador: m.instancia, corpo: c.assunto === 'whatsapp' ? 'Oi! Aqui é a equipe MIMO 💗 Recebemos a sua mensagem e já vamos te responder por aqui.\n\nPara reconectar o WhatsApp do salão, é só abrir: https://pro.mimo.com.vc/admin/whatsapp' : 'Oi! Aqui é a equipe MIMO 💗 Recebemos a sua mensagem sobre a mensalidade e já vamos te responder por aqui.\n\nSe quiser adiantar, o Pix e os detalhes ficam no seu painel, em Plano e mensalidade: https://pro.mimo.com.vc/admin/assinatura' })
               .catch((e) => console.error('resposta ao aviso de mensalidade: não saiu', e))
           }
           respostas.push('cobranca[resposta ao aviso de mensalidade: fica com a equipe]')

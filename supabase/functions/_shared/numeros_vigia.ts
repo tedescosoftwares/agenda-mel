@@ -44,3 +44,20 @@ export async function vigiarNumeros(rpc: Rpc, estados: () => Promise<Map<string,
   if (r.error) return null
   return { conferidos: leituras.length, avisos: Array.isArray(r.data) ? r.data as Aviso[] : [] }
 }
+
+// 5.123.0 (430): o mesmo relógio confere o WhatsApp de cada salão com número próprio. O banco decide quem avisar (o que
+// estava conectado e aparece fora em três passadas seguidas) e põe o aviso da dona na fila. Sem a 430, nada acontece.
+export async function vigiarSaloes(rpc: Rpc, estados: () => Promise<Map<string, Leitura> | null> = estadosNaEvolution): Promise<{ conferidos: number; fora: number; avisados: number; segurado: boolean } | null> {
+  const lista = await rpc('whats_salao_vigia_lista')
+  if (lista.error || !Array.isArray(lista.data)) return null
+  const mapa = await estados()
+  if (!mapa) return null   // a Evolution não respondeu: silêncio não é queda
+  const leituras = (lista.data as { salon_id: string; instancia: string }[]).map((n) => {
+    const e = mapa.get(n.instancia)
+    return { salon_id: n.salon_id, instancia: n.instancia, estado: e ? e.estado : 'nao_existe', motivo: e && e.estado !== 'open' ? e.motivo : null }
+  })
+  const r = await rpc('whats_salao_vigia_anotar', { leituras_: leituras })
+  if (r.error || !r.data || typeof r.data !== 'object') return null
+  const d = r.data as Record<string, unknown>
+  return { conferidos: Number(d.conferidos ?? 0), fora: Number(d.fora ?? 0), avisados: Number(d.avisados ?? 0), segurado: d.segurado === true }
+}

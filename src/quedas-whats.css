@@ -1,0 +1,40 @@
+/* 5.123.0: o quadro "WhatsApp dos salões" da Plataforma (quem desconectou e o aviso à dona) */
+.qw-titulo { display: flex; align-items: center; gap: 0.4rem; font-size: 0.82rem; color: #b4233c; margin-top: 0.15rem; }
+.qw-titulo b { font-weight: 700; }
+.qw-titulo em { font-style: normal; font-weight: 700; font-size: 0.72rem; min-width: 1.35rem; text-align: center; padding: 0.05rem 0.4rem; border-radius: 999px; background: #ffe4e8; color: #b4233c; }
+.qw-lista { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.4rem; }
+.qw, .qw > * { min-width: 0; }
+.qw-lista li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.35rem 0.6rem; padding: 0.55rem 0.7rem; border-radius: 12px; background: #fff7f8; border: 1px solid #ffe1e6; }
+.qw-salao { display: grid; gap: 0.1rem; min-width: 0; flex: 1 1 150px; color: inherit; text-decoration: none; }
+.qw-salao b { font-size: 0.9rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.qw-salao small { font-size: 0.76rem; color: var(--texto-suave, #6b7280); line-height: 1.3; }
+.qw-salao:hover b { color: var(--rosa); }
+.qw-lista .plat-pilula { flex: none; white-space: nowrap; }
+.qw-mais { border: 0; background: none; padding: 0.1rem 0; font: inherit; font-size: 0.82rem; font-weight: 600; color: var(--rosa); cursor: pointer; justify-self: start; }
+.qw-tudo-ok { display: flex; align-items: center; gap: 0.65rem; padding: 0.7rem 0.8rem; border-radius: 12px; background: #f0fbf6; border: 1px solid #cdeedd; color: #0d7a52; }
+.qw-tudo-ok svg { flex: none; }
+.qw-tudo-ok span { display: grid; gap: 0.05rem; }
+.qw-tudo-ok b { font-size: 0.9rem; }
+.qw-tudo-ok small { font-size: 0.78rem; color: #3f7f68; }
+
+/* a prévia da mensagem */
+.qw-previa { position: relative; max-width: 470px; }
+.qw-previa h3 { margin: 0 2rem 0.2rem 0; }
+.qw-previa-sub { margin: 0 0 0.8rem; font-size: 0.86rem; }
+.qw-fechar { position: absolute; top: 0.9rem; right: 0.9rem; border: 0; background: #f3f4f6; width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; cursor: pointer; color: #4b5563; }
+.qw-abas { display: grid; grid-template-columns: 1fr 1fr; gap: 0.25rem; padding: 0.22rem; border-radius: 12px; background: #f3f4f6; margin-bottom: 0.7rem; }
+.qw-abas button { border: 0; background: none; font: inherit; font-size: 0.84rem; font-weight: 600; color: #6b7280; padding: 0.45rem 0.4rem; border-radius: 9px; cursor: pointer; }
+.qw-abas button.ativa { background: #fff; color: #111827; box-shadow: 0 1px 3px rgba(17, 24, 39, 0.12); }
+.qw-conversa { border-radius: 16px; padding: 0.9rem 0.8rem; background: #efe7dd linear-gradient(180deg, rgba(255, 255, 255, 0.35), rgba(255, 255, 255, 0)); }
+.qw-balao { position: relative; max-width: 92%; background: #fff; border-radius: 4px 14px 14px 14px; padding: 0.6rem 0.75rem 1.25rem; box-shadow: 0 1px 1.5px rgba(17, 24, 39, 0.14); font-size: 0.87rem; line-height: 1.42; color: #111b21; }
+.qw-balao b { display: block; margin-bottom: 0.45rem; }
+.qw-balao p { margin: 0 0 0.5rem; }
+.qw-balao p:last-of-type { margin-bottom: 0; }
+.qw-balao u { color: #027eb5; text-decoration: none; word-break: break-all; }
+.qw-balao time { position: absolute; right: 0.6rem; bottom: 0.3rem; font-size: 0.68rem; color: #667781; }
+.qw-regras { list-style: none; margin: 0.85rem 0 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 0.55rem 0.7rem; }
+.qw-regras li { display: flex; gap: 0.5rem; align-items: flex-start; }
+.qw-regras li > span { flex: none; width: 28px; height: 28px; border-radius: 9px; display: grid; place-items: center; background: #fff0f5; color: var(--rosa); }
+.qw-regras b { display: block; font-size: 0.8rem; line-height: 1.25; }
+.qw-regras small { display: block; font-size: 0.74rem; line-height: 1.3; color: var(--texto-suave, #6b7280); margin-top: 0.1rem; }
+@media (max-width: 520px) { .qw-regras { grid-template-columns: 1fr; } }

@@ -20,6 +20,7 @@ import { urlDoAmbiente } from '../../lib/ambiente'
 import { useInstalacoesPro, IndicadorInstalacao } from '../../components/plataforma/InstalacoesPro'
 import SinalPixPlataforma from '../../components/plataforma/SinalPixPlataforma'
 import { PlanoDoSalao, CobrarVencidos, AvisosAutomaticos, HistoricoDeCobrancas, VENCIDAS } from '../../components/plataforma/CobrancaDosSaloes'
+import QuedasDeWhats from '../../components/plataforma/QuedasDeWhats'
 import TrocarEndereco from '../../components/plataforma/TrocarEndereco'
 import EquipeDoSalao from '../../components/plataforma/EquipeDoSalao'
 import ConfiguracaoDoSalao from '../../components/plataforma/ConfiguracaoDoSalao'
@@ -196,6 +197,8 @@ export default function Saloes() {
           {cob && <Painel titulo="Avisos no WhatsApp" sub="Os avisos automáticos de mensalidade, pelo número da MIMO">
             <AvisosAutomaticos casa={casa} onHistorico={() => setHistorico({ salao: null, nome: null })} />
           </Painel>}
+          {/* 5.123.0 (430): em aprovação; o quadro só desenha no demo ou com a chave de src/lib/quedaDeWhats.js ligada */}
+          <QuedasDeWhats />
           {/* 5.97.0: em teste; sem a migração 402 o quadro não desenha nada */}
           <SinalPixPlataforma />
           <Painel Icon={PulsoIcon} titulo="Implantação" sub={`${implantacao.length} em implantação`}>

@@ -257,6 +257,12 @@ function demoQuedas() {
     { salon_id: 's4', salao: 'Salão Flor de Lis', fora_desde: ha(55), motivo: null, avisos: ligado ? 1 : 0, avisado_em: ha(42), tem_telefone: false, aceita: true, whatsapp: null },
     { salon_id: 's5', salao: 'Casa Aurora Beleza', fora_desde: null, motivo: null, avisos: 0, avisado_em: null, tem_telefone: true, aceita: true, whatsapp: null },
   ]
+  // 5.124.0: o aviso à mão. Quem já estava fora pode ser avisado; depois de avisado, fica "na fila"
+  const avisados = globalThis.__demoQuedasAvisados ?? new Set()
+  for (const f of fora) {
+    if (avisados.has(f.salon_id)) Object.assign(f, { avisos: Math.max(1, f.avisos), avisado_em: ha(0), whatsapp: 'na_fila', pode_avisar: false })
+    else f.pode_avisar = !f.fora_desde || (f.salon_id === 's3' && modo === 'de-novo')
+  }
   return { avisar: ligado, atualizado_em: null, relogio_em: ha(3), segurado: modo === 'massa', acompanhados: 23, enviados_7d: ligado ? 6 : 0, fora }
 }
 
@@ -984,6 +990,7 @@ const RPC = {
   // 5.123.0: o WhatsApp dos salões que desconectou. localStorage mimo-demo-quedas: "vazio" (ninguém fora) ou "massa" (segurado)
   plataforma_whats_quedas: () => demoQuedas(),
   plataforma_whats_quedas_salvar: ({ ligar } = {}) => { globalThis.__demoQuedasLigado = ligar === true; return demoQuedas() },
+  plataforma_whats_queda_avisar: ({ salao } = {}) => { (globalThis.__demoQuedasAvisados ??= new Set()).add(salao); return { ok: true, whatsapp: 'na_fila', sai_em: null, quadro: demoQuedas() } },
   // 5.92.0: a situação do plano de cada salão do demo e a cobrança dos vencidos
   plataforma_saloes_cobranca: () => ({
     [SALAO]: { fase: 'em_dia', teste: false, ate: mais(18) + 'T12:00:00-03:00', mensalidade_cents: 5980, tem_telefone: true, telefone_final: '0001', pix: null, ultimo_pagamento: mais(-12) + 'T12:00:00-03:00', avisos: 0, ultimo_aviso: null },

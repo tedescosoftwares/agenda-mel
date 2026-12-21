@@ -1978,3 +1978,11 @@ Só front. `CopilotoAbordagem.jsx`: componente `Selo` (`pa-selo enviado|entregue
 - Plataforma: `plataforma_whats_quedas()` / `plataforma_whats_quedas_salvar(ligar)`; `components/plataforma/QuedasDeWhats.jsx` + `quedas-whats.css` (chave, lista de quem está fora, prévia da mensagem). Demo: `localStorage mimo-demo-quedas` (`vazio`, `massa`) e `mimo-demo-whats-caiu=1` (o aviso no sino do painel).
 - Testes: `ensaio_aviso_de_whatsapp_desconectado.sql` (A–J) e `numeros_vigia_saloes.teste.ts` (5 casos).
 
+## Evolução 5.124.0: avisar à mão o salão desconectado (migração 431)
+
+- `whats_queda_avisar(salao, vez)`: `vez = 0` é o aviso à mão (título "está desconectado"); o "desde" só entra quando `fora_desde` existe; o automático (`vez` 1 e 2) continua exigindo `fora_desde`. Marca `avisos = greatest(avisos, greatest(vez, 1))`.
+- `plataforma_whats_queda_avisar(salao)` (Plataforma): exige a chave ligada, o salão acompanhado e fora, e nenhum aviso nas últimas 12 horas nem na fila; devolve `{ ok, whatsapp, sai_em, quadro }`.
+- `plataforma_whats_quedas()`: cada linha traz `pode_avisar`; o `whatsapp` da linha é o do aviso desta queda (`criado_em >= coalesce(fora_desde, avisado_em - 1 min)`), não o de uma queda antiga.
+- Tela: `ofereceAvisar` em `src/lib/quedaDeWhats.js` (não oferece para a queda recente, que o automático cobre); botão `quedas-avisar` e a confirmação em `QuedasDeWhats.jsx`; a lista mostra até 5 linhas.
+- Ensaio: `ensaio_avisar_a_mao_o_salao_desconectado.sql` (A–G).
+

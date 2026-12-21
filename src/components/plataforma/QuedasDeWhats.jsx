@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { MessageCircleOff, CircleCheck, TriangleAlert, Clock, Moon, Repeat, Headset, Eye, X } from 'lucide-react'
+import { MessageCircleOff, CircleCheck, TriangleAlert, Clock, Moon, Repeat, Headset, Eye, X, Send, LoaderCircle, Check } from 'lucide-react'
 import Portal from '../Portal'
 import { supabase, isDemo } from '../../lib/supabase'
 import { useDialogo } from '../../context/DialogoContext'
 import { Painel, Pilula, haQuanto } from './Pecas'
-import { QUEDA_WHATS_LIGADO, mensagemDeQueda, situacaoDaQueda } from '../../lib/quedaDeWhats'
+import { QUEDA_WHATS_LIGADO, mensagemDeQueda, situacaoDaQueda, ofereceAvisar } from '../../lib/quedaDeWhats'
 import '../../cobranca-plataforma.css'
 import '../../quedas-whats.css'
 
@@ -61,6 +61,8 @@ export default function QuedasDeWhats() {
   const [erro, setErro] = useState('')
   const [previa, setPrevia] = useState(false)
   const [todos, setTodos] = useState(false)
+  const [avisando, setAvisando] = useState('')   // o salão que está sendo avisado à mão
+  const [feito, setFeito] = useState('')
   const visivel = QUEDA_WHATS_LIGADO || isDemo
   useEffect(() => {
     if (!visivel) return
@@ -70,7 +72,7 @@ export default function QuedasDeWhats() {
 
   const ligado = q.avisar === true
   const fora = q.fora ?? []
-  const lista = todos ? fora : fora.slice(0, 4)
+  const lista = todos ? fora : fora.slice(0, 5)
 
   async function alternar() {
     const ligar = !ligado
@@ -86,6 +88,18 @@ export default function QuedasDeWhats() {
     setQ(data)
   }
 
+  // 5.124.0 (431): avisar à mão quem já estava desconectado quando o acompanhamento começou (ou avisar de novo)
+  async function avisar(f) {
+    const ok = await confirmar({ titulo: `Avisar ${f.salao} agora?`, texto: `A dona recebe o aviso no app${f.tem_telefone && f.aceita !== false ? ' e no WhatsApp dela, por um número da MIMO' : ' (no WhatsApp não: ' + (f.tem_telefone ? 'ela desligou os lembretes' : 'o cadastro está sem telefone') + ')'}, com o link para reconectar. Fora do horário (21h às 8h), a mensagem do WhatsApp sai às 8h.`, ok: 'Avisar' })
+    if (!ok) return
+    setAvisando(f.salon_id); setErro(''); setFeito('')
+    const { data, error } = await supabase.rpc('plataforma_whats_queda_avisar', { salao: f.salon_id })
+    setAvisando('')
+    if (error) { setErro(/plataforma_whats_queda_avisar|schema cache/.test(error.message) ? 'Falta aplicar a migração 431 no banco (opção B).' : error.message); return }
+    if (data?.quadro) setQ(data.quadro)
+    setFeito(data?.whatsapp ? (data.sai_em ? `Aviso para ${f.salao} na fila: o WhatsApp sai às 8h.` : `Aviso para ${f.salao} a caminho.`) : `${f.salao} foi avisado no app (sem WhatsApp).`)
+  }
+
   return (
     <Painel titulo="WhatsApp dos salões" sub="Quem desconectou da MIMO, e o aviso para a dona reconectar">
       <div className="pc-auto qw" data-teste="quedas-de-whats">
@@ -94,6 +108,7 @@ export default function QuedasDeWhats() {
           <label className="switch" title={ligado ? 'Desligar' : 'Ligar'}><input type="checkbox" checked={ligado} disabled={indo} onChange={alternar} data-teste="quedas-chave" aria-label="Avisar o salão quando o WhatsApp dele desconectar" /><span></span></label>
         </div>
         {erro && <div className="alert alert-error">{erro}</div>}
+        {feito && <p className="qw-feito" data-teste="quedas-feito"><Check size={14} /> {feito}</p>}
         {q.segurado && <p className="pc-nota aviso" data-teste="quedas-segurado"><TriangleAlert size={13} /> Muitos salões fora ao mesmo tempo: parece problema nosso, não deles. Os avisos ficam segurados até passar.</p>}
 
         {fora.length === 0 ? (
@@ -110,12 +125,15 @@ export default function QuedasDeWhats() {
                       <b>{f.salao}</b>
                       <small>{f.fora_desde ? `${desdeQuando(f.fora_desde)} · ${haQuanto(f.fora_desde)}` : 'antes de começarmos a acompanhar'}{f.motivo === '401' ? ' · o WhatsApp encerrou a sessão' : ''}</small>
                     </Link>
-                    <Pilula tom={tom}>{rot}</Pilula>
+                    <span className="qw-acoes">
+                      <Pilula tom={tom}>{rot}</Pilula>
+                      {ofereceAvisar(f, ligado) && <button type="button" className="qw-avisar" disabled={!!avisando} onClick={() => avisar(f)} data-teste="quedas-avisar">{avisando === f.salon_id ? <LoaderCircle size={13} className="girando" /> : <Send size={13} />} {f.avisos > 0 ? 'Avisar de novo' : 'Avisar agora'}</button>}
+                    </span>
                   </li>
                 )
               })}
             </ul>
-            {fora.length > 4 && <button type="button" className="qw-mais" onClick={() => setTodos((v) => !v)}>{todos ? 'Mostrar menos' : `Ver os ${fora.length}`}</button>}
+            {fora.length > 5 && <button type="button" className="qw-mais" onClick={() => setTodos((v) => !v)}>{todos ? 'Mostrar menos' : `Ver os ${fora.length}`}</button>}
           </>
         )}
 

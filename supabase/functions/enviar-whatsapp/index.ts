@@ -86,11 +86,20 @@ Deno.serve(async (req) => {
   try {
     const { data: avisos } = await db.rpc('cobranca_whats_puxar', { quantas: 10 })
     if (avisos?.length) {
-      const rem = await remetenteDaMimo(async () => (await db.from('comercial_config').select('numero, instancia').eq('id', 1).maybeSingle()).data)
+      // 5.122 (429): comercial, casa (a escolhida na Plataforma) e, se nenhum dos dois estiver de pé, qualquer outro
+      // número da MIMO conectado. Só espera quando não há nenhum. O banco guarda por qual instância saiu, para a
+      // resposta da dona ser reconhecida (cobranca_whats_resposta, no webhook).
+      const { data: casaDoBanco } = await db.rpc('instancia_da_casa').then((x) => x, () => ({ data: null }))
+      const rem = await remetenteDaMimo(async () => (await db.from('comercial_config').select('numero, instancia').eq('id', 1).maybeSingle()).data, (casaDoBanco as string | null) ?? null)
+      // banco ainda sem a 429 não conhece instancia_: anota do jeito antigo (o aviso saiu; não pode ficar como "enviando")
+      const anotar = async (args: Record<string, unknown>) => {
+        const { error } = await db.rpc('cobranca_whats_resultado', args)
+        if (error && 'instancia_' in args) { const { instancia_: _fora, ...sem } = args; await db.rpc('cobranca_whats_resultado', sem) }
+      }
       for (const a of avisos) {
-        if (!rem) { await db.rpc('cobranca_whats_resultado', { mensagem: a.id, resultado: 'esperar' }); continue }
+        if (!rem) { await db.rpc('cobranca_whats_resultado', { mensagem: a.id, resultado: 'esperar', erro_: 'nenhum número da MIMO conectado' }); continue }
         const r = await enviarPor('evolution', { telefone: a.telefone, corpo: a.corpo, identificador: rem.instancia })
-        if (r.ok) { cobrancas++; await db.rpc('cobranca_whats_resultado', { mensagem: a.id, resultado: 'enviado', remetente_: rem.nome }) }
+        if (r.ok) { cobrancas++; await anotar({ mensagem: a.id, resultado: 'enviado', remetente_: rem.nome, instancia_: rem.instancia }) }
         else await db.rpc('cobranca_whats_resultado', { mensagem: a.id, resultado: 'falhou', remetente_: rem.nome, erro_: r.erro, de_vez: r.permanente === true })
         await new Promise((ok) => setTimeout(ok, 900))
       }

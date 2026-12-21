@@ -129,7 +129,9 @@ Deno.serve(async (req) => {
   // de que número sai a cobrança: o comercial da MIMO, se estiver conectado; senão, o da casa. À mão, tenta pela
   // casa mesmo sem saber se ela está de pé (se não sair, a tela mostra o erro).
   async function remetenteDaCobranca(): Promise<{ nome: string; instancia: string | null }> {
-    const r = await remetenteDaMimo(async () => (await servico.from('comercial_config').select('numero, instancia').eq('id', 1).maybeSingle()).data)
+    // 5.122: a casa é a escolhida na Plataforma; sem comercial nem casa de pé, sai por qualquer número da MIMO conectado
+    const { data: casaDoBanco } = await servico.rpc('instancia_da_casa').then((x) => x, () => ({ data: null }))
+    const r = await remetenteDaMimo(async () => (await servico.from('comercial_config').select('numero, instancia').eq('id', 1).maybeSingle()).data, (casaDoBanco as string | null) ?? null)
     return r ?? { nome: 'casa', instancia: null }
   }
   function descricaoDoPlano(meses: number, inicial: boolean, pct: number) {
@@ -315,10 +317,10 @@ Deno.serve(async (req) => {
       }
 
       const { data: tel } = await quem.rpc('plataforma_cobranca_telefone', { salao })
-      let whatsapp = 'sem_telefone', erro: string | null = null, remetente: string | null = null
+      let whatsapp = 'sem_telefone', erro: string | null = null, remetente: string | null = null, instanciaUsada: string | null = null
       if (tel) {
         const rem = await remetenteDaCobranca()
-        remetente = rem.nome
+        remetente = rem.nome; instanciaUsada = rem.instancia
         const r1 = await enviarPor('evolution', { telefone: String(tel), corpo: texto, identificador: rem.instancia })
         if (!r1.ok) erro = r1.erro
         else if (pix) {
@@ -327,7 +329,10 @@ Deno.serve(async (req) => {
         }
         whatsapp = erro ? 'falhou' : 'enviado'
       }
-      const { error: eReg } = await quem.rpc('plataforma_cobranca_registrar', { salao, com_pix_: comPix, cobranca: pix?.id ?? null, whatsapp_: whatsapp, erro_: erro, remetente_: remetente, texto_: texto })
+      // 429: a instância por onde saiu fica anotada (a resposta da dona é reconhecida por ela); banco sem a 429 anota do jeito antigo
+      const registro = { salao, com_pix_: comPix, cobranca: pix?.id ?? null, whatsapp_: whatsapp, erro_: erro, remetente_: remetente, texto_: texto }
+      let { error: eReg } = await quem.rpc('plataforma_cobranca_registrar', { ...registro, instancia_: instanciaUsada })
+      if (eReg && /instancia_|schema cache|Could not find the function/i.test(eReg.message ?? '')) ({ error: eReg } = await quem.rpc('plataforma_cobranca_registrar', registro))
       return json({
         ok: true, whatsapp, erro, remetente, anotado: !eReg, erro_ao_anotar: eReg?.message ?? null,
         pix: pix ? { total_cents: pix.total_cents, vencimento: pix.vencimento } : null,

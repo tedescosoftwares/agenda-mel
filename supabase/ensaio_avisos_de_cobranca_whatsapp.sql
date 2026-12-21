@@ -25,7 +25,7 @@ begin
   begin perform public.plataforma_cobranca_config_salvar(true); raise exception 'B: a dona ligou';
   exception when others then if sqlerrm not like 'Só a Plataforma%' then raise; end if; end;
   if has_function_privilege('authenticated', 'public.cobranca_whats_puxar(integer)', 'execute')
-     or has_function_privilege('authenticated', 'public.cobranca_whats_resultado(uuid,text,text,text,boolean)', 'execute')
+     or has_function_privilege('authenticated', 'public.cobranca_whats_resultado(uuid,text,text,text,boolean,text)', 'execute')
      or has_table_privilege('authenticated', 'public.cobranca_whats_fila', 'select') then raise exception 'B: a fila está aberta'; end if;
   perform set_config('request.jwt.claim.sub', chefe::text, true);
   cfg := public.plataforma_cobranca_config_salvar(true);
@@ -68,6 +68,9 @@ begin
   raise notice 'E não entram: outros avisos, a cobrança à mão, quem desligou os lembretes, sem telefone e aviso de quem não é a dona';
 
   -- F: o envio: puxa na ordem, confirma, espera o número e desiste depois de 3 falhas
+  -- (429: na hora de sair o aviso é conferido contra a situação do salão; aqui o teste venceu ontem de verdade)
+  insert into public.assinaturas (salon_id) values (sal) on conflict (salon_id) do nothing;
+  update public.assinaturas set situacao = 'teste', teste_ate = now() - interval '1 day' where salon_id = sal;
   update public.cobranca_whats_fila set liberado_em = now() - interval '1 minute' + (case kind when 'modo_leitura' then interval '0' when 'cobranca_pix' then interval '1 second' else interval '2 seconds' end);
   if (select array_agg(c.corpo like '0002%' order by ordem) from (select p.corpo, row_number() over () as ordem from public.cobranca_whats_puxar(10) p) c) <> array[false, false, true] then
     raise exception 'F: a ordem de saída não é texto, texto, código'; end if;

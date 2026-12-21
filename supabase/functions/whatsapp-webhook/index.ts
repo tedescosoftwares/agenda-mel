@@ -798,6 +798,25 @@ Deno.serve(async (req) => {
         }
       } catch (e) { console.error('codigo de entrada pelo pedido:', e) }
     }
+    // 5.122 (migração 429): a dona respondeu a um aviso de mensalidade. O aviso pode ter saído por qualquer número da
+    // MIMO (o do guia, o de vendas), e esses números têm robô. Se ESTE número mandou um aviso de mensalidade para ESTE
+    // telefone nas últimas 72 horas, a conversa é sobre a mensalidade: a resposta fica guardada, a equipe é avisada no
+    // sino da Plataforma, ela recebe uma resposta curta (uma vez a cada 12 horas) e nenhum robô entra. Os números dos
+    // salões não passam por aqui. Num banco sem a 429 a função não existe e tudo segue como antes.
+    if (m.telefone && m.instancia && !/^salao-[0-9a-f]{32}$/i.test(m.instancia)) {
+      try {
+        const { data: rc, error: erc } = await db.rpc('cobranca_whats_resposta', { tel: m.telefone, instancia_: m.instancia, texto_: (m.texto ?? '').slice(0, 1000), id_provedor: m.id ?? null })
+        const c = erc ? null : rc as { da_cobranca?: boolean; responder?: boolean } | null
+        if (c?.da_cobranca) {
+          if (c.responder) {
+            await enviarPor('evolution', { telefone: m.telefone, identificador: m.instancia, corpo: 'Oi! Aqui é a equipe MIMO 💗 Recebemos a sua mensagem sobre a mensalidade e já vamos te responder por aqui.\n\nSe quiser adiantar, o Pix e os detalhes ficam no seu painel, em Plano e mensalidade: https://pro.mimo.com.vc/admin/assinatura' })
+              .catch((e) => console.error('resposta ao aviso de mensalidade: não saiu', e))
+          }
+          respostas.push('cobranca[resposta ao aviso de mensalidade: fica com a equipe]')
+          continue
+        }
+      } catch (e) { console.error('resposta ao aviso de mensalidade:', e) }
+    }
     if (m.texto === VOTO_ILEGIVEL && !(guia && m.instancia && doGuia.has(m.instancia))) continue
     // 3.74: a instância comercial: a assistente de vendas, em bolhas com a pausa da Plataforma; nada passa para a Mel
     if (comercial && m.instancia && m.instancia === comercial.instancia) {

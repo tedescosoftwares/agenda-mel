@@ -2011,4 +2011,4 @@ Só front. `CopilotoAbordagem.jsx`: componente `Selo` (`pa-selo enviado|entregue
 - `salao_cliente_apagar(salao, ficha)` (quem administra o salão): recusa ficha com conta (`client_id` ou `conta_da_ficha`) e ficha com horário `pendente`/`confirmado`/`aguardando_pagamento` para a frente; cancela o `encaixe_convite` que esperava na fila para o telefone; apaga a linha de `salao_clientes` (os horários antigos ficam, com `ficha_id` nulo e o `guest_name`). Devolve `{ ok, nome, atendimentos_guardados }` ou `{ ok: false, motivo }`.
 - `FichaDoSalao.jsx`: botão `ficha-apagar` ("Apagar cliente"), só quando a ficha é do salão e sem conta; confirmação com `useDialogo`.
 - Ensaio: `ensaio_apagar_a_ficha_da_cliente_sem_conta.sql` (A–E).
-
+- 5.127.1: o mesmo apagar na lista (`AdminClientes.jsx`, botão `cli-apagar` nas linhas sem conta); quando o banco recusa, o motivo abre numa janela (`avisar`), porque a lista pode estar rolada.

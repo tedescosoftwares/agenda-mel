@@ -9,7 +9,7 @@ import { useDialogo } from '../../context/DialogoContext'
 import FichaCliente from '../../components/FichaCliente'
 import FichaDoSalao from '../../components/FichaDoSalao'
 import { formatarFone } from '../../lib/fone'
-import { Pencil, BellOff, UserPlus } from 'lucide-react'
+import { Pencil, BellOff, UserPlus, Trash2 } from 'lucide-react'
 
 // A carteira do salão (053): quem está vinculada, quem trouxe, por qual
 // serviço entrou e com quem faz hoje. A carteira é da casa — a
@@ -19,7 +19,7 @@ const COMO = { qr: 'pelo QR do salão', link: 'pelo link', codigo: 'pelo código
 
 export default function AdminClientes() {
   const { salao } = useAuth()
-  const { confirmar } = useDialogo()
+  const { confirmar, avisar } = useDialogo()
   const [clientes, setClientes] = useState([])
   const [busca, setBusca] = useState('')
   const [qr, setQr] = useState(null)
@@ -55,6 +55,17 @@ export default function AdminClientes() {
     const { error: e } = await supabase.rpc('desvincular_cliente', { salao: salao.id, cliente: c.client_id })
     if (e) setError(e.message)
     else setClientes((l) => l.filter((x) => x.client_id !== c.client_id))
+  }
+
+  // 5.127.1 (migração 435): apagar a ficha da cliente sem conta direto da lista (o mesmo botão que há dentro da Ficha)
+  async function apagarFicha(c) {
+    const ok = await confirmar({ titulo: `Apagar ${c.nome}?`, texto: 'A ficha some da sua lista de clientes: nome, WhatsApp, endereço e observações. Os atendimentos que ela já fez continuam na agenda e nos seus números. Não dá para desfazer.', ok: 'Apagar cliente', perigo: true })
+    if (!ok) return
+    const { data, error: e } = await supabase.rpc('salao_cliente_apagar', { salao: salao.id, ficha: c.ficha_id })
+    // o motivo aparece numa janela, na frente: a lista pode estar rolada e o aviso do alto da tela ficaria escondido
+    if (e) { await avisar({ titulo: 'Não deu para apagar', texto: /salao_cliente_apagar|schema cache|could not find/i.test(e.message) ? 'Falta aplicar a migração 435 no banco para apagar a ficha.' : e.message }); return }
+    if (data?.ok === false) { await avisar({ titulo: `Não deu para apagar ${c.nome}`, texto: data.motivo }); return }
+    setRecarga((n) => n + 1)
   }
 
   const filtradas = useMemo(() => {
@@ -151,7 +162,10 @@ export default function AdminClientes() {
                 </span>
                 <span className="muted cliente-meta cliente-origem">cadastrada em {formatData(String(c.cadastrada_em).slice(0, 10))} por encaixe{c.telefone ? ' · convidada a entrar na MIMO pelo WhatsApp' : ''}</span>
               </div>
-              <span className="cliente-acoes"><button className="btn-mini" onClick={() => setFicha({ ficha_id: c.ficha_id })} aria-label={`Ficha de ${c.nome}`} data-teste="cli-ficha"><Pencil size={13} /> Ficha</button></span>
+              <span className="cliente-acoes">
+                <button className="btn-mini" onClick={() => setFicha({ ficha_id: c.ficha_id })} aria-label={`Ficha de ${c.nome}`} data-teste="cli-ficha"><Pencil size={13} /> Ficha</button>
+                <button className="btn-mini btn-mini-nao" onClick={() => apagarFicha(c)} aria-label={`Apagar ${c.nome}`} data-teste="cli-apagar"><Trash2 size={13} /> Apagar</button>
+              </span>
             </div>
           ))}
         </div>

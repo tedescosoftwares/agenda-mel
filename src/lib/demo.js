@@ -827,6 +827,8 @@ const RPC = {
     ? { ficha_id: 'f2', nome: 'Dona Lourdes', sobrenome: 'Alves', telefone: null, tem_conta: false, bairro: 'Centro', cidade: 'Santos', uf: 'SP', observacoes: 'Prefere horário de manhã.' }
     : { ficha_id: ficha ?? null, nome: 'Carla', sobrenome: 'Souza', telefone: '13999990003', tem_conta: !ficha }),
   salao_cliente_salvar: () => ({ ok: true, ficha_id: 'f1' }),
+  // 5.127.0: apagar a ficha de quem não tem conta. No demo, a Carla (f1) tem horário marcado e a Lourdes (f2) não
+  salao_cliente_apagar: ({ ficha } = {}) => (ficha === 'f1' ? { ok: false, motivo: 'Ela tem 1 horário marcado para a frente. Cancele na agenda antes de apagar a ficha.' } : { ok: true, nome: 'Dona Lourdes Alves', atendimentos_guardados: 2 }),
   // 4.83: os números de teste (podem ter mais de uma conta)
   telefones_de_teste_listar: () => [{ chave: '1399990001', telefone: '13999990001', rotulo: 'Celular da equipe', contas: 3 }, { chave: '1399990002', telefone: '13999990002', rotulo: null, contas: 1 }],
   telefone_de_teste_salvar: () => ({ ok: true }),

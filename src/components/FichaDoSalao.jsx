@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react'
 import Portal from './Portal'
 import { supabase } from '../lib/supabase'
 import { formatarFone } from '../lib/fone'
-import { X } from 'lucide-react'
+import { X, Trash2 } from 'lucide-react'
+import { useDialogo } from '../context/DialogoContext'
 
 // 5.0 (migração 302): a ficha que o SALÃO mantém de uma cliente. Vale só para este salão: a mesma pessoa em outro salão
 // tem outra ficha, que este não vê. Nome, sobrenome, WhatsApp (só de quem ainda não tem conta; o de quem tem é o da
@@ -14,6 +15,21 @@ export default function FichaDoSalao({ salaoId, salaoNome, alvo, onFechar, onSal
   const [erro, setErro] = useState('')
   const [indo, setIndo] = useState(false)
   const [temConta, setTemConta] = useState(false)
+  const { confirmar } = useDialogo()
+  // 5.127.0 (migração 435): a ficha que o salão cadastrou, de quem não tem conta na MIMO, pode ser apagada (cadastro
+  // errado ou em dobro). Quem tem conta sai da lista por "Desvincular".
+  const podeApagar = Boolean(alvo.ficha_id) && !alvo.client_id && !temConta && f !== null
+  async function apagar() {
+    const nome = [f?.nome, f?.sobrenome].filter(Boolean).join(' ') || 'esta cliente'
+    const ok = await confirmar({ titulo: `Apagar ${nome}?`, texto: 'A ficha some da sua lista de clientes: nome, WhatsApp, endereço e observações. Os atendimentos que ela já fez continuam na agenda e nos seus números. Não dá para desfazer.', ok: 'Apagar cliente', perigo: true })
+    if (!ok) return
+    setErro(''); setIndo(true)
+    const { data, error } = await supabase.rpc('salao_cliente_apagar', { salao: salaoId, ficha: alvo.ficha_id })
+    setIndo(false)
+    if (error) { setErro(/salao_cliente_apagar|schema cache|could not find/i.test(error.message) ? 'Falta aplicar a migração 435 no banco para apagar a ficha.' : error.message); return }
+    if (data?.ok === false) { setErro(data.motivo); return }
+    onSalva?.()
+  }
   useEffect(() => {
     let vivo = true
     supabase.rpc('salao_cliente_ficha', { salao: salaoId, ficha: alvo.ficha_id ?? null, cliente: alvo.client_id ?? null }).then(({ data, error }) => {
@@ -74,6 +90,7 @@ export default function FichaDoSalao({ salaoId, salaoNome, alvo, onFechar, onSal
           )}
           {erro && <div className="alert alert-error" data-teste="ficha-erro">{erro}</div>}
           <div className="form-actions">
+            {podeApagar && <button type="button" className="btn btn-ghost ficha-apagar" onClick={apagar} disabled={indo} data-teste="ficha-apagar"><Trash2 size={15} /> Apagar cliente</button>}
             <button type="button" className="btn btn-ghost" onClick={onFechar}>Cancelar</button>
             <button type="submit" className="btn btn-primary" disabled={indo || f === null} data-teste="ficha-salvar">{indo ? 'Salvando…' : 'Salvar'}</button>
           </div>

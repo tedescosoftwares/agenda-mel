@@ -83,6 +83,13 @@ export default function PaginaSalao({ pg, cats, modo = 'cliente', onAgendar, onC
   const zap = s.whatsapp ? 'https://wa.me/55' + String(s.whatsapp).replace(/\D/g, '').replace(/^55/, '') : null
   const insta = s.instagram ? 'https://instagram.com/' + String(s.instagram).replace(/^@/, '') : null
   const fechado = s.aceita === false
+  // 5.125.0 (432): neste salão só a equipe marca. A página mostra serviços e preços, e o "Agendar" vira o contato:
+  // logada, abre o WhatsApp do salão já com o serviço escrito; visitante, pede para entrar (o contato é só para contas).
+  const soSalao = s.so_salao_marca === true && !fechado
+  const combinar = (sv) => {
+    if (!zap) { onContato?.(); return }
+    window.open(zap + '?text=' + encodeURIComponent(`Oi! Vi a página de ${s.nome} na MIMO e quero agendar${sv?.name ? ': ' + sv.name : ' um horário'}.`), '_blank', 'noopener')
+  }
 
   const irParaServicos = () => { setDica(true); servicosRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }) }
   const irParaCategoria = (id) => document.getElementById('sal-cat-' + (id || 'outros'))?.scrollIntoView({ behavior: 'smooth', block: 'start' })
@@ -150,7 +157,14 @@ export default function PaginaSalao({ pg, cats, modo = 'cliente', onAgendar, onC
             {pag && <span className="sal-selo sal-selo-pag"><Wallet size={13} /> {MODOS[pag.modo]?.curto ?? 'Paga pelo app'}</span>}
           </div>
           {fechado && <p className="sal-aviso">Este salão não está recebendo agendamentos novos pelo app no momento. Os horários já marcados continuam valendo.</p>}
-          {!fechado && (
+          {soSalao && (
+            <div className="sal-so-salao" data-teste="sal-so-salao">
+              <span className="sal-so-salao-ico"><MessageCircle size={20} /></span>
+              <div><strong>Aqui o horário é combinado com o salão</strong><p>Veja os serviços e os preços e chame {dela ? primeiro : 'o salão'} no WhatsApp para agendar.</p></div>
+              <button type="button" className="btn btn-primary btn-block sal-marcar" onClick={() => combinar(null)} data-teste="sal-combinar"><MessageCircle size={18} /> Chamar no WhatsApp</button>
+            </div>
+          )}
+          {!fechado && !soSalao && (
             <button type="button" className="btn btn-primary btn-block sal-marcar" onClick={irParaServicos}>
               <CalendarHeart size={18} /> {dela ? `Agendar com ${primeiro}` : 'Agendar horário'}{menor && !dela ? <small> · a partir de {formatPreco(menor)}</small> : null}
             </button>
@@ -193,7 +207,7 @@ export default function PaginaSalao({ pg, cats, modo = 'cliente', onAgendar, onC
                   const capa = sv.images?.[0] ?? pg.capas?.[sv.categoria_id]?.[0] ?? null
                   const d = descontoDe(sv.id)
                   return (
-                    <button key={sv.id} type="button" className="sal-dest" onClick={() => onAgendar?.({ servico: sv })} disabled={fechado}>
+                    <button key={sv.id} type="button" className="sal-dest" onClick={() => (soSalao ? combinar(sv) : onAgendar?.({ servico: sv }))} disabled={fechado}>
                       <span className="sal-dest-foto">{capa ? <img src={capa} alt="" loading="lazy" /> : <Sparkles size={26} />}{d && <i>-{d}%</i>}</span>
                       <strong>{sv.name}</strong>
                       <span className="sal-dest-meta">{pr.aPartir && pr.valor > 0 && 'a partir de '}<b>{precoEscrito(pr.valor, formatPreco)}</b> · {formatDuracao(duracaoDoServico(sv))}</span>
@@ -207,7 +221,7 @@ export default function PaginaSalao({ pg, cats, modo = 'cliente', onAgendar, onC
           {/* ---- serviços ---- */}
           <section className={'sal-secao' + (dica ? ' sal-pisca' : '')} ref={servicosRef} id="sal-servicos">
             <h2 className="sal-titulo"><Sparkles size={17} /> {dela ? `Serviços com ${primeiro}` : 'Serviços'} {(dela ? visiveis : servicos).length > 0 && <span className="sal-conta">{(dela ? visiveis : servicos).length}</span>}</h2>
-            {dica && !fechado && visiveis.length > 0 && (
+            {dica && !fechado && !soSalao && visiveis.length > 0 && (
               <div className="sal-dica" role="status">
                 <CalendarHeart size={17} />
                 <span>
@@ -254,7 +268,7 @@ export default function PaginaSalao({ pg, cats, modo = 'cliente', onAgendar, onC
                       const d = descontoDe(sv.id)
                       return (
                         <Fragment key={sv.id}>{sub !== antes && sub ? <li className="sal-sub" data-teste="sal-sub">{sub}</li> : null}<li>
-                          <button type="button" className="sal-item" onClick={() => onAgendar?.({ servico: sv, prof: comQuem?.id ?? null })} disabled={fechado}>
+                          <button type="button" className="sal-item" onClick={() => (soSalao ? combinar(sv) : onAgendar?.({ servico: sv, prof: comQuem?.id ?? null }))} disabled={fechado}>
                             <span className="sal-item-foto">{capa ? <img src={capa} alt="" loading="lazy" /> : <Sparkles size={18} />}</span>
                             <span className="sal-item-txt">
                               <strong>{sv.name}</strong>
@@ -265,7 +279,7 @@ export default function PaginaSalao({ pg, cats, modo = 'cliente', onAgendar, onC
                               {d && <i>-{d}%</i>}
                               {pr.aPartir && pr.valor > 0 && <small>a partir de</small>}
                               <b>{precoEscrito(pr.valor, formatPreco)}</b>
-                              <span className="sal-item-ir">Agendar <ChevronRight size={14} /></span>
+                              <span className="sal-item-ir">{soSalao ? 'Combinar' : 'Agendar'} <ChevronRight size={14} /></span>
                             </span>
                           </button>
                         </li></Fragment>
@@ -417,7 +431,8 @@ export default function PaginaSalao({ pg, cats, modo = 'cliente', onAgendar, onC
       {publico && !fechado && (
         <div className="sal-pe">
           <span>{menor ? <>a partir de <b>{formatPreco(menor)}</b></> : <b>{s.nome}</b>}{agora && <small className={agora.aberto ? 'aberto' : ''}>{agora.texto}</small>}</span>
-          <button type="button" className="btn btn-primary" onClick={irParaServicos}>Agendar</button>
+          {soSalao ? <button type="button" className="btn btn-primary" onClick={() => combinar(null)}><MessageCircle size={16} /> WhatsApp</button>
+            : <button type="button" className="btn btn-primary" onClick={irParaServicos}>Agendar</button>}
         </div>
       )}
     </div>

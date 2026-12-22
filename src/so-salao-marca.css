@@ -1,0 +1,19 @@
+/* 5.125.0: o aviso "aqui o horário é combinado com o salão" nas telas de agendar da cliente */
+.ssm { display: grid; justify-items: center; text-align: center; gap: 0.55rem; padding: 1.5rem 1.2rem; margin-top: 0.8rem; }
+.ssm-ico { width: 56px; height: 56px; border-radius: 18px; display: grid; place-items: center; background: #fff0f5; color: var(--rosa); }
+.ssm h3 { margin: 0.2rem 0 0; font-size: 1.08rem; line-height: 1.3; }
+.ssm p { margin: 0; font-size: 0.92rem; line-height: 1.5; color: var(--texto-2, #5b5d6b); }
+.ssm .btn { margin-top: 0.5rem; display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; }
+.ssm-sem { font-size: 0.85rem; }
+
+/* a opção no painel do salão */
+.card.qm { display: block; margin-top: 0.8rem; }
+.qm-chave { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.qm-chave > span { display: grid; gap: 0.15rem; }
+.qm-chave small { color: var(--texto-2, #6b7280); font-size: 0.84rem; line-height: 1.4; }
+.qm-aviso { display: flex; gap: 0.6rem; align-items: flex-start; margin: 0.8rem 0 0; padding: 0.75rem 0.85rem; border-radius: 12px; background: #fff4e5; border: 1px solid #ffdfae; color: #7a4b00; font-size: 0.87rem; line-height: 1.45; }
+.qm-aviso svg { flex: none; margin-top: 0.1rem; }
+.qm-aviso b { display: block; margin-bottom: 0.15rem; }
+.qm-aviso ul { margin: 0.3rem 0 0; padding-left: 1.05rem; }
+.qm-aviso.ligado { background: #fff0f3; border-color: #ffc9d4; color: #96203b; }
+.qm-msg { margin: 0.6rem 0 0; font-size: 0.85rem; color: #0d7a52; font-weight: 600; }

@@ -13,6 +13,7 @@ import { linkDoSalao } from '../../lib/endereco'
 import AvisosNoCelular from '../../components/AvisosNoCelular'
 import AvisosPorEmail from '../../components/AvisosPorEmail'
 import RegraDeAceite from '../../components/RegraDeAceite'
+import QuemMarca from '../../components/QuemMarca'
 import { LinhaInstalar } from '../../components/InstalarApp'
 import LinkSuporte from '../../components/LinkSuporte'
 import { MODOS } from '../../lib/pagamento'
@@ -233,6 +234,8 @@ export default function AdminAjustes() {
         <h3 className="secao-titulo">Pedidos de horário</h3>
         {/* 3.95.6: o mesmo bloco da tela Assistente do WhatsApp (uma regra só) */}
         {aceite ? <RegraDeAceite salaoId={salao.id} inicial={aceite} onMudou={setAceite} /> : <p className="muted">Carregando…</p>}
+        {/* 5.125.0 (432): só o salão marca; sem a migração (ou enquanto está em aprovação) o bloco não aparece */}
+        <QuemMarca salaoId={salao.id} />
       </section>
 
       <section className="secao aj-secao">

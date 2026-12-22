@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useState, Fragment } from 'react'
+import SoSalaoMarca from '../../components/SoSalaoMarca'
+import { useQuemMarca } from '../../lib/soSalaoMarca'
 import { LembreteInstalar, ConviteInstalar } from '../../components/InstalarApp'
 import { MESMO_HORARIO_LIGADO, regiaoSugerida, situacaoDoHorario } from '../../lib/mesmoHorario'
 import { CalendarX2 } from 'lucide-react'
@@ -165,6 +167,8 @@ export function AgendarServicos() {
   const [busca, setBusca] = useState('')
   const [descontos, setDescontos] = useState({})   // service_id → desconto (084)
   const navigate = useNavigate()
+  // 5.125.0 (432): neste salão só a equipe marca: no lugar da lista, o contato
+  const quemMarca = useQuemMarca({ prof: id })
 
   useEffect(() => {
     let vivo = true
@@ -194,6 +198,8 @@ export function AgendarServicos() {
   const grupos = agruparPorCategoria(servicos, cats)
   const muitos = servicos.length > 8
   const visiveis = grupos.filter((g) => !cat || g.id === cat).map((g) => ({ ...g, itens: g.itens.filter((s) => bate(s.name, busca)) })).filter((g) => g.itens.length)
+
+  if (quemMarca?.so_salao_marca) return <ClienteShell titulo="Agendar" voltar={`/cliente/profissional/${id}`}><SoSalaoMarca quem={quemMarca} /></ClienteShell>
 
   return (
     <ClienteShell titulo="Serviços" voltar={`/cliente/profissional/${id}`}>
@@ -529,7 +535,7 @@ export function AgendarConfirmar() {
     if (error) {
       if (error.code === '23505' || error.code === '23P01' || /^ocupado:/.test(error.message)) setErro(partes.length ? 'Um dos horários acabou de ser reservado por outra pessoa. Nada foi marcado: tire essa parte ou escolha outro horário.' : 'Esse horário acabou de ser reservado por outra pessoa. Escolha outro, por favor.')
       // 3.98 (242): passou do limite de horários do salão, ou o primeiro horário de cliente nova é com a equipe
-      else if (error.code === 'MI001' || error.code === 'MI002') setErro(error.message)
+      else if (error.code === 'MI001' || error.code === 'MI002' || error.code === 'MI003') setErro(error.message)
       else setErro('Erro ao agendar: ' + error.message)
       return
     }

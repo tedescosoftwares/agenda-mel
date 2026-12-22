@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react'
+import SoSalaoMarca from '../../components/SoSalaoMarca'
+import { useQuemMarca } from '../../lib/soSalaoMarca'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import ClienteShell from '../../components/ClienteShell'
 import { supabase } from '../../lib/supabase'
@@ -45,6 +47,8 @@ export default function ClienteServico() {
   const sel = (q.get('sel') || '').split(',').filter(Boolean)
   const cats = useCategorias()
   const [s, setS] = useState(null)
+  // 5.125.0 (432): neste salão só a equipe marca: no lugar do "Escolher data", o contato
+  const quemMarca = useQuemMarca({ salao: s?.salon_id ?? null })
   const [quem, setQuem] = useState([])
   const [juntos, setJuntos] = useState([])
   const [desconto, setDesconto] = useState(null)
@@ -151,15 +155,15 @@ export default function ClienteServico() {
 
       {quem.length > 0 && (
         <section className="svc-secao">
-          <h3 className="secao-titulo"><Users size={15} /> {!profId && quem.length > 1 ? 'Com quem você quer marcar?' : 'Quem faz'}</h3>
+          <h3 className="secao-titulo"><Users size={15} /> {!profId && quem.length > 1 && !quemMarca?.so_salao_marca ? 'Com quem você quer marcar?' : 'Quem faz'}</h3>
           <div className="cliente-list">
             {quem.map((p) => (
               // 4.14: tocar em quem faz já leva para a data, com este serviço escolhido (antes abria o perfil dela e
               // pedia o serviço de novo)
-              <Link key={p.id} to={`/cliente/agendamento/data?${comOrigem({ prof: p.id, servico: escolha.join(','), firme: '1' })}`} className={'card agdt-linha agdt-link' + (p.id === prof ? ' svc-prof-atual' : '')}>
+              <Link key={p.id} to={quemMarca?.so_salao_marca ? `/cliente/profissional/${p.id}` : `/cliente/agendamento/data?${comOrigem({ prof: p.id, servico: escolha.join(','), firme: '1' })}`} className={'card agdt-linha agdt-link' + (p.id === prof ? ' svc-prof-atual' : '')}>
                 <span className="agdt-avatar">{p.photo_url ? <img src={p.photo_url} alt="" /> : iniciais(p.name)}</span>
                 <span className="cliente-info"><span className="cliente-nome"><span className="nome-txt">{p.name}</span></span>{p.id === prof && quem.length > 1 && <span className="muted cliente-meta">você está marcando com ela</span>}{p.id === sugerida && <span className="muted cliente-meta">sua preferida</span>}{(p.preco_cents != null || p.duracao_minutos != null) && <span className="muted cliente-meta">com ela: {[p.preco_cents != null ? formatPreco(p.preco_cents / 100) : null, p.duracao_minutos != null ? formatDuracao(p.duracao_minutos) : null].filter(Boolean).join(' · ')}</span>}</span>
-                <span className="link-ver svc-quem-agendar">Agendar <ChevronRight size={15} /></span>
+                {!quemMarca?.so_salao_marca && <span className="link-ver svc-quem-agendar">Agendar <ChevronRight size={15} /></span>}
               </Link>
             ))}
           </div>
@@ -183,7 +187,9 @@ export default function ClienteServico() {
 
       {/* o rodapé fixo só existe quando há com quem marcar; sem ninguém, a
           nota vai no fluxo, em cartão, em vez de flutuar no pé da tela */}
-      {prof ? (
+      {quemMarca?.so_salao_marca ? (
+        <SoSalaoMarca quem={quemMarca} servico={s?.name} />
+      ) : prof ? (
         <>
           <div className="svc-espaco" aria-hidden="true" />
           <div className="rodape-fixo rodape-servicos">

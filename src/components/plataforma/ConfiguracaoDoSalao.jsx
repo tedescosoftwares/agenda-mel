@@ -1,5 +1,9 @@
 import { Check, Minus, Store, CalendarClock, Scissors, Users, UserCheck, WalletCards, MessageCircle, Compass } from 'lucide-react'
+import { useState } from 'react'
 import { resumoDias } from '../../lib/equipe'
+import { supabase, isDemo } from '../../lib/supabase'
+import { useDialogo } from '../../context/DialogoContext'
+import { SO_SALAO_MARCA_LIGADO } from '../../lib/soSalaoMarca'
 import { etapaDe } from './EquipeDoSalao'
 import '../../plataforma-salao.css'
 
@@ -27,6 +31,21 @@ function Bloco({ Icon, titulo, children }) {
 
 export default function ConfiguracaoDoSalao({ s, d, apps }) {
   const pf = d.preferencias
+  // 5.125.0 (432): só o salão marca. A Plataforma vê e também liga/desliga (a dona pediu pelo WhatsApp, por exemplo)
+  const { confirmar } = useDialogo()
+  const [soSalao, setSoSalao] = useState(typeof s.so_salao_marca === 'boolean' ? s.so_salao_marca : null)
+  const [erroQuem, setErroQuem] = useState('')
+  async function mudarQuemMarca() {
+    const ligar = !soSalao
+    const ok = await confirmar(ligar
+      ? { titulo: `As clientes de ${s.name} vão parar de agendar sozinhas`, texto: 'Com esta opção ligada, NENHUMA cliente consegue marcar horário: nem pelo link do salão, nem pelo app, nem pela assistente do WhatsApp. Só a dona e a equipe marcam, pelo painel.', ok: 'Ligar: só o salão marca', perigo: true }
+      : { titulo: 'Voltar a deixar as clientes agendarem?', texto: 'O botão de agendar volta para o link do salão e para o app, e a assistente volta a marcar.', ok: 'Deixar as clientes agendarem' })
+    if (!ok) return
+    setErroQuem('')
+    const { data, error } = await supabase.rpc('salao_quem_marca', { salao: s.id, so_salao: ligar })
+    if (error) { setErroQuem(error.message); return }
+    setSoSalao(data?.so_salao_marca === true)
+  }
   if (!pf) return <p className="muted pse-nota">Para ver o que o salão já configurou, o banco precisa da atualização 426 (opção B do .bat).</p>
   const equipe = (d.equipe ?? []).filter((p) => !p.excluida_em && p.situacao !== 'inativa')
   const tem = (p) => { const x = apps?.equipe?.[p.id]; return Array.isArray(x) && x.length > 0 }
@@ -52,6 +71,7 @@ export default function ConfiguracaoDoSalao({ s, d, apps }) {
       <Bloco Icon={CalendarClock} titulo="Funcionamento">
         <Item ok={dias.length > 0} rotulo="Dias abertos">{dias.length ? resumoDias(dias.map((x) => ({ weekday: x.weekday, open: true }))) : 'nenhum dia marcado'}</Item>
         {dias.length > 0 && <Item rotulo="Horário">{horas.length === 1 ? horas[0] : `varia por dia (${horas.slice(0, 3).join(', ')}${horas.length > 3 ? '…' : ''})`}</Item>}
+        {soSalao !== null && <Item ok={soSalao ? false : null} rotulo="Quem marca">{soSalao ? 'só o salão (as clientes NÃO agendam sozinhas)' : 'as clientes e o salão'}{(SO_SALAO_MARCA_LIGADO || isDemo) && <> · <button type="button" className="psc-mudar" onClick={mudarQuemMarca} data-teste="plat-quem-marca">{soSalao ? 'deixar as clientes agendarem' : 'ligar "só o salão marca"'}</button></>}{erroQuem && <small className="psc-erro"> {erroQuem}</small>}</Item>}
         <Item rotulo="Marcar com">{antecedencia(Number(s.antecedencia_min_minutos ?? 0))}</Item>
         <Item rotulo="Remarcar pelo app">{s.permite_remarcar === false ? 'não deixa' : 'deixa'}</Item>
       </Bloco>

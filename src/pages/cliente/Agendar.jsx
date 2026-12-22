@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useState, Fragment } from 'react'
+import PoliticaDoSalao from '../../components/PoliticaDoSalao'
+import { usePoliticaDoSalao } from '../../lib/politicaAgendamento'
 import SoSalaoMarca from '../../components/SoSalaoMarca'
 import { useQuemMarca } from '../../lib/soSalaoMarca'
 import { LembreteInstalar, ConviteInstalar } from '../../components/InstalarApp'
@@ -408,6 +410,8 @@ export function AgendarConfirmar() {
   const navigate = useNavigate()
   const { user } = useAuth()
   const { prof, servico } = useContexto(esc.prof, esc.servico)
+  // 5.126.0 (433): a política de agendamento do salão, para a cliente ler antes de confirmar
+  const politica = usePoliticaDoSalao(prof?.salon_id ?? null)
   const [pagamento, setPagamento] = useState(null)  // { modo, sinal_pct } do salão (090)
   const [querPagar, setQuerPagar] = useState(false)
   const [credito, setCredito] = useState(null)      // crédito de remarcação com esta casa (094)
@@ -694,6 +698,8 @@ export function AgendarConfirmar() {
           </div>
         )
       })()}
+
+      <PoliticaDoSalao texto={politica} className="pol-cli-sep" />
 
       <div className="card aviso-suave">
         <strong>{remarcando ? 'Seu horário atual continua guardado' : 'Confirmação pelo WhatsApp'}</strong>

@@ -72,6 +72,7 @@ export default function ConfiguracaoDoSalao({ s, d, apps }) {
         <Item ok={dias.length > 0} rotulo="Dias abertos">{dias.length ? resumoDias(dias.map((x) => ({ weekday: x.weekday, open: true }))) : 'nenhum dia marcado'}</Item>
         {dias.length > 0 && <Item rotulo="Horário">{horas.length === 1 ? horas[0] : `varia por dia (${horas.slice(0, 3).join(', ')}${horas.length > 3 ? '…' : ''})`}</Item>}
         {soSalao !== null && <Item ok={soSalao ? false : null} rotulo="Quem marca">{soSalao ? 'só o salão (as clientes NÃO agendam sozinhas)' : 'as clientes e o salão'}{(SO_SALAO_MARCA_LIGADO || isDemo) && <> · <button type="button" className="psc-mudar" onClick={mudarQuemMarca} data-teste="plat-quem-marca">{soSalao ? 'deixar as clientes agendarem' : 'ligar "só o salão marca"'}</button></>}{erroQuem && <small className="psc-erro"> {erroQuem}</small>}</Item>}
+        {'politica_agendamento' in s && <Item ok={Boolean(String(s.politica_agendamento ?? '').trim())} rotulo="Política de agendamento">{String(s.politica_agendamento ?? '').trim() ? 'escrita (vai junto com a confirmação)' : 'em branco'}</Item>}
         <Item rotulo="Marcar com">{antecedencia(Number(s.antecedencia_min_minutos ?? 0))}</Item>
         <Item rotulo="Remarcar pelo app">{s.permite_remarcar === false ? 'não deixa' : 'deixa'}</Item>
       </Bloco>

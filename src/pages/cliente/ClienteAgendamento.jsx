@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
+import PoliticaDoSalao from '../../components/PoliticaDoSalao'
+import { usePoliticaDoSalao } from '../../lib/politicaAgendamento'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import ClienteShell from '../../components/ClienteShell'
 import AvaliarModal from '../../components/AvaliarModal'
@@ -42,6 +44,7 @@ export default function ClienteAgendamento() {
   const [comandaHorarios, setComandaHorarios] = useState(0)
   const [pagamento, setPagamento] = useState(null)   // o último pagamento deste horário (090)
   const [regras, setRegras] = useState(null)         // modo/sinal do salão
+  const politica = usePoliticaDoSalao(a?.salon_id ?? null)
   const [dinheiro, setDinheiro] = useState(null)     // prazo, quanto volta, crédito (094)
   const [avaliada, setAvaliada] = useState(null)   // null = ainda não sei; false = sem avaliação; {nota}
   const [avaliando, setAvaliando] = useState(false)
@@ -200,6 +203,8 @@ export default function ClienteAgendamento() {
         {a.notes && <div className="agdt-item"><StickyNote size={18} /><span><span className="muted agdt-rotulo">Sua observação</span><span>{a.notes}</span></span></div>}
         <div className="agdt-item"><Clock size={18} /><span><span className="muted agdt-rotulo">Pedido feito</span><span>{new Date(a.created_at).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric' })}</span></span></div>
       </div>
+      {/* 5.126.0 (433): a política de agendamento do salão */}
+      <PoliticaDoSalao texto={politica} />
 
       {erro && <div className="alert alert-error">{erro}</div>}
 

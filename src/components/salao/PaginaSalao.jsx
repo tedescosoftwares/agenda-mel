@@ -1,5 +1,5 @@
 import { Fragment, useMemo, useRef, useState } from 'react'
-import { MapPin, Clock, Store, BadgePercent, MessageCircle, Star, Wallet, Share2, Sparkles, ChevronRight, X, CalendarHeart, Phone, Lock, Compass } from 'lucide-react'
+import { MapPin, Clock, Store, BadgePercent, MessageCircle, Star, Wallet, Share2, Sparkles, ChevronRight, X, CalendarHeart, Phone, Lock, Compass, ClipboardList } from 'lucide-react'
 import ComoChegar from '../ComoChegar'
 import { StarIcon, InstagramIcon } from '../icons'
 import { iniciais } from '../../lib/booking'
@@ -397,6 +397,16 @@ export default function PaginaSalao({ pg, cats, modo = 'cliente', onAgendar, onC
                     <span className="sal-dado-rotulo">Pagamento</span>
                     <span>{textoSinalDe(pag)} por PIX ao marcar{pag.modo === 'opcional' ? ' (opcional)' : ''}.</span>
                     {pag.modelo === 'mimo' ? <span className="muted">{textoPoliticaDoSalao(pag.politica, 'O salão')}</span> : politica && <span className="muted">Cancelamento {politica.rotulo.toLowerCase()}: devolve até {politica.horas} h antes.</span>}
+                  </div>
+                </div>
+              )}
+              {/* 5.126.0 (433): a política de agendamento que o salão escreveu */}
+              {s.politica_agendamento && (
+                <div className="sal-dado" data-teste="sal-politica">
+                  <ClipboardList size={18} />
+                  <div>
+                    <span className="sal-dado-rotulo">Política de agendamento</span>
+                    <span className="sal-politica">{s.politica_agendamento}</span>
                   </div>
                 </div>
               )}

@@ -1,0 +1,31 @@
+/* 5.126.0: a política de agendamento do salão */
+/* o editor, no painel */
+.card.pol { display: block; margin-top: 0.8rem; }
+.pol-cab { display: flex; gap: 0.7rem; align-items: flex-start; margin-bottom: 0.75rem; }
+.pol-ico { flex: none; width: 36px; height: 36px; border-radius: 11px; display: grid; place-items: center; background: #fff0f5; color: var(--rosa); }
+.pol-cab strong { display: block; }
+.pol-cab small { display: block; margin-top: 0.15rem; color: var(--texto-2, #6b7280); font-size: 0.84rem; line-height: 1.4; }
+.pol-texto { width: 100%; box-sizing: border-box; resize: vertical; min-height: 110px; padding: 0.7rem 0.8rem; border-radius: 12px; border: 1px solid var(--borda, #e5e7eb); font: inherit; font-size: 0.95rem; line-height: 1.45; background: #fff; color: inherit; }
+.pol-texto:focus { outline: none; border-color: var(--rosa); box-shadow: 0 0 0 3px rgba(255, 45, 122, 0.12); }
+.pol-linha { display: flex; align-items: flex-start; justify-content: space-between; gap: 0.6rem; margin-top: 0.5rem; }
+.pol-sugestoes { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+.pol-sugestoes button { display: inline-flex; align-items: center; gap: 0.25rem; border: 1px solid #ffd3e2; background: #fff7fa; color: var(--rosa); font: inherit; font-size: 0.78rem; font-weight: 600; padding: 0.28rem 0.6rem; border-radius: 999px; cursor: pointer; }
+.pol-sugestoes button:disabled { opacity: 0.45; cursor: default; }
+.pol-conta { flex: none; font-size: 0.76rem; color: var(--texto-2, #6b7280); padding-top: 0.3rem; }
+.pol-conta.pouco { color: #b4233c; font-weight: 700; }
+.pol-previa { margin-top: 0.9rem; border-radius: 14px; padding: 0.7rem 0.75rem 0.85rem; background: #efe7dd; }
+.pol-previa > small { display: block; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.02em; text-transform: uppercase; color: #6d5f4e; margin-bottom: 0.45rem; }
+.pol-balao { max-width: 94%; background: #fff; border-radius: 4px 14px 14px 14px; padding: 0.6rem 0.75rem; box-shadow: 0 1px 1.5px rgba(17, 24, 39, 0.14); font-size: 0.86rem; line-height: 1.42; color: #111b21; }
+.pol-balao p { margin: 0.45rem 0 0; white-space: pre-wrap; }
+.pol-balao-pol { padding-top: 0.5rem; border-top: 1px dashed #e5ded3; }
+.pol-balao-vazio { color: #8a8f98; font-style: italic; }
+.pol-onde { margin: 0.6rem 0 0; font-size: 0.82rem; color: var(--texto-2, #6b7280); }
+.pol-acoes { display: flex; align-items: center; justify-content: flex-end; gap: 0.8rem; margin-top: 0.8rem; flex-wrap: wrap; }
+.pol-msg { display: inline-flex; align-items: center; gap: 0.3rem; font-size: 0.85rem; font-weight: 600; color: #0d7a52; }
+
+/* como a cliente lê */
+.pol-cli { display: flex; gap: 0.7rem; align-items: flex-start; }
+.pol-cli-ico { flex: none; width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; background: #fff0f5; color: var(--rosa); }
+.pol-cli strong { display: block; font-size: 0.92rem; }
+.pol-cli p { margin: 0.25rem 0 0; font-size: 0.88rem; line-height: 1.5; white-space: pre-wrap; color: var(--texto-2, #5b5d6b); }
+.pol-cli-sep { margin: 0.75rem 0; }

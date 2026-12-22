@@ -14,6 +14,7 @@ import AvisosNoCelular from '../../components/AvisosNoCelular'
 import AvisosPorEmail from '../../components/AvisosPorEmail'
 import RegraDeAceite from '../../components/RegraDeAceite'
 import QuemMarca from '../../components/QuemMarca'
+import PoliticaDeAgendamento from '../../components/PoliticaDeAgendamento'
 import { LinhaInstalar } from '../../components/InstalarApp'
 import LinkSuporte from '../../components/LinkSuporte'
 import { MODOS } from '../../lib/pagamento'
@@ -236,6 +237,8 @@ export default function AdminAjustes() {
         {aceite ? <RegraDeAceite salaoId={salao.id} inicial={aceite} onMudou={setAceite} /> : <p className="muted">Carregando…</p>}
         {/* 5.125.0 (432): só o salão marca; sem a migração o bloco não aparece */}
         <QuemMarca salaoId={salao.id} />
+        {/* 5.126.0 (433): a política de agendamento; sem a migração (ou em aprovação) o bloco não aparece */}
+        <PoliticaDeAgendamento salaoId={salao.id} salaoNome={salao.name} />
       </section>
 
       <section className="secao aj-secao">

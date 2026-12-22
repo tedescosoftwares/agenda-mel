@@ -234,7 +234,7 @@ export default function AdminAjustes() {
         <h3 className="secao-titulo">Pedidos de horário</h3>
         {/* 3.95.6: o mesmo bloco da tela Assistente do WhatsApp (uma regra só) */}
         {aceite ? <RegraDeAceite salaoId={salao.id} inicial={aceite} onMudou={setAceite} /> : <p className="muted">Carregando…</p>}
-        {/* 5.125.0 (432): só o salão marca; sem a migração (ou enquanto está em aprovação) o bloco não aparece */}
+        {/* 5.125.0 (432): só o salão marca; sem a migração o bloco não aparece */}
         <QuemMarca salaoId={salao.id} />
       </section>
 

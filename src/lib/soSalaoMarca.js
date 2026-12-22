@@ -3,8 +3,8 @@ import { supabase } from './supabase'
 
 // 5.125.0 (migração 432): "só o salão marca". Com a opção ligada no salão, a cliente não agenda sozinha por nenhum
 // caminho; quem barra de verdade é o banco (gatilho limites_da_cliente, erro MI003). Aqui é a tela.
-// Em aprovação: com a chave abaixo desligada, a opção não aparece no painel nem na Plataforma (ninguém consegue ligar).
-export const SO_SALAO_MARCA_LIGADO = false
+// Aprovado em 5.125.0: a opção aparece no painel (Ajustes) e na ficha do salão, na Plataforma. No banco nasce desligada.
+export const SO_SALAO_MARCA_LIGADO = true
 
 export const TEXTO_SO_SALAO = 'Neste salão os horários são marcados pela equipe. Fale com o salão para agendar.'
 

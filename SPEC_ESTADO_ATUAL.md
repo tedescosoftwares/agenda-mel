@@ -1986,9 +1986,9 @@ Só front. `CopilotoAbordagem.jsx`: componente `Selo` (`pa-selo enviado|entregue
 - Tela: `ofereceAvisar` em `src/lib/quedaDeWhats.js` (não oferece para a queda recente, que o automático cobre); botão `quedas-avisar` e a confirmação em `QuedasDeWhats.jsx`; a lista mostra até 5 linhas.
 - Ensaio: `ensaio_avisar_a_mao_o_salao_desconectado.sql` (A–G).
 
-## Em aprovação (ainda sem versão): só o salão marca (migração 432)
+## Evolução 5.125.0: só o salão marca (migração 432)
 
-- Escondido: `SO_SALAO_MARCA_LIGADO = false` em `src/lib/soSalaoMarca.js` (a opção não aparece no painel nem na Plataforma; no banco `salons.so_salao_marca` nasce `false`).
+- Aprovado: `SO_SALAO_MARCA_LIGADO = true` em `src/lib/soSalaoMarca.js` (a opção aparece no painel e na Plataforma). No banco `salons.so_salao_marca` nasce `false`.
 - Banco: `so_o_salao_marca(salao)`, `eh_da_casa(salao)` (administra ou atende), `quem_marca(salao, profissional)` (anon e logada; o WhatsApp só sai para quem está logada), `salao_quem_marca(salao, so_salao)` (quem administra ou a Plataforma). O gatilho `limites_da_cliente` barra com `MI003` o horário que a própria cliente insere (marcar e remarcar) quando ela não é da casa; `fila_so_o_salao_marca` faz o mesmo na fila de espera; `bot_marcar` devolve `chamar_equipe` logo na entrada; `pagina_do_salao.salao.so_salao_marca` e `regras_da_cliente.so_salao_marca` contam para as telas.
 - Cliente: `PaginaSalao` troca o "Agendar" pelo contato (logada: abre o WhatsApp com o serviço escrito; visitante: pede para entrar) e o rótulo dos serviços vira "Combinar"; `SoSalaoMarca.jsx` entra no lugar do agendamento em `ClienteServico` e em `AgendarServicos` (`useQuemMarca`); `Agendar` mostra a mensagem do `MI003`.
 - Painel: `QuemMarca.jsx` em Ajustes > Pedidos de horário, com o aviso explícito (desligado e ligado) e a confirmação ao ligar. Plataforma: linha "Quem marca" na aba Configuração da ficha, com o "ligar/deixar agendar".

@@ -246,6 +246,56 @@ const AVISOS_PRO = [
 ]
 try { if (typeof localStorage !== 'undefined' && localStorage.getItem('mimo-demo-sinal-pedido') === '1') { const h = agendamentos.find((x) => x.id === 'ap1'); if (h) h.sinal_pedido_em = new Date(Date.now() - 3600e3).toISOString() } } catch { /* sem armazenamento */ }
 function demoPolitica() { try { return localStorage.getItem('mimo-demo-politica') || null } catch { return null } }
+// 5.128.0: as clientes da Plataforma no demo: as contas de sempre e fichas sem conta (tudo fictício)
+function demoClientesPlat() {
+  const contas = clientes.filter((c) => c.role === 'cliente').map((c, i) => ({
+    tipo: 'conta', id: c.id, nome: c.full_name, telefone: c.phone, email: c.full_name.split(' ')[0].toLowerCase().normalize('NFD').replace(/[^a-z]/g, '') + '@exemplo.com', desde: c.created_at, de_teste: false,
+    saloes: ['Studio Mel, Espaço Bela', 'Studio Mel', 'Studio Mel', 'Espaço Bela', null][i] ?? null, salao_ids: [['s1', 's2'], ['s1'], ['s1'], ['s2'], []][i] ?? [],
+    atendimentos: [14, 6, 3, 9, 0][i] ?? 0, faltas: [0, 1, 2, 0, 0][i] ?? 0, ultimo: [mais(-12), mais(-20), mais(-64), mais(-8), null][i] ?? null, proximo: [mais(6), null, null, mais(2), null][i] ?? null,
+  }))
+  const fichas = [
+    ['f1', 'Dona Lourdes Pereira', '(13) 98888-1234', 's1', 'Studio Mel', -210, 22, 0, -9, 5],
+    ['f2', 'Rosângela Martins', '(13) 98888-2040', 's1', 'Studio Mel', -95, 7, 1, -30, null],
+    ['f3', 'Tatiane Rocha', '(13) 98888-3155', 's2', 'Espaço Bela', -60, 4, 0, -15, 12],
+    ['f4', 'Dona Cida', null, 's3', 'Léa Solo', -40, 2, 0, -22, null],
+    ['f5', 'Simone Andrade', '(13) 98888-5521', 's3', 'Léa Solo', -18, 1, 0, -18, 3],
+    ['f6', 'Vanessa Lima', '(13) 98888-6610', 's4', 'Nail da Vi', -7, 0, 0, null, 1],
+  ].map(([id, nome, telefone, sid, salao, d, at, fa, ult, prox]) => ({ tipo: 'ficha', id, nome, telefone, email: null, desde: mais(d), de_teste: false, saloes: salao, salao_ids: [sid], atendimentos: at, faltas: fa, ultimo: ult == null ? null : mais(ult), proximo: prox == null ? null : mais(prox) }))
+  return [...fichas.slice(4), ...contas.slice(3), ...fichas.slice(0, 4), ...contas.slice(0, 3)]
+}
+function demoFichaPlat(tipo, id) {
+  const c = demoClientesPlat().find((x) => x.tipo === tipo && x.id === id)
+  if (!c) return null
+  const conta = tipo === 'conta', casa = (i) => (conta && i % 3 === 2 && c.salao_ids[1] ? ['s2', 'Espaço Bela'] : [c.salao_ids[0] ?? 's1', (c.saloes || 'Studio Mel').split(', ')[0]])
+  const svc = ['Esmaltação em gel', 'Manicure + Pedicure', 'Escova', 'Design de sobrancelhas', 'Corte feminino'], prof = ['Ana Oliveira', 'Camila Rocha', 'Carla Mendes']
+  const n = Math.min(c.atendimentos + c.faltas + 1, 9)
+  const passados = Array.from({ length: n }, (_, i) => { const [sid, sn] = casa(i); return {
+    id: 'ap' + i, data: mais(-(9 + i * 21)), hora: ['09:00', '14:30', '16:00'][i % 3], fim: ['10:00', '15:30', '17:00'][i % 3], futuro: false, salao_id: sid, salao: sn, servico: svc[i % svc.length], profissional: prof[i % 3],
+    status: i === 2 && c.faltas ? 'faltou' : i === 4 ? 'cancelado' : 'concluido', preco_cents: [7500, 9000, 6000, 4500, 8000][i % 5], cancelado_por: i === 4 ? 'cliente' : null, motivo: i === 4 ? 'Imprevisto no trabalho' : null, remarcado: false } })
+  const futuros = c.proximo ? [{ id: 'af1', data: c.proximo, hora: '10:30', fim: '11:30', futuro: true, salao_id: casa(0)[0], salao: casa(0)[1], servico: svc[0], profissional: prof[0], status: 'confirmado', preco_cents: 7500, remarcado: false }] : []
+  const agendamentos = [...futuros, ...(c.atendimentos || c.faltas ? passados : [])]
+  const quando = (d, h) => new Date(Date.now() + d * 86400e3 - h * 3600e3).toISOString()
+  const mensagens = !c.telefone ? [] : [
+    ...(c.proximo ? [{ id: 'm1', quando: quando(-1, 2), tipo: 'agendamento_confirmado', status: 'lido', erro: null, salao: casa(0)[1], corpo: `Oi, ${c.nome.split(' ')[0]}! Seu horário está confirmado ✅\n\n${svc[0]} com ${prof[0]}\n${new Date(c.proximo + 'T12:00').toLocaleDateString('pt-BR')} às 10:30\n\nAté lá! 💖` }] : []),
+    ...(agendamentos.length > 1 ? [
+      { id: 'm2', quando: quando(-10, 20), tipo: 'lembrete_agendamento', status: c.id === 'f2' ? 'falhou' : 'entregue', erro: c.id === 'f2' ? 'O número não tem WhatsApp' : null, salao: casa(0)[1], corpo: `Oi, ${c.nome.split(' ')[0]}! Passando para lembrar do seu horário amanhã às 09:00 🕘\n\nSe não puder vir, avise a gente.` },
+      { id: 'm3', quando: quando(-9, 1), tipo: 'pos_atendimento', status: 'enviado', erro: null, salao: casa(0)[1], corpo: 'Obrigada pela visita! 💖 Conta pra gente como foi o atendimento?' },
+      { id: 'm4', quando: quando(-31, 5), tipo: 'convite_retorno', status: 'lido', erro: null, salao: casa(1)[1], corpo: `Oi, ${c.nome.split(' ')[0]}! Já faz um tempinho da sua esmaltação. Quer marcar o retorno?` },
+    ] : []),
+  ]
+  const ok = agendamentos.filter((a) => a.status === 'concluido')
+  const cadastro = conta
+    ? { tipo: 'conta', id, nome: c.nome, papel: 'cliente', telefone: c.telefone, telefone_verificado: id !== 'c3', email: c.email, nascimento: id === 'c1' ? '1994-08-23' : null, desde: c.desde, primeiro_acesso: c.desde, ultimo_acesso: id === 'c5' ? null : quando(-2, 3), cpf_informado: id === 'c1', de_teste: false, termos_em: c.desde, termos_versao: '2026-09-10', aceita_lembretes: id !== 'c3', aceita_email: true, aceita_ofertas: id === 'c1' || id === 'c4', app: id === 'c1' ? ['android'] : id === 'c4' ? ['ios'] : [] }
+    : { tipo: 'ficha', id, nome: c.nome, telefone: c.telefone, sem_whatsapp: !c.telefone, email: null, nascimento: id === 'f1' ? '1961-03-14' : null, cidade: 'Santos / SP', desde: c.desde, salao_id: c.salao_ids[0], salao: c.saloes, cadastrada_por: 'Mel Tedesco' }
+  return {
+    cadastro,
+    resumo: { concluidos: c.atendimentos, faltas: c.faltas, cancelados: agendamentos.filter((a) => a.status === 'cancelado').length, proximos: futuros.length, primeiro: ok.length ? ok[ok.length - 1].data : null, ultimo: c.ultimo, gasto_cents: c.atendimentos * 7200 },
+    saloes: c.salao_ids.map((sid, i) => ({ salao_id: sid, nome: (c.saloes || '').split(', ')[i], como: conta ? ['link', 'qr'][i] : null, vinculo_em: conta ? mais(-(300 - i * 120)) : null, saiu_em: null, ficha_id: conta ? null : id, atendimentos: i ? Math.floor(c.atendimentos / 3) : c.atendimentos - Math.floor((c.salao_ids[1] ? c.atendimentos : 0) / 3), ultimo: c.ultimo, proximo: i ? null : c.proximo })),
+    agendamentos_total: Math.max(agendamentos.length, c.atendimentos + c.faltas + futuros.length), agendamentos,
+    mensagens_total: mensagens.length, mensagens: mensagens.sort((x, y) => (x.quando < y.quando ? 1 : -1)),
+    mesmo_telefone: id === 'f3' ? [{ tipo: 'conta', id: 'c4', nome: 'Beatriz Costa', salao: null }] : [],
+  }
+}
 function demoSoSalao() { try { return localStorage.getItem('mimo-demo-so-salao') === '1' } catch { return false } }
 function demoQuedas() {
   let modo = ''
@@ -1034,6 +1084,14 @@ const RPC = {
     preferencias: { servicos: 14, servicos_sem_profissional: 1, dias: [1, 2, 3, 4, 5, 6].map((w) => ({ weekday: w, inicio: '09:00', fim: w === 6 ? '14:00' : '19:00' })), assistente: { nome: 'Mel', quando: 'sempre', pode_marcar: true, pode_remarcar: true, pode_cancelar: false } }, clientes: clientes.filter((c) => c.role === 'cliente').map((c, i) => ({ nome: c.full_name, telefone: c.phone, entrou_em: mais(-(5 + i * 9)), como: ['qr', 'cadastro', 'agendamento', 'encaixe'][i % 4], trazida_por: ['Ana Oliveira', 'Camila Rocha', null, 'Ana Oliveira'][i % 4] })), ultimos: agendamentos.slice(0, 8).map((a) => ({ data: a.date, hora: a.start_time.slice(0, 5), status: a.status, servico: a.services?.name, profissional: a.professionals?.name, cliente: a.profiles?.full_name })) }),
   // 5.91.0: a coluna App de Pessoas no demo (quem instalou o app da cliente e quem instalou o MIMO Pro)
   plataforma_pessoas_detalhes: ({ contas_ } = {}) => Object.fromEntries(clientes.map((c, i) => [c.id, { id: c.id, nome: c.full_name, telefone: c.phone, papel: c.role, destinos: [], sistemas: c.role === 'cliente' ? null : [['android'], []][i % 2], sistemas_cliente: c.role === 'cliente' ? [['android'], ['ios'], [], ['android', 'ios']][i % 4] : null }]).filter(([id]) => (contas_ ?? []).includes(id))),
+  // 5.128.0: Clientes na Plataforma (a lista de todas e a ficha completa), com gente fictícia
+  plataforma_clientes: ({ busca, tipo_ = 'todas', salao_, pagina = 1, por_pagina = 25 } = {}) => {
+    const b = (busca || '').trim().toLowerCase(), dig = (busca || '').replace(/\D/g, '')
+    const achadas = demoClientesPlat().filter((c) => (!b || c.nome.toLowerCase().includes(b) || (c.email || '').includes(b) || (dig.length >= 3 && (c.telefone || '').replace(/\D/g, '').includes(dig))) && (!salao_ || c.salao_ids.includes(salao_)))
+    const vis = achadas.filter((c) => tipo_ === 'todas' || c.tipo === tipo_)
+    return { total: vis.length, contas: achadas.filter((c) => c.tipo === 'conta').length, fichas: achadas.filter((c) => c.tipo === 'ficha').length, pagina, por_pagina, linhas: vis.slice((pagina - 1) * por_pagina, pagina * por_pagina) }
+  },
+  plataforma_cliente: ({ tipo_, id_ } = {}) => demoFichaPlat(tipo_, id_),
   plataforma_pessoas: () => clientes.map((c, i) => ({ id: c.id, nome: c.full_name, email: (c.full_name || 'x').split(' ')[0].toLowerCase() + '@exemplo.com', telefone: c.phone, papel: c.role, desde: mais(-(30 + i * 11)), saloes: c.role === 'admin' ? 'Studio Mel' : null, negocio: c.role === 'admin' ? 'salao' : null, vinculos: c.role === 'cliente' ? 1 : 0, atendimentos: [9, 4, 2, 6, 0, 0][i % 6], ultimo_acesso: mais(-i), faltas: [0, 2, 0, 1, 0, 0][i % 6], cancelamentos: [1, 3, 0, 0, 0, 0][i % 6], remarcacoes: [2, 1, 0, 0, 0, 0][i % 6] })),
   plataforma_filas: () => [
     { canal: 'whatsapp', id: 'f1', quando: new Date(Date.now() - 5 * 60e3).toISOString(), salao: 'Studio Mel', para: '5513998710003', tipo: 'pedido_de_aceite', status: 'enviado', erro: null, resumo: '🔔 Pedido de horário · Juliana Prado · Escova · qui 12/09 às 10:30' },

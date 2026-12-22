@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../../lib/supabase'
 import { IndicadorInstalacao } from './InstalacoesPro'
+import { CLIENTES_NA_PLATAFORMA, linkDaCliente } from '../../lib/clientesNaPlataforma'
 
 export function useDetalhesPessoas(ids) {
   const chave = ids.join(',')
@@ -23,6 +24,7 @@ export function destinoPessoa(d) {
   return raiz + '?aba=cadastro'
 }
 export function linkPessoa(id, detalhe) {
+  if (CLIENTES_NA_PLATAFORMA && detalhe?.papel === 'cliente') return linkDaCliente('conta', id)
   const ds = detalhe?.destinos || []
   const donas = ds.filter(d => d.tipo === 'dona')
   if (donas.length === 1 && ds.every(d => d.salao_id === donas[0].salao_id)) return destinoPessoa(donas[0])

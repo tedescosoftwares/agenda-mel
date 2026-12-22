@@ -18,6 +18,8 @@ import NovoCadastro from '../../components/plataforma/NovoCadastro'
 import { Scissors, Users as UsersLucide, Clock, Image as ImageIcon, Send, Copy, LogIn } from 'lucide-react'
 import { urlDoAmbiente } from '../../lib/ambiente'
 import { useInstalacoesPro, IndicadorInstalacao } from '../../components/plataforma/InstalacoesPro'
+import { CLIENTES_NA_PLATAFORMA } from '../../lib/clientesNaPlataforma'
+import '../../plataforma-clientes.css'
 import SinalPixPlataforma from '../../components/plataforma/SinalPixPlataforma'
 import { PlanoDoSalao, CobrarVencidos, AvisosAutomaticos, HistoricoDeCobrancas, VENCIDAS } from '../../components/plataforma/CobrancaDosSaloes'
 import QuedasDeWhats from '../../components/plataforma/QuedasDeWhats'
@@ -363,6 +365,7 @@ export function Salao() {
                   {(d.clientes ?? []).length === 0 && <tr><td colSpan={5}><Vazio>Nenhuma cliente vinculada ainda.</Vazio></td></tr>}
                 </tbody></table>
               )}
+              {aba === 'clientes' && CLIENTES_NA_PLATAFORMA && <p className="muted plat-cli-atalho">Aqui estão só as que entraram na agenda pelo app. <Link className="plat-link" to={'/plataforma/clientes?salao=' + id}>Ver todas as clientes deste salão, com as fichas sem conta</Link></p>}
               {aba === 'ultimos' && (
                 <table className="plat-tabela"><thead><tr><th>Quando</th><th>Serviço</th><th>Cliente</th><th>Profissional</th><th>Status</th></tr></thead><tbody>
                   {(d.ultimos ?? []).map((a, i) => <tr key={i}><td className="muted">{new Date(a.data + 'T12:00').toLocaleDateString('pt-BR')} {a.hora}</td><td>{a.servico || 'Atendimento'}</td><td>{a.cliente || 'sem nome'}</td><td>{a.profissional}</td><td><Pilula>{a.status}</Pilula></td></tr>)}

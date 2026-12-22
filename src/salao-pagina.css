@@ -536,4 +536,4 @@ html[data-tema="escuro"] .salp-convite-promo em { color: #cfc6d4; }
 html[data-tema="escuro"] .salp-convite-lista li > span { background: #3a1730; color: #ff8fb8; }
 html[data-tema="escuro"] .salp-folha-link { color: #ff8fb8; }
 /* 5.126.0: a política de agendamento, nas informações do salão */
-.sal-politica { white-space: pre-wrap; line-height: 1.5; }
+.sal-secao.sal-politica { padding: 0; background: none; border: 0; box-shadow: none; }

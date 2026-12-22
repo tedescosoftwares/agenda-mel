@@ -699,8 +699,6 @@ export function AgendarConfirmar() {
         )
       })()}
 
-      <PoliticaDoSalao texto={politica} className="pol-cli-sep" />
-
       <div className="card aviso-suave">
         <strong>{remarcando ? 'Seu horário atual continua guardado' : 'Confirmação pelo WhatsApp'}</strong>
         <span className="muted">
@@ -709,6 +707,9 @@ export function AgendarConfirmar() {
             : 'O salão confirma o pedido e você recebe um aviso. Se não responder no prazo, o sistema decide sozinho.'}
         </span>
       </div>
+
+      {/* 5.126.0 (433): a política do salão é a última coisa antes do botão, em destaque */}
+      <PoliticaDoSalao texto={politica} contexto="confirmar" className="pol-cli-sep" />
 
       <div className="rodape-fixo">
         <button className="btn btn-primary btn-block" onClick={confirmar} disabled={saving || !servico || !cabe || conferindo}>

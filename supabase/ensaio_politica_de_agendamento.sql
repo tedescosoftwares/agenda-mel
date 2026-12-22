@@ -1,4 +1,4 @@
--- Ensaio da 433: a política de agendamento do salão vai junto com a confirmação do horário. Dados fictícios, transação desfeita.
+-- Ensaio da 433 e da 434: a política de agendamento do salão vai junto com a confirmação do horário e com o lembrete. Dados fictícios, transação desfeita.
 --   psql "$SUPABASE_DB_URL" -v ON_ERROR_STOP=1 -f supabase/ensaio_politica_de_agendamento.sql
 begin;
 do $$
@@ -49,9 +49,14 @@ begin
   id_fila := public.enfileirar_whatsapp(null, cli, 'pedido_aceito', 'x', prof, molde.id);
   if (select corpo from public.message_outbox where id = id_fila) not like '%📌 *Política de agendamento*%Tolerância de 10 minutos%' then raise exception 'C: pedido aceito sem a política'; end if;
   delete from public.message_outbox where salon_id = sal;
+  -- 434: o lembrete de véspera também leva, no fim, depois do "responda 1 ou 2"
   id_fila := public.enfileirar_whatsapp(null, cli, 'lembrete_agendamento', 'x', prof, molde.id);
-  if (select corpo from public.message_outbox where id = id_fila) like '%Política de agendamento%' then raise exception 'C: o lembrete levou a política'; end if;
-  raise notice 'C com política: vai na confirmação e no pedido aceito; no lembrete, não';
+  select corpo into r from public.message_outbox where id = id_fila;
+  if r not like '%Responda *1* pra confirmar%📌 *Política de agendamento*%Tolerância de 10 minutos%' then raise exception 'C: o lembrete sem a política no fim: %', r; end if;
+  delete from public.message_outbox where salon_id = sal;
+  id_fila := public.enfileirar_whatsapp(null, cli, 'pos_atendimento', 'x', prof, molde.id);
+  if (select corpo from public.message_outbox where id = id_fila) like '%Política de agendamento%' then raise exception 'C: o agradecimento levou a política'; end if;
+  raise notice 'C com política: vai na confirmação, no pedido aceito e no lembrete de véspera; em outros avisos, não';
 
   -- D: o app lê: a página do salão e a leitura pública
   if public.pagina_do_salao(sal) -> 'salao' ->> 'politica_agendamento' <> pol then raise exception 'D: a página do salão não trouxe'; end if;

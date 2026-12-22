@@ -164,6 +164,9 @@ export default function ClienteAgendamento() {
         </div>
       )}
 
+      {/* 5.126.0 (433): a política do salão, em destaque, enquanto o horário ainda vai acontecer */}
+      {['pendente', 'confirmado', 'aguardando_pagamento'].includes(a.status) && <PoliticaDoSalao texto={politica} contexto="horario" className="pol-cli-sep" />}
+
       {a.professionals && (
         <Link to={`/cliente/profissional/${a.professionals.id}`} className="card agdt-linha agdt-link">
           <span className="agdt-avatar">{a.professionals.photo_url ? <img src={a.professionals.photo_url} alt="" /> : iniciais(a.professionals.name)}</span>
@@ -203,8 +206,6 @@ export default function ClienteAgendamento() {
         {a.notes && <div className="agdt-item"><StickyNote size={18} /><span><span className="muted agdt-rotulo">Sua observação</span><span>{a.notes}</span></span></div>}
         <div className="agdt-item"><Clock size={18} /><span><span className="muted agdt-rotulo">Pedido feito</span><span>{new Date(a.created_at).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric' })}</span></span></div>
       </div>
-      {/* 5.126.0 (433): a política de agendamento do salão */}
-      <PoliticaDoSalao texto={politica} />
 
       {erro && <div className="alert alert-error">{erro}</div>}
 

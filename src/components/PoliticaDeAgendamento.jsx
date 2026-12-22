@@ -11,6 +11,7 @@ export default function PoliticaDeAgendamento({ salaoId, salaoNome = 'seu salão
   const [indo, setIndo] = useState(false)
   const [msg, setMsg] = useState('')
   const [erro, setErro] = useState('')
+  const [previa, setPrevia] = useState('confirmacao')   // qual mensagem a prévia mostra: confirmacao | lembrete
   const visivel = POLITICA_AGENDAMENTO_LIGADA || isDemo
   useEffect(() => {
     if (!salaoId || !visivel) return
@@ -37,7 +38,7 @@ export default function PoliticaDeAgendamento({ salaoId, salaoNome = 'seu salão
     <div className="card cl-ajuste pol" data-teste="politica-de-agendamento">
       <header className="pol-cab">
         <span className="pol-ico"><ClipboardList size={18} /></span>
-        <div><strong>Política de agendamento</strong><small>Um recado seu que vai junto com a confirmação de todo horário: atraso, remarcação, o que a cliente precisa saber.</small></div>
+        <div><strong>Política de agendamento</strong><small>Um recado seu que vai junto com a confirmação de todo horário e com o lembrete da véspera: atraso, remarcação, o que a cliente precisa saber.</small></div>
       </header>
       <textarea className="pol-texto" rows={5} maxLength={LIMITE_POLITICA} value={texto} onChange={(e) => { setTexto(e.target.value); setMsg('') }}
         placeholder="Exemplo: Tolerância de 10 minutos de atraso. Para remarcar, avise com 24 horas de antecedência." aria-label="Política de agendamento" data-teste="politica-texto" />
@@ -49,16 +50,33 @@ export default function PoliticaDeAgendamento({ salaoId, salaoNome = 'seu salão
       </div>
 
       <div className="pol-previa" data-teste="politica-previa">
-        <small>Como chega no WhatsApp da cliente</small>
+        <div className="pol-previa-topo">
+          <small>Como chega no WhatsApp da cliente</small>
+          <div className="pol-abas" role="tablist">
+            <button type="button" role="tab" aria-selected={previa === 'confirmacao'} className={previa === 'confirmacao' ? 'ativa' : ''} onClick={() => setPrevia('confirmacao')}>Confirmação</button>
+            <button type="button" role="tab" aria-selected={previa === 'lembrete'} className={previa === 'lembrete' ? 'ativa' : ''} onClick={() => setPrevia('lembrete')} data-teste="politica-previa-lembrete">Lembrete da véspera</button>
+          </div>
+        </div>
         <div className="pol-balao">
-          <b>✅ {salaoNome}: Horário confirmado</b>
-          <p>Oi, Juliana! Está tudo certo:</p>
-          <p>✨ Manicure<br />👩 com <b>Ana</b><br />🗓️ sexta, 15/01 às 14:00</p>
-          <p>Te esperamos! 💛</p>
-          {limpo ? <p className="pol-balao-pol"><b>📌 Política de agendamento</b><br />{limpo}</p> : <p className="pol-balao-vazio">Sem política escrita: a confirmação termina aqui.</p>}
+          {previa === 'confirmacao' ? (
+            <>
+              <b>✅ {salaoNome}: Horário confirmado</b>
+              <p>Oi, Juliana! Está tudo certo:</p>
+              <p>✨ Manicure<br />👩 com <b>Ana</b><br />🗓️ sexta, 15/01 às 14:00</p>
+              <p>Te esperamos! 💛</p>
+            </>
+          ) : (
+            <>
+              <b>📅 {salaoNome}: Seu horário é amanhã</b>
+              <p>Oi, Juliana! Só passando pra lembrar:</p>
+              <p>✨ Manicure<br />👩 com <b>Ana</b><br />🗓️ sexta, 15/01 às 14:00</p>
+              <p>Responda <b>1</b> pra confirmar, ou <b>2</b> se precisar remarcar.</p>
+            </>
+          )}
+          {limpo ? <p className="pol-balao-pol"><b>📌 Política de agendamento</b><br />{limpo}</p> : <p className="pol-balao-vazio">Sem política escrita: a mensagem termina aqui.</p>}
         </div>
       </div>
-      <p className="pol-onde">Também aparece no app antes de a cliente confirmar o pedido, na tela do horário dela e na página do salão.</p>
+      <p className="pol-onde">No app e no link do salão ela aparece em destaque: antes de a cliente confirmar o pedido, na tela do horário dela e na página do salão.</p>
 
       <div className="pol-acoes">
         {(msg || erro) && <span className={erro ? 'as-erro-linha' : 'pol-msg'}>{!erro && <Check size={14} />} {erro || msg}</span>}

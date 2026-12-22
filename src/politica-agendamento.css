@@ -14,7 +14,11 @@
 .pol-conta { flex: none; font-size: 0.76rem; color: var(--texto-2, #6b7280); padding-top: 0.3rem; }
 .pol-conta.pouco { color: #b4233c; font-weight: 700; }
 .pol-previa { margin-top: 0.9rem; border-radius: 14px; padding: 0.7rem 0.75rem 0.85rem; background: #efe7dd; }
-.pol-previa > small { display: block; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.02em; text-transform: uppercase; color: #6d5f4e; margin-bottom: 0.45rem; }
+.pol-previa-topo { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; flex-wrap: wrap; margin-bottom: 0.5rem; }
+.pol-abas { display: inline-flex; gap: 2px; padding: 2px; border-radius: 999px; background: rgba(0, 0, 0, 0.08); }
+.pol-abas button { border: 0; background: none; font: inherit; font-size: 0.74rem; font-weight: 700; color: #6d5f4e; padding: 0.22rem 0.6rem; border-radius: 999px; cursor: pointer; }
+.pol-abas button.ativa { background: #fff; color: #111b21; box-shadow: 0 1px 2px rgba(17, 24, 39, 0.15); }
+.pol-previa small { display: block; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.02em; text-transform: uppercase; color: #6d5f4e; }
 .pol-balao { max-width: 94%; background: #fff; border-radius: 4px 14px 14px 14px; padding: 0.6rem 0.75rem; box-shadow: 0 1px 1.5px rgba(17, 24, 39, 0.14); font-size: 0.86rem; line-height: 1.42; color: #111b21; }
 .pol-balao p { margin: 0.45rem 0 0; white-space: pre-wrap; }
 .pol-balao-pol { padding-top: 0.5rem; border-top: 1px dashed #e5ded3; }
@@ -23,9 +27,22 @@
 .pol-acoes { display: flex; align-items: center; justify-content: flex-end; gap: 0.8rem; margin-top: 0.8rem; flex-wrap: wrap; }
 .pol-msg { display: inline-flex; align-items: center; gap: 0.3rem; font-size: 0.85rem; font-weight: 600; color: #0d7a52; }
 
-/* como a cliente lê */
-.pol-cli { display: flex; gap: 0.7rem; align-items: flex-start; }
-.pol-cli-ico { flex: none; width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; background: #fff0f5; color: var(--rosa); }
-.pol-cli strong { display: block; font-size: 0.92rem; }
-.pol-cli p { margin: 0.25rem 0 0; font-size: 0.88rem; line-height: 1.5; white-space: pre-wrap; color: var(--texto-2, #5b5d6b); }
-.pol-cli-sep { margin: 0.75rem 0; }
+/* como a cliente lê: um aviso em destaque, uma regra por linha */
+.pol-cli { border-radius: 18px; padding: 14px 15px 15px; background: #fff7e6; border: 1.5px solid #ffcf7a; box-shadow: 0 6px 18px rgba(180, 105, 0, 0.10); color: #4a2f00; }
+.pol-cli header { display: flex; gap: 11px; align-items: center; }
+.pol-cli-ico { flex: none; width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; background: #f59e0b; color: #fff; box-shadow: 0 4px 10px rgba(245, 158, 11, 0.35); }
+.pol-cli header strong { display: block; font-size: 1.02rem; line-height: 1.25; color: #3d2600; }
+.pol-cli header small { display: block; margin-top: 1px; font-size: 0.8rem; font-weight: 600; color: #94600a; }
+.pol-cli ul { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 9px; }
+.pol-cli li { display: flex; gap: 9px; align-items: flex-start; font-size: 0.95rem; line-height: 1.45; font-weight: 500; }
+.pol-cli li i { flex: none; width: 20px; height: 20px; margin-top: 1px; border-radius: 50%; display: grid; place-items: center; background: #ffe2a8; color: #8a5200; }
+.pol-cli-mais { display: inline-flex; align-items: center; gap: 4px; margin-top: 10px; border: 0; background: none; padding: 0; font: inherit; font-size: 0.88rem; font-weight: 700; color: #8a5200; cursor: pointer; }
+.pol-cli-acordo { margin: 13px 0 0; padding-top: 11px; border-top: 1px dashed #f1c36f; font-size: 0.85rem; font-weight: 700; color: #7a4b00; }
+.pol-cli-sep { margin: 0.9rem 0; }
+/* no tema escuro (a página do salão tem): o mesmo destaque, sem estourar na tela escura */
+html[data-tema="escuro"] .pol-cli { background: #2a1f0d; border-color: #b7791f; box-shadow: 0 8px 22px rgba(0, 0, 0, 0.35); color: #ffe9c2; }
+html[data-tema="escuro"] .pol-cli header strong { color: #fff3d6; }
+html[data-tema="escuro"] .pol-cli header small { color: #f5c469; }
+html[data-tema="escuro"] .pol-cli li i { background: #4d3610; color: #ffd27a; }
+html[data-tema="escuro"] .pol-cli-mais { color: #ffd27a; }
+html[data-tema="escuro"] .pol-cli-acordo { color: #ffdc94; border-top-color: #6b4a12; }

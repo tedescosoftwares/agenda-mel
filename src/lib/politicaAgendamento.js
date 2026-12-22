@@ -3,8 +3,8 @@ import { supabase } from './supabase'
 
 // 5.126.0 (migração 433): a política de agendamento do salão. Um texto livre (atraso, remarcação, o que levar...) que
 // vai junto com a confirmação de cada horário no WhatsApp e aparece no app antes de a cliente confirmar o pedido.
-// Em aprovação: com a chave abaixo desligada, o editor não aparece no painel (e sem texto, nada muda para ninguém).
-export const POLITICA_AGENDAMENTO_LIGADA = false
+// Aprovado em 5.126.0: o editor aparece em Ajustes. Sem texto escrito, nada muda para ninguém.
+export const POLITICA_AGENDAMENTO_LIGADA = true
 export const LIMITE_POLITICA = 600
 
 // frases prontas para quem não sabe por onde começar: tocar acrescenta ao texto

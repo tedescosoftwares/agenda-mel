@@ -1995,9 +1995,9 @@ Só front. `CopilotoAbordagem.jsx`: componente `Selo` (`pa-selo enviado|entregue
 - Demo: `localStorage mimo-demo-so-salao=1`. Ensaio: `ensaio_so_o_salao_marca.sql` (A–H).
 - Não mexe: os convites automáticos de retorno continuam saindo e levam à página do salão (que mostra o contato).
 
-## Em aprovação (ainda sem versão): política de agendamento do salão (migração 433)
+## Evolução 5.126.0: política de agendamento do salão (migrações 433 e 434)
 
-- Escondido: `POLITICA_AGENDAMENTO_LIGADA = false` em `src/lib/politicaAgendamento.js` (o editor não aparece no painel). Sem texto (`salons.politica_agendamento` nasce nulo) nada muda para ninguém.
+- Aprovado: `POLITICA_AGENDAMENTO_LIGADA = true` em `src/lib/politicaAgendamento.js` (o editor aparece em Ajustes). Sem texto (`salons.politica_agendamento` nasce nulo) nada muda para ninguém.
 - Banco: `politica_do_salao(salao)` (leitura pública), `salao_politica_agendamento(salao, texto)` (quem administra ou a Plataforma; até 600 caracteres; vazio apaga), `com_politica_do_salao(texto, salao, tipo)` acrescenta `📌 *Política de agendamento*` + o texto nos tipos `agendamento_confirmado`, `pedido_aceito`, `remarcacao_aceita` e `encaixe_convite`. `enfileirar_whatsapp` e `encaixar_cliente` chamam; o lembrete de véspera não leva. `pagina_do_salao.salao.politica_agendamento`. `encaixar_cliente` também deixa de prometer "remarcar" onde só o salão marca (432).
 - Painel: `PoliticaDeAgendamento.jsx` em Ajustes > Pedidos de horário (texto, frases prontas, contador, prévia do WhatsApp). Cliente: `PoliticaDoSalao.jsx` antes de confirmar o pedido (`AgendarConfirmar`) e na tela do horário (`ClienteAgendamento`); `PaginaSalao` mostra nas informações. Plataforma: linha na aba Configuração da ficha.
 - Demo: `localStorage mimo-demo-politica`. Ensaio: `ensaio_politica_de_agendamento.sql` (A–E).

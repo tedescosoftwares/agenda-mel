@@ -3,9 +3,10 @@ import { Link, useSearchParams } from 'react-router-dom'
 import Shell from '../../components/plataforma/Shell'
 import { Cabecalho, Kpi, Painel, Pilula, Vazio, Iniciais } from '../../components/plataforma/Pecas'
 import { supabase } from '../../lib/supabase'
-import { linkDaCliente, dia } from '../../lib/clientesNaPlataforma'
+import { linkDaCliente, dia, FILTROS_DA_LISTA, csvDasClientes } from '../../lib/clientesNaPlataforma'
+import { useDialogo } from '../../context/DialogoContext'
 import { UsersIcon, SearchIcon } from '../../components/icons'
-import { Smartphone, NotebookPen, Store, CalendarClock, X, Star } from 'lucide-react'
+import { Smartphone, NotebookPen, Store, CalendarClock, X, Star, Download } from 'lucide-react'
 import '../../plataforma-clientes.css'
 
 const POR_PAGINA = 25
@@ -17,6 +18,9 @@ export default function Clientes() {
   const salao = q.get('salao') || null
   const [busca, setBusca] = useState(q.get('q') || '')
   const [tipo, setTipo] = useState('todas')
+  const [filtro, setFiltro] = useState(null)   // 5.130.0 (439): nota baixa, com falta, sumida, com horário
+  const [exportando, setExportando] = useState(false)
+  const { confirmar, avisar } = useDialogo()
   const [pagina, setPagina] = useState(1)
   const [r, setR] = useState(null)
   const [erro, setErro] = useState('')
@@ -26,11 +30,11 @@ export default function Clientes() {
   useEffect(() => {
     let vivo = true
     const t = setTimeout(() => {
-      supabase.rpc('plataforma_clientes', { busca: busca.trim() || null, tipo_: tipo, salao_: salao, pagina, por_pagina: POR_PAGINA })
-        .then(({ data, error }) => { if (!vivo) return; setErro(error ? 'Não foi possível carregar as clientes. Se a migração 436 ainda não foi aplicada, rode a opção B.' : ''); setR(error ? { linhas: [], total: 0, contas: 0, fichas: 0 } : data) })
+      supabase.rpc('plataforma_clientes', { busca: busca.trim() || null, tipo_: tipo, salao_: salao, pagina, por_pagina: POR_PAGINA, ...(filtro ? { filtro_: filtro } : {}) })
+        .then(({ data, error }) => { if (!vivo) return; setErro(error ? 'Não foi possível carregar as clientes. Se as migrações 436 a 439 ainda não foram aplicadas, rode a opção B.' : ''); setR(error ? { linhas: [], total: 0, contas: 0, fichas: 0 } : data) })
     }, 250)
     return () => { vivo = false; clearTimeout(t) }
-  }, [busca, tipo, salao, pagina])
+  }, [busca, tipo, salao, pagina, filtro])
 
   const mudar = (f) => { f(); setPagina(1) }
   const trocarSalao = (id) => mudar(() => { const n = new URLSearchParams(q); if (id) n.set('salao', id); else n.delete('salao'); setQ(n, { replace: true }) })
@@ -38,6 +42,30 @@ export default function Clientes() {
   const linhas = r?.linhas ?? []
   const paginas = Math.max(1, Math.ceil((r?.total ?? 0) / POR_PAGINA))
   const de = (r?.total ?? 0) === 0 ? 0 : (pagina - 1) * POR_PAGINA + 1
+
+  // a planilha sai do navegador; o banco só guarda quem exportou, quantas linhas e com que filtro
+  async function exportar() {
+    const total = r?.total ?? 0
+    if (!total) return
+    const sim = await confirmar({ titulo: `Exportar ${total.toLocaleString('pt-BR')} ${total === 1 ? 'cliente' : 'clientes'}?`, ok: 'Exportar planilha',
+      texto: `A planilha leva nome, telefone e e-mail de cada uma, do jeito que a lista está filtrada agora${total > 5000 ? ' (as 5.000 mais recentes)' : ''}. A exportação fica registrada com o seu nome. Guarde o arquivo com cuidado.` })
+    if (!sim) return
+    setExportando(true)
+    try {
+      const todas = []
+      for (let p = 1; p <= 10; p++) {
+        const { data, error } = await supabase.rpc('plataforma_clientes', { busca: busca.trim() || null, tipo_: tipo, salao_: salao, pagina: p, por_pagina: 500, ...(filtro ? { filtro_: filtro } : {}) })
+        if (error) throw error
+        todas.push(...(data?.linhas ?? []))
+        if ((data?.linhas ?? []).length < 500) break
+      }
+      const url = URL.createObjectURL(new Blob([csvDasClientes(todas)], { type: 'text/csv;charset=utf-8' }))
+      const a = document.createElement('a'); a.href = url; a.download = `clientes-mimo-${new Date().toISOString().slice(0, 10)}.csv`; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 2000)
+      const { error } = await supabase.rpc('plataforma_clientes_exportou', { quantas: todas.length, filtros: { busca: busca.trim() || null, tipo, salao: nomeDoSalao || null, filtro } })
+      if (error) throw error
+    } catch { await avisar({ titulo: 'Não deu para exportar', texto: 'Se as migrações 438 e 439 ainda não foram aplicadas, rode a opção B e tente de novo.' }) }
+    setExportando(false)
+  }
 
   return (
     <Shell>
@@ -58,6 +86,7 @@ export default function Clientes() {
               {saloes.map((s) => <option key={s.id} value={s.id}>{s.nome}</option>)}
             </select>
           </label>
+          <button type="button" className="btn btn-ghost plat-cli-exportar" onClick={exportar} disabled={exportando || !(r?.total > 0)} data-teste="cli-plat-exportar"><Download size={15} /> {exportando ? 'Exportando…' : 'Exportar'}</button>
         </div>
         <div className="plat-chips plat-cli-chips">
           {[['todas', `Todas ${r ? r.contas + r.fichas : ''}`], ['conta', `Com conta ${r?.contas ?? ''}`], ['ficha', `Sem conta ${r?.fichas ?? ''}`]].map(([k, rot]) => (
@@ -65,6 +94,11 @@ export default function Clientes() {
           ))}
           {salao && <button className="plat-chip plat-cli-tira" onClick={() => trocarSalao('')}><X size={13} /> {nomeDoSalao || 'Salão'}</button>}
         </div>
+        {r?.por_filtro && <div className="plat-chips plat-cli-chips plat-cli-atencao">
+          <span className="muted">Quem precisa de atenção:</span>
+          {FILTROS_DA_LISTA.map(([k, rot]) => <button key={k} className={'plat-chip' + (filtro === k ? ' ativo' : '')} onClick={() => mudar(() => setFiltro(filtro === k ? null : k))} data-teste={'cli-plat-filtro-' + k}>{rot} {r.por_filtro[k] ?? 0}</button>)}
+          {filtro && <button className="plat-link" onClick={() => mudar(() => setFiltro(null))}>Limpar</button>}
+        </div>}
 
         <div className="plat-tabela-wrap">
           <table className="plat-tabela plat-cli-tabela">

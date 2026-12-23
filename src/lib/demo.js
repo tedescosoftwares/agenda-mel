@@ -272,9 +272,39 @@ function demoAvaliacoesPlat(c, concluidos) {
   const por = {}; avaliacoes.forEach((a) => { por[a.nota] = (por[a.nota] ?? 0) + 1 })
   return { avaliacoes, avaliacoes_total: avaliacoes.length, nota_media: avaliacoes.length ? Math.round((avaliacoes.reduce((t, a) => t + a.nota, 0) / avaliacoes.length) * 10) / 10 : null, avaliacoes_por_nota: por, avaliacoes_a_fazer: c.id === 'c1' ? 2 : c.id === 'c5' ? 0 : c.tipo === 'conta' ? 1 : 0 }
 }
+// 5.130.0: o que a equipe mexe na ficha no demo vale enquanto a página está aberta (nada é gravado)
+const demoMexidas = { avisos: {}, nomes: {}, fones: {}, juntadas: {}, reenviadas: {}, registro: [] }
+const demoAnota = (acao, id, detalhe = null) => { demoMexidas.registro.unshift({ id: 'r' + demoMexidas.registro.length, em: new Date().toISOString(), acao, por: 'Bruno Tedesco', detalhe, alvo: id }) }
+function demoExtrasPlat(c, agendamentos, quando) {
+  const conta = c.tipo === 'conta', feitos = agendamentos.filter((a) => a.status === 'concluido'), fut = agendamentos.find((a) => a.futuro)
+  const pix = !conta || c.id === 'c5' ? [] : [
+    ...(fut ? [{ id: 'px0', criado_em: quando(-1, 3), valor_cents: 2250, total_cents: 7500, status: 'pago', pago_em: quando(-1, 2.9), salao: fut.salao, salao_id: fut.salao_id, atendimento: fut.data, hora: fut.hora, servico: fut.servico }] : []),
+    ...(feitos[1] ? [{ id: 'px1', criado_em: quando(-34, 2), valor_cents: 2700, total_cents: 9000, status: 'pago', pago_em: quando(-34, 1.8), salao: feitos[1].salao, salao_id: feitos[1].salao_id, atendimento: feitos[1].data, hora: feitos[1].hora, servico: feitos[1].servico }] : []),
+    ...(c.id === 'c1' ? [{ id: 'px2', criado_em: quando(-98, 4), valor_cents: 2400, total_cents: 8000, status: 'estornado', pago_em: quando(-98, 3.9), estorno_cents: 2400, estornado_em: quando(-96, 1), motivo_estorno: 'o salão cancelou o horário', salao: 'Studio Mel', salao_id: 's1', atendimento: mais(-95), hora: '14:30', servico: 'Corte feminino' }] : []),
+    ...(c.id === 'c3' ? [{ id: 'px3', criado_em: quando(-2, 5), valor_cents: 1800, total_cents: 6000, status: 'estorno_pendente', pago_em: quando(-2, 4.9), salao: 'Studio Mel', salao_id: 's1', atendimento: mais(1), hora: '16:00', servico: 'Escova' }] : []),
+  ]
+  const recebidas = !c.telefone || !agendamentos.length ? [] : [
+    { id: 'in1', quando: quando(-10, 19.4), texto: 'Oi! Consigo chegar uns 10 minutinhos atrasada amanhã?', via: 'ia', salao: agendamentos[0].salao },
+    { id: 'in2', quando: quando(-9, 0.5), texto: 'Amei, obrigada! 😍', via: 'regra', salao: agendamentos[0].salao },
+    ...(c.id === 'c3' ? [{ id: 'in3', quando: quando(-1, 6), texto: 'Por favor parem de me mandar mensagem, não quero mais receber.', via: 'regra', salao: 'Studio Mel' }] : []),
+  ]
+  const retornos = feitos.length < 2 ? [] : [
+    { id: 'rt2', quando: quando(-31, 5), tipo: 'auto', com_horario: false, salao: feitos[0].salao, servico: 'Esmaltação em gel' },
+    ...(conta ? [{ id: 'rt1', quando: quando(-29, 2), tipo: 'marcou', com_horario: true, salao: feitos[0].salao, servico: 'Esmaltação em gel' }] : []),
+  ]
+  const fila = c.id === 'c1' ? [{ id: 'fl1', criada_em: quando(-3, 1), status: 'aguardando', de: mais(2), ate: mais(9), das: '09:00', as_: '12:00', profissional: 'Ana Oliveira', salao: 'Studio Mel', servico: 'Alongamento em gel' }]
+    : c.id === 'c4' ? [{ id: 'fl2', criada_em: quando(-40, 1), status: 'convertida', de: mais(-38), ate: mais(-33), das: '14:00', as_: '18:00', profissional: 'Carla Mendes', salao: 'Espaço Bela', servico: 'Escova' }] : []
+  const acessos = [...demoMexidas.registro.filter((r) => r.alvo === c.id),
+    { id: 'ac1', em: quando(0, 0.2), acao: 'abriu', por: 'Bruno Tedesco', detalhe: null },
+    ...(c.id === 'c1' ? [{ id: 'ac2', em: quando(-6, 3), acao: 'corrigiu', por: 'Larissa Prado', detalhe: { antes: { nome: 'Juliana S.', telefone: '(11) 98790-0115' } } }, { id: 'ac3', em: quando(-6, 3.1), acao: 'abriu', por: 'Larissa Prado', detalhe: null }] : []),
+  ]
+  return { pagamentos: pix, pagamentos_resumo: { pago_cents: pix.filter((p) => p.pago_em).reduce((t, p) => t + p.valor_cents, 0), estornado_cents: pix.reduce((t, p) => t + (p.estornado_em ? p.estorno_cents : 0), 0), aguardando: 0, estorno_pendente: pix.filter((p) => p.status === 'estorno_pendente').length, total: pix.length },
+    recebidas, recebidas_total: recebidas.length, retornos, fila, acessos }
+}
 function demoFichaPlat(tipo, id) {
-  const c = demoClientesPlat().find((x) => x.tipo === tipo && x.id === id)
-  if (!c) return null
+  const base = demoClientesPlat().find((x) => x.tipo === tipo && x.id === id)
+  if (!base) return null
+  const c = { ...base, nome: demoMexidas.nomes[id] ?? base.nome, telefone: id in demoMexidas.fones ? demoMexidas.fones[id] : base.telefone }
   const conta = tipo === 'conta', casa = (i) => (conta && i % 3 === 2 && c.salao_ids[1] ? ['s2', 'Espaço Bela'] : [c.salao_ids[0] ?? 's1', (c.saloes || 'Studio Mel').split(', ')[0]])
   const svc = ['Esmaltação em gel', 'Manicure + Pedicure', 'Escova', 'Design de sobrancelhas', 'Corte feminino'], prof = ['Ana Oliveira', 'Camila Rocha', 'Carla Mendes']
   const n = Math.min(c.atendimentos + c.faltas + 1, 9)
@@ -282,7 +312,7 @@ function demoFichaPlat(tipo, id) {
     id: 'ap' + i, data: mais(-(9 + i * 21)), hora: ['09:00', '14:30', '16:00'][i % 3], fim: ['10:00', '15:30', '17:00'][i % 3], futuro: false, salao_id: sid, salao: sn, servico: svc[i % svc.length], profissional: prof[i % 3],
     status: i === 2 && c.faltas ? 'faltou' : i === 4 ? 'cancelado' : 'concluido', preco_cents: [7500, 9000, 6000, 4500, 8000][i % 5], cancelado_por: i === 4 ? 'cliente' : null, motivo: i === 4 ? 'Imprevisto no trabalho' : null, remarcado: false } })
   const futuros = c.proximo ? [{ id: 'af1', data: c.proximo, hora: '10:30', fim: '11:30', futuro: true, salao_id: casa(0)[0], salao: casa(0)[1], servico: svc[0], profissional: prof[0], status: 'confirmado', preco_cents: 7500, remarcado: false }] : []
-  const agendamentos = [...futuros, ...(c.atendimentos || c.faltas ? passados : [])]
+  const agendamentos = [...futuros, ...(c.atendimentos || c.faltas ? passados : [])].map((a) => ({ ...a, marcado_em: new Date(new Date(a.data + 'T15:20').getTime() - 6 * 86400e3).toISOString() }))
   const quando = (d, h) => new Date(Date.now() + d * 86400e3 - h * 3600e3).toISOString()
   const mensagens = !c.telefone ? [] : [
     ...(c.proximo ? [{ id: 'm1', quando: quando(-1, 2), tipo: 'agendamento_confirmado', status: 'lido', erro: null, salao: casa(0)[1], corpo: `Oi, ${c.nome.split(' ')[0]}! Seu horário está confirmado ✅\n\n${svc[0]} com ${prof[0]}\n${new Date(c.proximo + 'T12:00').toLocaleDateString('pt-BR')} às 10:30\n\nAté lá! 💖` }] : []),
@@ -294,16 +324,17 @@ function demoFichaPlat(tipo, id) {
   ]
   const ok = agendamentos.filter((a) => a.status === 'concluido')
   const cadastro = conta
-    ? { tipo: 'conta', id, nome: c.nome, papel: 'cliente', telefone: c.telefone, telefone_verificado: id !== 'c3', email: c.email, nascimento: id === 'c1' ? '1994-08-23' : null, desde: c.desde, primeiro_acesso: c.desde, ultimo_acesso: id === 'c5' ? null : quando(-2, 3), cpf_informado: id === 'c1', de_teste: false, termos_em: c.desde, termos_versao: '2026-09-10', aceita_lembretes: id !== 'c3', aceita_email: true, aceita_ofertas: id === 'c1' || id === 'c4', app: id === 'c1' ? ['android'] : id === 'c4' ? ['ios'] : [] }
-    : { tipo: 'ficha', id, nome: c.nome, telefone: c.telefone, sem_whatsapp: !c.telefone, email: null, nascimento: id === 'f1' ? '1961-03-14' : null, cidade: 'Santos / SP', desde: c.desde, salao_id: c.salao_ids[0], salao: c.saloes, cadastrada_por: 'Mel Tedesco' }
+    ? { tipo: 'conta', id, nome: c.nome, papel: 'cliente', telefone: c.telefone, telefone_verificado: id !== 'c3', email: c.email, nascimento: id === 'c1' ? '1994-08-23' : null, desde: c.desde, primeiro_acesso: c.desde, ultimo_acesso: id === 'c5' ? null : quando(-2, 3), cpf_informado: id === 'c1', de_teste: false, termos_em: c.desde, termos_versao: '2026-09-10', aceita_lembretes: demoMexidas.avisos[id]?.lembretes ?? id !== 'c3', aceita_email: demoMexidas.avisos[id]?.emails ?? true, aceita_ofertas: demoMexidas.avisos[id]?.ofertas ?? (id === 'c1' || id === 'c4'), app: id === 'c1' ? ['android'] : id === 'c4' ? ['ios'] : [] }
+    : { tipo: 'ficha', id, nome: c.nome, telefone: c.telefone, sem_whatsapp: demoMexidas.avisos[id]?.whatsapp === false || !c.telefone, email: null, nascimento: id === 'f1' ? '1961-03-14' : null, cidade: 'Santos / SP', desde: c.desde, salao_id: c.salao_ids[0], salao: c.saloes, cadastrada_por: 'Mel Tedesco' }
   return {
     cadastro,
     resumo: { concluidos: c.atendimentos, faltas: c.faltas, cancelados: agendamentos.filter((a) => a.status === 'cancelado').length, proximos: futuros.length, primeiro: ok.length ? ok[ok.length - 1].data : null, ultimo: c.ultimo, gasto_cents: c.atendimentos * 7200 },
-    saloes: c.salao_ids.map((sid, i) => ({ salao_id: sid, nome: (c.saloes || '').split(', ')[i], como: conta ? ['link', 'qr'][i] : null, vinculo_em: conta ? mais(-(300 - i * 120)) : null, saiu_em: null, ficha_id: conta ? null : id, atendimentos: i ? Math.floor(c.atendimentos / 3) : c.atendimentos - Math.floor((c.salao_ids[1] ? c.atendimentos : 0) / 3), ultimo: c.ultimo, proximo: i ? null : c.proximo })),
+    saloes: c.salao_ids.map((sid, i) => ({ salao_id: sid, nome: (c.saloes || '').split(', ')[i], como: conta ? ['link', 'qr'][i] : null, vinculo_em: conta ? mais(-(300 - i * 120)) : null, saiu_em: null, ficha_id: conta ? (id === 'c4' && demoMexidas.juntadas.f3 ? 'f3' : null) : id, atendimentos: i ? Math.floor(c.atendimentos / 3) : c.atendimentos - Math.floor((c.salao_ids[1] ? c.atendimentos : 0) / 3), ultimo: c.ultimo, proximo: i ? null : c.proximo })),
     agendamentos_total: Math.max(agendamentos.length, c.atendimentos + c.faltas + futuros.length), agendamentos,
-    mensagens_total: mensagens.length, mensagens: mensagens.sort((x, y) => (x.quando < y.quando ? 1 : -1)),
-    mesmo_telefone: id === 'f3' ? [{ tipo: 'conta', id: 'c4', nome: 'Beatriz Costa', salao: null }] : [],
+    mensagens_total: mensagens.length, mensagens: mensagens.map((m) => (demoMexidas.reenviadas[id + m.id] ? { ...m, status: 'na_fila', erro: null } : m)).sort((x, y) => (x.quando < y.quando ? 1 : -1)),
+    mesmo_telefone: demoMexidas.juntadas.f3 ? [] : id === 'f3' ? [{ tipo: 'conta', id: 'c4', nome: 'Beatriz Costa', salao: null }] : id === 'c4' ? [{ tipo: 'ficha', id: 'f3', nome: 'Tatiane Rocha', salao: 'Espaço Bela' }] : [],
     ...demoAvaliacoesPlat(c, ok),
+    ...demoExtrasPlat(c, agendamentos, quando),
   }
 }
 function demoSoSalao() { try { return localStorage.getItem('mimo-demo-so-salao') === '1' } catch { return false } }
@@ -1095,14 +1126,32 @@ const RPC = {
   // 5.91.0: a coluna App de Pessoas no demo (quem instalou o app da cliente e quem instalou o MIMO Pro)
   plataforma_pessoas_detalhes: ({ contas_ } = {}) => Object.fromEntries(clientes.map((c, i) => [c.id, { id: c.id, nome: c.full_name, telefone: c.phone, papel: c.role, destinos: [], sistemas: c.role === 'cliente' ? null : [['android'], []][i % 2], sistemas_cliente: c.role === 'cliente' ? [['android'], ['ios'], [], ['android', 'ios']][i % 4] : null }]).filter(([id]) => (contas_ ?? []).includes(id))),
   // 5.128.0: Clientes na Plataforma (a lista de todas e a ficha completa), com gente fictícia
-  plataforma_clientes: ({ busca, tipo_ = 'todas', salao_, pagina = 1, por_pagina = 25 } = {}) => {
+  plataforma_clientes: ({ busca, tipo_ = 'todas', salao_, pagina = 1, por_pagina = 25, filtro_ = null } = {}) => {
     const b = (busca || '').trim().toLowerCase(), dig = (busca || '').replace(/\D/g, '')
     const achadas = demoClientesPlat().filter((c) => (!b || c.nome.toLowerCase().includes(b) || (c.email || '').includes(b) || (dig.length >= 3 && (c.telefone || '').replace(/\D/g, '').includes(dig))) && (!salao_ || c.salao_ids.includes(salao_)))
-    const vis = achadas.filter((c) => tipo_ === 'todas' || c.tipo === tipo_)
+    achadas.forEach((c) => { const n = c.tipo === 'conta' ? DEMO_NOTAS[c.id] ?? [] : []; c.f = { nota_baixa: n.some((x) => x <= 2), com_falta: c.faltas > 0, com_horario: Boolean(c.proximo), sumida: Boolean(c.ultimo) && !c.proximo && c.ultimo < mais(-60) } })
+    const por_filtro = Object.fromEntries(['nota_baixa', 'com_falta', 'com_horario', 'sumida'].map((k) => [k, achadas.filter((c) => c.f[k]).length]))
+    const filtradas = achadas.filter((c) => !filtro_ || c.f[filtro_])
+    const vis = filtradas.filter((c) => (tipo_ === 'todas' || c.tipo === tipo_) && !(c.id === 'f3' && demoMexidas.juntadas.f3))
     vis.forEach((c) => { const n = c.tipo === 'conta' ? DEMO_NOTAS[c.id] ?? [] : []; c.avaliacoes = n.length; c.nota_media = n.length ? Math.round((n.reduce((t, x) => t + x, 0) / n.length) * 10) / 10 : null })
-    return { total: vis.length, contas: achadas.filter((c) => c.tipo === 'conta').length, fichas: achadas.filter((c) => c.tipo === 'ficha').length, pagina, por_pagina, linhas: vis.slice((pagina - 1) * por_pagina, pagina * por_pagina) }
+    return { total: vis.length, contas: filtradas.filter((c) => c.tipo === 'conta').length, fichas: filtradas.filter((c) => c.tipo === 'ficha').length, por_filtro, pagina, por_pagina, linhas: vis.slice((pagina - 1) * por_pagina, pagina * por_pagina) }
   },
   plataforma_cliente: ({ tipo_, id_ } = {}) => demoFichaPlat(tipo_, id_),
+  plataforma_cliente_corrigir: ({ id_, nome_, telefone_ } = {}) => {
+    if (!String(nome_ || '').trim()) return { ok: false, motivo: 'O nome não pode ficar vazio.' }
+    if (telefone_ && String(telefone_).replace(/\D/g, '').length < 10) return { ok: false, motivo: 'Telefone inválido. Use DDD e número, como (11) 98888-1234.' }
+    const antes = demoFichaPlat(id_.startsWith('f') ? 'ficha' : 'conta', id_)?.cadastro
+    demoMexidas.nomes[id_] = String(nome_).trim(); demoMexidas.fones[id_] = telefone_ || null; demoAnota('corrigiu', id_, { antes: { nome: antes?.nome, telefone: antes?.telefone } })
+    return { ok: true }
+  },
+  plataforma_cliente_avisos: ({ id_, lembretes, emails, ofertas, whatsapp } = {}) => {
+    const m = Object.fromEntries(Object.entries({ lembretes, emails, ofertas, whatsapp }).filter(([, v]) => v != null))
+    demoMexidas.avisos[id_] = { ...demoMexidas.avisos[id_], ...m }; demoAnota('avisos', id_, m); return { ok: true, mudou: m }
+  },
+  plataforma_cliente_juntar: ({ ficha_, conta_ } = {}) => { demoMexidas.juntadas[ficha_] = conta_; demoAnota('juntou', conta_, { ficha_nome: 'Tatiane Rocha', salao: 'Espaço Bela' }); return { ok: true, conta: conta_, salao: 'Espaço Bela' } },
+  plataforma_cliente_separar: ({ ficha_ } = {}) => { const conta = demoMexidas.juntadas[ficha_]; delete demoMexidas.juntadas[ficha_]; demoAnota('separou', conta, { ficha_nome: 'Tatiane Rocha', salao: 'Espaço Bela' }); return { ok: true } },
+  plataforma_mensagem_reenviar: ({ mensagem_, id_ } = {}) => { demoMexidas.reenviadas[id_ + mensagem_] = true; demoAnota('reenviou', id_); return { ok: true } },
+  plataforma_clientes_exportou: () => null,
   plataforma_pessoas: () => clientes.map((c, i) => ({ id: c.id, nome: c.full_name, email: (c.full_name || 'x').split(' ')[0].toLowerCase() + '@exemplo.com', telefone: c.phone, papel: c.role, desde: mais(-(30 + i * 11)), saloes: c.role === 'admin' ? 'Studio Mel' : null, negocio: c.role === 'admin' ? 'salao' : null, vinculos: c.role === 'cliente' ? 1 : 0, atendimentos: [9, 4, 2, 6, 0, 0][i % 6], ultimo_acesso: mais(-i), faltas: [0, 2, 0, 1, 0, 0][i % 6], cancelamentos: [1, 3, 0, 0, 0, 0][i % 6], remarcacoes: [2, 1, 0, 0, 0, 0][i % 6] })),
   plataforma_filas: () => [
     { canal: 'whatsapp', id: 'f1', quando: new Date(Date.now() - 5 * 60e3).toISOString(), salao: 'Studio Mel', para: '5513998710003', tipo: 'pedido_de_aceite', status: 'enviado', erro: null, resumo: '🔔 Pedido de horário · Juliana Prado · Escova · qui 12/09 às 10:30' },

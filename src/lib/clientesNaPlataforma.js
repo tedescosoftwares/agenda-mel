@@ -28,3 +28,68 @@ export const dia = (d) => d ? new Date(String(d).slice(0, 10) + 'T12:00').toLoca
 export const diaCurto = (d) => d ? new Date(String(d).slice(0, 10) + 'T12:00').toLocaleDateString('pt-BR', { weekday: 'short', day: '2-digit', month: 'short', year: 'numeric' }).replace(/\./g, '') : ''
 export const reais = (c) => (Number(c || 0) / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
 export const reaisRedondo = (c) => Math.round(Number(c || 0) / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 })
+
+// ---- 5.130.0 (migrações 438 a 440): ficha completa, filtros e ações de suporte ----
+
+export const FILTROS_DA_LISTA = [
+  ['nota_baixa', 'Deu nota baixa'], ['com_falta', 'Tem falta'], ['sumida', 'Não volta há 60 dias'], ['com_horario', 'Tem horário marcado'],
+]
+
+const PIX = {
+  aguardando: ['Aguardando o Pix', 'ambar'], pago: ['Pago', 'menta'], expirado: ['Expirou sem pagar', 'cinza'], cancelado: ['Cancelado', 'cinza'],
+  estorno_pendente: ['Estorno em andamento', 'ambar'], estornado: ['Estornado', 'roxo'], retido: ['Sinal retido', 'carmim'], falhou: ['Falhou', 'carmim'], credito: ['Virou crédito', 'azul'],
+}
+export const situacaoDoPix = (s) => PIX[s] ?? [s, 'cinza']
+
+const RETORNOS = { auto: 'Convite de retorno automático', segunda: 'Segundo convite de retorno', manual: 'O salão chamou para voltar', marcou: 'Marcou o retorno' }
+export const tipoDoRetorno = (t) => RETORNOS[t] ?? 'Retorno'
+const FILAS = { aguardando: ['Esperando vaga', 'ambar'], convertida: ['Conseguiu a vaga', 'menta'], cancelada: ['Saiu da fila', 'cinza'], expirada: ['Expirou', 'cinza'] }
+export const situacaoDaFila = (s) => FILAS[s] ?? [s, 'cinza']
+
+const ACOES = { abriu: 'abriu a ficha', corrigiu: 'corrigiu os dados', juntou: 'juntou uma ficha à conta', separou: 'separou uma ficha da conta', avisos: 'mexeu nos avisos', reenviou: 'reenviou uma mensagem', exportou: 'exportou a lista' }
+export const acaoDaEquipe = (a) => ACOES[a] ?? a
+
+export const hora = (iso) => iso ? new Date(iso).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) : ''
+const primeiro = (nome) => String(nome || '').trim().split(/\s+/)[0] || 'Ela'
+
+// A linha do tempo: junta tudo o que a ficha já traz (horários, mensagens, avaliações, pagamentos, retornos,
+// fila, o que a equipe fez) numa lista só, do mais recente para o mais antigo. Não vai ao banco.
+export function linhaDoTempo(d) {
+  const ev = []
+  const por = (quando, tipo, titulo, texto = '', extra = {}) => { if (quando) ev.push({ quando: new Date(quando).toISOString(), tipo, titulo, texto, ...extra }) }
+  const c = d.cadastro ?? {}
+  por(c.desde, 'cadastro', c.tipo === 'conta' ? 'Criou a conta no app' : `Foi cadastrada por ${c.salao || 'um salão'}`)
+  for (const s of d.saloes ?? []) { por(s.vinculo_em, 'cadastro', `Entrou na agenda de ${s.nome}`); por(s.saiu_em, 'cadastro', `Saiu da agenda de ${s.nome}`) }
+  for (const a of d.agendamentos ?? []) {
+    const o_que = `${a.servico || 'Atendimento'}${a.profissional ? ` com ${a.profissional}` : ''}`, onde = a.salao ? ` · ${a.salao}` : ''
+    por(a.marcado_em, 'marcou', `Horário marcado para ${dia(a.data)} às ${a.hora}`, o_que + onde)
+    const na_hora = `${a.data}T${a.hora}:00`
+    if (a.status === 'concluido') por(na_hora, 'veio', 'Foi atendida', o_que + onde)
+    else if (a.status === 'faltou') por(na_hora, 'faltou', 'Faltou', o_que + onde)
+    else if (a.status === 'cancelado') por(na_hora, 'cancelou', `Horário cancelado${a.cancelado_por === 'cliente' ? ' por ela' : a.cancelado_por ? ' pelo salão' : ''}`, o_que + onde + (a.motivo ? ` · ${a.motivo}` : ''))
+  }
+  for (const m of d.mensagens ?? []) por(m.quando, m.status === 'falhou' ? 'falhou' : 'recebeu', m.status === 'falhou' ? `Não recebeu: ${tipoDaMensagem(m.tipo)}` : `Recebeu: ${tipoDaMensagem(m.tipo)}`, (m.salao || 'MIMO') + (m.status === 'falhou' && m.erro ? ` · ${m.erro}` : ''))
+  for (const m of d.recebidas ?? []) por(m.quando, 'escreveu', 'Escreveu no WhatsApp', `“${String(m.texto || '').slice(0, 140)}${String(m.texto || '').length > 140 ? '…' : ''}”`)
+  for (const a of d.avaliacoes ?? []) por(a.quando, a.nota <= 2 ? 'avaliou-mal' : 'avaliou', `Avaliou com ${a.nota} ${a.nota === 1 ? 'estrela' : 'estrelas'}`, a.comentario ? `“${a.comentario}”` : (a.salao || ''))
+  for (const p of d.pagamentos ?? []) {
+    por(p.criado_em, 'pix', `Pix do sinal gerado: ${reais(p.valor_cents)}`, p.salao || '')
+    por(p.pago_em, 'pagou', `Pagou o sinal de ${reais(p.valor_cents)}`, p.salao || '')
+    por(p.estornado_em, 'estorno', `Sinal estornado: ${reais(p.estorno_cents)}`, p.motivo_estorno || p.salao || '')
+  }
+  for (const r of d.retornos ?? []) por(r.quando, 'retorno', tipoDoRetorno(r.tipo), [r.servico, r.salao].filter(Boolean).join(' · '))
+  for (const f of d.fila ?? []) por(f.criada_em, 'fila', 'Entrou na fila de espera', [f.servico, f.profissional, f.salao].filter(Boolean).join(' · '))
+  for (const a of d.acessos ?? []) if (a.acao !== 'abriu') por(a.em, 'equipe', `${primeiro(a.por)}, da equipe MIMO, ${acaoDaEquipe(a.acao)}`)
+  ev.sort((x, y) => (x.quando < y.quando ? 1 : -1))
+  const agora = new Date().toISOString()
+  return ev.filter((e) => e.quando <= agora)
+}
+
+// a planilha da lista: ponto e vírgula e BOM, para abrir direto no Excel em português
+export function csvDasClientes(linhas) {
+  const cel = (v) => { const s = v == null ? '' : String(v); return /[";\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s }
+  const cab = ['Nome', 'Tipo', 'Telefone', 'E-mail', 'Salões', 'Atendimentos', 'Faltas', 'Avaliações', 'Nota média', 'Último atendimento', 'Próximo horário', 'Cadastro']
+  const corpo = linhas.map((c) => [c.nome, c.tipo === 'conta' ? 'Com conta' : 'Sem conta', c.telefone, c.email, c.saloes, c.atendimentos, c.faltas, c.avaliacoes ?? 0,
+    c.nota_media == null ? '' : String(c.nota_media).replace('.', ','), dia(c.ultimo), dia(c.proximo), dia(c.desde)].map(cel).join(';'))
+  return '\ufeff' + [cab.join(';'), ...corpo].join('\r\n')
+}
+export const nota1 = (n) => Number(n).toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })

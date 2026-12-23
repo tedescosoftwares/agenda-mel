@@ -45,7 +45,7 @@ begin
   exception when insufficient_privilege then null; end;
   begin perform public.plataforma_cliente('conta', cli); raise exception 'A: a dona do salão abriu a ficha';
   exception when insufficient_privilege then null; end;
-  if has_function_privilege('anon', 'public.plataforma_clientes(text,text,uuid,integer,integer)', 'execute')
+  if has_function_privilege('anon', 'public.plataforma_clientes(text,text,uuid,integer,integer,text)', 'execute')
      or has_function_privilege('anon', 'public.plataforma_cliente(text,uuid)', 'execute') then raise exception 'A: aberta para anônimo'; end if;
   perform set_config('request.jwt.claim.sub', plat::text, true);
   raise notice 'A só a equipe da plataforma vê';

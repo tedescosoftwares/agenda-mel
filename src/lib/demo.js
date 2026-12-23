@@ -263,6 +263,15 @@ function demoClientesPlat() {
   ].map(([id, nome, telefone, sid, salao, d, at, fa, ult, prox]) => ({ tipo: 'ficha', id, nome, telefone, email: null, desde: mais(d), de_teste: false, saloes: salao, salao_ids: [sid], atendimentos: at, faltas: fa, ultimo: ult == null ? null : mais(ult), proximo: prox == null ? null : mais(prox) }))
   return [...fichas.slice(4), ...contas.slice(3), ...fichas.slice(0, 4), ...contas.slice(0, 3)]
 }
+// 5.129.0: as avaliações da cliente no demo (só quem tem conta avalia)
+const DEMO_NOTAS = { c1: [5, 5, 4, 5, 2, 5], c2: [4, 3], c3: [2, 1], c4: [5, 5, 5] }
+const DEMO_COMENTARIOS = { 5: ['Amei! A Ana é um amor e a unha durou mais de três semanas.', null, 'Atendimento impecável, saí me sentindo outra.'], 4: ['Gostei bastante, só atrasou uns minutinhos.'], 3: ['Ficou bom, mas esperava um pouco mais de capricho no acabamento.'], 2: ['Fiquei esperando 40 minutos e ninguém avisou do atraso.'], 1: ['Cancelaram em cima da hora e não remarcaram.'] }
+function demoAvaliacoesPlat(c, concluidos) {
+  const notas = c.tipo === 'conta' ? DEMO_NOTAS[c.id] ?? [] : []
+  const avaliacoes = notas.slice(0, concluidos.length).map((nota, i) => { const a = concluidos[i]; const op = DEMO_COMENTARIOS[nota]; return { id: 'av' + i, quando: new Date(new Date(a.data + 'T12:00').getTime() + 86400e3).toISOString(), nota, comentario: op[i % op.length], salao_id: a.salao_id, salao: a.salao, profissional: a.profissional, servico: a.servico, atendimento: a.data } })
+  const por = {}; avaliacoes.forEach((a) => { por[a.nota] = (por[a.nota] ?? 0) + 1 })
+  return { avaliacoes, avaliacoes_total: avaliacoes.length, nota_media: avaliacoes.length ? Math.round((avaliacoes.reduce((t, a) => t + a.nota, 0) / avaliacoes.length) * 10) / 10 : null, avaliacoes_por_nota: por, avaliacoes_a_fazer: c.id === 'c1' ? 2 : c.id === 'c5' ? 0 : c.tipo === 'conta' ? 1 : 0 }
+}
 function demoFichaPlat(tipo, id) {
   const c = demoClientesPlat().find((x) => x.tipo === tipo && x.id === id)
   if (!c) return null
@@ -294,6 +303,7 @@ function demoFichaPlat(tipo, id) {
     agendamentos_total: Math.max(agendamentos.length, c.atendimentos + c.faltas + futuros.length), agendamentos,
     mensagens_total: mensagens.length, mensagens: mensagens.sort((x, y) => (x.quando < y.quando ? 1 : -1)),
     mesmo_telefone: id === 'f3' ? [{ tipo: 'conta', id: 'c4', nome: 'Beatriz Costa', salao: null }] : [],
+    ...demoAvaliacoesPlat(c, ok),
   }
 }
 function demoSoSalao() { try { return localStorage.getItem('mimo-demo-so-salao') === '1' } catch { return false } }
@@ -1089,6 +1099,7 @@ const RPC = {
     const b = (busca || '').trim().toLowerCase(), dig = (busca || '').replace(/\D/g, '')
     const achadas = demoClientesPlat().filter((c) => (!b || c.nome.toLowerCase().includes(b) || (c.email || '').includes(b) || (dig.length >= 3 && (c.telefone || '').replace(/\D/g, '').includes(dig))) && (!salao_ || c.salao_ids.includes(salao_)))
     const vis = achadas.filter((c) => tipo_ === 'todas' || c.tipo === tipo_)
+    vis.forEach((c) => { const n = c.tipo === 'conta' ? DEMO_NOTAS[c.id] ?? [] : []; c.avaliacoes = n.length; c.nota_media = n.length ? Math.round((n.reduce((t, x) => t + x, 0) / n.length) * 10) / 10 : null })
     return { total: vis.length, contas: achadas.filter((c) => c.tipo === 'conta').length, fichas: achadas.filter((c) => c.tipo === 'ficha').length, pagina, por_pagina, linhas: vis.slice((pagina - 1) * por_pagina, pagina * por_pagina) }
   },
   plataforma_cliente: ({ tipo_, id_ } = {}) => demoFichaPlat(tipo_, id_),

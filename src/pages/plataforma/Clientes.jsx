@@ -5,7 +5,7 @@ import { Cabecalho, Kpi, Painel, Pilula, Vazio, Iniciais } from '../../component
 import { supabase } from '../../lib/supabase'
 import { linkDaCliente, dia } from '../../lib/clientesNaPlataforma'
 import { UsersIcon, SearchIcon } from '../../components/icons'
-import { Smartphone, NotebookPen, Store, CalendarClock, X } from 'lucide-react'
+import { Smartphone, NotebookPen, Store, CalendarClock, X, Star } from 'lucide-react'
 import '../../plataforma-clientes.css'
 
 const POR_PAGINA = 25
@@ -68,10 +68,10 @@ export default function Clientes() {
 
         <div className="plat-tabela-wrap">
           <table className="plat-tabela plat-cli-tabela">
-            <thead><tr><th>Cliente</th><th>Contato</th><th>Salões</th><th>Atendimentos</th><th>Último</th><th>Próximo</th><th aria-label="Abrir" /></tr></thead>
+            <thead><tr><th>Cliente</th><th>Contato</th><th>Salões</th><th>Atendimentos</th><th>Avaliações</th><th>Último</th><th>Próximo</th><th aria-label="Abrir" /></tr></thead>
             <tbody>
-              {!r ? <tr><td colSpan={7}><Vazio>Carregando…</Vazio></td></tr>
-                : linhas.length === 0 ? <tr><td colSpan={7}><Vazio>{busca.trim() ? `Nenhuma cliente com “${busca.trim()}”.` : 'Nenhuma cliente por aqui ainda.'}</Vazio></td></tr>
+              {!r ? <tr><td colSpan={8}><Vazio>Carregando…</Vazio></td></tr>
+                : linhas.length === 0 ? <tr><td colSpan={8}><Vazio>{busca.trim() ? `Nenhuma cliente com “${busca.trim()}”.` : 'Nenhuma cliente por aqui ainda.'}</Vazio></td></tr>
                 : linhas.map((c) => (
                   <tr key={c.tipo + c.id}>
                     <td><div className="plat-pessoa"><Iniciais nome={c.nome} /><div>
@@ -81,6 +81,7 @@ export default function Clientes() {
                     <td><div className="plat-contato"><span>{c.telefone || <span className="muted">sem telefone</span>}</span>{c.email && <small className="muted">{c.email}</small>}</div></td>
                     <td>{c.saloes ? <span className="plat-vinculo"><Store size={13} /> {c.saloes}</span> : <span className="muted">nenhum</span>}</td>
                     <td>{c.atendimentos > 0 ? <strong>{c.atendimentos}</strong> : <span className="muted">nenhum</span>}{c.faltas > 0 && <small className="plat-cli-faltas">{c.faltas} {c.faltas === 1 ? 'falta' : 'faltas'}</small>}</td>
+                    <td>{c.avaliacoes > 0 ? <span className={'plat-cli-nota-lista' + (c.nota_media < 3 ? ' baixa' : '')}><Star size={13} className="cheia" /> <strong>{Number(c.nota_media).toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}</strong><small className="muted">{c.avaliacoes === 1 ? '1 avaliação' : `${c.avaliacoes} avaliações`}</small></span> : <span className="muted">—</span>}</td>
                     <td className="muted">{c.ultimo ? dia(c.ultimo) : '—'}</td>
                     <td>{c.proximo ? <span className="plat-cli-proximo"><CalendarClock size={13} /> {dia(c.proximo)}</span> : <span className="muted">—</span>}</td>
                     <td><Link className="plat-link" to={linkDaCliente(c.tipo, c.id)}>Abrir</Link></td>

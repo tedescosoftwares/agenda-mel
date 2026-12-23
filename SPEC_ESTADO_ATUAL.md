@@ -2020,3 +2020,10 @@ Só front. `CopilotoAbordagem.jsx`: componente `Selo` (`pa-selo enviado|entregue
 - Telas: `pages/plataforma/Clientes.jsx` (`/plataforma/clientes`, aceita `?salao=` e `?q=`) e `pages/plataforma/Cliente.jsx` (`/plataforma/clientes/:tipo/:id`, abas Cadastro, Agendamentos, Mensagens, Salões); estilo em `plataforma-clientes.css`; rótulos em `lib/clientesNaPlataforma.js` (`CLIENTES_NA_PLATAFORMA = true`).
 - Ligações: item "Clientes" no menu (`Shell.jsx`), fichas sem conta na busca do topo, `linkPessoa` e `Pessoa.jsx` levam a cliente para a ficha nova, atalho na aba Clientes do salão (`Saloes.jsx`).
 - Ensaio: `ensaio_ficha_da_cliente_na_plataforma.sql` (A–E). Demo: `plataforma_clientes` e `plataforma_cliente` em `demo.js`, com gente fictícia.
+
+## Evolução 5.129.0: avaliações da cliente na Plataforma (migração 437)
+
+- `plataforma_cliente` (a da 436, inteira, com campos a mais): `avaliacoes` (até 100: `nota`, `comentario` sem espaços nas pontas ou nulo, `salao`, `salao_id`, `profissional`, `servico`, `atendimento`, `quando`), `avaliacoes_total`, `nota_media` (1 casa), `avaliacoes_por_nota` (`{ "5": n, ... }`) e `avaliacoes_a_fazer` (concluídos com `avaliacao_pedida_em` e sem linha em `reviews`). Só para `conta`: `reviews.client_id` é obrigatório, ficha sem conta vem zerada.
+- `plataforma_clientes`: cada linha ganha `avaliacoes` e `nota_media`.
+- `Cliente.jsx`: aba `avaliacoes` (só quando o banco devolve o campo), selo com a média no topo, destaque para nota até 2. `Clientes.jsx`: coluna Avaliações.
+- Ensaio: `ensaio_avaliacoes_da_cliente_na_plataforma.sql` (A–D); o da 436 segue passando.

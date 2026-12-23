@@ -4,11 +4,15 @@ import Shell from '../../components/plataforma/Shell'
 import { Kpi, Painel, Pilula, Vazio, Iniciais, haQuanto } from '../../components/plataforma/Pecas'
 import { supabase } from '../../lib/supabase'
 import { linkDaCliente, tipoDaMensagem, situacaoDoHorario, tomDoHorario, envioDaMensagem, dia, diaCurto, reais, reaisRedondo } from '../../lib/clientesNaPlataforma'
-import { ArrowLeft, Phone, Mail, Store, CalendarCheck, CalendarClock, UserX, Ban, Wallet, Smartphone, NotebookPen, Check, X, MessageCircle, Users, ChevronDown } from 'lucide-react'
+import { ArrowLeft, Phone, Mail, Store, CalendarCheck, CalendarClock, UserX, Ban, Wallet, Smartphone, NotebookPen, Check, X, MessageCircle, Users, ChevronDown, Star } from 'lucide-react'
 import '../../plataforma-clientes.css'
 
 const SISTEMA = { android: 'Android', ios: 'iPhone', web: 'Navegador' }
 const COMO = { qr: 'QR code', link: 'link do salão', codigo: 'código do salão', cadastro: 'cadastro', guia: 'guia de salões' }
+const nota1 = (n) => Number(n).toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })
+function Estrelas({ nota, tamanho = 15 }) {
+  return <span className="plat-cli-estrelas" role="img" aria-label={`${nota} de 5 estrelas`}>{[1, 2, 3, 4, 5].map((i) => <Star key={i} size={tamanho} className={i <= Math.round(nota) ? 'cheia' : ''} />)}</span>
+}
 const simNao = (v, sim, nao) => <span className={'plat-cli-simnao ' + (v ? 'sim' : 'nao')}>{v ? <Check size={14} /> : <X size={14} />} {v ? sim : nao}</span>
 
 // A ficha completa da cliente na Plataforma (5.128.0, migração 436): cadastro, agendamentos de todos os salões,
@@ -39,6 +43,9 @@ function Ficha({ tipo, id }) {
   const futuros = d.agendamentos.filter((a) => a.futuro).reverse()
   const passados = d.agendamentos.filter((a) => !a.futuro)
   const falhas = d.mensagens.filter((m) => m.status === 'falhou').length
+  // 5.129.0 (migração 437): as avaliações que ela deu. Banco sem a 437 = a aba não aparece
+  const avs = Array.isArray(d.avaliacoes) ? d.avaliacoes : null
+  const baixas = (avs ?? []).filter((a) => a.nota <= 2).length
   const zap = c.telefone && !c.sem_whatsapp ? 'https://wa.me/' + (String(c.telefone).replace(/\D/g, '').length <= 11 ? '55' : '') + String(c.telefone).replace(/\D/g, '') : null
 
   const tabela = (lista) => (
@@ -68,6 +75,7 @@ function Ficha({ tipo, id }) {
             {conta ? <Pilula tom="menta"><Smartphone size={12} /> Com conta no app</Pilula> : <Pilula tom="roxo"><NotebookPen size={12} /> Sem conta · cadastrada pelo salão</Pilula>}
             {c.de_teste && <Pilula tom="ambar">Conta de teste</Pilula>}
             {conta && c.papel !== 'cliente' && <Pilula>{c.papel}</Pilula>}
+            {avs && d.avaliacoes_total > 0 && <button type="button" className="plat-cli-nota-topo" onClick={() => setAba('avaliacoes')} title="Ver as avaliações dela"><Star size={13} className="cheia" /> {nota1(d.nota_media)} · {d.avaliacoes_total} {d.avaliacoes_total === 1 ? 'avaliação' : 'avaliações'}</button>}
             <span className="muted">desde {dia(c.desde)}</span>
           </div>
           <div className="plat-cli-contatos">
@@ -90,8 +98,8 @@ function Ficha({ tipo, id }) {
       </div>
 
       <div className="abas plat-abas plat-cli-abas">
-        {[['cadastro', 'Cadastro'], ['agendamentos', `Agendamentos (${d.agendamentos_total})`], ['mensagens', `Mensagens (${d.mensagens_total})`], ['saloes', `Salões (${d.saloes.length})`]].map(([k, rot]) => (
-          <button key={k} className={aba === k ? 'aba active' : 'aba'} onClick={() => setAba(k)} data-teste={'cli-plat-aba-' + k}>{rot}{k === 'mensagens' && falhas > 0 && <i className="plat-cli-alerta" title={`${falhas} não saíram`} />}</button>
+        {[['cadastro', 'Cadastro'], ['agendamentos', `Agendamentos (${d.agendamentos_total})`], ['mensagens', `Mensagens (${d.mensagens_total})`], ...(avs ? [['avaliacoes', `Avaliações (${d.avaliacoes_total})`]] : []), ['saloes', `Salões (${d.saloes.length})`]].map(([k, rot]) => (
+          <button key={k} className={aba === k ? 'aba active' : 'aba'} onClick={() => setAba(k)} data-teste={'cli-plat-aba-' + k}>{rot}{k === 'mensagens' && falhas > 0 && <i className="plat-cli-alerta" title={`${falhas} não saíram`} />}{k === 'avaliacoes' && baixas > 0 && <i className="plat-cli-alerta" title={`${baixas} com nota baixa`} />}</button>
         ))}
       </div>
 
@@ -160,6 +168,30 @@ function Ficha({ tipo, id }) {
         </ul>}
         {d.mensagens_total > d.mensagens.length && <p className="muted plat-cli-corte">Mostrando as {d.mensagens.length} mais recentes de {d.mensagens_total}.</p>}
       </Painel>}
+
+      {aba === 'avaliacoes' && avs && (!conta ? <Painel titulo="Avaliações" sub="Só quem tem conta no app avalia."><Vazio>Ela não tem conta no app, então não recebe o convite para avaliar. O salão continua vendo as avaliações das outras clientes no painel dele.</Vazio></Painel> : <div className="plat-cli-colunas plat-cli-av">
+        <Painel titulo="O que ela achou dos atendimentos" sub={d.avaliacoes_total ? `${d.avaliacoes_total} ${d.avaliacoes_total === 1 ? 'avaliação' : 'avaliações'}${baixas ? ` · ${baixas} com nota baixa` : ''}` : 'Ela ainda não avaliou nenhum atendimento.'}>
+          {avs.length === 0 ? <Vazio>{d.avaliacoes_a_fazer > 0 ? `Ela foi convidada a avaliar ${d.avaliacoes_a_fazer} ${d.avaliacoes_a_fazer === 1 ? 'atendimento' : 'atendimentos'} e ainda não respondeu.` : 'Nenhuma avaliação por aqui ainda.'}</Vazio> : <ul className="plat-cli-avs">
+            {avs.map((a) => (
+              <li key={a.id} className={a.nota <= 2 ? 'baixa' : ''}>
+                <div className="plat-cli-av-topo"><Estrelas nota={a.nota} /><strong>{a.nota === 5 ? 'Amou' : a.nota === 4 ? 'Gostou' : a.nota === 3 ? 'Achou regular' : a.nota === 2 ? 'Não gostou' : 'Detestou'}</strong><span className="muted">{dia(a.quando)}</span></div>
+                {a.comentario ? <blockquote>{a.comentario}</blockquote> : <p className="muted plat-cli-av-sem">Só a nota, sem comentário.</p>}
+                <p className="plat-cli-av-de">{a.servico || 'Atendimento'}{a.profissional ? ` com ${a.profissional}` : ''}{a.atendimento ? ` em ${dia(a.atendimento)}` : ''} · {a.salao_id ? <Link className="plat-link" to={'/plataforma/saloes/' + a.salao_id}>{a.salao}</Link> : 'salão apagado'}</p>
+              </li>
+            ))}
+          </ul>}
+          {d.avaliacoes_total > avs.length && <p className="muted plat-cli-corte">Mostrando as {avs.length} mais recentes de {d.avaliacoes_total}.</p>}
+        </Painel>
+        <div className="plat-cli-lado">
+          <Painel titulo="Resumo" sub="Todas as notas que ela já deu.">
+            {d.avaliacoes_total > 0 ? <>
+              <div className="plat-cli-av-media"><strong>{nota1(d.nota_media)}</strong><div><Estrelas nota={d.nota_media} tamanho={18} /><small className="muted">média de {d.avaliacoes_total} {d.avaliacoes_total === 1 ? 'avaliação' : 'avaliações'}</small></div></div>
+              <ul className="plat-cli-av-barras">{[5, 4, 3, 2, 1].map((n) => { const q = Number(d.avaliacoes_por_nota?.[n] ?? 0); return <li key={n}><span>{n} <Star size={12} className="cheia" /></span><i><b className={n <= 2 ? 'baixa' : ''} style={{ width: `${Math.round((q / d.avaliacoes_total) * 100)}%` }} /></i><small className="muted">{q}</small></li> })}</ul>
+            </> : <p className="muted plat-cli-sem">Sem notas ainda.</p>}
+            {d.avaliacoes_a_fazer > 0 && d.avaliacoes_total > 0 && <p className="plat-cli-av-devendo">Foi convidada a avaliar mais {d.avaliacoes_a_fazer} {d.avaliacoes_a_fazer === 1 ? 'atendimento' : 'atendimentos'} e não respondeu.</p>}
+          </Painel>
+        </div>
+      </div>)}
 
       {aba === 'saloes' && <Painel titulo="Salões que ela frequenta" sub={d.saloes.length ? '' : 'Nenhum salão ainda.'}>
         {d.saloes.length === 0 ? <Vazio>Ela ainda não entrou na agenda de nenhum salão.</Vazio> : <ul className="plat-cli-saloes">

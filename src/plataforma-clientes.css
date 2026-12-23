@@ -10,7 +10,9 @@
 .plat-cli-tira { display: inline-flex; align-items: center; gap: 0.3rem; background: #f4ecff; border-color: #dcc6ff; color: var(--roxo); }
 .plat-cli-tabela td { vertical-align: middle; }
 .plat-cli-tabela .plat-pessoa div { min-width: 0; }
-.plat-cli-tipo { display: flex; align-items: center; gap: 0.4rem; flex-wrap: wrap; margin-top: 0.2rem; }
+.plat-cli-tipo { display: flex; align-items: center; gap: 0.4rem; flex-wrap: nowrap; white-space: nowrap; margin-top: 0.2rem; }
+.plat-cli-tabela td:first-child { min-width: 250px; }
+.plat-cli-tabela td:first-child .plat-link { white-space: nowrap; }
 .plat-cli-tipo .plat-pilula { font-size: 0.68rem; padding: 0.12rem 0.5rem; }
 .plat-cli-faltas { display: block; color: var(--carmim); font-size: 0.76rem; }
 .plat-cli-proximo { display: inline-flex; align-items: center; gap: 0.3rem; color: #0d7a4f; font-weight: 600; white-space: nowrap; }
@@ -31,7 +33,7 @@
 .plat-cli-nota svg { flex-shrink: 0; }
 .plat-cli-numeros { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0.8rem; }
 .plat-cli-numeros .plat-kpi-topo strong { white-space: nowrap; }
-.plat-cli-abas { align-self: flex-start; flex-wrap: wrap; }
+.plat-cli-abas { align-self: flex-start; flex-wrap: nowrap; max-width: 100%; overflow-x: auto; }
 .plat-cli-abas .aba { position: relative; white-space: nowrap; flex: 0 0 auto; }
 .plat-cli-numeros .plat-kpi-topo { min-width: 0; }
 .plat-cli-numeros .plat-kpi-topo > div { min-width: 0; }
@@ -90,3 +92,36 @@
   .plat-cli-msg-erro, .plat-cli-msg-corpo { margin-left: 0.3rem; }
 }
 .plat-cli-atalho { margin: 0.4rem 0 0; font-size: 0.88rem; }
+
+/* ---- as avaliações dela (5.129.0) ---- */
+.plat-cli-estrelas { display: inline-flex; gap: 1px; color: #d9d3de; vertical-align: middle; }
+.plat-cli-estrelas .cheia, svg.cheia { color: #f5a400; fill: #f5a400; }
+.plat-cli-nota-topo { display: inline-flex; align-items: center; gap: 0.3rem; border: 1px solid #f6dfa6; background: #fff8e3; color: #7a5200; font: inherit; font-size: 0.78rem; font-weight: 600; padding: 0.2rem 0.6rem; border-radius: 999px; cursor: pointer; }
+.plat-cli-nota-topo:hover { background: #ffefc2; }
+.plat-cli-nota-lista { display: inline-flex; align-items: center; gap: 0.25rem; flex-wrap: wrap; white-space: nowrap; }
+.plat-cli-nota-lista small { flex-basis: 100%; font-size: 0.76rem; }
+.plat-cli-nota-lista.baixa strong { color: var(--carmim); }
+.plat-cli-avs, .plat-cli-av-barras { list-style: none; margin: 0; padding: 0; }
+.plat-cli-avs { display: flex; flex-direction: column; gap: 0.7rem; }
+.plat-cli-avs li { border: 1px solid var(--fio); border-radius: 14px; padding: 0.9rem 1rem; display: flex; flex-direction: column; gap: 0.5rem; min-width: 0; }
+.plat-cli-avs li.baixa { border-color: #f7c5d0; background: #fff8fa; }
+.plat-cli-av-topo { display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; }
+.plat-cli-av-topo strong { font-size: 0.92rem; }
+.plat-cli-av-topo .muted { margin-left: auto; font-size: 0.82rem; }
+.plat-cli-avs blockquote { margin: 0; padding: 0.1rem 0 0.1rem 0.8rem; border-left: 3px solid #ffc2d8; font-size: 0.95rem; line-height: 1.45; color: var(--texto); overflow-wrap: anywhere; white-space: pre-wrap; }
+.plat-cli-avs li.baixa blockquote { border-left-color: var(--carmim); }
+.plat-cli-av-sem, .plat-cli-av-de { margin: 0; font-size: 0.85rem; }
+.plat-cli-av-de { color: var(--texto-2); }
+.plat-cli-av-media { display: flex; align-items: center; gap: 0.9rem; }
+.plat-cli-av-media > strong { font-size: 2.6rem; line-height: 1; letter-spacing: -0.03em; }
+.plat-cli-av-media > div { display: flex; flex-direction: column; gap: 0.2rem; }
+.plat-cli-av-media small { font-size: 0.8rem; }
+.plat-cli-av-barras { display: flex; flex-direction: column; gap: 0.4rem; }
+.plat-cli-av-barras li { display: grid; grid-template-columns: 34px minmax(0, 1fr) 22px; align-items: center; gap: 0.6rem; font-size: 0.85rem; }
+.plat-cli-av-barras li > span { display: inline-flex; align-items: center; gap: 0.2rem; }
+.plat-cli-av-barras i { display: block; height: 8px; border-radius: 99px; background: var(--cinza-1); overflow: hidden; }
+.plat-cli-av-barras b { display: block; height: 100%; border-radius: 99px; background: #f5a400; }
+.plat-cli-av-barras b.baixa { background: var(--carmim); }
+.plat-cli-av-barras small { text-align: right; }
+.plat-cli-av-devendo { margin: 0; padding: 0.6rem 0.8rem; border-radius: 10px; background: #fff3d6; color: #7a5200; font-size: 0.85rem; }
+.plat-cli-tabela .plat-vinculo svg { flex-shrink: 0; }

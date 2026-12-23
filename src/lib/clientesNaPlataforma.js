@@ -1,7 +1,7 @@
 // 5.128.0 (migração 436): a cliente na Plataforma, do jeito que o salão já aparece. Uma lista de todas as clientes
 // (as que têm conta no app e as que o salão cadastrou só com nome e telefone) e a ficha completa de cada uma.
-// Em aprovação: com a chave abaixo desligada, o menu "Clientes" não aparece e Pessoas segue como sempre foi.
-export const CLIENTES_NA_PLATAFORMA = false
+// Aprovado em 5.128.0: o menu "Clientes" aparece na Plataforma e o nome da cliente em Pessoas abre a ficha completa.
+export const CLIENTES_NA_PLATAFORMA = true
 
 export const linkDaCliente = (tipo, id) => `/plataforma/clientes/${tipo === 'ficha' ? 'ficha' : 'conta'}/${id}`
 

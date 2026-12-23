@@ -2012,3 +2012,11 @@ Só front. `CopilotoAbordagem.jsx`: componente `Selo` (`pa-selo enviado|entregue
 - `FichaDoSalao.jsx`: botão `ficha-apagar` ("Apagar cliente"), só quando a ficha é do salão e sem conta; confirmação com `useDialogo`.
 - Ensaio: `ensaio_apagar_a_ficha_da_cliente_sem_conta.sql` (A–E).
 - 5.127.1: o mesmo apagar na lista (`AdminClientes.jsx`, botão `cli-apagar` nas linhas sem conta); quando o banco recusa, o motivo abre numa janela (`avisar`), porque a lista pode estar rolada.
+
+## Evolução 5.128.0: clientes na Plataforma (migração 436)
+
+- `plataforma_clientes(busca, tipo_, salao_, pagina, por_pagina)` (só `eh_plataforma()`, senão `42501`): junta `profiles` com papel `cliente` (tipo `conta`) e `salao_clientes` sem `client_id` (tipo `ficha`); busca por nome, e-mail e dígitos do telefone; filtro por tipo e por salão; devolve `{ total, contas, fichas, pagina, por_pagina, linhas }` com salões, atendimentos, faltas, último e próximo de cada linha. Ficha já ligada a uma conta não aparece duas vezes.
+- `plataforma_cliente(tipo_, id_)`: `{ cadastro, resumo, saloes, agendamentos (até 300), agendamentos_total, mensagens (até 80), mensagens_total, mesmo_telefone }`. Para `conta`, os horários são os de `client_id` e os das fichas ligadas à conta; para `ficha`, só os de `ficha_id`, e as mensagens por telefone só do salão da ficha. Ficha com `client_id` devolve a ficha da conta. Não saem: CPF (só `cpf_informado`), endereço e observações de `salao_clientes`.
+- Telas: `pages/plataforma/Clientes.jsx` (`/plataforma/clientes`, aceita `?salao=` e `?q=`) e `pages/plataforma/Cliente.jsx` (`/plataforma/clientes/:tipo/:id`, abas Cadastro, Agendamentos, Mensagens, Salões); estilo em `plataforma-clientes.css`; rótulos em `lib/clientesNaPlataforma.js` (`CLIENTES_NA_PLATAFORMA = true`).
+- Ligações: item "Clientes" no menu (`Shell.jsx`), fichas sem conta na busca do topo, `linkPessoa` e `Pessoa.jsx` levam a cliente para a ficha nova, atalho na aba Clientes do salão (`Saloes.jsx`).
+- Ensaio: `ensaio_ficha_da_cliente_na_plataforma.sql` (A–E). Demo: `plataforma_clientes` e `plataforma_cliente` em `demo.js`, com gente fictícia.

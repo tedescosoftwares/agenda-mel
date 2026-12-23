@@ -21,7 +21,7 @@ export default function AbaMensagens({ d, acoes }) {
       <div className="plat-chips plat-cli-chips">
         {[['tudo', `Tudo ${tudo.length}`], ['mimo', `Da MIMO ${d.mensagens.length}`], ...(Array.isArray(d.recebidas) ? [['ela', `Dela ${dela.length}`]] : []), ...(falhas ? [['falhas', `Não saíram ${falhas}`]] : [])].map(([k, r]) => <button key={k} className={'plat-chip' + (ver === k ? ' ativo' : '') + (k === 'falhas' ? ' alerta' : '')} onClick={() => setVer(k)}>{r}</button>)}
       </div>
-      {vis.length === 0 ? <Vazio>{tudo.length === 0 ? 'Nenhuma mensagem trocada com ela ainda.' : 'Nada neste filtro.'}</Vazio> : <div className="plat-cli-conversa">
+      {vis.length === 0 ? <Vazio>{tudo.length === 0 ? 'Nenhuma mensagem trocada com ela ainda.' : ver === 'ela' ? 'Nada dela por aqui. Só aparece o que ela escreveu para o WhatsApp do salão ligado à MIMO, ou para um número da MIMO. O que ela manda para o celular pessoal de alguém do salão não passa por aqui.' : 'Nada neste filtro.'}</Vazio> : <div className="plat-cli-conversa">
         {dias.map((g) => <section key={g.k}>
           <h4><span>{diaCheio(g.quando)}</span></h4>
           {g.itens.map((m) => m.lado === 'ela' ? (

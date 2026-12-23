@@ -18,7 +18,7 @@ import NovoCadastro from '../../components/plataforma/NovoCadastro'
 import { Scissors, Users as UsersLucide, Clock, Image as ImageIcon, Send, Copy, LogIn } from 'lucide-react'
 import { urlDoAmbiente } from '../../lib/ambiente'
 import { useInstalacoesPro, IndicadorInstalacao } from '../../components/plataforma/InstalacoesPro'
-import { CLIENTES_NA_PLATAFORMA } from '../../lib/clientesNaPlataforma'
+import { CLIENTES_NA_PLATAFORMA, acessoDaConta } from '../../lib/clientesNaPlataforma'
 import '../../plataforma-clientes.css'
 import SinalPixPlataforma from '../../components/plataforma/SinalPixPlataforma'
 import { PlanoDoSalao, CobrarVencidos, AvisosAutomaticos, HistoricoDeCobrancas, VENCIDAS } from '../../components/plataforma/CobrancaDosSaloes'
@@ -62,6 +62,11 @@ export default function Saloes() {
   // segue sem a etiqueta: é informação a mais, não trava a tela.
   const [whats, setWhats] = useState(null)   // { [salon_id]: { situacao, numero, caiu_em } }
   const [soCaidos, setSoCaidos] = useState(false)
+  // 5.132.0 (migração 443): quem do salão está logada. Sem a migração fica nulo e nada aparece.
+  const [acesso, setAcesso] = useState(null)
+  const [semLogin, setSemLogin] = useState(false)
+  useEffect(() => { supabase.rpc('plataforma_saloes_acesso').then(({ data, error }) => setAcesso(error ? null : data ?? {}), () => setAcesso(null)) }, [])
+  const ninguem = (s) => Boolean(acesso) && !(acesso[s.id]?.logadas > 0)
   const [casa, setCasa] = useState(undefined)   // 5.93.0: o número da casa ({ estado }); undefined = ainda consultando
   useEffect(() => {
     chamar('assistente', { acao: 'instancias' }).then((r) => { setCasa(r?.casa ?? null); setWhats(Object.fromEntries((r?.saloes ?? []).map((x) => [x.salon_id, x]))) }).catch(() => { setCasa(null); setWhats({}) })
@@ -71,7 +76,7 @@ export default function Saloes() {
   const faseDe = (s) => cob?.[s.id]?.fase ?? null
   const noPlano = (s) => plano === 'todos' || (plano === 'vencidos' ? VENCIDAS.has(faseDe(s)) : faseDe(s) === plano)
   const t = busca.trim().toLowerCase()
-  const vis = useMemo(() => (lista ?? []).filter((s) => (!soAtivos || s.ativo) && noPlano(s) && (!semAtendimento || s.atendimentos === 0) && (!soCaidos || FORA_DO_AR.has(whats?.[s.id]?.situacao)) && (tipo === 'todos' || s.tipo === tipo) && (!t || s.nome.toLowerCase().includes(t) || (s.dona || '').toLowerCase().includes(t) || (s.cidade || '').toLowerCase().includes(t) || (s.codigo || '').toLowerCase() === t)), [lista, t, tipo, soAtivos, semAtendimento, soCaidos, whats, plano, cob])
+  const vis = useMemo(() => (lista ?? []).filter((s) => (!soAtivos || s.ativo) && noPlano(s) && (!semAtendimento || s.atendimentos === 0) && (!soCaidos || FORA_DO_AR.has(whats?.[s.id]?.situacao)) && (!semLogin || ninguem(s)) && (tipo === 'todos' || s.tipo === tipo) && (!t || s.nome.toLowerCase().includes(t) || (s.dona || '').toLowerCase().includes(t) || (s.cidade || '').toLowerCase().includes(t) || (s.codigo || '').toLowerCase() === t)), [lista, t, tipo, soAtivos, semAtendimento, soCaidos, whats, plano, cob, semLogin, acesso])
   const alternar = (id) => setSel((x) => { const n = new Set(x); if (n.has(id)) n.delete(id); else n.add(id); return n })
   const todosVis = vis.length > 0 && vis.every((s) => sel.has(s.id))
   const ativos = (lista ?? []).filter((s) => s.ativo)
@@ -135,6 +140,7 @@ export default function Saloes() {
                 <button className={'plat-chip' + (plano === 'em_dia' ? ' ativo' : '')} onClick={() => setPlano((v) => (v === 'em_dia' ? 'todos' : 'em_dia'))}>Em dia ({emDia.length})</button>
               </>}
               {(caidos.length > 0 || soCaidos) && <button className={'plat-chip plat-chip-alerta' + (soCaidos ? ' ativo' : '')} onClick={() => setSoCaidos((v) => !v)}>WhatsApp caído ({caidos.length})</button>}
+              {acesso && <button className={'plat-chip' + (semLogin ? ' ativo' : '')} onClick={() => setSemLogin((v) => !v)} title="Salões em que nem a dona nem a equipe estão com a conta aberta em algum aparelho">Ninguém logado ({(lista ?? []).filter(ninguem).length})</button>}
             </div>
           </div>
 
@@ -163,6 +169,7 @@ export default function Saloes() {
                     <div className="plat-unidade-info">
                       <div className="plat-unidade-nome"><Link to={`/plataforma/saloes/${s.id}`}><strong>{s.nome}</strong></Link><Pilula>{s.tipo === 'autonoma' ? 'Autônoma' : 'Salão'}</Pilula>{!s.ativo ? <Pilula>Desativado</Pilula> : !configurado(s) ? <Pilula>Implantação</Pilula> : s.atendimentos === 0 ? <Pilula tom="azul">Pronto · sem atendimento</Pilula> : <Pilula>{s.tipo === 'autonoma' ? 'Ativa' : 'Ativo'}</Pilula>}</div>
                       <span className="muted"><User size={13} /> {s.dona || 'sem dona ainda'}{s.dona_email ? ` · ${s.dona_email}` : ''}</span>
+                      {acesso?.[s.id] && (() => { const x = acesso[s.id], a = acessoDaConta(x.dona); return <span className="plat-salao-acesso">{a && <span className={'plat-cli-acesso ' + a.estado}><i />dona {a.rotulo}{a.detalhe ? <span className="muted"> · {a.detalhe}</span> : null}</span>}{x.com_login > 1 && <span className="muted">equipe com login: {x.logadas} de {x.com_login} logadas</span>}</span> })()}
                       <span className="muted"><MapPin size={13} /> {s.cidade || 'sem cidade'}</span>
                       <span className="muted">▦ Código: {s.codigo} · cadastro em {diaBr(s.desde)} · {s.ultimo_atendimento ? `último atendimento ${diaBr(s.ultimo_atendimento)}` : 'ainda sem atendimento'}</span>
                       <PlanoDoSalao c={cob?.[s.id]} onHistorico={() => setHistorico({ salao: s.id, nome: s.nome })} />

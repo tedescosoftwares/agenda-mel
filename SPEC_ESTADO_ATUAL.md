@@ -2044,3 +2044,11 @@ Só front. `CopilotoAbordagem.jsx`: componente `Selo` (`pa-selo enviado|entregue
 - `plataforma_cliente` (a da 441, inteira): `cadastro.app_loja` com `plataforma`, `aparelho` e `visto` de cada aparelho.
 - `lib/clientesNaPlataforma.js`: `appDaCliente(loja, web)` e `nomeDoAparelho`. `Clientes.jsx`: os botões de cima viram um recorte só (`RECORTE`: tipo e app), o número "com o app", a etiqueta na linha, a coluna App na planilha; saiu a coluna "Abrir" (o nome já abre). `Cliente.jsx` e `AbaCadastro.jsx`: o selo "Com conta" e o do app, e a linha App do cadastro.
 - Ensaio: `ensaio_quem_tem_conta_e_quem_tem_app.sql` (A–C); os anteriores seguem passando.
+
+## Evolução 5.132.0: quem está logada (migração 443)
+
+- `sessoes_abertas()` (interna, sem `grant`, `execute` dinâmico e guarda de `to_regclass('auth.sessions')` para o banco de ensaio): por conta, `aparelhos` (linhas em `auth.sessions` com `not_after` nulo ou futuro) e `vista_em` (o maior entre `created_at`, `updated_at` e `refreshed_at`, este lido como UTC). Não lê `ip` nem `user_agent`.
+- `plataforma_acessos(contas_)` (até 1000 ids): `{ id: { logada, aparelhos, vista_em, ultimo_login } }`. `plataforma_saloes_acesso()`: `{ salao: { dona: { logada, vista_em, ultimo_login }, com_login, logadas, vista_em } }`, contando a dona, as profissionais ativas com `user_id` e `salon_members` com papel `admin` ou `recepcao`.
+- `plataforma_clientes` (a da 442, inteira, mesma assinatura): cada linha ganha `logada`, `aparelhos`, `vista_em` e `ultimo_login`; `filtro_` aceita `logada`, `deslogada` e `nunca_entrou` (só contas); `por_filtro` traz as três contagens. `plataforma_cliente`: `cadastro.logada`, `cadastro.aparelhos`, `cadastro.vista_em`.
+- Telas: `acessoDaConta`, `haQuantoTempo` e `FILTROS_DE_ACESSO` em `lib/clientesNaPlataforma.js`; `Clientes.jsx` (marca na linha, botões, planilha), `Cliente.jsx` e `AbaCadastro.jsx` (selo e linha Acesso), `Saloes.jsx` (linha da dona e da equipe, botão "Ninguém logado"), `Pessoas.jsx` (coluna Acesso e três botões). Banco sem a 443: nada disso aparece e as telas seguem como eram.
+- Ensaio: `ensaio_quem_esta_logada.sql` (A–E; cria `auth.sessions` de mentira dentro da transação quando o banco não tem).

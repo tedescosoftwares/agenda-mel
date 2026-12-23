@@ -3,7 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom'
 import Shell from '../../components/plataforma/Shell'
 import { Cabecalho, Kpi, Painel, Pilula, Vazio, Iniciais } from '../../components/plataforma/Pecas'
 import { supabase } from '../../lib/supabase'
-import { linkDaCliente, dia, FILTROS_DA_LISTA, csvDasClientes, appDaCliente } from '../../lib/clientesNaPlataforma'
+import { linkDaCliente, dia, FILTROS_DA_LISTA, FILTROS_DE_ACESSO, csvDasClientes, appDaCliente, acessoDaConta } from '../../lib/clientesNaPlataforma'
 import { useDialogo } from '../../context/DialogoContext'
 import { UsersIcon, SearchIcon } from '../../components/icons'
 import { Smartphone, NotebookPen, Store, CalendarClock, X, Star, Download, UserCheck } from 'lucide-react'
@@ -102,6 +102,10 @@ export default function Clientes() {
           {FILTROS_DA_LISTA.map(([k, rot]) => <button key={k} className={'plat-chip' + (filtro === k ? ' ativo' : '')} onClick={() => mudar(() => setFiltro(filtro === k ? null : k))} data-teste={'cli-plat-filtro-' + k}>{rot} {r.por_filtro[k] ?? 0}</button>)}
           {filtro && <button className="plat-link" onClick={() => mudar(() => setFiltro(null))}>Limpar</button>}
         </div>}
+        {r?.por_filtro?.logada != null && <div className="plat-chips plat-cli-chips plat-cli-atencao">
+          <span className="muted" title="Logada = com a conta aberta em algum aparelho. Não quer dizer que o app está aberto agora.">Acesso das que têm conta:</span>
+          {FILTROS_DE_ACESSO.map(([k, rot]) => <button key={k} className={'plat-chip' + (filtro === k ? ' ativo' : '')} onClick={() => mudar(() => setFiltro(filtro === k ? null : k))} data-teste={'cli-plat-filtro-' + k}>{rot} {r.por_filtro[k] ?? 0}</button>)}
+        </div>}
 
         <div className="plat-tabela-wrap">
           <table className="plat-tabela plat-cli-tabela">
@@ -114,6 +118,7 @@ export default function Clientes() {
                     <td><div className="plat-pessoa"><Iniciais nome={c.nome} /><div>
                       <Link className="plat-link" to={linkDaCliente(c.tipo, c.id)}><strong>{c.nome}</strong></Link>
                       <small className="plat-cli-tipo">{c.tipo === 'conta' ? <Pilula tom="menta">com conta</Pilula> : <Pilula tom="roxo">sem conta</Pilula>}{c.tipo === 'conta' && (() => { const a = appDaCliente(c.app_loja, c.app_web); return a ? <span title={a.longo + (a.tem ? '. Identificado em algum momento; não comprova que continua instalado.' : '')}><Pilula tom={a.tem ? 'azul' : 'cinza'}>{a.curto}</Pilula></span> : null })()}{c.de_teste && <Pilula tom="ambar">teste</Pilula>}</small>
+                      {c.tipo === 'conta' && (() => { const a = acessoDaConta(c); return a ? <small className={'plat-cli-acesso ' + a.estado}><i />{a.rotulo}{a.detalhe ? <span className="muted"> · {a.detalhe}</span> : null}</small> : null })()}
                     </div></div></td>
                     <td><div className="plat-contato"><span>{c.telefone || <span className="muted">sem telefone</span>}</span>{c.email && <small className="muted">{c.email}</small>}</div></td>
                     <td>{c.saloes ? <span className="plat-vinculo"><Store size={13} /> {c.saloes}</span> : <span className="muted">nenhum</span>}</td>

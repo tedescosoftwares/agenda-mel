@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom'
 import { Painel, haQuanto } from '../Pecas'
-import { linkDaCliente, dia, acaoDaEquipe, nomeDoAparelho } from '../../../lib/clientesNaPlataforma'
+import { linkDaCliente, dia, acaoDaEquipe, nomeDoAparelho, acessoDaConta, haQuantoTempo } from '../../../lib/clientesNaPlataforma'
 import { SimNao } from './Pecinhas'
 import { Users, Eye, Combine } from 'lucide-react'
 
@@ -20,7 +20,11 @@ export default function AbaCadastro({ d, acoes }) {
           <div><dt>Nascimento</dt><dd>{c.nascimento ? dia(c.nascimento) : '—'}</dd></div>
           {conta ? <>
             <div><dt>Conta criada em</dt><dd>{dia(c.desde)}</dd></div>
-            <div><dt>Último acesso</dt><dd>{c.ultimo_acesso ? `${dia(c.ultimo_acesso)} (${haQuanto(c.ultimo_acesso)})` : 'nunca entrou'}</dd></div>
+            <div><dt>Acesso</dt><dd>{(() => { const a = acessoDaConta({ logada: c.logada, aparelhos: c.aparelhos, vista_em: c.vista_em, ultimo_login: c.ultimo_acesso })
+              if (!a) return c.ultimo_acesso ? `último login em ${dia(c.ultimo_acesso)} (${haQuanto(c.ultimo_acesso)})` : 'nunca entrou'
+              return <><strong className={'plat-cli-acesso-d ' + a.estado}>{a.estado === 'logada' ? (c.aparelhos > 1 ? `Logada em ${c.aparelhos} aparelhos` : 'Logada') : a.estado === 'deslogada' ? 'Deslogada' : 'Nunca entrou'}</strong>
+                {a.estado === 'logada' && <small className="muted">vista por último {haQuantoTempo(c.vista_em)}; conta aberta, não quer dizer app aberto agora</small>}
+                {c.ultimo_acesso && <small className="muted">último login em {dia(c.ultimo_acesso)}</small>}</> })()}</dd></div>
             <div><dt>App</dt><dd>
               {!c.app?.length && !c.app_loja?.length ? 'não identificado' : null}
               {(c.app_loja ?? []).map((a, i) => <span key={i} className="plat-cli-app">App da loja no {nomeDoAparelho(a.plataforma)}{a.aparelho ? <small className="muted">{a.aparelho}</small> : null}{a.visto ? <small className="muted">visto em {dia(a.visto)}</small> : null}</span>)}

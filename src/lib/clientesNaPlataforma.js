@@ -87,8 +87,8 @@ export function linhaDoTempo(d) {
 // a planilha da lista: ponto e vírgula e BOM, para abrir direto no Excel em português
 export function csvDasClientes(linhas) {
   const cel = (v) => { const s = v == null ? '' : String(v); return /[";\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s }
-  const cab = ['Nome', 'Tipo', 'App', 'Telefone', 'E-mail', 'Salões', 'Atendimentos', 'Faltas', 'Avaliações', 'Nota média', 'Último atendimento', 'Próximo horário', 'Cadastro']
-  const corpo = linhas.map((c) => [c.nome, c.tipo === 'conta' ? 'Com conta' : 'Sem conta', c.tipo === 'conta' ? (appDaCliente(c.app_loja, c.app_web)?.longo ?? '') : '', c.telefone, c.email, c.saloes, c.atendimentos, c.faltas, c.avaliacoes ?? 0,
+  const cab = ['Nome', 'Tipo', 'App', 'Acesso', 'Telefone', 'E-mail', 'Salões', 'Atendimentos', 'Faltas', 'Avaliações', 'Nota média', 'Último atendimento', 'Próximo horário', 'Cadastro']
+  const corpo = linhas.map((c) => [c.nome, c.tipo === 'conta' ? 'Com conta' : 'Sem conta', c.tipo === 'conta' ? (appDaCliente(c.app_loja, c.app_web)?.longo ?? '') : '', c.tipo === 'conta' ? (() => { const a = acessoDaConta(c); return a ? `${a.rotulo}${a.detalhe ? ` (${a.detalhe})` : ''}` : '' })() : '', c.telefone, c.email, c.saloes, c.atendimentos, c.faltas, c.avaliacoes ?? 0,
     c.nota_media == null ? '' : String(c.nota_media).replace('.', ','), dia(c.ultimo), dia(c.proximo), dia(c.desde)].map(cel).join(';'))
   return '\ufeff' + [cab.join(';'), ...corpo].join('\r\n')
 }
@@ -105,4 +105,23 @@ export function appDaCliente(loja, web) {
   if (!l.length && !w.length) return { tem: false, curto: 'sem app', longo: 'App não identificado' }
   const partes = [l.length ? `app da loja (${l.map(nomeDoAparelho).join(' e ')})` : null, w.length ? `instalado pelo navegador (${w.map(nomeDoAparelho).join(' e ')})` : null].filter(Boolean)
   return { tem: true, curto: l.length ? 'app da loja' : 'app instalado', longo: partes.join(' e ').replace(/^./, (c) => c.toUpperCase()) }
+}
+
+// 5.132.0 (migração 443): quem está logada. "Logada" = tem sessão aberta em algum aparelho (não tocou em Sair).
+// "Vista" = a última vez em que o app renovou o acesso, o que ele faz enquanto está aberto.
+export const FILTROS_DE_ACESSO = [['logada', 'Logadas'], ['deslogada', 'Deslogadas'], ['nunca_entrou', 'Nunca entraram']]
+export function haQuantoTempo(iso) {
+  if (!iso) return ''
+  const s = Math.max(0, (Date.now() - new Date(iso).getTime()) / 1000)
+  if (s < 3600) return s < 120 ? 'agora há pouco' : `há ${Math.round(s / 60)} min`
+  if (s < 86400) { const h = Math.round(s / 3600); return h === 1 ? 'há 1 hora' : `há ${h} horas` }
+  const d = Math.round(s / 86400)
+  return d === 1 ? 'ontem' : d < 30 ? `há ${d} dias` : `em ${dia(iso)}`
+}
+// a: { logada, aparelhos, vista_em, ultimo_login }; devolve null quando o banco ainda não manda (sem a 443)
+export function acessoDaConta(a) {
+  if (!a || a.logada === undefined || a.logada === null) return null
+  if (a.logada) return { estado: 'logada', rotulo: 'logada', tom: 'menta', detalhe: `${a.aparelhos > 1 ? `em ${a.aparelhos} aparelhos, ` : ''}vista ${haQuantoTempo(a.vista_em)}` }
+  if (a.ultimo_login) return { estado: 'deslogada', rotulo: 'deslogada', tom: 'cinza', detalhe: `último login ${haQuantoTempo(a.ultimo_login)}` }
+  return { estado: 'nunca', rotulo: 'nunca entrou', tom: 'ambar', detalhe: '' }
 }

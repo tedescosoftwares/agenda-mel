@@ -206,3 +206,15 @@
 .plat-ficha dd > small.muted { display: block; font-size: 0.76rem; }
 @media (max-width: 1100px) { .plat-cli-kpis.quatro { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 720px) { .plat-cli-kpis.quatro { grid-template-columns: minmax(0, 1fr); } }
+
+/* ---- 5.132.0: quem está logada ---- */
+.plat-cli-acesso { display: inline-flex; align-items: center; gap: 0.35rem; flex-wrap: wrap; font-size: 0.78rem; font-weight: 600; color: var(--texto-2); margin-top: 0.2rem; }
+.plat-cli-acesso i { width: 8px; height: 8px; border-radius: 50%; background: #c9c3cf; flex-shrink: 0; }
+.plat-cli-acesso.logada { color: #0d7a4f; } .plat-cli-acesso.logada i { background: #12a06a; box-shadow: 0 0 0 3px rgba(18, 160, 106, 0.18); }
+.plat-cli-acesso.nunca { color: #9a6400; } .plat-cli-acesso.nunca i { background: #e0a100; }
+.plat-cli-acesso .muted { font-weight: 400; }
+.plat-cli-acesso small { flex-basis: 100%; font-weight: 400; font-size: 0.76rem; padding-left: 1rem; }
+.plat-cli-acesso-d.logada { color: #0d7a4f; } .plat-cli-acesso-d.nunca { color: #9a6400; }
+.plat-ficha dd > strong.plat-cli-acesso-d { display: block; font-weight: 600; }
+.plat-salao-acesso { display: flex; align-items: center; gap: 0.3rem 0.9rem; flex-wrap: wrap; font-size: 0.82rem; }
+.plat-salao-acesso .plat-cli-acesso { margin-top: 0; font-size: 0.82rem; }

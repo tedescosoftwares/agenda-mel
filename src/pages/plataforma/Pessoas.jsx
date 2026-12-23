@@ -9,6 +9,8 @@ import { Store, Link2, Trash2 } from 'lucide-react'
 import FichaCliente from '../../components/FichaCliente'
 import ApagarModal from '../../components/plataforma/ApagarModal'
 import NumerosDeTeste from '../../components/plataforma/NumerosDeTeste'
+import { acessoDaConta } from '../../lib/clientesNaPlataforma'
+import '../../plataforma-clientes.css'
 
 const PAPEL = { cliente: 'cliente', profissional: 'profissional', admin: 'admin', plataforma: 'plataforma' }
 const POR_PAGINA = 8
@@ -38,6 +40,16 @@ export default function Pessoas() {
   }, [busca, recarga])
 
   const detalhes = useDetalhesPessoas((lista ?? []).map(p => p.id))
+  // 5.132.0 (migração 443): quem está logada. Sem a migração o mapa vem vazio e a coluna segue como era.
+  const [acessos, setAcessos] = useState({})
+  const ids = (lista ?? []).map((p) => p.id).join(',')
+  useEffect(() => {
+    if (!ids) return undefined
+    let vivo = true
+    supabase.rpc('plataforma_acessos', { contas_: ids.split(',') }).then(({ data, error }) => { if (vivo) setAcessos(error ? {} : data ?? {}) }, () => { if (vivo) setAcessos({}) })
+    return () => { vivo = false }
+  }, [ids])
+  const estado = (p) => acessoDaConta(acessos[p.id])?.estado
   const n = (p) => (lista ?? []).filter(p).length
   const vis = useMemo(() => (lista ?? []).filter((p) =>
     filtro === 'todos' ? true
@@ -50,7 +62,8 @@ export default function Pessoas() {
     : filtro === 'cliente_app' ? Boolean(detalhes.dados[p.id]?.sistemas_cliente?.length)
     : filtro === 'cliente_sem_app' ? Array.isArray(detalhes.dados[p.id]?.sistemas_cliente) && !detalhes.dados[p.id].sistemas_cliente.length
     : filtro === 'nunca_atendeu' ? p.papel === 'cliente' && !p.atendimentos
-    : p.papel === filtro), [lista, filtro, detalhes.dados])
+    : filtro === 'logada' || filtro === 'deslogada' || filtro === 'nunca' ? estado(p) === filtro
+    : p.papel === filtro), [lista, filtro, detalhes.dados, acessos])   // eslint-disable-line react-hooks/exhaustive-deps
   const paginas = Math.max(1, Math.ceil(vis.length / POR_PAGINA))
   const pag = vis.slice((pagina - 1) * POR_PAGINA, pagina * POR_PAGINA)
   const alternar = (id) => setSel((x) => { const m = new Set(x); if (m.has(id)) m.delete(id); else m.add(id); return m })
@@ -83,6 +96,9 @@ export default function Pessoas() {
                 {[['todos', `Todos ${(lista ?? []).length}`], ['cliente', `Clientes ${n((p) => p.papel === 'cliente')}`], ['profissional', `Profissionais com login ${n((p) => p.papel === 'profissional')}`], ['admin', `Admins ${n((p) => p.papel === 'admin')}`], ['dona_salao', `Donas de salão ${n((p) => p.negocio === 'salao')}`], ['dona_autonoma', `Autônomas ${n((p) => p.negocio === 'autonoma')}`], ['sem_vinculo', `Sem vínculo ${n((p) => p.papel === 'cliente' && p.vinculos === 0)}`], ['nunca_atendeu', 'Clientes sem atendimento'], ['recentes', 'Recentes'], ['cliente_app', `Clientes com app ${n((p) => detalhes.dados[p.id]?.sistemas_cliente?.length)}`], ['cliente_sem_app', 'Clientes sem app identificado'], ['app_instalado', 'MIMO Pro instalado'], ['app_nao_identificado', 'MIMO Pro não identificado']].map(([k, r]) => (
                   <button key={k} className={'plat-chip' + (filtro === k ? ' ativo' : '')} onClick={() => { setFiltro(k); setPagina(1) }}>{r}</button>
                 ))}
+                {Object.keys(acessos).length > 0 && [['logada', 'Logadas'], ['deslogada', 'Deslogadas'], ['nunca', 'Nunca entraram']].map(([k, r]) => (
+                  <button key={k} className={'plat-chip' + (filtro === k ? ' ativo' : '')} onClick={() => { setFiltro(k); setPagina(1) }} title="Logada = com a conta aberta em algum aparelho">{r} {n((p) => estado(p) === k)}</button>
+                ))}
               </div>
             </div>
             {sel.size > 0 && (
@@ -95,7 +111,7 @@ export default function Pessoas() {
             )}
             <div className="plat-tabela-wrap">
             <table className="plat-tabela">
-              <thead><tr><th className="plat-sel-col"><input type="checkbox" checked={todosPag} onChange={marcarPag} aria-label="Selecionar esta página" /></th><th>Nome</th><th>Papel</th><th>Contato</th><th>Vínculo principal</th><th>Ficha</th><th>App</th><th>Última atividade</th><th>Status</th><th aria-label="Ações" /></tr></thead>
+              <thead><tr><th className="plat-sel-col"><input type="checkbox" checked={todosPag} onChange={marcarPag} aria-label="Selecionar esta página" /></th><th>Nome</th><th>Papel</th><th>Contato</th><th>Vínculo principal</th><th>Ficha</th><th>App</th><th>Acesso</th><th>Status</th><th aria-label="Ações" /></tr></thead>
               <tbody>
                 {!lista ? <tr><td colSpan={10}><Vazio>Carregando…</Vazio></td></tr> : pag.length === 0 ? <tr><td colSpan={10}><Vazio>Ninguém com esse filtro.</Vazio></td></tr> : pag.map((p) => (
                   <tr key={p.id} className={sel.has(p.id) ? 'selecionado' : ''}>
@@ -106,7 +122,8 @@ export default function Pessoas() {
                     <td>{p.saloes ? <span className="plat-vinculo"><Store size={13} /> {p.saloes}</span> : p.papel === 'plataforma' ? <span className="plat-vinculo"><Store size={13} /> Conta da plataforma</span> : p.vinculos > 0 ? <span className="plat-vinculo"><Link2 size={13} /> {p.vinculos} {p.vinculos === 1 ? 'agenda' : 'agendas'}</span> : <span className="muted">—</span>}</td>
                     <td>{p.papel === 'cliente' ? <FichaCliente atendimentos={p.atendimentos} faltas={p.faltas} cancelamentos={p.cancelamentos} remarcacoes={p.remarcacoes} compacta /> : <span className="muted">—</span>}</td>
                     <td><AppDaPessoa detalhe={detalhes.dados[p.id]} erro={detalhes.erro} /></td>
-                    <td className="muted">{p.ultimo_acesso ? (Date.now() - new Date(p.ultimo_acesso).getTime() < 86400e3 ? <span><i className="plat-online" /> ativo hoje</span> : haQuanto(p.ultimo_acesso)) : 'nunca entrou'}</td>
+                    <td className="muted">{(() => { const a = acessoDaConta(acessos[p.id]); return a ? <span className={'plat-cli-acesso ' + a.estado}><i />{a.rotulo}{a.detalhe ? <small className="muted">{a.detalhe}</small> : null}</span>
+                      : p.ultimo_acesso ? (Date.now() - new Date(p.ultimo_acesso).getTime() < 86400e3 ? <span><i className="plat-online" /> ativo hoje</span> : haQuanto(p.ultimo_acesso)) : 'nunca entrou' })()}</td>
                     <td><Pilula>{p.papel === 'cliente' && p.vinculos === 0 ? 'Sem vínculo' : p.ultimo_acesso ? 'Ativo' : 'Convite pendente'}</Pilula></td>
                     <td><button className="plat-btn-ico perigo" title="Apagar" aria-label={`Apagar ${p.nome || p.email || 'pessoa'}`} onClick={() => setApagar([p.id])}><Trash2 size={15} /></button></td>
                   </tr>

@@ -2037,3 +2037,10 @@ Só front. `CopilotoAbordagem.jsx`: componente `Selo` (`pa-selo enviado|entregue
 - Banco sem as migrações novas: abas Pagamentos e as ações não aparecem (a tela olha se os campos vieram); a lista só manda `filtro_` quando há filtro escolhido.
 - Ensaio: `ensaio_clientes_na_plataforma_completa.sql` (A–H); os das 436 e 437 seguem passando.
 - 5.130.1 (**441**): em `plataforma_cliente`, as mensagens recebidas e as enviadas sem destinatária com conta passam a casar pelo telefone com `telefone_variantes` (com e sem o 9), não mais pela chave idêntica; e as enviadas deixam de entrar só por estarem ligadas a um horário dela: entra o que tem `client_id` dela, o telefone dela ou o `guest_phone` daquele horário (o aviso para a profissional fica de fora). Ensaio: `ensaio_conversa_da_cliente_com_e_sem_o_nove.sql` (A–C).
+
+## Evolução 5.131.0: quem tem conta e quem tem o app (migração 442)
+
+- `plataforma_clientes` troca de assinatura de novo (a de seis parâmetros é apagada antes): ganha `app_` (`com` = tem app; `sem` = conta sem app), devolve `app_loja` (plataformas em `push_tokens_app` com `variante = 'cliente'`) e `app_web` (sistemas em `instalacoes_cliente`) em cada linha, e as contagens `com_app` e `conta_sem_app` (com o filtro de atenção aplicado, antes do filtro de app). Token do app Pro não conta.
+- `plataforma_cliente` (a da 441, inteira): `cadastro.app_loja` com `plataforma`, `aparelho` e `visto` de cada aparelho.
+- `lib/clientesNaPlataforma.js`: `appDaCliente(loja, web)` e `nomeDoAparelho`. `Clientes.jsx`: os botões de cima viram um recorte só (`RECORTE`: tipo e app), o número "com o app", a etiqueta na linha, a coluna App na planilha; saiu a coluna "Abrir" (o nome já abre). `Cliente.jsx` e `AbaCadastro.jsx`: o selo "Com conta" e o do app, e a linha App do cadastro.
+- Ensaio: `ensaio_quem_tem_conta_e_quem_tem_app.sql` (A–C); os anteriores seguem passando.

@@ -251,6 +251,7 @@ function demoClientesPlat() {
   const contas = clientes.filter((c) => c.role === 'cliente').map((c, i) => ({
     tipo: 'conta', id: c.id, nome: c.full_name, telefone: c.phone, email: c.full_name.split(' ')[0].toLowerCase().normalize('NFD').replace(/[^a-z]/g, '') + '@exemplo.com', desde: c.created_at, de_teste: false,
     saloes: ['Studio Mel, Espaço Bela', 'Studio Mel', 'Studio Mel', 'Espaço Bela', null][i] ?? null, salao_ids: [['s1', 's2'], ['s1'], ['s1'], ['s2'], []][i] ?? [],
+    app_loja: [['android'], [], [], ['ios'], []][i] ?? [], app_web: [[], ['ios'], [], [], []][i] ?? [],
     atendimentos: [14, 6, 3, 9, 0][i] ?? 0, faltas: [0, 1, 2, 0, 0][i] ?? 0, ultimo: [mais(-12), mais(-20), mais(-64), mais(-8), null][i] ?? null, proximo: [mais(6), null, null, mais(2), null][i] ?? null,
   }))
   const fichas = [
@@ -260,7 +261,7 @@ function demoClientesPlat() {
     ['f4', 'Dona Cida', null, 's3', 'Léa Solo', -40, 2, 0, -22, null],
     ['f5', 'Simone Andrade', '(13) 98888-5521', 's3', 'Léa Solo', -18, 1, 0, -18, 3],
     ['f6', 'Vanessa Lima', '(13) 98888-6610', 's4', 'Nail da Vi', -7, 0, 0, null, 1],
-  ].map(([id, nome, telefone, sid, salao, d, at, fa, ult, prox]) => ({ tipo: 'ficha', id, nome, telefone, email: null, desde: mais(d), de_teste: false, saloes: salao, salao_ids: [sid], atendimentos: at, faltas: fa, ultimo: ult == null ? null : mais(ult), proximo: prox == null ? null : mais(prox) }))
+  ].map(([id, nome, telefone, sid, salao, d, at, fa, ult, prox]) => ({ tipo: 'ficha', id, nome, telefone, email: null, desde: mais(d), de_teste: false, app_loja: [], app_web: [], saloes: salao, salao_ids: [sid], atendimentos: at, faltas: fa, ultimo: ult == null ? null : mais(ult), proximo: prox == null ? null : mais(prox) }))
   return [...fichas.slice(4), ...contas.slice(3), ...fichas.slice(0, 4), ...contas.slice(0, 3)]
 }
 // 5.129.0: as avaliações da cliente no demo (só quem tem conta avalia)
@@ -324,7 +325,7 @@ function demoFichaPlat(tipo, id) {
   ]
   const ok = agendamentos.filter((a) => a.status === 'concluido')
   const cadastro = conta
-    ? { tipo: 'conta', id, nome: c.nome, papel: 'cliente', telefone: c.telefone, telefone_verificado: id !== 'c3', email: c.email, nascimento: id === 'c1' ? '1994-08-23' : null, desde: c.desde, primeiro_acesso: c.desde, ultimo_acesso: id === 'c5' ? null : quando(-2, 3), cpf_informado: id === 'c1', de_teste: false, termos_em: c.desde, termos_versao: '2026-09-10', aceita_lembretes: demoMexidas.avisos[id]?.lembretes ?? id !== 'c3', aceita_email: demoMexidas.avisos[id]?.emails ?? true, aceita_ofertas: demoMexidas.avisos[id]?.ofertas ?? (id === 'c1' || id === 'c4'), app: id === 'c1' ? ['android'] : id === 'c4' ? ['ios'] : [] }
+    ? { tipo: 'conta', id, nome: c.nome, papel: 'cliente', telefone: c.telefone, telefone_verificado: id !== 'c3', email: c.email, nascimento: id === 'c1' ? '1994-08-23' : null, desde: c.desde, primeiro_acesso: c.desde, ultimo_acesso: id === 'c5' ? null : quando(-2, 3), cpf_informado: id === 'c1', de_teste: false, termos_em: c.desde, termos_versao: '2026-09-10', aceita_lembretes: demoMexidas.avisos[id]?.lembretes ?? id !== 'c3', aceita_email: demoMexidas.avisos[id]?.emails ?? true, aceita_ofertas: demoMexidas.avisos[id]?.ofertas ?? (id === 'c1' || id === 'c4'), app: c.app_web, app_loja: c.app_loja.map((p) => ({ plataforma: p, aparelho: p === 'android' ? 'Samsung SM-A546E, Android 14' : 'iPhone 13, iOS 18', visto: quando(-2, 3) })) }
     : { tipo: 'ficha', id, nome: c.nome, telefone: c.telefone, sem_whatsapp: demoMexidas.avisos[id]?.whatsapp === false || !c.telefone, email: null, nascimento: id === 'f1' ? '1961-03-14' : null, cidade: 'Santos / SP', desde: c.desde, salao_id: c.salao_ids[0], salao: c.saloes, cadastrada_por: 'Mel Tedesco' }
   return {
     cadastro,
@@ -1126,15 +1127,16 @@ const RPC = {
   // 5.91.0: a coluna App de Pessoas no demo (quem instalou o app da cliente e quem instalou o MIMO Pro)
   plataforma_pessoas_detalhes: ({ contas_ } = {}) => Object.fromEntries(clientes.map((c, i) => [c.id, { id: c.id, nome: c.full_name, telefone: c.phone, papel: c.role, destinos: [], sistemas: c.role === 'cliente' ? null : [['android'], []][i % 2], sistemas_cliente: c.role === 'cliente' ? [['android'], ['ios'], [], ['android', 'ios']][i % 4] : null }]).filter(([id]) => (contas_ ?? []).includes(id))),
   // 5.128.0: Clientes na Plataforma (a lista de todas e a ficha completa), com gente fictícia
-  plataforma_clientes: ({ busca, tipo_ = 'todas', salao_, pagina = 1, por_pagina = 25, filtro_ = null } = {}) => {
+  plataforma_clientes: ({ busca, tipo_ = 'todas', salao_, pagina = 1, por_pagina = 25, filtro_ = null, app_ = null } = {}) => {
     const b = (busca || '').trim().toLowerCase(), dig = (busca || '').replace(/\D/g, '')
     const achadas = demoClientesPlat().filter((c) => (!b || c.nome.toLowerCase().includes(b) || (c.email || '').includes(b) || (dig.length >= 3 && (c.telefone || '').replace(/\D/g, '').includes(dig))) && (!salao_ || c.salao_ids.includes(salao_)))
     achadas.forEach((c) => { const n = c.tipo === 'conta' ? DEMO_NOTAS[c.id] ?? [] : []; c.f = { nota_baixa: n.some((x) => x <= 2), com_falta: c.faltas > 0, com_horario: Boolean(c.proximo), sumida: Boolean(c.ultimo) && !c.proximo && c.ultimo < mais(-60) } })
     const por_filtro = Object.fromEntries(['nota_baixa', 'com_falta', 'com_horario', 'sumida'].map((k) => [k, achadas.filter((c) => c.f[k]).length]))
-    const filtradas = achadas.filter((c) => !filtro_ || c.f[filtro_])
+    const antesDoApp = achadas.filter((c) => !filtro_ || c.f[filtro_]), temApp = (c) => c.app_loja.length + c.app_web.length > 0
+    const filtradas = antesDoApp.filter((c) => !app_ || (app_ === 'com' ? temApp(c) : c.tipo === 'conta' && !temApp(c)))
     const vis = filtradas.filter((c) => (tipo_ === 'todas' || c.tipo === tipo_) && !(c.id === 'f3' && demoMexidas.juntadas.f3))
     vis.forEach((c) => { const n = c.tipo === 'conta' ? DEMO_NOTAS[c.id] ?? [] : []; c.avaliacoes = n.length; c.nota_media = n.length ? Math.round((n.reduce((t, x) => t + x, 0) / n.length) * 10) / 10 : null })
-    return { total: vis.length, contas: filtradas.filter((c) => c.tipo === 'conta').length, fichas: filtradas.filter((c) => c.tipo === 'ficha').length, por_filtro, pagina, por_pagina, linhas: vis.slice((pagina - 1) * por_pagina, pagina * por_pagina) }
+    return { total: vis.length, contas: filtradas.filter((c) => c.tipo === 'conta').length, fichas: filtradas.filter((c) => c.tipo === 'ficha').length, com_app: antesDoApp.filter(temApp).length, conta_sem_app: antesDoApp.filter((c) => c.tipo === 'conta' && !temApp(c)).length, por_filtro, pagina, por_pagina, linhas: vis.slice((pagina - 1) * por_pagina, pagina * por_pagina) }
   },
   plataforma_cliente: ({ tipo_, id_ } = {}) => demoFichaPlat(tipo_, id_),
   plataforma_cliente_corrigir: ({ id_, nome_, telefone_ } = {}) => {

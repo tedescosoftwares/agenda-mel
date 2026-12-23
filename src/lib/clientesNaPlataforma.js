@@ -87,9 +87,22 @@ export function linhaDoTempo(d) {
 // a planilha da lista: ponto e vírgula e BOM, para abrir direto no Excel em português
 export function csvDasClientes(linhas) {
   const cel = (v) => { const s = v == null ? '' : String(v); return /[";\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s }
-  const cab = ['Nome', 'Tipo', 'Telefone', 'E-mail', 'Salões', 'Atendimentos', 'Faltas', 'Avaliações', 'Nota média', 'Último atendimento', 'Próximo horário', 'Cadastro']
-  const corpo = linhas.map((c) => [c.nome, c.tipo === 'conta' ? 'Com conta' : 'Sem conta', c.telefone, c.email, c.saloes, c.atendimentos, c.faltas, c.avaliacoes ?? 0,
+  const cab = ['Nome', 'Tipo', 'App', 'Telefone', 'E-mail', 'Salões', 'Atendimentos', 'Faltas', 'Avaliações', 'Nota média', 'Último atendimento', 'Próximo horário', 'Cadastro']
+  const corpo = linhas.map((c) => [c.nome, c.tipo === 'conta' ? 'Com conta' : 'Sem conta', c.tipo === 'conta' ? (appDaCliente(c.app_loja, c.app_web)?.longo ?? '') : '', c.telefone, c.email, c.saloes, c.atendimentos, c.faltas, c.avaliacoes ?? 0,
     c.nota_media == null ? '' : String(c.nota_media).replace('.', ','), dia(c.ultimo), dia(c.proximo), dia(c.desde)].map(cel).join(';'))
   return '\ufeff' + [cab.join(';'), ...corpo].join('\r\n')
 }
 export const nota1 = (n) => Number(n).toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })
+
+// 5.131.0 (migração 442): quem tem o app. Duas evidências: o app da loja (o aparelho registrou o token de avisos) e o
+// app instalado pelo navegador (instalou ou abriu pelo ícone). As duas dizem que o app esteve lá, não que continua.
+const APARELHO = { android: 'Android', ios: 'iPhone', computador: 'computador', web: 'navegador' }
+export const nomeDoAparelho = (s) => APARELHO[s] ?? s
+// loja e web: listas de sistemas; undefined = o banco ainda não manda (sem a 442)
+export function appDaCliente(loja, web) {
+  if (!Array.isArray(loja) && !Array.isArray(web)) return null
+  const l = loja ?? [], w = web ?? []
+  if (!l.length && !w.length) return { tem: false, curto: 'sem app', longo: 'App não identificado' }
+  const partes = [l.length ? `app da loja (${l.map(nomeDoAparelho).join(' e ')})` : null, w.length ? `instalado pelo navegador (${w.map(nomeDoAparelho).join(' e ')})` : null].filter(Boolean)
+  return { tem: true, curto: l.length ? 'app da loja' : 'app instalado', longo: partes.join(' e ').replace(/^./, (c) => c.toUpperCase()) }
+}

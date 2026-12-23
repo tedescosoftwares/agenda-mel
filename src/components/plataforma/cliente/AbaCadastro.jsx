@@ -1,10 +1,9 @@
 import { Link } from 'react-router-dom'
 import { Painel, haQuanto } from '../Pecas'
-import { linkDaCliente, dia, acaoDaEquipe } from '../../../lib/clientesNaPlataforma'
+import { linkDaCliente, dia, acaoDaEquipe, nomeDoAparelho } from '../../../lib/clientesNaPlataforma'
 import { SimNao } from './Pecinhas'
 import { Users, Eye, Combine } from 'lucide-react'
 
-const SISTEMA = { android: 'Android', ios: 'iPhone', web: 'Navegador' }
 
 // Cadastro: os dados dela, os avisos (que a equipe desliga a pedido dela), os cadastros com o mesmo telefone
 // (com o botão de juntar) e quem da equipe consultou ou mexeu nesta ficha.
@@ -22,7 +21,12 @@ export default function AbaCadastro({ d, acoes }) {
           {conta ? <>
             <div><dt>Conta criada em</dt><dd>{dia(c.desde)}</dd></div>
             <div><dt>Último acesso</dt><dd>{c.ultimo_acesso ? `${dia(c.ultimo_acesso)} (${haQuanto(c.ultimo_acesso)})` : 'nunca entrou'}</dd></div>
-            <div><dt>App instalado</dt><dd>{c.app?.length ? c.app.map((s) => SISTEMA[s] ?? s).join(' e ') : 'não identificado'}</dd></div>
+            <div><dt>App</dt><dd>
+              {!c.app?.length && !c.app_loja?.length ? 'não identificado' : null}
+              {(c.app_loja ?? []).map((a, i) => <span key={i} className="plat-cli-app">App da loja no {nomeDoAparelho(a.plataforma)}{a.aparelho ? <small className="muted">{a.aparelho}</small> : null}{a.visto ? <small className="muted">visto em {dia(a.visto)}</small> : null}</span>)}
+              {c.app?.length ? <span className="plat-cli-app">Instalado pelo navegador no {c.app.map(nomeDoAparelho).join(' e no ')}</span> : null}
+              {(c.app?.length || c.app_loja?.length) ? <small className="plat-cli-conf nao">visto em algum momento; pode já ter sido desinstalado</small> : <small className="muted">ela entra pelo navegador, ou ainda não abriu o app</small>}
+            </dd></div>
             <div><dt>CPF</dt><dd>{c.cpf_informado ? 'informado (não é mostrado aqui)' : 'não informado'}</dd></div>
             <div><dt>Termos de uso</dt><dd>{c.termos_em ? `aceitos em ${dia(c.termos_em)}${c.termos_versao ? ` · versão ${c.termos_versao}` : ''}` : 'ainda não aceitou'}</dd></div>
           </> : <>

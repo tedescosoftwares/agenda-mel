@@ -4,7 +4,7 @@ import Shell from '../../components/plataforma/Shell'
 import { Kpi, Pilula, Vazio, Iniciais } from '../../components/plataforma/Pecas'
 import { supabase } from '../../lib/supabase'
 import { useDialogo } from '../../context/DialogoContext'
-import { linkDaCliente, tipoDaMensagem, dia, reaisRedondo, nota1 } from '../../lib/clientesNaPlataforma'
+import { linkDaCliente, tipoDaMensagem, dia, reaisRedondo, nota1, appDaCliente } from '../../lib/clientesNaPlataforma'
 import AbaCadastro from '../../components/plataforma/cliente/AbaCadastro'
 import AbaLinhaDoTempo from '../../components/plataforma/cliente/AbaLinhaDoTempo'
 import AbaAgendamentos from '../../components/plataforma/cliente/AbaAgendamentos'
@@ -13,7 +13,7 @@ import AbaPagamentos from '../../components/plataforma/cliente/AbaPagamentos'
 import AbaAvaliacoes from '../../components/plataforma/cliente/AbaAvaliacoes'
 import AbaSaloes from '../../components/plataforma/cliente/AbaSaloes'
 import CorrigirDados from '../../components/plataforma/cliente/CorrigirDados'
-import { ArrowLeft, Phone, Mail, Store, CalendarCheck, CalendarClock, UserX, Ban, Wallet, Smartphone, NotebookPen, MessageCircle, Star } from 'lucide-react'
+import { ArrowLeft, Phone, Mail, Store, CalendarCheck, CalendarClock, UserX, Ban, Wallet, Smartphone, NotebookPen, MessageCircle, Star, UserCheck } from 'lucide-react'
 import '../../plataforma-clientes.css'
 
 const SEM_BANCO = 'Não deu certo. Se as migrações 438 a 440 ainda não foram aplicadas, rode a opção B.'
@@ -52,6 +52,7 @@ function Ficha({ tipo, id }) {
   const pix = Array.isArray(d.pagamentos) ? d.pagamentos : null
   const pixParado = pix ? (d.pagamentos_resumo?.estorno_pendente ?? 0) : 0
   const conversa = d.mensagens_total + (d.recebidas_total ?? 0)
+  const app = conta && Array.isArray(c.app_loja) ? appDaCliente(c.app_loja.map((a) => a.plataforma), c.app) : null   // 442
   const zap = c.telefone && !c.sem_whatsapp ? 'https://wa.me/' + (String(c.telefone).replace(/\D/g, '').length <= 11 ? '55' : '') + String(c.telefone).replace(/\D/g, '') : null
 
   // uma ação: chama o banco, mostra o motivo quando ele recusa, e recarrega a ficha quando dá certo
@@ -103,7 +104,8 @@ function Ficha({ tipo, id }) {
         <div className="plat-cli-quem">
           <h1>{c.nome}</h1>
           <div className="plat-cli-selos">
-            {conta ? <Pilula tom="menta"><Smartphone size={12} /> Com conta no app</Pilula> : <Pilula tom="roxo"><NotebookPen size={12} /> Sem conta · cadastrada pelo salão</Pilula>}
+            {conta ? <Pilula tom="menta"><UserCheck size={12} /> Com conta</Pilula> : <Pilula tom="roxo"><NotebookPen size={12} /> Sem conta · cadastrada pelo salão</Pilula>}
+            {conta && app && <span title={app.tem ? 'Identificado em algum momento; não comprova que continua instalado.' : 'Ela entra pelo navegador, ou o app ainda não foi identificado.'}><Pilula tom={app.tem ? 'azul' : 'cinza'}><Smartphone size={12} /> {app.tem ? app.longo : 'Sem app identificado'}</Pilula></span>}
             {c.de_teste && <Pilula tom="ambar">Conta de teste</Pilula>}
             {conta && c.papel !== 'cliente' && <Pilula>{c.papel}</Pilula>}
             {avs && d.avaliacoes_total > 0 && <button type="button" className="plat-cli-nota-topo" onClick={() => setAba('avaliacoes')} title="Ver as avaliações dela"><Star size={13} className="cheia" /> {nota1(d.nota_media)} · {d.avaliacoes_total} {d.avaliacoes_total === 1 ? 'avaliação' : 'avaliações'}</button>}

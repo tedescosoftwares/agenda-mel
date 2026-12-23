@@ -11,7 +11,10 @@
 .plat-cli-tabela td { vertical-align: middle; }
 .plat-cli-tabela .plat-pessoa div { min-width: 0; }
 .plat-cli-tipo { display: flex; align-items: center; gap: 0.4rem; flex-wrap: nowrap; white-space: nowrap; margin-top: 0.2rem; }
-.plat-cli-tabela td:first-child { min-width: 250px; }
+.plat-cli-tabela td:first-child { min-width: 240px; }
+.plat-cli-tabela tbody tr { cursor: default; }
+.plat-cli-tabela .plat-vinculo { align-items: flex-start; }
+.plat-cli-tabela .plat-vinculo svg { margin-top: 0.2rem; }
 .plat-cli-tabela td:first-child .plat-link { white-space: nowrap; }
 .plat-cli-tipo .plat-pilula { font-size: 0.68rem; padding: 0.12rem 0.5rem; }
 .plat-cli-faltas { display: block; color: var(--carmim); font-size: 0.76rem; }
@@ -195,3 +198,11 @@
   .plat-cli-tempo ul li { grid-template-columns: 32px minmax(0, 1fr); }
   .plat-cli-tempo time { display: none; }
 }
+
+/* ---- 5.131.0: quem tem conta e quem tem o app ---- */
+.plat-cli-kpis.quatro { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.plat-cli-app { display: block; }
+.plat-cli-app small { display: block; font-size: 0.76rem; }
+.plat-ficha dd > small.muted { display: block; font-size: 0.76rem; }
+@media (max-width: 1100px) { .plat-cli-kpis.quatro { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 720px) { .plat-cli-kpis.quatro { grid-template-columns: minmax(0, 1fr); } }

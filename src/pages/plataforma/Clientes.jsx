@@ -3,13 +3,15 @@ import { Link, useSearchParams } from 'react-router-dom'
 import Shell from '../../components/plataforma/Shell'
 import { Cabecalho, Kpi, Painel, Pilula, Vazio, Iniciais } from '../../components/plataforma/Pecas'
 import { supabase } from '../../lib/supabase'
-import { linkDaCliente, dia, FILTROS_DA_LISTA, csvDasClientes } from '../../lib/clientesNaPlataforma'
+import { linkDaCliente, dia, FILTROS_DA_LISTA, csvDasClientes, appDaCliente } from '../../lib/clientesNaPlataforma'
 import { useDialogo } from '../../context/DialogoContext'
 import { UsersIcon, SearchIcon } from '../../components/icons'
-import { Smartphone, NotebookPen, Store, CalendarClock, X, Star, Download } from 'lucide-react'
+import { Smartphone, NotebookPen, Store, CalendarClock, X, Star, Download, UserCheck } from 'lucide-react'
 import '../../plataforma-clientes.css'
 
 const POR_PAGINA = 25
+// 5.131.0 (442): os botões de cima escolhem o tipo e, nos dois do meio, também o app
+const RECORTE = { todas: {}, conta: { tipo_: 'conta' }, com_app: { app_: 'com' }, sem_app: { app_: 'sem' }, ficha: { tipo_: 'ficha' } }
 
 // Clientes (5.128.0, migração 436): todas as clientes de todos os salões numa lista só. Quem tem conta no app
 // e quem o salão cadastrou só com nome e telefone. A busca, o filtro e a paginação são do banco.
@@ -30,7 +32,7 @@ export default function Clientes() {
   useEffect(() => {
     let vivo = true
     const t = setTimeout(() => {
-      supabase.rpc('plataforma_clientes', { busca: busca.trim() || null, tipo_: tipo, salao_: salao, pagina, por_pagina: POR_PAGINA, ...(filtro ? { filtro_: filtro } : {}) })
+      supabase.rpc('plataforma_clientes', { busca: busca.trim() || null, tipo_: 'todas', salao_: salao, pagina, por_pagina: POR_PAGINA, ...RECORTE[tipo], ...(filtro ? { filtro_: filtro } : {}) })
         .then(({ data, error }) => { if (!vivo) return; setErro(error ? 'Não foi possível carregar as clientes. Se as migrações 436 a 439 ainda não foram aplicadas, rode a opção B.' : ''); setR(error ? { linhas: [], total: 0, contas: 0, fichas: 0 } : data) })
     }, 250)
     return () => { vivo = false; clearTimeout(t) }
@@ -54,7 +56,7 @@ export default function Clientes() {
     try {
       const todas = []
       for (let p = 1; p <= 10; p++) {
-        const { data, error } = await supabase.rpc('plataforma_clientes', { busca: busca.trim() || null, tipo_: tipo, salao_: salao, pagina: p, por_pagina: 500, ...(filtro ? { filtro_: filtro } : {}) })
+        const { data, error } = await supabase.rpc('plataforma_clientes', { busca: busca.trim() || null, tipo_: 'todas', salao_: salao, pagina: p, por_pagina: 500, ...RECORTE[tipo], ...(filtro ? { filtro_: filtro } : {}) })
         if (error) throw error
         todas.push(...(data?.linhas ?? []))
         if ((data?.linhas ?? []).length < 500) break
@@ -69,11 +71,12 @@ export default function Clientes() {
 
   return (
     <Shell>
-      <Cabecalho titulo="Clientes" sub="Todas as clientes de todos os salões: quem tem conta no app e quem o salão cadastrou." direita={<span />} />
+      <Cabecalho titulo="Clientes" sub="Todas as clientes de todos os salões: quem tem conta, quem tem o app e quem o salão cadastrou." direita={<span />} />
       {erro && <div className="alert alert-error">{erro}</div>}
-      <div className="plat-cli-kpis">
+      <div className={'plat-cli-kpis' + (r?.com_app != null ? ' quatro' : '')}>
         <Kpi Icon={UsersIcon} cor="rosa" n={r ? (r.contas + r.fichas).toLocaleString('pt-BR') : '…'} rotulo="clientes" sub={busca.trim() || salao ? 'neste filtro' : 'em toda a MIMO'} />
-        <Kpi Icon={Smartphone} cor="menta" n={r ? r.contas.toLocaleString('pt-BR') : '…'} rotulo="com conta no app" sub="entram e marcam sozinhas" />
+        <Kpi Icon={UserCheck} cor="menta" n={r ? r.contas.toLocaleString('pt-BR') : '…'} rotulo="com conta" sub="entram e marcam sozinhas" />
+        {r?.com_app != null && <Kpi Icon={Smartphone} cor="azul" n={r.com_app.toLocaleString('pt-BR')} rotulo="com o app" sub="da loja ou instalado pelo navegador" />}
         <Kpi Icon={NotebookPen} cor="roxo" n={r ? r.fichas.toLocaleString('pt-BR') : '…'} rotulo="sem conta" sub="cadastradas pelo salão" />
       </div>
 
@@ -89,7 +92,7 @@ export default function Clientes() {
           <button type="button" className="btn btn-ghost plat-cli-exportar" onClick={exportar} disabled={exportando || !(r?.total > 0)} data-teste="cli-plat-exportar"><Download size={15} /> {exportando ? 'Exportando…' : 'Exportar'}</button>
         </div>
         <div className="plat-chips plat-cli-chips">
-          {[['todas', `Todas ${r ? r.contas + r.fichas : ''}`], ['conta', `Com conta ${r?.contas ?? ''}`], ['ficha', `Sem conta ${r?.fichas ?? ''}`]].map(([k, rot]) => (
+          {[['todas', 'Todas'], ['conta', 'Com conta'], ...(r?.com_app != null || tipo === 'com_app' || tipo === 'sem_app' ? [['com_app', `Com o app ${r?.com_app ?? ''}`], ['sem_app', `Com conta, sem o app ${r?.conta_sem_app ?? ''}`]] : []), ['ficha', 'Sem conta']].map(([k, rot]) => (
             <button key={k} className={'plat-chip' + (tipo === k ? ' ativo' : '')} onClick={() => mudar(() => setTipo(k))}>{rot}</button>
           ))}
           {salao && <button className="plat-chip plat-cli-tira" onClick={() => trocarSalao('')}><X size={13} /> {nomeDoSalao || 'Salão'}</button>}
@@ -102,15 +105,15 @@ export default function Clientes() {
 
         <div className="plat-tabela-wrap">
           <table className="plat-tabela plat-cli-tabela">
-            <thead><tr><th>Cliente</th><th>Contato</th><th>Salões</th><th>Atendimentos</th><th>Avaliações</th><th>Último</th><th>Próximo</th><th aria-label="Abrir" /></tr></thead>
+            <thead><tr><th>Cliente</th><th>Contato</th><th>Salões</th><th>Atendimentos</th><th>Avaliações</th><th>Último</th><th>Próximo</th></tr></thead>
             <tbody>
-              {!r ? <tr><td colSpan={8}><Vazio>Carregando…</Vazio></td></tr>
-                : linhas.length === 0 ? <tr><td colSpan={8}><Vazio>{busca.trim() ? `Nenhuma cliente com “${busca.trim()}”.` : 'Nenhuma cliente por aqui ainda.'}</Vazio></td></tr>
+              {!r ? <tr><td colSpan={7}><Vazio>Carregando…</Vazio></td></tr>
+                : linhas.length === 0 ? <tr><td colSpan={7}><Vazio>{busca.trim() ? `Nenhuma cliente com “${busca.trim()}”.` : 'Nenhuma cliente por aqui ainda.'}</Vazio></td></tr>
                 : linhas.map((c) => (
                   <tr key={c.tipo + c.id}>
                     <td><div className="plat-pessoa"><Iniciais nome={c.nome} /><div>
                       <Link className="plat-link" to={linkDaCliente(c.tipo, c.id)}><strong>{c.nome}</strong></Link>
-                      <small className="plat-cli-tipo">{c.tipo === 'conta' ? <Pilula tom="menta">com conta</Pilula> : <Pilula tom="roxo">sem conta</Pilula>}{c.de_teste && <Pilula tom="ambar">teste</Pilula>}<span className="muted">desde {dia(c.desde)}</span></small>
+                      <small className="plat-cli-tipo">{c.tipo === 'conta' ? <Pilula tom="menta">com conta</Pilula> : <Pilula tom="roxo">sem conta</Pilula>}{c.tipo === 'conta' && (() => { const a = appDaCliente(c.app_loja, c.app_web); return a ? <span title={a.longo + (a.tem ? '. Identificado em algum momento; não comprova que continua instalado.' : '')}><Pilula tom={a.tem ? 'azul' : 'cinza'}>{a.curto}</Pilula></span> : null })()}{c.de_teste && <Pilula tom="ambar">teste</Pilula>}</small>
                     </div></div></td>
                     <td><div className="plat-contato"><span>{c.telefone || <span className="muted">sem telefone</span>}</span>{c.email && <small className="muted">{c.email}</small>}</div></td>
                     <td>{c.saloes ? <span className="plat-vinculo"><Store size={13} /> {c.saloes}</span> : <span className="muted">nenhum</span>}</td>
@@ -118,7 +121,6 @@ export default function Clientes() {
                     <td>{c.avaliacoes > 0 ? <span className={'plat-cli-nota-lista' + (c.nota_media < 3 ? ' baixa' : '')}><Star size={13} className="cheia" /> <strong>{Number(c.nota_media).toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}</strong><small className="muted">{c.avaliacoes === 1 ? '1 avaliação' : `${c.avaliacoes} avaliações`}</small></span> : <span className="muted">—</span>}</td>
                     <td className="muted">{c.ultimo ? dia(c.ultimo) : '—'}</td>
                     <td>{c.proximo ? <span className="plat-cli-proximo"><CalendarClock size={13} /> {dia(c.proximo)}</span> : <span className="muted">—</span>}</td>
-                    <td><Link className="plat-link" to={linkDaCliente(c.tipo, c.id)}>Abrir</Link></td>
                   </tr>
                 ))}
             </tbody>

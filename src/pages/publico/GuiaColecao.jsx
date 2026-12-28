@@ -7,6 +7,8 @@ import { rotuloDoHorario, paginaDaColecao, linksDasPaginas } from '../../lib/gui
 import { seoDaColecao, jsonLdDaColecao, trilhaDaColecao } from '../../lib/guiaSeo'
 import { carregarColecao } from '../../lib/guiaColecoesPublico'
 import { comPublicidade } from '../../components/guia/comPublicidade'
+import Publicidade from '../../components/guia/Publicidade'
+import { lugaresNaLista } from '../../lib/guiaAnuncios'
 import { aoClicarNaPagina } from '../../lib/eventos'
 import { useVisita } from '../../lib/useVisita'
 import { PeSite, useRevelar } from '../../components/site/Pecas'
@@ -147,6 +149,8 @@ function Colecao({ m, pm }) {
       <section className="gd-cidade-heroi">
         <div className="gd-wrap">
           <Migalhas trilha={trilhaDaColecao(pm)} />
+          {/* 5.133.3: o anúncio no alto da página; os outros dois lugares ficam na lista */}
+          <Publicidade cidade={m.cidade_slug} categoria={filtro || null} compacto embrulho="ga-acima" />
           <div className="gd-col-heroi">
             <span className="ld-kicker">{kicker}</span>
             <Titulo texto={pm.h1} destaque={pm.destaque} />
@@ -193,7 +197,7 @@ function Colecao({ m, pm }) {
 
           {filtrados.length ? (
             <div className={'gd-cartoes gd-cartoes-lista' + (m.tipo === 'horario' ? ' gd-col-cartoes-hora' : '')}>
-              {comPublicidade(comFaixaInsta(visiveis.map((c) => <CartaoLugar key={c.slug} lugar={c} cidadeSlug={m.cidade_slug} cidade={m.cidade} />), m.cidade), { cidade: m.cidade_slug, categoria: filtro || null })}
+              {comPublicidade(comFaixaInsta(visiveis.map((c) => <CartaoLugar key={c.slug} lugar={c} cidadeSlug={m.cidade_slug} cidade={m.cidade} />), m.cidade), { cidade: m.cidade_slug, categoria: filtro || null, saloes: visiveis.length })}
             </div>
           ) : (
             <div className="gd-vazio">
@@ -202,6 +206,7 @@ function Colecao({ m, pm }) {
               <button type="button" className="ld-btn ld-fantasma" onClick={limpar}>Ver todos</button>
             </div>
           )}
+          {lugaresNaLista(visiveis.length).depoisDaLista && <Publicidade cidade={m.cidade_slug} categoria={filtro || null} embrulho="ga-fim" vez={1} />}
           {!daPagina && filtrados.length > limite && (
             <div className="gd-mais"><button type="button" className="ld-btn ld-fantasma" onClick={() => setLimite((n) => n + POR_VEZ)}>Ver mais {Math.min(POR_VEZ, filtrados.length - limite)} de {filtrados.length - limite} <ChevronDown size={16} /></button></div>
           )}
@@ -209,6 +214,7 @@ function Colecao({ m, pm }) {
         </div>
       </section>
 
+      {lugaresNaLista(visiveis.length).fim && <Publicidade cidade={m.cidade_slug} categoria={filtro || null} embrulho="gd-wrap ga-entre" vez={2} />}
       <Perguntas faq={pm.faq} />
 
       <section className="gd-sec gd-sec-alt" aria-labelledby="gd-col-mais-t">

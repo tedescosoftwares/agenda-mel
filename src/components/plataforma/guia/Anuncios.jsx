@@ -169,8 +169,8 @@ function Formulario({ inicial, cidades, onFechar, onSalvo }) {
         </div>
         <div className="gan-previa">
           <h4><Eye size={14} /> Como vai aparecer</h4>
-          <div className="plat-chips">{[['lista', 'Na lista, no computador'], ['salao', 'Na página do salão'], ['celular', 'No celular']].map(([k, r]) => <button type="button" key={k} className={'plat-chip' + (previa === k ? ' ativo' : '')} onClick={() => setPrevia(k)}>{r}</button>)}</div>
-          <div className={'gan-previa-fundo' + (previa === 'celular' ? ' celular' : '')}><CartaoAnuncio anuncio={f} posicao={previa === 'salao' ? 'salao' : 'lista'} previa /></div>
+          <div className="plat-chips">{[['lista', 'No meio da lista'], ['salao', 'No alto da página'], ['celular', 'No celular']].map(([k, r]) => <button type="button" key={k} className={'plat-chip' + (previa === k ? ' ativo' : '')} onClick={() => setPrevia(k)}>{r}</button>)}</div>
+          <div className={'gan-previa-fundo' + (previa === 'celular' ? ' celular' : '')}><CartaoAnuncio anuncio={f} compacto={previa === 'salao'} previa /></div>
           <p className="gan-nota">O link abre em outra aba e vai marcado como patrocinado para o Google. A palavra "Publicidade" não sai.</p>
         </div>
       </form>

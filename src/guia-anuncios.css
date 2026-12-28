@@ -3,6 +3,8 @@
 /* ---- o cartão, no guia ---- */
 .ga-faixa { grid-column: 1 / -1; }
 .ga-secao { padding: 0 0 2.4rem; }
+.ga-fim { margin-top: 1.4rem; }   /* logo depois de uma lista curta */
+.ga-entre { padding-top: 1.6rem; padding-bottom: 1.6rem; }   /* entre duas seções, mais abaixo na página */
 .ga-cartao { display: flex; align-items: stretch; gap: 0; border: 1px solid #ecdfe8; border-radius: 20px; background: #fff; overflow: hidden; text-decoration: none; color: #2a0b37; box-shadow: 0 6px 20px rgba(42, 11, 55, 0.06); transition: transform 0.18s ease, box-shadow 0.18s ease; min-width: 0; }
 .ga-cartao[href]:hover { transform: translateY(-2px); box-shadow: 0 12px 28px rgba(42, 11, 55, 0.1); }
 .ga-imagem { flex: 0 0 34%; max-width: 320px; min-height: 150px; background: #f6eef4; display: block; }

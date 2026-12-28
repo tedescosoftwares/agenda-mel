@@ -6,9 +6,9 @@ import '../../guia-anuncios.css'
 // O cartão do anúncio, do jeito que aparece no guia e na prévia da Plataforma. Dois formatos: a faixa (na lista, no
 // computador) e o compacto, com foto pequena (na página do salão sempre, e na lista quando a tela é de celular). A palavra "Publicidade" vai sempre,
 // com o nome de quem anuncia. O link abre em outra aba e é marcado como patrocinado para o buscador.
-export function CartaoAnuncio({ anuncio: a, posicao = 'lista', previa = false, onClick }) {
+export function CartaoAnuncio({ anuncio: a, compacto = false, previa = false, onClick }) {
   return (
-    <a className={'ga-cartao ga-' + posicao + (a.imagem ? '' : ' ga-sem-imagem')} href={previa ? undefined : a.link} target="_blank" rel="sponsored nofollow noopener noreferrer" onClick={onClick} data-teste="ga-cartao">
+    <a className={'ga-cartao ' + (compacto ? 'ga-salao' : 'ga-lista') + (a.imagem ? '' : ' ga-sem-imagem')} href={previa ? undefined : a.link} target="_blank" rel="sponsored nofollow noopener noreferrer" onClick={onClick} data-teste="ga-cartao">
       {a.imagem && <span className="ga-imagem"><img src={a.imagem} alt="" loading="lazy" decoding="async" /></span>}
       <span className="ga-corpo">
         <span className="ga-selo">Publicidade<span> · {a.anunciante || 'Anunciante'}</span></span>
@@ -23,15 +23,17 @@ export function CartaoAnuncio({ anuncio: a, posicao = 'lista', previa = false, o
 // O espaço numa página do guia. Sem anúncio no ar para aquela cidade, categoria e posição, não ocupa lugar nenhum.
 // Conta "viu" quando metade do cartão fica um segundo na tela, e "clicou" no toque.
 //   embrulho: a classe do elemento em volta ('ga-faixa' ocupa a linha inteira da grade de salões)
-export default function Publicidade({ cidade, categoria, posicao = 'lista', embrulho = 'ga-faixa' }) {
+//   compacto: o formato pequeno (o da página do salão e o do alto das páginas de lista)
+//   vez:      o lugar na página; com mais de um anúncio no ar, cada lugar mostra um diferente
+export default function Publicidade({ cidade, categoria, posicao = 'lista', embrulho = 'ga-faixa', compacto = posicao === 'salao', vez = 0 }) {
   const [anuncio, setAnuncio] = useState(null)
   const ref = useRef(null)
   useEffect(() => {
     if (!ANUNCIOS_NO_GUIA) return undefined
     let vivo = true
-    carregarAnuncios(cidade, categoria, posicao).then((l) => { if (vivo) setAnuncio(anuncioDaVez(l)) })
+    carregarAnuncios(cidade, categoria, posicao).then((l) => { if (vivo) setAnuncio(anuncioDaVez(l, vez)) })
     return () => { vivo = false }
-  }, [cidade, categoria, posicao])
+  }, [cidade, categoria, posicao, vez])
   useEffect(() => {
     const el = ref.current
     if (!anuncio || !el || typeof IntersectionObserver === 'undefined') return undefined
@@ -46,7 +48,7 @@ export default function Publicidade({ cidade, categoria, posicao = 'lista', embr
   if (!ANUNCIOS_NO_GUIA || !anuncio) return null
   return (
     <aside className={embrulho} ref={ref} aria-label="Publicidade" data-sem-convite>
-      <CartaoAnuncio anuncio={anuncio} posicao={posicao} onClick={() => contarAnuncio(anuncio.id, 'clique')} />
+      <CartaoAnuncio anuncio={anuncio} compacto={compacto} onClick={() => contarAnuncio(anuncio.id, 'clique')} />
     </aside>
   )
 }

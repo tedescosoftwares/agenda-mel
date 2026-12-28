@@ -7,6 +7,8 @@ import { seoDaCidade, seoDoIndice, trilhaDaCidade, jsonLdDaCidade, jsonLdDoIndic
 import { carregarCidade, carregarCidades, carregarParte, carregarListaInteira, carregarRegioes } from '../../lib/guiaPublico'
 import { agruparPorRegiao, regiaoDaCidade, rotaDaRegiao } from '../../lib/guiaRegioes'
 import { comPublicidade } from '../../components/guia/comPublicidade'
+import Publicidade from '../../components/guia/Publicidade'
+import { lugaresNaLista } from '../../lib/guiaAnuncios'
 import { carregarResumo } from '../../lib/guiaColecoesPublico'
 import { artigosResumidos } from '../../lib/conteudoPublico'
 import { artigosDaCidade } from '../../lib/guiaArtigos'
@@ -278,6 +280,8 @@ function Cidade({ dados }) {
         {fundo && <div className="gd-cidade-fundo-foto" aria-hidden="true" data-teste="fundo-da-cidade"><img src={fundo} alt="" fetchPriority="high" decoding="async" /></div>}
         <div className="gd-wrap">
           <Migalhas trilha={trilha} />
+          {/* 5.133.3: o anúncio no alto da página, à vista de quem abre; os outros dois lugares ficam na lista */}
+          <Publicidade cidade={cslug} categoria={categoria} compacto embrulho="ga-acima" />
           <div className="gd-cidade-grade">
             <div>
               <span className="ld-kicker">{cat ? `Guia de salões · ${cidade}` : `Guia de salões · ${dados.uf || 'SP'}`}</span>
@@ -371,7 +375,7 @@ function Cidade({ dados }) {
 
           {filtrados.length ? (
             <div className="gd-cartoes gd-cartoes-lista">
-              {comPublicidade(comFaixaInsta(filtrados.slice(0, limite).map((l) => <CartaoLugar key={l.slug} lugar={l} cidadeSlug={cslug} cidade={cidade} />), cidade), { cidade: cslug, categoria })}
+              {comPublicidade(comFaixaInsta(filtrados.slice(0, limite).map((l) => <CartaoLugar key={l.slug} lugar={l} cidadeSlug={cslug} cidade={cidade} />), cidade), { cidade: cslug, categoria, saloes: Math.min(filtrados.length, limite) })}
             </div>
           ) : (
             <div className="gd-vazio">
@@ -383,6 +387,7 @@ function Cidade({ dados }) {
           {restam > 0 && (
             <div className="gd-mais"><button type="button" className="ld-btn ld-fantasma" onClick={verMais} disabled={lendo} data-teste="ver-mais">{lendo ? <LoaderCircle size={16} className="gd-gira" aria-hidden="true" /> : null} Ver mais {Math.min(POR_VEZ, restam)} de {restam} <ChevronDown size={16} /></button></div>
           )}
+          {lugaresNaLista(Math.min(filtrados.length, limite)).depoisDaLista && <Publicidade cidade={cslug} categoria={categoria} embrulho="ga-fim" vez={1} />}
           {falhaLista && (
             <p className="gd-lista-falha" role="status">Não deu para carregar o resto da lista agora. <button type="button" className="gd-perto-link" onClick={() => { setFalhaLista(false); setTentativaLista((t) => t + 1); if (!precisaDeTudo) verMais() }}>Tentar de novo</button></p>
           )}
@@ -436,6 +441,8 @@ function Cidade({ dados }) {
         </section>
       )}
 
+      {/* 5.133.3: o terceiro lugar do anúncio, mais abaixo na página, quando a lista é curta (na comprida ele já está dentro dela) */}
+      {lugaresNaLista(Math.min(filtrados.length, limite)).fim && <Publicidade cidade={cslug} categoria={categoria} embrulho="gd-wrap ga-entre" vez={2} />}
       <Perguntas faq={faq} />
 
       {cat && categorias.length > 1 && (

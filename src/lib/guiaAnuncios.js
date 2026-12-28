@@ -1,4 +1,4 @@
-import { supabase } from './supabase'
+import { supabase, isDemo } from './supabase'
 import { podeContar } from './eventos'
 
 // 5.133.0 (migração 444): o espaço publicitário do guia de salões. A equipe cadastra o anúncio na Plataforma
@@ -32,11 +32,19 @@ export const lugaresNaLista = (saloes) => ({ meio: saloes > 7 ? 7 : null, depois
 
 // "viu" e "clicou": manda e esquece. Robô e quem trabalha na Plataforma não contam (o banco confere o robô de novo).
 const contados = new Set()
+const URL_BANCO = import.meta.env.VITE_SUPABASE_URL
+const CHAVE = import.meta.env.VITE_SUPABASE_ANON_KEY
 export function contarAnuncio(id, o_que) {
   const chave = id + o_que
   if (!id || contados.has(chave) || !podeContar()) return
   contados.add(chave)
-  try { supabase.rpc('guia_anuncio_contar', { anuncio_: id, o_que, pagina_: window.location.pathname }).then(() => {}, () => {}) } catch { /* contar nunca atrapalha a página */ }
+  const corpo = { anuncio_: id, o_que, pagina_: window.location.pathname }
+  if (isDemo || !URL_BANCO || !CHAVE) { try { supabase.rpc('guia_anuncio_contar', corpo).then(() => {}, () => {}) } catch { /* contar nunca atrapalha a página */ } return }
+  // 5.133.7: com keepalive, como as métricas do site. O toque abre o anunciante em outra aba e o celular põe esta página
+  // em segundo plano na hora; sem keepalive o navegador pode largar o pedido no meio e o clique não chega ao banco.
+  try {
+    fetch(`${URL_BANCO}/rest/v1/rpc/guia_anuncio_contar`, { method: 'POST', keepalive: true, headers: { apikey: CHAVE, Authorization: `Bearer ${CHAVE}`, 'Content-Type': 'application/json' }, body: JSON.stringify(corpo) }).catch(() => {})
+  } catch { /* navegador sem fetch: segue a vida */ }
 }
 
 const SITUACOES = { no_ar: ['No ar', 'menta'], agendado: ['Agendado', 'azul'], pausado: ['Pausado', 'ambar'], encerrado: ['Encerrado', 'cinza'] }

@@ -3,8 +3,8 @@ import { podeContar } from './eventos'
 
 // 5.133.0 (migração 444): o espaço publicitário do guia de salões. A equipe cadastra o anúncio na Plataforma
 // (Guia › Publicidade) e ele entra nas páginas do guia, sempre com a palavra "Publicidade" à vista.
-// Em aprovação: com a chave abaixo desligada, nada aparece no guia e a aba não aparece na Plataforma.
-export const ANUNCIOS_NO_GUIA = false
+// Aprovado em 5.133.0: a aba Publicidade aparece na Plataforma e o espaço entra no guia quando há anúncio no ar.
+export const ANUNCIOS_NO_GUIA = true
 
 export const POSICOES = [['lista', 'Na lista de salões', 'Uma faixa entre os salões da cidade, da categoria e das coleções.'], ['salao', 'Na página do salão', 'Um cartão depois das informações do salão.']]
 export const LIMITES = { anunciante: 80, titulo: 70, texto: 160, botao: 26 }

@@ -40,6 +40,22 @@
   .ga-cartao .ga-botao-txt { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 }
 
+/* a tira presa (5.133.4): só no celular. Quando o anúncio do alto da página do salão sai da tela, ela desce de trás do
+   menu e fica ali enquanto a pessoa rola, como a barra "Quero marcar aqui" fica embaixo. Fina de propósito. */
+.ga-grudado { display: none; }
+@media (max-width: 640px) {
+  .ga-grudado { position: fixed; left: 0; right: 0; z-index: 44; display: flex; align-items: stretch; height: 50px; background: rgba(255, 253, 253, 0.96); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); border-bottom: 1px solid #ecdfe8; box-shadow: 0 6px 16px rgba(42, 11, 55, 0.08); font-family: Poppins, system-ui, sans-serif; transform: translateY(-110%); opacity: 0; transition: transform 0.25s ease, opacity 0.25s ease; }
+  .ga-grudado.on { transform: none; opacity: 1; }
+  .ga-grudado a { flex: 1; min-width: 0; display: flex; align-items: center; gap: 0.6rem; padding: 0 0.3rem 0 0.9rem; text-decoration: none; color: #2a0b37; }
+  .ga-grudado img { flex: none; width: 34px; height: 34px; border-radius: 9px; object-fit: cover; display: block; }
+  .ga-grudado-texto { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.2; }
+  .ga-grudado-texto small { font-size: 0.6rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: #6b5a74; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ga-grudado-texto strong { font-size: 0.86rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ga-grudado-seta { flex: none; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: #ff2d7a; color: #fff; }
+  .ga-grudado button { flex: none; width: 40px; border: none; background: none; color: #8a7a92; display: grid; place-items: center; cursor: pointer; }
+}
+@media (prefers-reduced-motion: reduce) { .ga-grudado { transition: none; } }
+
 /* ---- a Plataforma: Guia › Publicidade ---- */
 .gan { display: flex; flex-direction: column; gap: 1rem; }
 .gan-topo { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }

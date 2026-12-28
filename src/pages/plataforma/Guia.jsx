@@ -32,7 +32,9 @@ import { IAS, iaLembrada, lembrarIa, modeloLembrado, lembrarModelo } from '../..
 import { lerEmFatias, COLUNAS_LISTA, COLUNAS_LISTA_ANTIGAS, colunaFalta, consultaGlobal, POR_PAGINA, LOTE_POR_VEZ, LOTE_MINIMO, ehTempoEsgotado } from '../../lib/guiaPlataformaDados'
 import { agruparPorRegiao, regiaoDaCidade } from '../../lib/guiaRegioes'
 import { slugificar } from '../../lib/guia'
-import { ClipboardCheck, Globe2, Upload, MapPinned, Inbox, X, BarChart3, Handshake, MapPin, RefreshCw, LoaderCircle, Radio, MessageCircle, UserPlus, Plus, Briefcase, Smartphone, MessagesSquare, SlidersHorizontal } from 'lucide-react'
+import Anuncios from '../../components/plataforma/guia/Anuncios'
+import { ANUNCIOS_NO_GUIA } from '../../lib/guiaAnuncios'
+import { ClipboardCheck, Globe2, Upload, MapPinned, Inbox, X, BarChart3, Handshake, MapPin, RefreshCw, LoaderCircle, Radio, MessageCircle, UserPlus, Plus, Briefcase, Smartphone, MessagesSquare, SlidersHorizontal, Megaphone } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import NumerosDoGuia from '../../components/plataforma/guia/NumerosDoGuia'
 import '../../guia-plataforma.css'
@@ -78,6 +80,7 @@ const ABAS = [
   ['publicadas', 'Publicadas', Globe2],
   ['importar', 'Importar', Upload],
   ['paginas', 'Páginas da cidade', MapPinned],
+  ...(ANUNCIOS_NO_GUIA ? [['anuncios', 'Publicidade', Megaphone]] : []), // 5.133.0
   ...(ABAS_ANTIGAS_DO_GUIA ? [['interesses', 'Interesses', Inbox]] : []),
 ]
 
@@ -1042,6 +1045,7 @@ export default function Guia({ modo = 'guia' }) {
 
       {aba === 'revisar' && <Revisar g={g} rev={rev} setRev={setRev} />}
       {aba === 'desempenho' && <Desempenho g={g} />}
+      {aba === 'anuncios' && <Anuncios />}
       {aba === 'aovivo' && <AoVivo />}
       {/* 5.49: a aba Salões tem a própria barra de regiões e cidades; a fila só existe com uma cidade escolhida ali
           (nunca lê todas). As outras abas do Comercial não filtram por cidade. */}

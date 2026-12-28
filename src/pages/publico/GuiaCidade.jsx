@@ -6,6 +6,7 @@ import { SLUGS_CATEGORIA, GUIA_CATEGORIAS, categoriaDoGuia, conteudoSeguro, semA
 import { seoDaCidade, seoDoIndice, trilhaDaCidade, jsonLdDaCidade, jsonLdDoIndice } from '../../lib/guiaSeo'
 import { carregarCidade, carregarCidades, carregarParte, carregarListaInteira, carregarRegioes } from '../../lib/guiaPublico'
 import { agruparPorRegiao, regiaoDaCidade, rotaDaRegiao } from '../../lib/guiaRegioes'
+import { comPublicidade } from '../../components/guia/comPublicidade'
 import { carregarResumo } from '../../lib/guiaColecoesPublico'
 import { artigosResumidos } from '../../lib/conteudoPublico'
 import { artigosDaCidade } from '../../lib/guiaArtigos'
@@ -370,7 +371,7 @@ function Cidade({ dados }) {
 
           {filtrados.length ? (
             <div className="gd-cartoes gd-cartoes-lista">
-              {comFaixaInsta(filtrados.slice(0, limite).map((l) => <CartaoLugar key={l.slug} lugar={l} cidadeSlug={cslug} cidade={cidade} />), cidade)}
+              {comPublicidade(comFaixaInsta(filtrados.slice(0, limite).map((l) => <CartaoLugar key={l.slug} lugar={l} cidadeSlug={cslug} cidade={cidade} />), cidade), { cidade: cslug, categoria })}
             </div>
           ) : (
             <div className="gd-vazio">

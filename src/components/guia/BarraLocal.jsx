@@ -1,3 +1,4 @@
+import { ANUNCIOS_NO_GUIA } from '../../lib/guiaAnuncios'
 import { useEffect, useRef } from 'react'
 import { Link } from 'react-router-dom'
 import { LocateFixed, MapPin, LoaderCircle, X } from 'lucide-react'
@@ -64,7 +65,7 @@ function ModalLocal({ qual, nome, pedindo }) {
             <h2 id="gd-local-titulo" tabIndex={-1} ref={titulo}>Quer ver os salões mais perto de você?</h2>
             <p className="gd-folha-texto">
               Com a sua localização, o guia mostra os salões do mais perto para o mais longe, com a distância até cada um.
-              O navegador vai pedir a sua permissão. A gente usa só para isso: sem rastreio e sem anúncio.
+              O navegador vai pedir a sua permissão. A gente usa só para isso: sem rastreio e {ANUNCIOS_NO_GUIA ? 'sem uso em anúncio' : 'sem anúncio'}.
               {nome ? <> Sem ela, o guia fica com a cidade aproximada da sua conexão ({nome}), que nem sempre é a sua.</> : null}
             </p>
             <div className="gd-folha-acoes gd-local-acoes">

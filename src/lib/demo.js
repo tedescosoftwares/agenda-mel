@@ -274,6 +274,13 @@ function demoAvaliacoesPlat(c, concluidos) {
   const por = {}; avaliacoes.forEach((a) => { por[a.nota] = (por[a.nota] ?? 0) + 1 })
   return { avaliacoes, avaliacoes_total: avaliacoes.length, nota_media: avaliacoes.length ? Math.round((avaliacoes.reduce((t, a) => t + a.nota, 0) / avaliacoes.length) * 10) / 10 : null, avaliacoes_por_nota: por, avaliacoes_a_fazer: c.id === 'c1' ? 2 : c.id === 'c5' ? 0 : c.tipo === 'conta' ? 1 : 0 }
 }
+// 5.133.0: os anúncios do guia no demo (marcas inventadas); o que a equipe cadastra vale enquanto a página está aberta
+const demoAnuncios = [
+  { id: 'an1', anunciante: 'Esmaltes Aurora', titulo: 'Coleção Verão 2027: 12 cores que duram 3 semanas', texto: 'Linha profissional em gel, com frete grátis para salões da Baixada Santista.', imagem: '/imagens/lifestyle-1400.webp', link: 'https://exemplo.com/aurora', botao: 'Ver a coleção', cidades: null, categorias: null, posicoes: ['lista', 'salao'], inicio: mais(-12), fim: mais(18), ativo: true, criado_em: mais(-12), vistas: 1840, cliques: 96, vistas_7: 620, cliques_7: 31 },
+  { id: 'an2', anunciante: 'Curso Mãos de Ouro', titulo: 'Formação em alongamento de unhas, turma de fevereiro', texto: 'Aulas aos sábados em Mongaguá. Certificado e kit inicial.', imagem: '/imagens/equipe-1400.webp', link: 'https://exemplo.com/maos-de-ouro', botao: 'Garantir vaga', cidades: ['mongagua'], categorias: ['unhas'], posicoes: ['lista'], inicio: mais(9), fim: mais(40), ativo: true, criado_em: mais(-2), vistas: 0, cliques: 0, vistas_7: 0, cliques_7: 0 },
+  { id: 'an3', anunciante: 'Distribuidora Bela Praia', titulo: 'Tudo para o seu salão, com entrega no mesmo dia', texto: null, imagem: null, link: 'https://exemplo.com/bela-praia', botao: 'Saiba mais', cidades: null, categorias: ['cabelo'], posicoes: ['salao'], inicio: mais(-60), fim: mais(-5), ativo: true, criado_em: mais(-60), vistas: 5210, cliques: 143, vistas_7: 0, cliques_7: 0 },
+]
+const demoSituacaoAnuncio = (a) => (!a.ativo ? 'pausado' : a.inicio > mais(0) ? 'agendado' : a.fim && a.fim < mais(0) ? 'encerrado' : 'no_ar')
 // 5.130.0: o que a equipe mexe na ficha no demo vale enquanto a página está aberta (nada é gravado)
 const demoMexidas = { avisos: {}, nomes: {}, fones: {}, juntadas: {}, reenviadas: {}, registro: [] }
 const demoAnota = (acao, id, detalhe = null) => { demoMexidas.registro.unshift({ id: 'r' + demoMexidas.registro.length, em: new Date().toISOString(), acao, por: 'Bruno Tedesco', detalhe, alvo: id }) }
@@ -1155,6 +1162,22 @@ const RPC = {
   plataforma_cliente_separar: ({ ficha_ } = {}) => { const conta = demoMexidas.juntadas[ficha_]; delete demoMexidas.juntadas[ficha_]; demoAnota('separou', conta, { ficha_nome: 'Tatiane Rocha', salao: 'Espaço Bela' }); return { ok: true } },
   plataforma_mensagem_reenviar: ({ mensagem_, id_ } = {}) => { demoMexidas.reenviadas[id_ + mensagem_] = true; demoAnota('reenviou', id_); return { ok: true } },
   plataforma_clientes_exportou: () => null,
+  // 5.133.0: publicidade no guia
+  guia_anuncios_da_pagina: ({ categoria_, posicao_ = 'lista' } = {}) => demoAnuncios.filter((a) => demoSituacaoAnuncio(a) === 'no_ar' && a.posicoes.includes(posicao_) && (!a.categorias || a.categorias.includes(categoria_))).map(({ id, anunciante, titulo, texto, imagem, link, botao }) => ({ id, anunciante, titulo, texto, imagem, link, botao })),
+  guia_anuncio_contar: () => null,
+  plataforma_guia_anuncios: () => demoAnuncios.map((a) => ({ ...a, situacao: demoSituacaoAnuncio(a) })).sort((x, y) => ['no_ar', 'agendado', 'pausado', 'encerrado'].indexOf(x.situacao) - ['no_ar', 'agendado', 'pausado', 'encerrado'].indexOf(y.situacao)),
+  plataforma_guia_anuncio_salvar: ({ id_, dados } = {}) => {
+    if (!String(dados?.anunciante || '').trim()) return { ok: false, motivo: 'Diga quem é o anunciante: o nome aparece ao lado de "Publicidade".' }
+    if (!String(dados?.titulo || '').trim()) return { ok: false, motivo: 'O anúncio precisa de um título.' }
+    if (!/^https:\/\/\S+\.\S+$/.test(dados?.link || '')) return { ok: false, motivo: 'O link precisa começar com https:// e ser um endereço completo.' }
+    const limpo = { ...dados, texto: dados.texto || null, imagem: dados.imagem || null, cidades: dados.cidades?.length ? dados.cidades : null, categorias: dados.categorias?.length ? dados.categorias : null, inicio: dados.inicio || mais(0), fim: dados.fim || null }
+    const i = demoAnuncios.findIndex((a) => a.id === id_)
+    if (i >= 0) demoAnuncios[i] = { ...demoAnuncios[i], ...limpo }
+    else demoAnuncios.unshift({ id: 'an' + (demoAnuncios.length + 1), ...limpo, ativo: true, criado_em: mais(0), vistas: 0, cliques: 0, vistas_7: 0, cliques_7: 0 })
+    return { ok: true, id: id_ ?? demoAnuncios[0].id }
+  },
+  plataforma_guia_anuncio_ligar: ({ id_, ligado } = {}) => { const a = demoAnuncios.find((x) => x.id === id_); if (a) a.ativo = Boolean(ligado); return { ok: Boolean(a) } },
+  plataforma_guia_anuncio_apagar: ({ id_ } = {}) => { const i = demoAnuncios.findIndex((x) => x.id === id_); if (i >= 0) demoAnuncios.splice(i, 1); return { ok: i >= 0 } },
   // 5.132.0: quem está logada no demo
   plataforma_acessos: ({ contas_ } = {}) => Object.fromEntries((contas_ ?? []).map((id, i) => [id, { logada: i % 3 !== 2, aparelhos: i % 3 === 0 ? 2 : i % 3 === 1 ? 1 : 0, vista_em: i % 3 === 2 ? null : new Date(Date.now() - [0.2, 26][i % 3] * 3600e3).toISOString(), ultimo_login: i % 5 === 4 ? null : new Date(Date.now() - (2 + i * 4) * 86400e3).toISOString() }])),
   plataforma_saloes_acesso: () => ({

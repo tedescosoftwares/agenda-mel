@@ -1,3 +1,4 @@
+import { ANUNCIOS_NO_GUIA } from '../lib/guiaAnuncios'
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
@@ -65,7 +66,7 @@ export default function BemVinda() {
           <span className="ajuste-icone"><EscudoIcon /></span>
           <div className="cliente-info">
             <span className="cliente-nome"><span className="nome-txt">Seus dados</span></span>
-            <span className="muted cliente-meta">Ficam só com você e com as profissionais que você escolher. Sem venda, sem rastreio, sem anúncio. <Link to="/privacidade" target="_blank">Ler a política</Link></span>
+            <span className="muted cliente-meta">Ficam só com você e com as profissionais que você escolher. Sem venda, sem rastreio{ANUNCIOS_NO_GUIA ? ' e sem uso em anúncio' : ', sem anúncio'}. <Link to="/privacidade" target="_blank">Ler a política</Link></span>
           </div>
         </div>
 

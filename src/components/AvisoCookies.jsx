@@ -1,3 +1,4 @@
+import { ANUNCIOS_NO_GUIA } from '../lib/guiaAnuncios'
 import { useEffect, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 
@@ -27,7 +28,7 @@ export default function AvisoCookies() {
 
   return (
     <div className="aviso-cookies" role="dialog" aria-live="polite" aria-label="Aviso sobre armazenamento">
-      <p>O MIMO guarda no seu aparelho só o necessário: sua sessão, suas preferências e o cache do app. Sem rastreio, sem anúncio. A localização, só se você ativar no guia de salões. <Link to="/privacidade">Saiba mais</Link></p>
+      <p>O MIMO guarda no seu aparelho só o necessário: sua sessão, suas preferências e o cache do app. {ANUNCIOS_NO_GUIA ? 'Sem rastreio e sem cookie de anúncio.' : 'Sem rastreio, sem anúncio.'} A localização, só se você ativar no guia de salões. <Link to="/privacidade">Saiba mais</Link></p>
       <button className="btn btn-primary" onClick={ok}>Entendi</button>
     </div>
   )

@@ -1,0 +1,91 @@
+/* O espaço publicitário do guia (5.133.0): o cartão público e a tela da Plataforma. */
+
+/* ---- o cartão, no guia ---- */
+.ga-faixa { grid-column: 1 / -1; }
+.ga-secao { padding: 0 0 2.4rem; }
+.ga-cartao { display: flex; align-items: stretch; gap: 0; border: 1px solid #ecdfe8; border-radius: 20px; background: #fff; overflow: hidden; text-decoration: none; color: #2a0b37; box-shadow: 0 6px 20px rgba(42, 11, 55, 0.06); transition: transform 0.18s ease, box-shadow 0.18s ease; min-width: 0; }
+.ga-cartao[href]:hover { transform: translateY(-2px); box-shadow: 0 12px 28px rgba(42, 11, 55, 0.1); }
+.ga-imagem { flex: 0 0 34%; max-width: 320px; min-height: 150px; background: #f6eef4; display: block; }
+.ga-imagem img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.ga-corpo { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 0.4rem; padding: 1.1rem 1.4rem; }
+.ga-selo { font-size: 0.72rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: #6b5a74; background: #f3edf5; border-radius: 6px; padding: 0.2rem 0.5rem; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ga-selo span { font-weight: 500; letter-spacing: 0; text-transform: none; }
+.ga-titulo { font-size: 1.2rem; line-height: 1.22; font-weight: 600; letter-spacing: -0.015em; overflow-wrap: anywhere; }
+.ga-texto { font-size: 0.95rem; line-height: 1.45; color: #5c4b66; overflow-wrap: anywhere; }
+.ga-botao { display: inline-flex; align-items: center; gap: 0.35rem; margin-top: 0.35rem; padding: 0.55rem 1.1rem; border-radius: 999px; background: #ff2d7a; color: #fff; font-weight: 600; font-size: 0.9rem; }
+.ga-sem-imagem .ga-corpo { padding: 1.2rem 1.5rem; }
+@media (max-width: 640px) {
+  .ga-cartao { flex-direction: column; }
+  .ga-imagem { flex: none; max-width: none; min-height: 0; aspect-ratio: 5 / 2; }
+  .ga-corpo { padding: 0.9rem 1rem 1.1rem; gap: 0.3rem; }
+  .ga-titulo { font-size: 1.02rem; }
+  .ga-texto { font-size: 0.9rem; }
+  .ga-botao { padding: 0.5rem 1rem; font-size: 0.86rem; }
+}
+
+/* ---- a Plataforma: Guia › Publicidade ---- */
+.gan { display: flex; flex-direction: column; gap: 1rem; }
+.gan-topo { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
+.gan-topo h2 { margin: 0; font-size: 1.3rem; }
+.gan-topo p { margin: 0.2rem 0 0; font-size: 0.92rem; max-width: 640px; }
+.gan-numeros { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.8rem; }
+.gan-numeros > div { border: 1px solid var(--fio); border-radius: 14px; background: #fff; padding: 0.85rem 1rem; display: flex; flex-direction: column; gap: 0.1rem; min-width: 0; }
+.gan-numeros small { font-size: 0.78rem; color: var(--texto-3); }
+.gan-numeros strong { font-size: 1.5rem; letter-spacing: -0.02em; }
+.gan-lista { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.8rem; }
+.gan-item { border: 1px solid var(--fio); border-radius: 16px; background: #fff; padding: 1rem; display: grid; grid-template-columns: 132px minmax(0, 1fr) auto; gap: 1rem; align-items: start; }
+.gan-item.fora { background: #fbfafc; }
+.gan-mini { width: 132px; aspect-ratio: 4 / 3; border-radius: 12px; background: #f6eef4; overflow: hidden; display: grid; place-items: center; color: var(--texto-3); }
+.gan-mini img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.gan-info { min-width: 0; display: flex; flex-direction: column; gap: 0.3rem; }
+.gan-info h3 { margin: 0; font-size: 1.02rem; line-height: 1.25; overflow-wrap: anywhere; }
+.gan-linha { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; font-size: 0.85rem; color: var(--texto-2); }
+.gan-linha svg { flex-shrink: 0; color: var(--texto-3); }
+.gan-linha a { color: var(--rosa); overflow-wrap: anywhere; }
+.gan-contas { display: flex; gap: 1.2rem; flex-wrap: wrap; margin-top: 0.3rem; }
+.gan-contas div { display: flex; flex-direction: column; }
+.gan-contas small { font-size: 0.74rem; color: var(--texto-3); }
+.gan-contas strong { font-size: 1.05rem; }
+.gan-acoes { display: flex; flex-direction: column; gap: 0.4rem; align-items: stretch; }
+.gan-acoes .btn { display: inline-flex; align-items: center; justify-content: center; gap: 0.35rem; white-space: nowrap; }
+.gan-vazio { border: 1px dashed var(--fio); border-radius: 16px; padding: 2.2rem 1.2rem; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 0.6rem; color: var(--texto-2); }
+.gan-vazio strong { font-size: 1.05rem; color: var(--texto); }
+.gan-nota { margin: 0; font-size: 0.84rem; color: var(--texto-2); }
+
+/* o formulário, com a prévia ao lado */
+.gan-form { max-width: 1040px; width: 100%; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 0.95fr); gap: 1.4rem; align-items: start; max-height: 92vh; overflow: auto; }
+.gan-campos { display: flex; flex-direction: column; gap: 0.8rem; min-width: 0; }
+.gan-campos h3 { margin: 0; font-size: 1.2rem; }
+.gan-campos label, .gan-grupo { display: flex; flex-direction: column; gap: 0.3rem; font-size: 0.82rem; font-weight: 600; color: var(--texto-2); }
+.gan-campos label > span.gan-conta, .gan-grupo > small { font-weight: 400; font-size: 0.76rem; color: var(--texto-3); }
+.gan-campos input[type="text"], .gan-campos input[type="url"], .gan-campos input[type="date"], .gan-campos textarea, .gan-campos select { font: inherit; font-weight: 400; padding: 0.6rem 0.75rem; border: 1px solid var(--fio); border-radius: 10px; color: var(--texto); background: #fff; min-width: 0; }
+.gan-campos textarea { resize: vertical; min-height: 64px; }
+.gan-duas { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.7rem; }
+.gan-rotulo { display: flex; align-items: baseline; justify-content: space-between; gap: 0.6rem; }
+.gan-marcas { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.gan-marcas label { flex-direction: row; align-items: center; gap: 0.35rem; font-weight: 500; font-size: 0.84rem; color: var(--texto); border: 1px solid var(--fio); border-radius: 999px; padding: 0.3rem 0.75rem; cursor: pointer; background: #fff; }
+.gan-marcas label:has(input:checked) { background: #fff0f5; border-color: #ffc2d8; color: var(--rosa); font-weight: 600; }
+.gan-marcas input { accent-color: var(--rosa); margin: 0; }
+.gan-posicoes { display: flex; flex-direction: column; gap: 0.4rem; }
+.gan-posicoes label { flex-direction: row; align-items: flex-start; gap: 0.55rem; font-weight: 500; color: var(--texto); border: 1px solid var(--fio); border-radius: 12px; padding: 0.6rem 0.75rem; cursor: pointer; }
+.gan-posicoes label small { display: block; font-weight: 400; color: var(--texto-3); font-size: 0.78rem; }
+.gan-posicoes input { accent-color: var(--rosa); margin-top: 0.2rem; }
+.gan-arquivo { display: flex; align-items: center; gap: 0.7rem; flex-wrap: wrap; }
+.gan-arquivo .gan-mini { width: 96px; }
+.gan-previa { position: sticky; top: 0; display: flex; flex-direction: column; gap: 0.7rem; min-width: 0; }
+.gan-previa h4 { margin: 0; font-size: 0.82rem; font-weight: 600; color: var(--texto-2); }
+.gan-previa-fundo { border-radius: 16px; background: linear-gradient(160deg, #fff 0%, #fff7fa 60%, #f8f0fc 100%); border: 1px solid var(--fio); padding: 1rem; font-family: Poppins, system-ui, sans-serif; }
+.gan-previa-fundo.celular { max-width: 330px; }
+.gan-previa-fundo.celular .ga-cartao { flex-direction: column; }
+.gan-previa-fundo.celular .ga-imagem { flex: none; max-width: none; min-height: 0; aspect-ratio: 5 / 2; }
+.gan-previa-fundo.celular .ga-titulo { font-size: 1.02rem; }
+.gan-previa-fundo.celular .ga-corpo { padding: 0.9rem 1rem 1.1rem; }
+.gan-acoes-form { display: flex; justify-content: flex-end; gap: 0.6rem; margin-top: 0.4rem; }
+@media (max-width: 900px) {
+  .gan-numeros { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .gan-item { grid-template-columns: 96px minmax(0, 1fr); }
+  .gan-item .gan-mini { width: 96px; }
+  .gan-acoes { grid-column: 1 / -1; flex-direction: row; flex-wrap: wrap; }
+  .gan-form { grid-template-columns: minmax(0, 1fr); }
+  .gan-previa { position: static; }
+}

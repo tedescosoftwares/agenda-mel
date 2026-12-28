@@ -1,0 +1,51 @@
+import { useEffect, useRef, useState } from 'react'
+import { ArrowUpRight } from 'lucide-react'
+import { ANUNCIOS_NO_GUIA, carregarAnuncios, anuncioDaVez, contarAnuncio } from '../../lib/guiaAnuncios'
+import '../../guia-anuncios.css'
+
+// O cartão do anúncio, do jeito que aparece no guia e na prévia da Plataforma. A palavra "Publicidade" vai sempre,
+// com o nome de quem anuncia. O link abre em outra aba e é marcado como patrocinado para o buscador.
+export function CartaoAnuncio({ anuncio: a, posicao = 'lista', previa = false, onClick }) {
+  return (
+    <a className={'ga-cartao ga-' + posicao + (a.imagem ? '' : ' ga-sem-imagem')} href={previa ? undefined : a.link} target="_blank" rel="sponsored nofollow noopener noreferrer" onClick={onClick} data-teste="ga-cartao">
+      {a.imagem && <span className="ga-imagem"><img src={a.imagem} alt="" loading="lazy" decoding="async" /></span>}
+      <span className="ga-corpo">
+        <span className="ga-selo">Publicidade<span> · {a.anunciante || 'Anunciante'}</span></span>
+        <strong className="ga-titulo">{a.titulo || 'O título do anúncio'}</strong>
+        {a.texto && <span className="ga-texto">{a.texto}</span>}
+        <span className="ga-botao">{a.botao || 'Saiba mais'} <ArrowUpRight size={15} aria-hidden="true" /></span>
+      </span>
+    </a>
+  )
+}
+
+// O espaço numa página do guia. Sem anúncio no ar para aquela cidade, categoria e posição, não ocupa lugar nenhum.
+// Conta "viu" quando metade do cartão fica um segundo na tela, e "clicou" no toque.
+//   embrulho: a classe do elemento em volta ('ga-faixa' ocupa a linha inteira da grade de salões)
+export default function Publicidade({ cidade, categoria, posicao = 'lista', embrulho = 'ga-faixa' }) {
+  const [anuncio, setAnuncio] = useState(null)
+  const ref = useRef(null)
+  useEffect(() => {
+    if (!ANUNCIOS_NO_GUIA) return undefined
+    let vivo = true
+    carregarAnuncios(cidade, categoria, posicao).then((l) => { if (vivo) setAnuncio(anuncioDaVez(l)) })
+    return () => { vivo = false }
+  }, [cidade, categoria, posicao])
+  useEffect(() => {
+    const el = ref.current
+    if (!anuncio || !el || typeof IntersectionObserver === 'undefined') return undefined
+    let t = null
+    const olho = new IntersectionObserver(([e]) => {
+      clearTimeout(t)
+      if (e.isIntersecting) t = setTimeout(() => { contarAnuncio(anuncio.id, 'visto'); olho.disconnect() }, 1000)
+    }, { threshold: 0.5 })
+    olho.observe(el)
+    return () => { clearTimeout(t); olho.disconnect() }
+  }, [anuncio])
+  if (!ANUNCIOS_NO_GUIA || !anuncio) return null
+  return (
+    <aside className={embrulho} ref={ref} aria-label="Publicidade" data-sem-convite>
+      <CartaoAnuncio anuncio={anuncio} posicao={posicao} onClick={() => contarAnuncio(anuncio.id, 'clique')} />
+    </aside>
+  )
+}

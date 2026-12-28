@@ -6,6 +6,7 @@ import { categoriaDoGuia, rotaDaCidade, rotaDaCategoria, semAcento } from '../..
 import { rotuloDoHorario, paginaDaColecao, linksDasPaginas } from '../../lib/guiaColecoes'
 import { seoDaColecao, jsonLdDaColecao, trilhaDaColecao } from '../../lib/guiaSeo'
 import { carregarColecao } from '../../lib/guiaColecoesPublico'
+import { comPublicidade } from '../../components/guia/comPublicidade'
 import { aoClicarNaPagina } from '../../lib/eventos'
 import { useVisita } from '../../lib/useVisita'
 import { PeSite, useRevelar } from '../../components/site/Pecas'
@@ -192,7 +193,7 @@ function Colecao({ m, pm }) {
 
           {filtrados.length ? (
             <div className={'gd-cartoes gd-cartoes-lista' + (m.tipo === 'horario' ? ' gd-col-cartoes-hora' : '')}>
-              {comFaixaInsta(visiveis.map((c) => <CartaoLugar key={c.slug} lugar={c} cidadeSlug={m.cidade_slug} cidade={m.cidade} />), m.cidade)}
+              {comPublicidade(comFaixaInsta(visiveis.map((c) => <CartaoLugar key={c.slug} lugar={c} cidadeSlug={m.cidade_slug} cidade={m.cidade} />), m.cidade), { cidade: m.cidade_slug, categoria: filtro || null })}
             </div>
           ) : (
             <div className="gd-vazio">

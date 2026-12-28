@@ -1,0 +1,179 @@
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { Megaphone, Plus, Pencil, Pause, Play, Trash2, ImagePlus, MapPin, CalendarDays, Link2, LayoutList, Eye } from 'lucide-react'
+import Portal from '../../Portal'
+import { supabase } from '../../../lib/supabase'
+import { useDialogo } from '../../../context/DialogoContext'
+import { Pilula } from '../Pecas'
+import { CartaoAnuncio } from '../../guia/Publicidade'
+import { POSICOES, LIMITES, situacaoDoAnuncio, taxaDeClique, enderecoCurto } from '../../../lib/guiaAnuncios'
+import { GUIA_CATEGORIAS } from '../../../lib/guia'
+import { carregarCidades } from '../../../lib/guiaPublico'
+import '../../../guia-anuncios.css'
+
+const SEM_BANCO = 'Não deu certo. Se a migração 444 ainda não foi aplicada, rode a opção B.'
+const dia = (d) => (d ? new Date(String(d).slice(0, 10) + 'T12:00').toLocaleDateString('pt-BR') : '')
+const n = (v) => Number(v ?? 0).toLocaleString('pt-BR')
+const hojeISO = () => { const d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10) }
+const NOVO = { id: null, anunciante: '', titulo: '', texto: '', imagem: '', link: 'https://', botao: 'Saiba mais', cidades: null, categorias: null, posicoes: ['lista', 'salao'], inicio: '', fim: '', ativo: true }
+
+// Plataforma › Guia › Publicidade (5.133.0, migração 444): os anúncios que aparecem nas páginas do guia.
+// A lista mostra o que está no ar, o que vem e o que já passou, com quantas pessoas viram e clicaram.
+export default function Anuncios() {
+  const { confirmar, avisar } = useDialogo()
+  const [lista, setLista] = useState(null)
+  const [erro, setErro] = useState('')
+  const [edita, setEdita] = useState(null)
+  const [cidades, setCidades] = useState([])
+
+  const carregar = useCallback(() => supabase.rpc('plataforma_guia_anuncios').then(({ data, error }) => { setErro(error ? SEM_BANCO : ''); setLista(error ? [] : data ?? []) }, () => { setErro(SEM_BANCO); setLista([]) }), [])
+  useEffect(() => { carregar(); carregarCidades().then((c) => setCidades(c ?? []), () => {}) }, [carregar])
+
+  const nomeDaCidade = useMemo(() => Object.fromEntries(cidades.map((c) => [c.cidade_slug, c.cidade])), [cidades])
+  const noAr = (lista ?? []).filter((a) => a.situacao === 'no_ar')
+  const soma = (k) => (lista ?? []).reduce((t, a) => t + Number(a[k] ?? 0), 0)
+  const onde = (a) => `${a.cidades?.length ? a.cidades.map((c) => nomeDaCidade[c] ?? c).join(', ') : 'Todas as cidades'} · ${a.categorias?.length ? a.categorias.map((c) => GUIA_CATEGORIAS.find((k) => k.slug === c)?.rotulo ?? c).join(', ') : 'todas as categorias'}`
+  const lugares = (a) => POSICOES.filter(([k]) => a.posicoes?.includes(k)).map(([, r]) => r.toLowerCase()).join(' e ')
+
+  async function ligar(a) {
+    const liga = !a.ativo
+    if (!liga && !(await confirmar({ titulo: 'Pausar este anúncio?', texto: 'Ele sai das páginas do guia agora. Os números ficam guardados e dá para retomar depois.', ok: 'Pausar' }))) return
+    const { data, error } = await supabase.rpc('plataforma_guia_anuncio_ligar', { id_: a.id, ligado: liga })
+    if (error || !data?.ok) return avisar({ titulo: 'Não deu certo', texto: SEM_BANCO })
+    carregar()
+  }
+  async function apagar(a) {
+    if (!(await confirmar({ titulo: 'Apagar este anúncio?', texto: `"${a.titulo}" some das páginas e os números dele (${n(a.vistas)} pessoas viram, ${n(a.cliques)} clicaram) são apagados junto. Se for só para tirar do ar, prefira pausar.`, ok: 'Apagar', perigo: true }))) return
+    const { data, error } = await supabase.rpc('plataforma_guia_anuncio_apagar', { id_: a.id })
+    if (error || !data?.ok) return avisar({ titulo: 'Não deu certo', texto: SEM_BANCO })
+    carregar()
+  }
+
+  return (
+    <div className="gan">
+      <div className="gan-topo">
+        <div><h2>Publicidade no guia</h2><p className="muted">Os anúncios aparecem nas páginas do guia de salões, sempre com a palavra "Publicidade" e o nome de quem anuncia. Você escolhe a cidade, a categoria, o lugar na página e o período.</p></div>
+        <button type="button" className="btn btn-primary" onClick={() => setEdita({ ...NOVO, inicio: hojeISO() })} data-teste="gan-novo"><Plus size={16} /> Novo anúncio</button>
+      </div>
+      {erro && <div className="alert alert-error">{erro}</div>}
+
+      <div className="gan-numeros">
+        <div><small>No ar agora</small><strong>{lista ? noAr.length : '…'}</strong></div>
+        <div><small>Pessoas que viram, nos últimos 7 dias</small><strong>{lista ? n(soma('vistas_7')) : '…'}</strong></div>
+        <div><small>Cliques nos últimos 7 dias</small><strong>{lista ? n(soma('cliques_7')) : '…'}</strong></div>
+        <div><small>Taxa de clique em 7 dias</small><strong>{lista ? taxaDeClique(soma('vistas_7'), soma('cliques_7')) : '…'}</strong></div>
+      </div>
+
+      {lista && lista.length === 0 && !erro && <div className="gan-vazio"><Megaphone size={28} /><strong>Nenhum anúncio cadastrado</strong><span>Enquanto não houver anúncio no ar, o espaço não aparece nas páginas: não fica buraco.</span><button type="button" className="btn btn-primary" onClick={() => setEdita({ ...NOVO, inicio: hojeISO() })}><Plus size={16} /> Cadastrar o primeiro</button></div>}
+
+      <ul className="gan-lista">
+        {(lista ?? []).map((a) => { const [rot, tom] = situacaoDoAnuncio(a.situacao); return (
+          <li key={a.id} className={'gan-item' + (a.situacao === 'no_ar' ? '' : ' fora')} data-teste="gan-item">
+            <span className="gan-mini">{a.imagem ? <img src={a.imagem} alt="" loading="lazy" /> : <Megaphone size={22} />}</span>
+            <div className="gan-info">
+              <div className="gan-linha"><Pilula tom={tom}>{rot}</Pilula><strong>{a.anunciante}</strong></div>
+              <h3>{a.titulo}</h3>
+              <div className="gan-linha"><CalendarDays size={14} /> {a.situacao === 'agendado' ? `começa em ${dia(a.inicio)}` : `desde ${dia(a.inicio)}`}{a.fim ? ` até ${dia(a.fim)}` : ', sem data para acabar'}</div>
+              <div className="gan-linha"><MapPin size={14} /> {onde(a)}</div>
+              <div className="gan-linha"><LayoutList size={14} /> {lugares(a)}</div>
+              <div className="gan-linha"><Link2 size={14} /> <a href={a.link} target="_blank" rel="noreferrer">{enderecoCurto(a.link)}</a></div>
+              <div className="gan-contas">
+                <div><small>Pessoas que viram</small><strong>{n(a.vistas)}</strong></div>
+                <div><small>Clicaram</small><strong>{n(a.cliques)}</strong></div>
+                <div><small>Taxa de clique</small><strong>{taxaDeClique(a.vistas, a.cliques)}</strong></div>
+                <div><small>Últimos 7 dias</small><strong>{n(a.vistas_7)} / {n(a.cliques_7)}</strong></div>
+              </div>
+            </div>
+            <div className="gan-acoes">
+              <button type="button" className="btn btn-ghost btn-mini" onClick={() => setEdita({ ...a, inicio: String(a.inicio ?? '').slice(0, 10), fim: String(a.fim ?? '').slice(0, 10), imagem: a.imagem || '', texto: a.texto || '' })}><Pencil size={14} /> Editar</button>
+              {a.situacao !== 'encerrado' && <button type="button" className="btn btn-ghost btn-mini" onClick={() => ligar(a)}>{a.ativo ? <><Pause size={14} /> Pausar</> : <><Play size={14} /> Retomar</>}</button>}
+              <button type="button" className="btn btn-ghost btn-mini" onClick={() => apagar(a)}><Trash2 size={14} /> Apagar</button>
+            </div>
+          </li>
+        ) })}
+      </ul>
+      {lista && lista.length > 0 && <p className="gan-nota">"Pessoas que viram" conta cada pessoa uma vez por dia, quando metade do anúncio fica um segundo na tela. Robô não conta, nem quem trabalha na Plataforma. Não guardamos IP nem dado de quem viu.</p>}
+
+      {edita && <Formulario inicial={edita} cidades={cidades} onFechar={() => setEdita(null)} onSalvo={() => { setEdita(null); carregar() }} />}
+    </div>
+  )
+}
+
+function Formulario({ inicial, cidades, onFechar, onSalvo }) {
+  const [f, setF] = useState(inicial)
+  const [erro, setErro] = useState('')
+  const [indo, setIndo] = useState(false)
+  const [enviando, setEnviando] = useState(false)
+  const [previa, setPrevia] = useState('lista')
+  const p = (campo) => (e) => setF((x) => ({ ...x, [campo]: e.target.value }))
+  const alterna = (campo, valor) => setF((x) => { const atual = new Set(x[campo] ?? []); if (atual.has(valor)) atual.delete(valor); else atual.add(valor); return { ...x, [campo]: [...atual] } })
+
+  async function enviarImagem(e) {
+    const arq = e.target.files?.[0]; e.target.value = ''
+    if (!arq) return
+    if (!/^image\/(jpeg|png|webp)$/.test(arq.type)) return setErro('Use uma imagem JPG, PNG ou WebP.')
+    if (arq.size > 5 * 1024 * 1024) return setErro('A imagem passa de 5 MB. Diminua e tente de novo.')
+    setErro(''); setEnviando(true)
+    try {
+      const caminho = `anuncios/${crypto.randomUUID()}.${arq.type === 'image/png' ? 'png' : arq.type === 'image/webp' ? 'webp' : 'jpg'}`
+      const { error } = await supabase.storage.from('guia').upload(caminho, arq, { contentType: arq.type, cacheControl: '31536000', upsert: false })
+      if (error) throw error
+      setF((x) => ({ ...x, imagem: supabase.storage.from('guia').getPublicUrl(caminho).data.publicUrl }))
+    } catch { setErro('Não deu para enviar a imagem. Tente de novo.') }
+    setEnviando(false)
+  }
+  async function salvar(e) {
+    e.preventDefault(); setErro(''); setIndo(true)
+    const dados = { anunciante: f.anunciante, titulo: f.titulo, texto: f.texto, imagem: f.imagem, link: f.link, botao: f.botao, cidades: f.cidades ?? [], categorias: f.categorias ?? [], posicoes: f.posicoes, inicio: f.inicio, fim: f.fim, ativo: f.ativo }
+    const { data, error } = await supabase.rpc('plataforma_guia_anuncio_salvar', { id_: f.id, dados })
+    setIndo(false)
+    if (error) return setErro(SEM_BANCO)
+    if (!data?.ok) return setErro(data?.motivo || 'Não foi possível salvar.')
+    onSalvo()
+  }
+  const conta = (campo) => <span className="gan-conta">{String(f[campo] ?? '').length} de {LIMITES[campo]}</span>
+
+  return (
+    <Portal><div className="modal-fundo plat-modal-fundo" onClick={onFechar}>
+      <form className="modal-caixa plat-modal gan-form" onClick={(e) => e.stopPropagation()} onSubmit={salvar} role="dialog" aria-modal="true" aria-label={f.id ? 'Editar anúncio' : 'Novo anúncio'}>
+        <div className="gan-campos">
+          <h3>{f.id ? 'Editar anúncio' : 'Novo anúncio'}</h3>
+          <label><span className="gan-rotulo">Quem anuncia {conta('anunciante')}</span><input type="text" value={f.anunciante} onChange={p('anunciante')} maxLength={LIMITES.anunciante} placeholder="Nome da marca ou da loja" autoFocus data-teste="gan-anunciante" /></label>
+          <label><span className="gan-rotulo">Título {conta('titulo')}</span><input type="text" value={f.titulo} onChange={p('titulo')} maxLength={LIMITES.titulo} placeholder="O que a pessoa lê primeiro" data-teste="gan-titulo" /></label>
+          <label><span className="gan-rotulo">Texto (opcional) {conta('texto')}</span><textarea value={f.texto} onChange={p('texto')} maxLength={LIMITES.texto} placeholder="Uma ou duas frases" data-teste="gan-texto" /></label>
+          <div className="gan-duas">
+            <label>Link do anunciante<input type="url" value={f.link} onChange={p('link')} placeholder="https://" data-teste="gan-link" /></label>
+            <label><span className="gan-rotulo">Texto do botão {conta('botao')}</span><input type="text" value={f.botao} onChange={p('botao')} maxLength={LIMITES.botao} /></label>
+          </div>
+          <div className="gan-grupo">Imagem (opcional)<small>Deitada, de preferência 1200 × 675. JPG, PNG ou WebP, até 5 MB.</small>
+            <div className="gan-arquivo">
+              <span className="gan-mini">{f.imagem ? <img src={f.imagem} alt="" /> : <ImagePlus size={22} />}</span>
+              <label className="btn btn-ghost btn-mini">{enviando ? 'Enviando…' : f.imagem ? 'Trocar imagem' : 'Escolher imagem'}<input type="file" accept="image/jpeg,image/png,image/webp" hidden onChange={enviarImagem} disabled={enviando} /></label>
+              {f.imagem && <button type="button" className="plat-link" onClick={() => setF((x) => ({ ...x, imagem: '' }))}>Tirar</button>}
+            </div>
+          </div>
+          <div className="gan-grupo">Onde na página
+            <div className="gan-posicoes">{POSICOES.map(([k, r, d]) => <label key={k}><input type="checkbox" checked={f.posicoes.includes(k)} onChange={() => alterna('posicoes', k)} /><span>{r}<small>{d}</small></span></label>)}</div>
+          </div>
+          <div className="gan-grupo">Cidades<small>Sem nenhuma marcada, aparece em todas.</small>
+            <div className="gan-marcas">{cidades.length === 0 ? <small>As cidades do guia não carregaram.</small> : cidades.map((c) => <label key={c.cidade_slug}><input type="checkbox" checked={(f.cidades ?? []).includes(c.cidade_slug)} onChange={() => alterna('cidades', c.cidade_slug)} />{c.cidade}</label>)}</div>
+          </div>
+          <div className="gan-grupo">Categorias<small>Sem nenhuma marcada, aparece em todas. Marcando uma, o anúncio só entra nas páginas dela e nas dos salões dela.</small>
+            <div className="gan-marcas">{GUIA_CATEGORIAS.map((c) => <label key={c.slug}><input type="checkbox" checked={(f.categorias ?? []).includes(c.slug)} onChange={() => alterna('categorias', c.slug)} />{c.rotulo}</label>)}</div>
+          </div>
+          <div className="gan-duas">
+            <label>Começa em<input type="date" value={f.inicio} onChange={p('inicio')} /></label>
+            <label>Termina em (opcional)<input type="date" value={f.fim} onChange={p('fim')} min={f.inicio || undefined} /></label>
+          </div>
+          {erro && <div className="alert alert-error">{erro}</div>}
+          <div className="gan-acoes-form"><button type="button" className="btn btn-ghost" onClick={onFechar}>Voltar</button><button className="btn btn-primary" disabled={indo || enviando || !f.posicoes.length} data-teste="gan-salvar">{indo ? 'Salvando…' : f.id ? 'Salvar' : 'Cadastrar anúncio'}</button></div>
+        </div>
+        <div className="gan-previa">
+          <h4><Eye size={14} /> Como vai aparecer</h4>
+          <div className="plat-chips">{[['lista', 'No computador'], ['celular', 'No celular']].map(([k, r]) => <button type="button" key={k} className={'plat-chip' + (previa === k ? ' ativo' : '')} onClick={() => setPrevia(k)}>{r}</button>)}</div>
+          <div className={'gan-previa-fundo' + (previa === 'celular' ? ' celular' : '')}><CartaoAnuncio anuncio={f} previa /></div>
+          <p className="gan-nota">O link abre em outra aba e vai marcado como patrocinado para o Google. A palavra "Publicidade" não sai.</p>
+        </div>
+      </form>
+    </div></Portal>
+  )
+}

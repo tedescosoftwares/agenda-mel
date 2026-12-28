@@ -1,4 +1,5 @@
 import { createElement, useEffect, useRef, useState } from 'react'
+import Publicidade from './Publicidade'
 import { Link, useNavigate } from 'react-router-dom'
 import {
   MapPin, Clock, Phone, MessageCircle, Globe, Navigation, Share2, Check, Award, CalendarCheck, Info, ChevronDown,
@@ -441,6 +442,9 @@ export default function PaginaDoLugar({ lugar, conteudo, vizinhos = [], mesmaCat
             </div>
           </div>
         </section>
+
+        {/* ---- 5.133.0: o espaço publicitário do guia; sem anúncio no ar não ocupa lugar ---- */}
+        {!previa && <Publicidade cidade={l.cidade_slug} categoria={l.categoria} posicao="salao" embrulho="gd-wrap ga-secao" />}
 
         {/* ---- a dona (3.47): logo depois do conteúdo, com o endereço próprio que ela leva ao entrar na MIMO ---- */}
         {!naMimo && (

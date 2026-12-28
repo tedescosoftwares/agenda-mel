@@ -144,7 +144,7 @@ function Formulario({ inicial, cidades, onFechar, onSalvo }) {
             <label>Link do anunciante<input type="url" value={f.link} onChange={p('link')} placeholder="https://" data-teste="gan-link" /></label>
             <label><span className="gan-rotulo">Texto do botão {conta('botao')}</span><input type="text" value={f.botao} onChange={p('botao')} maxLength={LIMITES.botao} /></label>
           </div>
-          <div className="gan-grupo">Imagem (opcional)<small>Deitada, de preferência 1200 × 675. JPG, PNG ou WebP, até 5 MB.</small>
+          <div className="gan-grupo">Imagem (opcional)<small>JPG, PNG ou WebP, até 5 MB. No celular e na página do salão ela aparece pequena e quadrada, cortada pelo meio: deixe o assunto no centro.</small>
             <div className="gan-arquivo">
               <span className="gan-mini">{f.imagem ? <img src={f.imagem} alt="" /> : <ImagePlus size={22} />}</span>
               <label className="btn btn-ghost btn-mini">{enviando ? 'Enviando…' : f.imagem ? 'Trocar imagem' : 'Escolher imagem'}<input type="file" accept="image/jpeg,image/png,image/webp" hidden onChange={enviarImagem} disabled={enviando} /></label>
@@ -169,8 +169,8 @@ function Formulario({ inicial, cidades, onFechar, onSalvo }) {
         </div>
         <div className="gan-previa">
           <h4><Eye size={14} /> Como vai aparecer</h4>
-          <div className="plat-chips">{[['lista', 'No computador'], ['celular', 'No celular']].map(([k, r]) => <button type="button" key={k} className={'plat-chip' + (previa === k ? ' ativo' : '')} onClick={() => setPrevia(k)}>{r}</button>)}</div>
-          <div className={'gan-previa-fundo' + (previa === 'celular' ? ' celular' : '')}><CartaoAnuncio anuncio={f} previa /></div>
+          <div className="plat-chips">{[['lista', 'Na lista, no computador'], ['salao', 'Na página do salão'], ['celular', 'No celular']].map(([k, r]) => <button type="button" key={k} className={'plat-chip' + (previa === k ? ' ativo' : '')} onClick={() => setPrevia(k)}>{r}</button>)}</div>
+          <div className={'gan-previa-fundo' + (previa === 'celular' ? ' celular' : '')}><CartaoAnuncio anuncio={f} posicao={previa === 'salao' ? 'salao' : 'lista'} previa /></div>
           <p className="gan-nota">O link abre em outra aba e vai marcado como patrocinado para o Google. A palavra "Publicidade" não sai.</p>
         </div>
       </form>

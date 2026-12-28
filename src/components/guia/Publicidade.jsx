@@ -3,7 +3,8 @@ import { ArrowUpRight } from 'lucide-react'
 import { ANUNCIOS_NO_GUIA, carregarAnuncios, anuncioDaVez, contarAnuncio } from '../../lib/guiaAnuncios'
 import '../../guia-anuncios.css'
 
-// O cartão do anúncio, do jeito que aparece no guia e na prévia da Plataforma. A palavra "Publicidade" vai sempre,
+// O cartão do anúncio, do jeito que aparece no guia e na prévia da Plataforma. Dois formatos: a faixa (na lista, no
+// computador) e o compacto, com foto pequena (na página do salão sempre, e na lista quando a tela é de celular). A palavra "Publicidade" vai sempre,
 // com o nome de quem anuncia. O link abre em outra aba e é marcado como patrocinado para o buscador.
 export function CartaoAnuncio({ anuncio: a, posicao = 'lista', previa = false, onClick }) {
   return (
@@ -13,7 +14,7 @@ export function CartaoAnuncio({ anuncio: a, posicao = 'lista', previa = false, o
         <span className="ga-selo">Publicidade<span> · {a.anunciante || 'Anunciante'}</span></span>
         <strong className="ga-titulo">{a.titulo || 'O título do anúncio'}</strong>
         {a.texto && <span className="ga-texto">{a.texto}</span>}
-        <span className="ga-botao">{a.botao || 'Saiba mais'} <ArrowUpRight size={15} aria-hidden="true" /></span>
+        <span className="ga-botao"><span className="ga-botao-txt">{a.botao || 'Saiba mais'}</span> <ArrowUpRight size={15} aria-hidden="true" /></span>
       </span>
     </a>
   )

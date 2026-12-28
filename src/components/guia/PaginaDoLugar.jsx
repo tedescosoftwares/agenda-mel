@@ -238,6 +238,9 @@ export default function PaginaDoLugar({ lugar, conteudo, vizinhos = [], mesmaCat
                 : <b key={rota} aria-current="page">{nome}</b>)}
             </nav>
 
+            {/* ---- 5.133.2: o espaço publicitário no alto da página, à vista de quem abre (compacto: foto pequena, título e seta); sem anúncio no ar não ocupa lugar ---- */}
+            {!previa && <Publicidade cidade={l.cidade_slug} categoria={l.categoria} posicao="salao" embrulho="ga-acima" />}
+
             <div className="gd-heroi-grade">
               <div className="gd-heroi-texto">
                 <div className="gd-selos">
@@ -282,9 +285,6 @@ export default function PaginaDoLugar({ lugar, conteudo, vizinhos = [], mesmaCat
             </div>
           </div>
         </section>
-
-        {/* ---- 5.133.1: o espaço publicitário logo depois do topo, onde é visto (antes ficava no fim da página); sem anúncio no ar não ocupa lugar ---- */}
-        {!previa && <Publicidade cidade={l.cidade_slug} categoria={l.categoria} posicao="salao" embrulho="gd-wrap ga-topo" />}
 
         {/* ---- as fotos (3.14) ---- */}
         {fotos.length > 1 && (

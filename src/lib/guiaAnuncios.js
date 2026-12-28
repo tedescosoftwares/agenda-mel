@@ -6,7 +6,7 @@ import { podeContar } from './eventos'
 // Aprovado em 5.133.0: a aba Publicidade aparece na Plataforma e o espaço entra no guia quando há anúncio no ar.
 export const ANUNCIOS_NO_GUIA = true
 
-export const POSICOES = [['lista', 'Na lista de salões', 'Uma faixa entre os salões da cidade, da categoria e das coleções.'], ['salao', 'Na página do salão', 'Um cartão logo depois do topo da página, antes das fotos e do texto.']]
+export const POSICOES = [['lista', 'Na lista de salões', 'Uma faixa entre os salões da cidade, da categoria e das coleções.'], ['salao', 'Na página do salão', 'Uma faixa pequena no alto da página, acima do nome do salão.']]
 export const LIMITES = { anunciante: 80, titulo: 70, texto: 160, botao: 26 }
 
 // os anúncios no ar para uma página; uma ida ao banco por cidade, categoria e posição enquanto a aba está aberta

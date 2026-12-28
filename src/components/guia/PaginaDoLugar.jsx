@@ -239,7 +239,7 @@ export default function PaginaDoLugar({ lugar, conteudo, vizinhos = [], mesmaCat
             </nav>
 
             {/* ---- 5.133.2: o espaço publicitário no alto da página, à vista de quem abre (compacto: foto pequena, título e seta); sem anúncio no ar não ocupa lugar ---- */}
-            {!previa && <Publicidade cidade={l.cidade_slug} categoria={l.categoria} posicao="salao" embrulho="ga-acima" grudar />}
+            {!previa && <Publicidade cidade={l.cidade_slug} categoria={l.categoria} posicao="salao" embrulho="ga-acima" grudar="topo" />}
 
             <div className="gd-heroi-grade">
               <div className="gd-heroi-texto">

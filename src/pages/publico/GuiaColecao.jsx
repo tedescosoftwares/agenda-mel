@@ -150,7 +150,7 @@ function Colecao({ m, pm }) {
         <div className="gd-wrap">
           <Migalhas trilha={trilhaDaColecao(pm)} />
           {/* 5.133.3: o anúncio no alto da página; os outros dois lugares ficam na lista */}
-          <Publicidade cidade={m.cidade_slug} categoria={filtro || null} compacto embrulho="ga-acima" />
+          <Publicidade cidade={m.cidade_slug} categoria={filtro || null} compacto embrulho="ga-acima" grudar="base" />
           <div className="gd-col-heroi">
             <span className="ld-kicker">{kicker}</span>
             <Titulo texto={pm.h1} destaque={pm.destaque} />

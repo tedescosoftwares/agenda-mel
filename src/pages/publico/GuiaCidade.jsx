@@ -281,7 +281,7 @@ function Cidade({ dados }) {
         <div className="gd-wrap">
           <Migalhas trilha={trilha} />
           {/* 5.133.3: o anúncio no alto da página, à vista de quem abre; os outros dois lugares ficam na lista */}
-          <Publicidade cidade={cslug} categoria={categoria} compacto embrulho="ga-acima" />
+          <Publicidade cidade={cslug} categoria={categoria} compacto embrulho="ga-acima" grudar="base" />
           <div className="gd-cidade-grade">
             <div>
               <span className="ld-kicker">{cat ? `Guia de salões · ${cidade}` : `Guia de salões · ${dados.uf || 'SP'}`}</span>

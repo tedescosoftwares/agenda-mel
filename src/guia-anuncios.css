@@ -1,59 +1,69 @@
-/* O espaço publicitário do guia (5.133.0): o cartão público e a tela da Plataforma. */
+/* O espaço publicitário do guia: o cartão público (5.133.6: com destaque) e a tela da Plataforma. */
 
-/* ---- o cartão, no guia ---- */
-.ga-faixa { grid-column: 1 / -1; }
-.ga-secao { padding: 0 0 2.4rem; }
-.ga-fim { margin-top: 1.4rem; }   /* logo depois de uma lista curta */
-.ga-entre { padding-top: 1.6rem; padding-bottom: 1.6rem; }   /* entre duas seções, mais abaixo na página */
-.ga-cartao { display: flex; align-items: stretch; gap: 0; border: 1px solid #ecdfe8; border-radius: 20px; background: #fff; overflow: hidden; text-decoration: none; color: #2a0b37; box-shadow: 0 6px 20px rgba(42, 11, 55, 0.06); transition: transform 0.18s ease, box-shadow 0.18s ease; min-width: 0; }
-.ga-cartao[href]:hover { transform: translateY(-2px); box-shadow: 0 12px 28px rgba(42, 11, 55, 0.1); }
-.ga-imagem { flex: 0 0 34%; max-width: 320px; min-height: 150px; background: #f6eef4; display: block; }
+/* ---- onde o cartão entra ---- */
+.ga-faixa { grid-column: 1 / -1; }                                  /* dentro da grade de salões: a linha inteira */
+.ga-acima { margin: 0.2rem 0 1.2rem; }                              /* no alto da página, depois das migalhas */
+.ga-fim { margin-top: 1.4rem; }                                     /* logo depois de uma lista curta */
+.ga-entre { padding-top: 1.6rem; padding-bottom: 1.6rem; }          /* entre duas seções, mais abaixo na página */
+
+/* ---- o cartão: contorno em degradê e fundo rosado da marca, para não passar apagado ---- */
+.ga-cartao { position: relative; display: flex; min-width: 0; overflow: hidden; text-decoration: none; color: #2a0b37; font-family: Poppins, system-ui, sans-serif;
+  border: 2px solid transparent; border-radius: 22px;
+  background: linear-gradient(135deg, #fff5fa 0%, #fdf2ff 100%) padding-box, linear-gradient(120deg, #ff2d7a 0%, #c13bd6 55%, #8b3dff 100%) border-box;
+  box-shadow: 0 10px 28px rgba(255, 45, 122, 0.17), 0 2px 6px rgba(42, 11, 55, 0.06); transition: transform 0.18s ease, box-shadow 0.18s ease; }
+.ga-cartao[href]:hover { transform: translateY(-2px); box-shadow: 0 16px 36px rgba(255, 45, 122, 0.24), 0 3px 8px rgba(42, 11, 55, 0.08); }
+.ga-imagem { flex: none; display: block; overflow: hidden; background: #f6eef4; }
 .ga-imagem img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.ga-corpo { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 0.4rem; padding: 1.1rem 1.4rem; }
-.ga-selo { font-size: 0.72rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: #6b5a74; background: #f3edf5; border-radius: 6px; padding: 0.2rem 0.5rem; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ga-selo span { font-weight: 500; letter-spacing: 0; text-transform: none; }
-.ga-titulo { font-size: 1.2rem; line-height: 1.22; font-weight: 600; letter-spacing: -0.015em; overflow-wrap: anywhere; }
-.ga-texto { font-size: 0.95rem; line-height: 1.45; color: #5c4b66; overflow-wrap: anywhere; }
-.ga-botao { display: inline-flex; align-items: center; gap: 0.35rem; margin-top: 0.35rem; padding: 0.55rem 1.1rem; border-radius: 999px; background: #ff2d7a; color: #fff; font-weight: 600; font-size: 0.9rem; }
-.ga-sem-imagem .ga-corpo { padding: 1.2rem 1.5rem; }
-/* o compacto (5.133.2): foto pequena, selo, título em até duas linhas e a seta. Na página do salão, sempre; na lista,
-   quando a tela é de celular. Por maior que seja a foto enviada, aqui ela é um quadradinho. */
-.ga-acima { margin: 0.2rem 0 1rem; max-width: 760px; }
-.ga-salao { align-items: center; gap: 0.8rem; padding: 0.55rem 0.7rem; border-radius: 16px; box-shadow: 0 3px 12px rgba(42, 11, 55, 0.06); }
-.ga-salao .ga-imagem { flex: 0 0 64px; width: 64px; height: 64px; min-height: 0; max-width: none; border-radius: 12px; overflow: hidden; }
-.ga-salao .ga-corpo { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 0.7rem; row-gap: 0.15rem; padding: 0; }
-.ga-salao.ga-sem-imagem .ga-corpo { padding: 0.15rem 0.2rem; }
-.ga-salao .ga-selo { grid-column: 1; justify-self: start; font-size: 0.62rem; padding: 0.1rem 0.4rem; }
-.ga-salao .ga-titulo { grid-column: 1; font-size: 0.95rem; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-.ga-salao .ga-texto { grid-column: 1; font-size: 0.82rem; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.ga-salao .ga-botao { grid-column: 2; grid-row: 1 / span 3; margin: 0; padding: 0.5rem 0.95rem; font-size: 0.84rem; white-space: nowrap; }
-@media (max-width: 640px) {
-  .ga-acima { margin: 0 0 0.8rem; }
-  .ga-cartao { align-items: center; gap: 0.7rem; padding: 0.5rem 0.6rem; border-radius: 16px; box-shadow: 0 3px 12px rgba(42, 11, 55, 0.06); }
-  .ga-cartao .ga-imagem { flex: 0 0 60px; width: 60px; height: 60px; min-height: 0; max-width: none; border-radius: 12px; overflow: hidden; aspect-ratio: auto; }
-  .ga-cartao .ga-corpo { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 0.6rem; row-gap: 0.12rem; padding: 0; }
-  .ga-cartao.ga-sem-imagem .ga-corpo { padding: 0.15rem 0.2rem; }
-  .ga-cartao .ga-selo { grid-column: 1; justify-self: start; font-size: 0.6rem; padding: 0.08rem 0.38rem; }
-  .ga-cartao .ga-titulo { grid-column: 1; font-size: 0.9rem; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-  .ga-cartao .ga-texto { display: none; }
-  .ga-cartao .ga-botao { grid-column: 2; grid-row: 1 / span 2; margin: 0; width: 36px; height: 36px; padding: 0; justify-content: center; border-radius: 50%; }
-  .ga-cartao .ga-botao-txt { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-}
+.ga-corpo { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; }
+.ga-selo { display: inline-flex; align-items: center; gap: 0.45rem; max-width: 100%; min-width: 0; font-size: 0.8rem; font-weight: 600; color: #5c4b66; }
+.ga-selo b { flex: none; font-size: 0.64rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #fff; background: #2a0b37; border-radius: 6px; padding: 0.22rem 0.5rem; }
+.ga-selo span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ga-titulo { font-weight: 700; letter-spacing: -0.015em; line-height: 1.2; color: #2a0b37; overflow-wrap: anywhere; }
+.ga-texto { color: #5c4b66; line-height: 1.4; overflow-wrap: anywhere; }
+.ga-botao { display: inline-flex; align-items: center; gap: 0.35rem; border-radius: 999px; background: linear-gradient(120deg, #f0206f 0%, #ff4d8d 100%); color: #fff; font-weight: 700; white-space: nowrap; box-shadow: 0 6px 14px rgba(240, 32, 111, 0.32); }
 
-/* a tira presa (5.133.4): só no celular. Quando o anúncio do alto da página do salão sai da tela, ela desce de trás do
-   menu e fica ali enquanto a pessoa rola, como a barra "Quero marcar aqui" fica embaixo. Fina de propósito. */
-.ga-grudado { display: none; }
-@media (max-width: 640px) {
-  .ga-grudado { position: fixed; left: 0; right: 0; z-index: 44; display: flex; align-items: stretch; height: 50px; background: rgba(255, 253, 253, 0.96); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); border-bottom: 1px solid #ecdfe8; box-shadow: 0 6px 16px rgba(42, 11, 55, 0.08); font-family: Poppins, system-ui, sans-serif; transform: translateY(-110%); opacity: 0; transition: transform 0.25s ease, opacity 0.25s ease; }
-  .ga-grudado.on { transform: none; opacity: 1; }
-  .ga-grudado a { flex: 1; min-width: 0; display: flex; align-items: center; gap: 0.6rem; padding: 0 0.9rem; text-decoration: none; color: #2a0b37; }
-  .ga-grudado img { flex: none; width: 34px; height: 34px; border-radius: 9px; object-fit: cover; display: block; }
-  .ga-grudado-texto { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.2; }
-  .ga-grudado-texto small { font-size: 0.6rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: #6b5a74; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .ga-grudado-texto strong { font-size: 0.86rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .ga-grudado-seta { flex: none; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: #ff2d7a; color: #fff; }
-}
-@media (prefers-reduced-motion: reduce) { .ga-grudado { transition: none; } }
+/* a faixa: larga, com a foto ao lado */
+.ga-f-faixa { align-items: stretch; }
+.ga-f-faixa .ga-imagem { flex: 0 0 36%; max-width: 380px; min-height: 184px; }
+.ga-f-faixa .ga-corpo { gap: 0.55rem; padding: 1.5rem 1.8rem; }
+.ga-f-faixa .ga-titulo { font-size: 1.5rem; }
+.ga-f-faixa .ga-texto { font-size: 1.02rem; }
+.ga-f-faixa .ga-botao { margin-top: 0.4rem; padding: 0.75rem 1.5rem; font-size: 1rem; }
+
+/* o compacto: uma linha, no alto das páginas */
+.ga-f-compacto { align-items: center; gap: 1.1rem; padding: 0.75rem 1.1rem 0.75rem 0.75rem; }
+.ga-f-compacto.ga-sem-imagem { padding-left: 1.2rem; }
+.ga-f-compacto .ga-imagem { width: 92px; height: 92px; border-radius: 16px; }
+.ga-f-compacto .ga-corpo { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 1.4rem; row-gap: 0.25rem; }
+.ga-f-compacto .ga-selo, .ga-f-compacto .ga-titulo, .ga-f-compacto .ga-texto { grid-column: 1; }
+.ga-f-compacto .ga-selo { justify-self: start; }
+.ga-f-compacto .ga-titulo { font-size: 1.24rem; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.ga-f-compacto .ga-texto { font-size: 0.95rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ga-f-compacto .ga-botao { grid-column: 2; grid-row: 1 / span 3; padding: 0.78rem 1.5rem; font-size: 1rem; }
+
+/* o mini: o do celular. Por maior que seja a foto enviada, aqui ela é um quadrado pequeno. */
+.ga-f-mini { align-items: center; gap: 0.8rem; padding: 0.65rem 0.75rem; border-radius: 20px; }
+.ga-f-mini.ga-sem-imagem { padding-left: 0.95rem; }
+.ga-f-mini .ga-imagem { width: 86px; height: 86px; border-radius: 14px; }
+.ga-f-mini .ga-corpo { gap: 0.32rem; }
+.ga-f-mini .ga-selo { font-size: 0.74rem; }
+.ga-f-mini .ga-selo b { font-size: 0.58rem; padding: 0.18rem 0.42rem; }
+.ga-f-mini .ga-titulo { font-size: 1.04rem; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.ga-f-mini .ga-texto { display: none; }
+.ga-f-mini .ga-botao { margin-top: 0.12rem; padding: 0.42rem 0.9rem; font-size: 0.86rem; }
+
+/* ---- a tira presa na tela do celular: cor cheia da marca, para ser vista durante a rolagem ---- */
+.ga-tira { display: flex; align-items: center; gap: 0.65rem; height: 62px; padding: 0 0.8rem; min-width: 0; text-decoration: none; color: #fff; font-family: Poppins, system-ui, sans-serif; background: linear-gradient(110deg, #d81b68 0%, #b02bc4 55%, #7c3aed 100%); }
+.ga-tira img { flex: none; width: 44px; height: 44px; border-radius: 12px; object-fit: cover; display: block; border: 2px solid rgba(255, 255, 255, 0.9); }
+.ga-tira-texto { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 0.1rem; line-height: 1.2; }
+.ga-tira-texto small { font-size: 0.62rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ga-tira-texto strong { font-size: 0.98rem; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ga-tira-botao { flex: none; display: inline-flex; align-items: center; gap: 0.2rem; padding: 0.45rem 0.75rem; border-radius: 999px; background: #fff; color: #c2185b; font-weight: 700; font-size: 0.84rem; }
+.ga-grudado { position: fixed; z-index: 44; opacity: 0; overflow: hidden; box-shadow: 0 8px 22px rgba(124, 58, 237, 0.3); transition: transform 0.28s ease, opacity 0.28s ease; }
+.ga-grudado.ga-g-topo { left: 0; right: 0; transform: translateY(-110%); }
+.ga-grudado.ga-g-base { left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom)); border-radius: 18px; transform: translateY(150%); }
+.ga-grudado.on { transform: none; opacity: 1; }
+@media (prefers-reduced-motion: reduce) { .ga-grudado, .ga-cartao { transition: none; } }
 
 /* ---- a Plataforma: Guia › Publicidade ---- */
 .gan { display: flex; flex-direction: column; gap: 1rem; }
@@ -107,15 +117,8 @@
 .gan-previa { position: sticky; top: 0; display: flex; flex-direction: column; gap: 0.7rem; min-width: 0; }
 .gan-previa h4 { margin: 0; font-size: 0.82rem; font-weight: 600; color: var(--texto-2); }
 .gan-previa-fundo { border-radius: 16px; background: linear-gradient(160deg, #fff 0%, #fff7fa 60%, #f8f0fc 100%); border: 1px solid var(--fio); padding: 1rem; font-family: Poppins, system-ui, sans-serif; }
-.gan-previa-fundo.celular { max-width: 360px; }
-.gan-previa-fundo.celular .ga-cartao { align-items: center; gap: 0.7rem; padding: 0.5rem 0.6rem; border-radius: 16px; }
-.gan-previa-fundo.celular .ga-imagem { flex: 0 0 60px; width: 60px; height: 60px; min-height: 0; max-width: none; border-radius: 12px; overflow: hidden; }
-.gan-previa-fundo.celular .ga-corpo { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 0.6rem; row-gap: 0.12rem; padding: 0; }
-.gan-previa-fundo.celular .ga-selo { grid-column: 1; justify-self: start; font-size: 0.6rem; padding: 0.08rem 0.38rem; }
-.gan-previa-fundo.celular .ga-titulo { grid-column: 1; font-size: 0.9rem; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-.gan-previa-fundo.celular .ga-texto { display: none; }
-.gan-previa-fundo.celular .ga-botao { grid-column: 2; grid-row: 1 / span 2; margin: 0; width: 36px; height: 36px; padding: 0; justify-content: center; border-radius: 50%; }
-.gan-previa-fundo.celular .ga-botao-txt { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.gan-previa-fundo.celular { max-width: 380px; }
+.gan-previa-fundo.tira { max-width: 380px; padding: 0; overflow: hidden; border: none; }
 .gan-acoes-form { display: flex; justify-content: flex-end; gap: 0.6rem; margin-top: 0.4rem; }
 @media (max-width: 900px) {
   .gan-numeros { grid-template-columns: repeat(2, minmax(0, 1fr)); }

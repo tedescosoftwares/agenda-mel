@@ -2062,3 +2062,4 @@ Só front. `CopilotoAbordagem.jsx`: componente `Selo` (`pa-selo enviado|entregue
 - Encaixes: `GuiaCidade.jsx`, `GuiaColecao.jsx`, `PaginaDoLugar.jsx` (antes do bloco da dona; não na prévia da Plataforma) e a aba `anuncios` em `pages/plataforma/Guia.jsx`.
 - Textos que dependem da chave: `AvisoCookies.jsx`, `BemVinda.jsx` e `BarraLocal.jsx` trocam "sem anúncio" por "sem cookie de anúncio" ou "sem uso em anúncio".
 - Ensaio: `ensaio_publicidade_no_guia.sql` (A–E).
+- 5.133.1: em `PaginaDoLugar.jsx` o espaço saiu de antes do bloco da dona e foi para logo depois do topo (`gd-heroi`), antes das fotos e do corpo, com o embrulho `gd-wrap ga-topo` (imagem um pouco menor). Sem migração.

@@ -283,6 +283,9 @@ export default function PaginaDoLugar({ lugar, conteudo, vizinhos = [], mesmaCat
           </div>
         </section>
 
+        {/* ---- 5.133.1: o espaço publicitário logo depois do topo, onde é visto (antes ficava no fim da página); sem anúncio no ar não ocupa lugar ---- */}
+        {!previa && <Publicidade cidade={l.cidade_slug} categoria={l.categoria} posicao="salao" embrulho="gd-wrap ga-topo" />}
+
         {/* ---- as fotos (3.14) ---- */}
         {fotos.length > 1 && (
           <section className="gd-sec gd-sec-fotos" aria-label={`Fotos de ${l.nome}`}>
@@ -442,9 +445,6 @@ export default function PaginaDoLugar({ lugar, conteudo, vizinhos = [], mesmaCat
             </div>
           </div>
         </section>
-
-        {/* ---- 5.133.0: o espaço publicitário do guia; sem anúncio no ar não ocupa lugar ---- */}
-        {!previa && <Publicidade cidade={l.cidade_slug} categoria={l.categoria} posicao="salao" embrulho="gd-wrap ga-secao" />}
 
         {/* ---- a dona (3.47): logo depois do conteúdo, com o endereço próprio que ela leva ao entrar na MIMO ---- */}
         {!naMimo && (

@@ -7,7 +7,8 @@ import { Pilula } from './Pecas'
 import '../../acesso-travado.css'
 
 // 5.136.0 (migração 447): a trava de acesso de um salão, na mão da equipe da MIMO.
-// Travado, a dona e a equipe do salão entram e veem tudo, mas não alteram nada, e o link não recebe agendamento novo.
+// Travado, a dona e a equipe do salão encontram uma tela que não sai da frente (pagar ou sair), ninguém do salão
+// altera nada e o link não recebe agendamento novo.
 const SEM_BANCO = 'Não deu certo. Se a migração 447 ainda não foi aplicada, rode a opção B.'
 const RECADO_PADRAO = 'A mensalidade está em aberto. Assim que o pagamento cair, liberamos o acesso.'
 const dia = (d) => (d ? new Date(d).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric' }) : '')
@@ -65,9 +66,9 @@ function JanelaDeTravar({ salao, onFechar, onFeito }) {
         <span className="trava-janela-icone"><Lock size={24} /></span>
         <h3>Bloquear o acesso de {salao.nome}?</h3>
         <ul className="trava-janela-lista">
-          <li>A dona e a equipe <b>entram e veem tudo</b>, mas <b>não alteram nada</b>: agenda, clientes, serviços, equipe, caixa e regras.</li>
-          <li>O <b>link do salão para de receber agendamento novo</b>. Os horários já marcados continuam valendo e os lembretes continuam saindo.</li>
-          <li>Um <b>aviso grande</b> aparece para elas ao entrar e a cada tentativa de alterar, com o caminho para pagar a mensalidade.</li>
+          <li>Ao entrar, a dona encontra uma <b>tela de bloqueio que não sai da frente</b>. Só dá para <b>pagar a mensalidade ou sair</b>: ela não vê a agenda, as clientes nem nada do painel.</li>
+          <li>A equipe do salão vê a mesma tela, só com o botão de sair.</li>
+          <li><b>Nada é apagado nem alterado.</b> Os horários já marcados continuam valendo e os lembretes continuam saindo. O link do salão para de receber agendamento novo.</li>
           <li>O bloqueio <b>sai sozinho quando o pagamento da mensalidade cai</b> (pelo Pix ou cartão do app, ou quando você dá baixa). Também dá para desbloquear na mão.</li>
         </ul>
         <label><span className="trava-janela-rotulo">Recado que aparece para a dona (opcional) <span className="muted">{recado.length} de 400</span></span>
@@ -99,7 +100,7 @@ export function TravaNaFicha({ salaoId, nome }) {
       <span className="trava-ficha-icone">{trava ? <Lock size={20} /> : <LockOpen size={20} />}</span>
       <div className="trava-ficha-texto">
         <strong>{trava ? 'Acesso bloqueado' : 'Acesso liberado'}</strong>
-        <span className="muted">{trava ? `Desde ${dia(trava.desde)}${trava.por ? `, por ${trava.por}` : ''}. A dona e a equipe veem tudo, mas não alteram nada, e o link não recebe agendamento novo.` : 'Dá para bloquear o acesso de quem está devendo: a pessoa entra e vê tudo, mas não altera nada.'}</span>
+        <span className="muted">{trava ? `Desde ${dia(trava.desde)}${trava.por ? `, por ${trava.por}` : ''}. A dona só consegue pagar a mensalidade ou sair; o painel fica fechado e o link não recebe agendamento novo.` : 'Dá para bloquear o acesso de quem está devendo: ao entrar, a pessoa só consegue pagar a mensalidade ou sair.'}</span>
         {trava?.recado && <span className="trava-ficha-recado">Recado para a dona: "{trava.recado}"</span>}
         {historico.length > 0 && <details className="trava-ficha-hist"><summary><History size={13} /> Histórico ({historico.length})</summary>
           <ul>{historico.map((h, i) => <li key={i}><b>{h.acao === 'travou' ? 'Bloqueou' : 'Desbloqueou'}</b> em {diaHora(h.em)}{h.por ? `, ${h.por}` : ''}{h.recado ? (h.acao === 'travou' ? ` · "${h.recado}"` : ` · ${h.recado}`) : ''}</li>)}</ul>

@@ -103,7 +103,7 @@ export default function ProShell({ children, titulo, voltar, amplo = false }) {
           </div>
         </header>
 
-        <main className="content admin-content" ref={miolo}><div className="miolo">{acesso?.travado && <AcessoTravado dona={false} />}{acesso?.fase === 'bloqueado' ? <PainelPausado para="pro" dona={!equipe} /> : children}</div></main>
+        <main className="content admin-content" ref={miolo}><div className="miolo"><AcessoTravado dona={!equipe}>{acesso?.fase === 'bloqueado' ? <PainelPausado para="pro" dona={!equipe} /> : children}</AcessoTravado></div></main>
       </div>
 
       <nav className={equipe ? 'bottom-nav nav-equipe' : 'bottom-nav'}>

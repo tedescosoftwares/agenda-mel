@@ -428,10 +428,12 @@ export function planosDemo(inicial = false, mes = valorDemo()) {
   })
 }
 const ativadoDemo = () => !(typeof localStorage !== 'undefined' && localStorage.getItem('mimo-demo-ativar') === '1')
+// para ensaiar o bloqueio caindo em quem já está com o painel aberto
+const demoTravouAgora = () => { try { return localStorage.getItem('mimo-demo-travou-agora') === '1' } catch { return false } }
 const acessoDemo = () => !ativadoDemo() ? { fase: 'configurando', tipo: 'salao', recorrente: false, ativacao_pendente: true, teste_dias: 7, desconto_inicial_pct: 20, mensalidade: mensalidadeDemo() }
   : DEMO_ACESSO === 'leitura' ? { fase: 'leitura', tipo: 'salao', situacao: 'teste', teste: true, ate: diasDepois(-1), tolerancia_ate: diasDepois(6), dias: 0, dias_tolerancia: 6, ...extraDemo() }
   : DEMO_ACESSO === 'bloqueado' ? { fase: 'bloqueado', tipo: 'salao', situacao: 'teste', teste: true, ate: diasDepois(-8), tolerancia_ate: diasDepois(-1), dias: 0, dias_tolerancia: 0, ...extraDemo() }
-  : DEMO_ACESSO === 'travado' ? { fase: 'leitura', fase_real: 'ativa', travado: true, travado_em: diasDepois(-2), travado_recado: 'A mensalidade de novembro está em aberto. Assim que o Pix cair, liberamos na hora.', tipo: 'salao', situacao: 'ativa', ate: diasDepois(-12), dias: 0, ...extraDemo() }
+  : DEMO_ACESSO === 'travado' || demoTravouAgora() ? { fase: 'leitura', fase_real: 'ativa', travado: true, travado_em: diasDepois(-2), travado_recado: 'A mensalidade de novembro está em aberto. Assim que o Pix cair, liberamos na hora.', tipo: 'salao', situacao: 'ativa', ate: diasDepois(-12), dias: 0, ...extraDemo() }
   : DEMO_ACESSO === 'ativa' ? { fase: 'ativa', tipo: 'salao', situacao: 'ativa', ate: diasDepois(20), dias: 20, ...extraDemo() }
   : { fase: 'teste', tipo: 'salao', situacao: 'teste', teste: true, ate: diasDepois(5), tolerancia_ate: diasDepois(12), dias: 5, dias_tolerancia: 12, ...extraDemo() }
 const TABELAS = {

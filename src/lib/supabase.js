@@ -86,7 +86,7 @@ async function fetchResiliente(url, opts = {}) {
     try {
       const r = await fetch(url, o)
       limpar()
-      // 5.136.0: o banco recusou uma alteração porque o salão está com o acesso bloqueado: a tela mostra o aviso grande
+      // o banco recusou uma alteração porque o salão está com o acesso bloqueado: o painel confere o acesso na hora e fecha
       if (r.status >= 400 && r.status < 500 && !ehAuth && (opts.method || 'GET').toUpperCase() !== 'GET') r.clone().text().then((t) => { if (t.includes('MIMO_TRAVADO')) window.dispatchEvent(new Event('mimo-travado')) }, () => {})
       // token vencido no meio do caminho: renova uma vez e refaz
       if (r.status === 401 && !ehAuth && i === 0) {

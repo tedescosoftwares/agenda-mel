@@ -175,7 +175,7 @@ export default function Saloes() {
                       <span className="muted"><MapPin size={13} /> {s.cidade || 'sem cidade'}</span>
                       <span className="muted">▦ Código: {s.codigo} · cadastro em {diaBr(s.desde)} · {s.ultimo_atendimento ? `último atendimento ${diaBr(s.ultimo_atendimento)}` : 'ainda sem atendimento'}</span>
                       <PlanoDoSalao c={cob?.[s.id]} onHistorico={() => setHistorico({ salao: s.id, nome: s.nome })} />
-                      {travas?.[s.id] && <span className="pc-plano" data-teste="salao-travado"><SeloTravado trava={travas[s.id]} /> <small className="muted">vê tudo, não altera nada</small></span>}
+                      {travas?.[s.id] && <span className="pc-plano" data-teste="salao-travado"><SeloTravado trava={travas[s.id]} /> <small className="muted">só paga ou sai</small></span>}
                       <WhatsDoSalao id={s.id} situacao={situacaoDo(s)} dado={whats?.[s.id]} />
                       {instalacoes.dados?.[s.id] && <span className="muted">MIMO Pro: dona <IndicadorInstalacao sistemas={instalacoes.dados[s.id].dona} /> · equipe {instalacoes.dados[s.id].instaladas}/{instalacoes.dados[s.id].total}</span>}
                     </div>

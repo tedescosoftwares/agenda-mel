@@ -213,7 +213,7 @@ function AdminShellDoPainel({ children, amplo = false, primeiroAcesso = false })
         </div>
       </header>
 
-      <main className={'content admin-content' + (primeiroAcesso ? ' admin-content-primeiro' : '')} ref={miolo}><div className="miolo">{acesso?.travado && <AcessoTravado dona={!recepcao} />}{acesso?.fase === 'bloqueado' && pathname !== '/admin/assinatura' ? <PainelPausado para="admin" /> : children}</div></main>
+      <main className={'content admin-content' + (primeiroAcesso ? ' admin-content-primeiro' : '')} ref={miolo}><div className="miolo"><AcessoTravado dona={!recepcao}>{acesso?.fase === 'bloqueado' && pathname !== '/admin/assinatura' ? <PainelPausado para="admin" /> : children}</AcessoTravado></div></main>
       </div>
 
       <nav className="bottom-nav">

@@ -9,13 +9,14 @@ import '../acesso-travado.css'
 // Duas peças:
 //   a faixa   fica presa embaixo da tela o tempo todo (acima do menu do celular), sem botão de fechar
 //   o aviso   em tela cheia, ao entrar (uma vez por visita) e toda vez que o banco recusa uma alteração
+// 5.136.1 (migração 448): o bloqueio sai sozinho quando o pagamento da mensalidade cai.
 // Quem trava de verdade é o banco (o gatilho barrar_salao_travado); aqui é só o aviso. Por isso o aviso aparece também
 // para qualquer tentativa que a tela deixou passar: o cliente do banco solta o evento 'mimo-travado' quando é recusado.
 //   dona  true para quem paga a conta (vê o caminho para regularizar); a equipe vê só que está bloqueado
 const VISTO = 'mimo-travado-visto'
 
 export default function AcessoTravado({ dona = true }) {
-  const { acesso, salao, signOut } = useAuth()
+  const { acesso, salao, signOut, recarregarAcesso } = useAuth()
   const { pathname } = useLocation()
   const [aberto, setAberto] = useState(() => { try { return sessionStorage.getItem(VISTO) !== '1' } catch { return true } })
   const [tentou, setTentou] = useState(false)
@@ -33,6 +34,18 @@ export default function AcessoTravado({ dona = true }) {
     document.addEventListener('keydown', tecla)
     return () => document.removeEventListener('keydown', tecla)
   }, [aberto])
+  // 5.136.1: o bloqueio sai sozinho quando o pagamento cai (migração 448). Com o painel aberto, a tela confere de minuto
+  // em minuto e quando a pessoa volta para a aba (ela costuma pagar o Pix no aplicativo do banco e voltar).
+  const travado = Boolean(acesso?.travado)
+  const recarregar = useRef(recarregarAcesso)
+  useEffect(() => { recarregar.current = recarregarAcesso })   // a função muda a cada tela; o relógio abaixo não pode recomeçar junto
+  useEffect(() => {
+    if (!travado) return undefined
+    const conferir = () => { if (!document.hidden) recarregar.current?.() }
+    const t = setInterval(conferir, 60000)
+    document.addEventListener('visibilitychange', conferir)
+    return () => { clearInterval(t); document.removeEventListener('visibilitychange', conferir) }
+  }, [travado])
   if (!acesso?.travado) return null
   function fechar() { try { sessionStorage.setItem(VISTO, '1') } catch { /* sem armazenamento: o aviso volta na próxima tela */ } setAberto(false); setTentou(false) }
   const naAssinatura = pathname === '/admin/assinatura'
@@ -71,7 +84,7 @@ export default function AcessoTravado({ dona = true }) {
               : <p className="trava-equipe">Só a responsável pelo salão consegue regularizar. Assim que ela resolver, tudo volta sozinho.</p>}
             <button type="button" className="btn btn-ghost" onClick={fechar} data-teste="trava-so-olhar">Entendi, só olhar</button>
           </div>
-          {dona && <small className="trava-nota">Depois do pagamento, a MIMO libera o acesso. Se você já pagou, é só aguardar a liberação ou falar com a gente.</small>}
+          {dona && <small className="trava-nota">Assim que o pagamento cair, o acesso volta sozinho, na hora.</small>}
           <button type="button" className="trava-sair" onClick={signOut}>Sair da conta</button>
         </div>
       </div></Portal>}

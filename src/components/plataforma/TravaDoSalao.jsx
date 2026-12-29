@@ -68,7 +68,7 @@ function JanelaDeTravar({ salao, onFechar, onFeito }) {
           <li>A dona e a equipe <b>entram e veem tudo</b>, mas <b>não alteram nada</b>: agenda, clientes, serviços, equipe, caixa e regras.</li>
           <li>O <b>link do salão para de receber agendamento novo</b>. Os horários já marcados continuam valendo e os lembretes continuam saindo.</li>
           <li>Um <b>aviso grande</b> aparece para elas ao entrar e a cada tentativa de alterar, com o caminho para pagar a mensalidade.</li>
-          <li>O bloqueio <b>não sai sozinho</b> quando o pagamento cai: é você quem desbloqueia.</li>
+          <li>O bloqueio <b>sai sozinho quando o pagamento da mensalidade cai</b> (pelo Pix ou cartão do app, ou quando você dá baixa). Também dá para desbloquear na mão.</li>
         </ul>
         <label><span className="trava-janela-rotulo">Recado que aparece para a dona (opcional) <span className="muted">{recado.length} de 400</span></span>
           <textarea rows={3} value={recado} onChange={(e) => setRecado(e.target.value)} maxLength={400} data-teste="trava-recado" />
@@ -102,7 +102,7 @@ export function TravaNaFicha({ salaoId, nome }) {
         <span className="muted">{trava ? `Desde ${dia(trava.desde)}${trava.por ? `, por ${trava.por}` : ''}. A dona e a equipe veem tudo, mas não alteram nada, e o link não recebe agendamento novo.` : 'Dá para bloquear o acesso de quem está devendo: a pessoa entra e vê tudo, mas não altera nada.'}</span>
         {trava?.recado && <span className="trava-ficha-recado">Recado para a dona: "{trava.recado}"</span>}
         {historico.length > 0 && <details className="trava-ficha-hist"><summary><History size={13} /> Histórico ({historico.length})</summary>
-          <ul>{historico.map((h, i) => <li key={i}><b>{h.acao === 'travou' ? 'Bloqueou' : 'Desbloqueou'}</b> em {diaHora(h.em)}{h.por ? `, ${h.por}` : ''}{h.recado ? ` · "${h.recado}"` : ''}</li>)}</ul>
+          <ul>{historico.map((h, i) => <li key={i}><b>{h.acao === 'travou' ? 'Bloqueou' : 'Desbloqueou'}</b> em {diaHora(h.em)}{h.por ? `, ${h.por}` : ''}{h.recado ? (h.acao === 'travou' ? ` · "${h.recado}"` : ` · ${h.recado}`) : ''}</li>)}</ul>
         </details>}
       </div>
       <BotaoDaTrava salao={{ id: salaoId, nome }} trava={trava} aoMudar={carregar} className={trava ? 'btn btn-primary' : 'btn btn-ghost'} />

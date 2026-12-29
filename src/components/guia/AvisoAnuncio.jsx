@@ -30,6 +30,7 @@ export function AvisoAnuncio({ anuncio: a, destino, salao, origem = 'aviso_conta
   const contando = destino?.tipo !== 'saida' && Boolean(destino?.href)
   const [resta, setResta] = useState(SEGUNDOS_DO_AVISO)
   const foi = useRef(false)
+  const [razao, setRazao] = useState(null)   // largura ÷ altura da foto, para a caixa do celular
   useEffect(() => {
     if (!contando || previa || fase !== 'anuncio') return undefined
     // com a página em segundo plano a contagem espera: ninguém é levada sem estar olhando
@@ -70,7 +71,10 @@ export function AvisoAnuncio({ anuncio: a, destino, salao, origem = 'aviso_conta
           {seguir('ga-aviso-agora', 'Ir agora')}
           <i className="ga-aviso-barra" aria-hidden="true"><b style={previa ? { animation: 'none' } : { animationDuration: SEGUNDOS_DO_AVISO + 's' }} /></i>
         </div>}
-        {a.imagem && <div className="ga-aviso-imagem"><img src={a.imagem} alt="" decoding="async" /></div>}
+        {/* 5.134.2: no celular a foto aparece inteira, sem corte; a caixa toma o formato dela (e o fundo é a própria foto, desfocada, quando sobra lado) */}
+        {a.imagem && <div className="ga-aviso-imagem" style={{ '--ga-razao': razao || undefined, '--ga-foto': `url(${JSON.stringify(a.imagem)})` }}>
+          <img src={a.imagem} alt="" decoding="async" onLoad={(e) => { const i = e.currentTarget; if (i.naturalWidth && i.naturalHeight) setRazao(i.naturalWidth / i.naturalHeight) }} />
+        </div>}
         <div className="ga-aviso-corpo">
           <span className="ga-selo"><b>Publicidade</b><span>{a.anunciante || 'Anunciante'}</span></span>
           <h2 id="ga-aviso-t" ref={titulo} tabIndex={-1} className="ga-aviso-titulo">{a.titulo || 'O título do anúncio'}</h2>
@@ -99,10 +103,12 @@ export function AvisoAnuncio({ anuncio: a, destino, salao, origem = 'aviso_conta
 
 // O que a página do salão põe no onClickCapture, o modal para montar nela, repassando() (o toque que o aviso refaz num
 // botão: a página não conta de novo) e o que ele toma do convite do Instagram (toque e saída).
-// Uma vez por visita em cada momento: depois que o aviso apareceu, os outros toques vão direto.
+// 5.134.2: de quanto em quanto ele volta é escolha da Plataforma (avisos.repetir): toda vez, uma vez em cada salão ou
+// uma vez por visita.
 export function useAvisoAnuncio({ salao, cidade, categoria, desligado = false } = {}) {
   const [anuncio, setAnuncio] = useState(null)
-  const [avisos, setAvisos] = useState({ contato: false, saida: false })
+  const [avisos, setAvisos] = useState({ contato: false, saida: false, repetir: 'sempre' })
+  const saiu = useRef(false)   // a saída aparece no máximo uma vez a cada página aberta, mesmo em "toda vez"
   const [destino, setDestino] = useState(null)
   const passar = useRef(false)
   const aberto = useRef(false)
@@ -127,26 +133,27 @@ export function useAvisoAnuncio({ salao, cidade, categoria, desligado = false } 
     const href = botao ? '' : (el.getAttribute('href') || '')
     // 5.134.1: só os links. O Compartilhar (botão) passa direto: a ação dele precisa do toque e não espera contagem
     const tipo = botao ? null : tipoDaSaida(href)
-    if (!tipo || !SAIDAS[tipo] || avisoJaVisto('contato')) return false
+    if (!tipo || !SAIDAS[tipo] || avisoJaVisto('contato', avisos.repetir)) return false
     e.preventDefault()
     marcarAviso('contato')
     contarAnuncio(anuncio.id, 'aviso', 'aviso_contato')
     setDestino({ href, tipo, origem: 'aviso_contato' })
     return true
-  }, [noToque, anuncio])
+  }, [noToque, anuncio, avisos.repetir])
 
   // indo embora: o mouse sai pelo alto da janela (a barra de endereço, as abas, o botão de fechar). Só no computador.
   useEffect(() => {
     if (!naSaida) return undefined
     const saindo = (e) => {
-      if (e.relatedTarget || e.clientY > 0 || aberto.current || avisoJaVisto('saida')) return
+      if (e.relatedTarget || e.clientY > 0 || aberto.current || saiu.current || avisoJaVisto('saida', avisos.repetir)) return
+      saiu.current = true
       marcarAviso('saida')
       contarAnuncio(anuncio.id, 'aviso', 'aviso_saida')
       setDestino({ tipo: 'saida', origem: 'aviso_saida' })
     }
     document.addEventListener('mouseout', saindo)
     return () => document.removeEventListener('mouseout', saindo)
-  }, [naSaida, anuncio])
+  }, [naSaida, anuncio, avisos.repetir])
 
   const fechar = useCallback(() => setDestino(null), [])
   const repassando = useCallback(() => passar.current, [])

@@ -61,13 +61,21 @@ export const enderecoCurto = (link) => String(link || '').replace(/^https:\/\/(w
 //   saida    quando o mouse sobe para fechar a aba (só no computador: o celular não avisa que a pessoa vai sair)
 // Com um deles ligado e um anúncio no ar, o convite do Instagram não aparece naquele momento.
 export const CHAVE_AVISOS = 'guia_anuncio_avisos'
+// 5.134.2: de quanto em quanto o aviso volta. sempre = em todo toque (e, na saída, uma vez a cada página aberta);
+// salao = uma vez em cada página de salão, por visita; visita = uma vez só enquanto a aba estiver aberta.
+export const REPETIR = [['sempre', 'Toda vez'], ['salao', 'Uma vez em cada salão'], ['visita', 'Uma vez por visita']]
 export function lerAvisos(valor) {
   let v = valor
   if (typeof v === 'string') { try { v = JSON.parse(v) } catch { v = null } }
-  return { contato: v?.contato === true, saida: v?.saida === true }
+  return { contato: v?.contato === true, saida: v?.saida === true, repetir: REPETIR.some(([r]) => r === v?.repetir) ? v.repetir : 'sempre' }
 }
 // a marca de "já viu" vale para a visita: fica na aba e some com ela; não identifica ninguém
 const MARCA_AVISO = 'mimo-anuncio-aviso'
-export function avisoJaVisto(tipo) { try { return (sessionStorage.getItem(MARCA_AVISO) || '').split(',').includes(tipo) } catch { return true } }   // sem armazenamento, não mostra: melhor que mostrar em todo toque
-export function marcarAviso(tipo) { try { const v = (sessionStorage.getItem(MARCA_AVISO) || '').split(',').filter(Boolean); if (!v.includes(tipo)) sessionStorage.setItem(MARCA_AVISO, [...v, tipo].join(',')) } catch { /* sem armazenamento */ } }
+const marcas = () => (sessionStorage.getItem(MARCA_AVISO) || '').split(',').filter(Boolean)
+const aqui = (tipo) => tipo + '@' + window.location.pathname
+export function avisoJaVisto(tipo, repetir = 'sempre') {
+  if (repetir === 'sempre') return false
+  try { return marcas().includes(repetir === 'salao' ? aqui(tipo) : tipo) } catch { return true }   // sem armazenamento, não mostra: melhor que mostrar em todo toque sem ter sido pedido
+}
+export function marcarAviso(tipo) { try { const v = new Set(marcas()); v.add(tipo); v.add(aqui(tipo)); sessionStorage.setItem(MARCA_AVISO, [...v].slice(-60).join(',')) } catch { /* sem armazenamento */ } }
 export const carregarAvisos = () => carregarConfig().then((c) => lerAvisos(c?.[CHAVE_AVISOS]), () => lerAvisos(null))

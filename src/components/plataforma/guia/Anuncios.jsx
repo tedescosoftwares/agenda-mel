@@ -6,7 +6,7 @@ import { useDialogo } from '../../../context/DialogoContext'
 import { Pilula } from '../Pecas'
 import { CartaoAnuncio, TiraAnuncio } from '../../guia/Publicidade'
 import { AvisoAnuncio } from '../../guia/AvisoAnuncio'
-import { POSICOES, LIMITES, situacaoDoAnuncio, taxaDeClique, enderecoCurto, CHAVE_AVISOS, lerAvisos } from '../../../lib/guiaAnuncios'
+import { POSICOES, LIMITES, situacaoDoAnuncio, taxaDeClique, enderecoCurto, CHAVE_AVISOS, lerAvisos, REPETIR } from '../../../lib/guiaAnuncios'
 import { GUIA_CATEGORIAS } from '../../../lib/guia'
 import { carregarCidades } from '../../../lib/guiaPublico'
 import '../../../guia.css'
@@ -31,10 +31,17 @@ export default function Anuncios() {
   const carregar = useCallback(() => supabase.rpc('plataforma_guia_anuncios').then(({ data, error }) => { setErro(error ? SEM_BANCO : ''); setLista(error ? [] : data ?? []) }, () => { setErro(SEM_BANCO); setLista([]) }), [])
   useEffect(() => { carregar(); carregarCidades().then((c) => setCidades(c ?? []), () => {}) }, [carregar])
   useEffect(() => { supabase.rpc('config_publica').then(({ data, error }) => setAvisos(error ? null : lerAvisos(data?.[CHAVE_AVISOS])), () => setAvisos(null)) }, [])
+  async function mudarRepetir(repetir) {
+    if (repetir === avisos.repetir) return
+    const novo = { ...avisos, repetir }
+    const { error } = await supabase.rpc('definir_config_publica', { chave_: CHAVE_AVISOS, valor_: JSON.stringify(novo) })
+    if (error) return avisar({ titulo: 'Não deu certo', texto: 'Não foi possível salvar. Tente de novo.' })
+    setAvisos(novo)
+  }
   async function mudarAviso(qual) {
     const novo = { ...avisos, [qual]: !avisos[qual] }
-    const TEXTO = { contato: ['Mostrar o anúncio antes de a pessoa chamar o salão?', 'Na página do salão, o primeiro toque em WhatsApp, Ligar, Como chegar, Instagram ou site abre o anúncio em tela cheia, com uma contagem de 5 segundos. No fim da contagem a pessoa é levada sozinha ao contato do salão; quem não quer esperar toca em "Ir agora". Uma vez por visita. Enquanto isso estiver ligado e houver anúncio no ar, o convite do Instagram não aparece nesse momento. É um passo a mais entre a cliente e o salão: vale acompanhar os contatos em Desempenho.'],
-      saida: ['Mostrar o anúncio quando a pessoa vai sair?', 'Na página do salão, quando o mouse sobe para fechar a aba, o anúncio aparece em tela cheia, uma vez por visita. Só no computador: o celular não avisa que a pessoa vai sair. Enquanto isso estiver ligado e houver anúncio no ar, o convite do Instagram não aparece na saída.'] }
+    const TEXTO = { contato: ['Mostrar o anúncio antes de a pessoa chamar o salão?', 'Na página do salão, o primeiro toque em WhatsApp, Ligar, Como chegar, Instagram ou site abre o anúncio em tela cheia, com uma contagem de 5 segundos. No fim da contagem a pessoa é levada sozinha ao contato do salão; quem não quer esperar toca em "Ir agora". Enquanto isso estiver ligado e houver anúncio no ar, o convite do Instagram não aparece nesse momento. É um passo a mais entre a cliente e o salão: vale acompanhar os contatos em Desempenho.'],
+      saida: ['Mostrar o anúncio quando a pessoa vai sair?', 'Na página do salão, quando o mouse sobe para fechar a aba, o anúncio aparece em tela cheia. Só no computador: o celular não avisa que a pessoa vai sair. Enquanto isso estiver ligado e houver anúncio no ar, o convite do Instagram não aparece na saída.'] }
     if (novo[qual] && !(await confirmar({ titulo: TEXTO[qual][0], texto: TEXTO[qual][1], ok: 'Ligar' }))) return
     const { error } = await supabase.rpc('definir_config_publica', { chave_: CHAVE_AVISOS, valor_: JSON.stringify(novo) })
     if (error) return avisar({ titulo: 'Não deu certo', texto: 'Não foi possível salvar. Tente de novo.' })
@@ -80,10 +87,12 @@ export default function Anuncios() {
         <h3>Avisos em tela cheia, na página do salão</h3>
         <p className="muted">O anúncio da vez aparece grande, com foto, título e botão. Vale para os anúncios marcados para a página do salão. Os dois começam desligados.</p>
         <ul>
-          <li><div><strong>Antes de chamar o salão</strong><small>No primeiro toque em WhatsApp, Ligar, Como chegar, Instagram ou site, uma vez por visita. O anúncio fica 5 segundos na tela e depois a pessoa é levada sozinha ao contato do salão. No celular e no computador.</small></div>
+          <li><div><strong>Antes de chamar o salão</strong><small>No toque em WhatsApp, Ligar, Como chegar, Instagram ou site. O anúncio fica 5 segundos na tela e depois a pessoa é levada sozinha ao contato do salão. No celular e no computador.</small></div>
             <button type="button" className={'switch' + (avisos.contato ? ' on' : '')} role="switch" aria-checked={avisos.contato} aria-label="Mostrar o anúncio antes de chamar o salão" onClick={() => mudarAviso('contato')} data-teste="gan-aviso-contato" /></li>
-          <li><div><strong>Quando a pessoa vai sair</strong><small>Quando o mouse sobe para fechar a aba, uma vez por visita. Só no computador: o celular não avisa que a pessoa vai sair.</small></div>
+          <li><div><strong>Quando a pessoa vai sair</strong><small>Quando o mouse sobe para fechar a aba. Só no computador: o celular não avisa que a pessoa vai sair.</small></div>
             <button type="button" className={'switch' + (avisos.saida ? ' on' : '')} role="switch" aria-checked={avisos.saida} aria-label="Mostrar o anúncio quando a pessoa vai sair" onClick={() => mudarAviso('saida')} data-teste="gan-aviso-saida" /></li>
+          <li><div><strong>De quanto em quanto aparece</strong><small>{avisos.repetir === 'sempre' ? 'Em todo toque para chamar o salão. Na saída, uma vez a cada página aberta.' : avisos.repetir === 'salao' ? 'Uma vez em cada página de salão que a pessoa abrir na visita.' : 'Uma vez só enquanto a pessoa estiver com o guia aberto.'}</small></div>
+            <div className="gan-repetir" role="group" aria-label="De quanto em quanto o aviso aparece">{REPETIR.map(([r, rotulo]) => <button key={r} type="button" className={'plat-chip' + (avisos.repetir === r ? ' ativo' : '')} aria-pressed={avisos.repetir === r} onClick={() => mudarRepetir(r)} data-teste={'gan-repetir-' + r}>{rotulo}</button>)}</div></li>
         </ul>
         <small className="muted">Com um deles ligado e um anúncio no ar, o convite do Instagram não aparece naquele momento. Sem anúncio no ar, o convite volta sozinho.</small>
       </section>}

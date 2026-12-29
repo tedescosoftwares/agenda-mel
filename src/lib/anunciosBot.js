@@ -41,3 +41,14 @@ export function haQuanto(iso) {
   return d === 1 ? 'ontem' : `há ${d} dias`
 }
 export const horaCurta = (iso) => { const d = new Date(iso); return Number.isNaN(d.getTime()) ? '' : d.toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) }
+
+// 5.137.1: o contexto inteiro vai para a IA a cada mensagem. Acima disto, a tela avisa que a IA precisa ter limite folgado.
+export const CONTEXTO_LONGO = 15000
+// o erro da IA em palavras de gente, quando é de tamanho ou de limite da conta
+export function erroDaIa(erro) {
+  const e = String(erro ?? '')
+  if (!e) return ''
+  if (/\b413\b|too large|tokens per minute|\bTPM\b|rate.?limit|\b429\b|context.?length|maximum context/i.test(e)) return 'A IA recusou esta mensagem pelo tamanho ou pelo limite da conta: o contexto é grande demais para ela. Em "Como ela atende", troque a IA, ou encurte o contexto do anúncio.'
+  if (/não configurada/i.test(e)) return 'A chave dessa IA não está configurada nesta instalação.'
+  return 'A IA não respondeu agora (' + e.slice(0, 140) + ').'
+}

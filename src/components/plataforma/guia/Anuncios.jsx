@@ -7,7 +7,7 @@ import { Pilula } from '../Pecas'
 import { CartaoAnuncio, TiraAnuncio } from '../../guia/Publicidade'
 import { AvisoAnuncio } from '../../guia/AvisoAnuncio'
 import BotDosAnuncios from './BotDosAnuncios'
-import { fraseSugerida, telefoneBonito } from '../../../lib/anunciosBot'
+import { fraseSugerida, telefoneBonito, CONTEXTO_LONGO } from '../../../lib/anunciosBot'
 import { POSICOES, LIMITES, situacaoDoAnuncio, taxaDeClique, enderecoCurto, CHAVE_AVISOS, lerAvisos, REPETIR } from '../../../lib/guiaAnuncios'
 import { GUIA_CATEGORIAS } from '../../../lib/guia'
 import { carregarCidades } from '../../../lib/guiaPublico'
@@ -204,8 +204,9 @@ function Formulario({ inicial, cidades, botNumero, aoAbrirBot, onFechar, onSalvo
               : <div className="alert alert-warning">O bot ainda não tem número. <button type="button" className="gab-link" onClick={aoAbrirBot}>Cadastrar o número</button> antes de salvar este anúncio.</div>}
             <label><span className="gan-rotulo">Mensagem que já vai pronta no WhatsApp {conta('bot_frase')}</span><input type="text" value={f.bot_frase ?? ''} onChange={p('bot_frase')} maxLength={LIMITES.bot_frase} data-teste="gan-bot-frase" /></label>
             <small className="gan-bot-dica">É por essa frase que o bot sabe de qual anúncio a pessoa veio. Deixe diferente em cada anúncio.</small>
-            <label><span className="gan-rotulo">O que o bot precisa saber desta oferta {conta('bot_contexto')}</span><textarea rows={9} value={f.bot_contexto ?? ''} onChange={p('bot_contexto')} maxLength={LIMITES.bot_contexto} placeholder={'Escreva como se explicasse a uma atendente nova:\n- o que é a oferta e para quem é\n- preço, formas de pagamento e prazo\n- como comprar ou reservar\n- endereço, horário e região de entrega\n- o que ela não pode prometer\n- quando chamar uma pessoa da equipe'} data-teste="gan-bot-contexto" /></label>
+            <label><span className="gan-rotulo">O que o bot precisa saber desta oferta {conta('bot_contexto')}</span><textarea rows={12} value={f.bot_contexto ?? ''} onChange={p('bot_contexto')} maxLength={LIMITES.bot_contexto} placeholder={'Escreva como se explicasse a uma atendente nova:\n- o que é a oferta e para quem é\n- preço, formas de pagamento e prazo\n- como comprar ou reservar\n- endereço, horário e região de entrega\n- o que ela não pode prometer\n- quando chamar uma pessoa da equipe'} data-teste="gan-bot-contexto" /></label>
             <small className="gan-bot-dica">O bot responde só com o que estiver escrito aqui. O que faltar, ele passa para a equipe.</small>
+            {String(f.bot_contexto ?? '').length > CONTEXTO_LONGO && <div className="alert alert-warning gan-bot-longo" data-teste="gan-bot-longo">Contexto longo. O texto inteiro vai para a IA a cada mensagem: com o Groq no plano gratuito, mensagens desse tamanho costumam ser recusadas. Faça um teste em Bot do WhatsApp › Testar; se o bot responder só "uma pessoa da equipe continua", troque a IA para Claude em "Como ela atende".</div>}
             <label><span className="gan-rotulo">Texto do botão {conta('botao')}</span><input type="text" value={f.botao} onChange={p('botao')} maxLength={LIMITES.botao} /></label>
           </div> : <div className="gan-duas">
             <label>Link do anunciante<input type="url" value={f.link} onChange={p('link')} placeholder="https://" data-teste="gan-link" /></label>

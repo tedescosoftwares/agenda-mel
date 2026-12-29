@@ -4,7 +4,7 @@ import { supabase } from '../../../lib/supabase'
 import { chamar } from '../../../lib/pagamento'
 import { useDialogo } from '../../../context/DialogoContext'
 import { Pilula } from '../Pecas'
-import { telefoneBonito, estadoDaConexao, situacaoDaConversa, QUEM_FALA, haQuanto, horaCurta } from '../../../lib/anunciosBot'
+import { telefoneBonito, estadoDaConexao, situacaoDaConversa, QUEM_FALA, haQuanto, horaCurta, erroDaIa } from '../../../lib/anunciosBot'
 
 const SEM_BANCO = 'Não deu certo. Se a migração 446 ainda não foi aplicada, rode a opção B.'
 const ABAS = [['conversas', 'Conversas', MessagesSquare], ['numero', 'Número', Smartphone], ['atende', 'Como ela atende', SlidersHorizontal], ['testar', 'Testar', FlaskConical]]
@@ -162,7 +162,7 @@ function Atende({ config, salvar, segredos }) {
       <section className="gab-cartao">
         <h3>A orientação geral</h3>
         <p className="muted">Vale para todos os anúncios: o tom, o que nunca fazer, quando chamar a equipe. O que ela sabe de cada oferta fica no próprio anúncio. <code>{'{nome}'}</code> vira o nome dela.</p>
-        <label className="gab-so"><span className="gan-rotulo">Orientação <span className="gan-conta">{f.orientacao.length} de 6000</span></span><textarea rows={13} value={f.orientacao} onChange={p('orientacao')} maxLength={6000} data-teste="gab-orientacao" /></label>
+        <label className="gab-so"><span className="gan-rotulo">Orientação <span className="gan-conta">{f.orientacao.length} de 12000</span></span><textarea rows={13} value={f.orientacao} onChange={p('orientacao')} maxLength={12000} data-teste="gab-orientacao" /></label>
       </section>
       <section className="gab-cartao">
         <h3>Ajustes</h3>
@@ -198,7 +198,9 @@ function Testar({ anuncios, nomeDoBot }) {
     setTexto(''); setErro(''); setMsgs((m) => [...m, { de: 'cliente', texto: t }]); setIndo(true)
     try {
       const r = await pede('simular', { texto: t, anuncio: anuncio || null })
-      setMsgs((m) => [...m, ...(r.bolhas ?? []).map((b) => ({ de: 'bot', texto: b })), ...(r.aviso ? [{ de: 'aviso', texto: r.aviso }] : []), ...(!(r.bolhas ?? []).length ? [{ de: 'nota', texto: r.erro || `O bot não respondeu (${r.acao}).` }] : [])])
+      setMsgs((m) => [...m, ...(r.bolhas ?? []).map((b) => ({ de: 'bot', texto: b })), ...(r.aviso ? [{ de: 'aviso', texto: r.aviso }] : []), ...(!(r.bolhas ?? []).length ? [{ de: 'nota', texto: r.erro || `O bot não respondeu (${r.acao}).` }] : []),
+        // 5.137.1: a IA falhou e o bot deu a resposta de reserva: o teste diz o motivo, para dar para consertar
+        ...(r.acao === 'reserva' && r.erro ? [{ de: 'nota', texto: erroDaIa(r.erro) }] : [])])
     } catch (x) { setErro(x.message) }
     setIndo(false)
   }

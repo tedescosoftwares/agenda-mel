@@ -285,7 +285,8 @@
 .gab-aviso-previa { align-self: center; max-width: 92%; padding: 0.6rem 0.8rem; border-radius: 12px; background: #fff8e8; border: 1px dashed #e9c46a; font-size: 0.8rem; color: #6b4e00; }
 .gab-aviso-previa b { display: flex; align-items: center; gap: 0.3rem; margin-bottom: 0.25rem; }
 .gab-aviso-previa pre { margin: 0; font: inherit; white-space: pre-wrap; overflow-wrap: anywhere; }
-.gab-nota { align-self: center; font-size: 0.8rem; color: var(--texto-2); background: rgba(255, 255, 255, 0.7); padding: 0.3rem 0.7rem; border-radius: 999px; }
+.gab-nota { align-self: center; max-width: 92%; font-size: 0.8rem; line-height: 1.4; color: var(--texto-2); background: rgba(255, 255, 255, 0.8); padding: 0.4rem 0.8rem; border-radius: 12px; text-align: center; }
+.gan-bot-longo { font-size: 0.82rem; line-height: 1.4; font-weight: 400; }
 .gab-escrever { display: flex; gap: 0.5rem; }
 .gab-escrever input { flex: 1; min-width: 0; font: inherit; padding: 0.65rem 0.9rem; border: 1px solid var(--fio); border-radius: 999px; background: #fff; color: var(--texto); }
 .gab-escrever .btn { border-radius: 50%; width: 44px; height: 44px; padding: 0; display: grid; place-items: center; flex: none; }

@@ -5,15 +5,43 @@ import { ANUNCIOS_NO_GUIA, carregarAnuncios, anuncioDaVez, contarAnuncio, carreg
 import '../../guia-anuncios.css'
 
 const mesmaAba = (href) => /^tel:/i.test(href)
+// 5.134.1: no aviso de contato, a página leva a pessoa sozinha depois da contagem
+export const SEGUNDOS_DO_AVISO = 5
+const INDO = {
+  whatsapp: (n) => `o WhatsApp de ${n}`, ligar: (n) => `a ligação para ${n}`, mapa: (n) => `o caminho até ${n}`,
+  instagram: (n) => `o Instagram de ${n}`, site: (n) => `o site de ${n}`,
+}
 
 // 5.134.0: o anúncio em tela cheia, na página do salão. Aparece antes de a pessoa sair para o WhatsApp (ou a ligação,
 // o mapa, o site...) e, no computador, quando o mouse sobe para fechar a aba. O botão para seguir o caminho dela fica
 // sempre à vista, logo abaixo do botão do anúncio: nada de contagem regressiva nem de esconder a saída.
-//   destino  { tipo, href } para um link, { tipo, acao } para um botão, { tipo: 'saida' } quando ela está indo embora
+// 5.134.1: no aviso de contato não há mais dois botões lado a lado (o anúncio também pode levar a um WhatsApp, e dois
+// "chamar no WhatsApp" na mesma tela confundem). No lugar, uma contagem de 5 segundos no alto: "Abrindo o WhatsApp de
+// tal salão em 5", a frase dos anunciantes, o anúncio, e no fim da contagem a página leva a pessoa ao contato. O "Ir
+// agora" fica ao lado da contagem para quem não quer esperar. Se ela toca no anúncio, a contagem para (senão o
+// WhatsApp abriria por cima do anunciante) e, na volta, a tela mostra o botão do salão.
+// A ida automática é na mesma aba: depois de 5 segundos o navegador não deixa mais abrir aba nova sem um toque. No
+// celular isso abre o aplicativo do WhatsApp e a página do guia continua onde estava.
+//   destino  { tipo, href } para um link, { tipo: 'saida' } quando ela está indo embora
 //   origem   aviso_contato | aviso_saida (para a Plataforma saber de onde veio o clique)
 //   previa   na Plataforma: sem fundo e sem abrir nada
 export function AvisoAnuncio({ anuncio: a, destino, salao, origem = 'aviso_contato', onFechar, previa = false }) {
   const [fase, setFase] = useState('anuncio')   // anuncio | viu (tocou no anúncio; falta seguir o caminho dela)
+  const contando = destino?.tipo !== 'saida' && Boolean(destino?.href)
+  const [resta, setResta] = useState(SEGUNDOS_DO_AVISO)
+  const foi = useRef(false)
+  useEffect(() => {
+    if (!contando || previa || fase !== 'anuncio') return undefined
+    // com a página em segundo plano a contagem espera: ninguém é levada sem estar olhando
+    const t = setInterval(() => { if (!document.hidden) setResta((r) => r - 1) }, 1000)
+    return () => clearInterval(t)
+  }, [contando, previa, fase])
+  useEffect(() => {
+    if (!contando || previa || fase !== 'anuncio' || resta > 0 || foi.current) return
+    foi.current = true
+    onFechar?.()
+    window.location.assign(destino.href)
+  }, [resta, contando, previa, fase, destino, onFechar])
   const titulo = useRef(null)
   useEffect(() => { if (!previa) titulo.current?.focus() }, [fase, previa])
   useEffect(() => {
@@ -33,9 +61,15 @@ export function AvisoAnuncio({ anuncio: a, destino, salao, origem = 'aviso_conta
     ? <a className={className} href={destino.href} {...alvo(destino.href)} onClick={(e) => { if (previa) { e.preventDefault(); return } fecharDepois() }} data-teste="ga-aviso-seguir">{conteudo}</a>
     : <button type="button" className={className} onClick={() => { if (previa) return; onFechar?.(); destino?.acao?.() }} data-teste="ga-aviso-seguir">{conteudo}</button>)
   const folha = (
-    <div className={'gd-folha ga-aviso' + (a.imagem ? '' : ' ga-aviso-sem-imagem')} role="dialog" aria-modal={previa ? undefined : 'true'} aria-labelledby="ga-aviso-t" data-teste="ga-aviso">
+    <div className={'gd-folha ga-aviso' + (a.imagem ? '' : ' ga-aviso-sem-imagem') + (contando && fase === 'anuncio' ? ' ga-aviso-contando' : '')} role="dialog" aria-modal={previa ? undefined : 'true'} aria-labelledby="ga-aviso-t" data-teste="ga-aviso">
       {!previa && <button type="button" className="gd-folha-x" onClick={onFechar} aria-label="Fechar"><X size={20} /></button>}
       {fase === 'anuncio' ? <>
+        {contando && <div className="ga-aviso-indo" data-teste="ga-aviso-indo">
+          <span className="ga-aviso-conta" aria-hidden="true">{Math.max(resta, 0)}</span>
+          <p><strong>Abrindo {(INDO[destino.tipo] ?? INDO.whatsapp)(nome)}</strong><small>Enquanto isso, aproveite as ofertas dos nossos anunciantes.</small></p>
+          {seguir('ga-aviso-agora', 'Ir agora')}
+          <i className="ga-aviso-barra" aria-hidden="true"><b style={previa ? { animation: 'none' } : { animationDuration: SEGUNDOS_DO_AVISO + 's' }} /></i>
+        </div>}
         {a.imagem && <div className="ga-aviso-imagem"><img src={a.imagem} alt="" decoding="async" /></div>}
         <div className="ga-aviso-corpo">
           <span className="ga-selo"><b>Publicidade</b><span>{a.anunciante || 'Anunciante'}</span></span>
@@ -46,7 +80,7 @@ export function AvisoAnuncio({ anuncio: a, destino, salao, origem = 'aviso_conta
               onClick={() => { if (previa) return; contarAnuncio(a.id, 'clique', origem); if (saida) fecharDepois(); else setTimeout(() => setFase('viu'), 0) }}>
               {a.botao || 'Saiba mais'} <ArrowUpRight size={18} aria-hidden="true" />
             </a>
-            {seguir('ga-aviso-seguir', saida ? 'Agora não' : <><S.Icone {...tamanho(S.Icone, 18)} /> {S.ir(nome)}</>)}
+            {!contando && seguir('ga-aviso-seguir', saida ? 'Agora não' : <><S.Icone {...tamanho(S.Icone, 18)} /> {S.ir(nome)}</>)}
           </div>
         </div>
       </> : (
@@ -91,13 +125,13 @@ export function useAvisoAnuncio({ salao, cidade, categoria, desligado = false } 
     if (!el || el.closest('.gd-folha, .ld-nav, .ld-pe, [data-sem-convite]')) return false
     const botao = el.dataset?.saida
     const href = botao ? '' : (el.getAttribute('href') || '')
-    const tipo = botao || tipoDaSaida(href)
+    // 5.134.1: só os links. O Compartilhar (botão) passa direto: a ação dele precisa do toque e não espera contagem
+    const tipo = botao ? null : tipoDaSaida(href)
     if (!tipo || !SAIDAS[tipo] || avisoJaVisto('contato')) return false
     e.preventDefault()
-    if (botao) e.stopPropagation()
     marcarAviso('contato')
     contarAnuncio(anuncio.id, 'aviso', 'aviso_contato')
-    setDestino(botao ? { tipo, origem: 'aviso_contato', acao: () => { passar.current = true; el.click() } } : { href, tipo, origem: 'aviso_contato' })
+    setDestino({ href, tipo, origem: 'aviso_contato' })
     return true
   }, [noToque, anuncio])
 

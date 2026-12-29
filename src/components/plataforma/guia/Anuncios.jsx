@@ -1,22 +1,25 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Megaphone, Plus, Pencil, Pause, Play, Trash2, ImagePlus, MapPin, CalendarDays, Link2, LayoutList, Eye } from 'lucide-react'
+import { Megaphone, Plus, Pencil, Pause, Play, Trash2, ImagePlus, MapPin, CalendarDays, Link2, LayoutList, Eye, Bot, MessagesSquare } from 'lucide-react'
 import Portal from '../../Portal'
 import { supabase } from '../../../lib/supabase'
 import { useDialogo } from '../../../context/DialogoContext'
 import { Pilula } from '../Pecas'
 import { CartaoAnuncio, TiraAnuncio } from '../../guia/Publicidade'
 import { AvisoAnuncio } from '../../guia/AvisoAnuncio'
+import BotDosAnuncios from './BotDosAnuncios'
+import { fraseSugerida, telefoneBonito } from '../../../lib/anunciosBot'
 import { POSICOES, LIMITES, situacaoDoAnuncio, taxaDeClique, enderecoCurto, CHAVE_AVISOS, lerAvisos, REPETIR } from '../../../lib/guiaAnuncios'
 import { GUIA_CATEGORIAS } from '../../../lib/guia'
 import { carregarCidades } from '../../../lib/guiaPublico'
 import '../../../guia.css'
+import '../../../guia-abordagem.css'
 import '../../../guia-anuncios.css'
 
 const SEM_BANCO = 'Não deu certo. Se a migração 444 ainda não foi aplicada, rode a opção B.'
 const dia = (d) => (d ? new Date(String(d).slice(0, 10) + 'T12:00').toLocaleDateString('pt-BR') : '')
 const n = (v) => Number(v ?? 0).toLocaleString('pt-BR')
 const hojeISO = () => { const d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10) }
-const NOVO = { id: null, anunciante: '', titulo: '', texto: '', imagem: '', link: 'https://', botao: 'Saiba mais', cidades: null, categorias: null, posicoes: ['lista', 'salao'], inicio: '', fim: '', ativo: true }
+const NOVO = { id: null, anunciante: '', titulo: '', texto: '', imagem: '', link: 'https://', botao: 'Saiba mais', bot_ligado: false, bot_frase: '', bot_contexto: '', cidades: null, categorias: null, posicoes: ['lista', 'salao'], inicio: '', fim: '', ativo: true }
 
 // Plataforma › Guia › Publicidade (5.133.0, migração 444): os anúncios que aparecem nas páginas do guia.
 // A lista mostra o que está no ar, o que vem e o que já passou, com quantas pessoas viram e clicaram.
@@ -27,9 +30,12 @@ export default function Anuncios() {
   const [edita, setEdita] = useState(null)
   const [cidades, setCidades] = useState([])
   const [avisos, setAvisos] = useState(null)   // 5.134.0: as chaves dos avisos em tela cheia (config_publica)
+  const [parte, setParte] = useState('anuncios')   // 5.135.0: anuncios | bot
+  const [botNumero, setBotNumero] = useState(null)
 
   const carregar = useCallback(() => supabase.rpc('plataforma_guia_anuncios').then(({ data, error }) => { setErro(error ? SEM_BANCO : ''); setLista(error ? [] : data ?? []) }, () => { setErro(SEM_BANCO); setLista([]) }), [])
   useEffect(() => { carregar(); carregarCidades().then((c) => setCidades(c ?? []), () => {}) }, [carregar])
+  useEffect(() => { if (parte === 'anuncios') supabase.rpc('plataforma_anuncios_bot').then(({ data }) => setBotNumero(data?.config?.numero ?? null), () => {}) }, [parte, edita])
   useEffect(() => { supabase.rpc('config_publica').then(({ data, error }) => setAvisos(error ? null : lerAvisos(data?.[CHAVE_AVISOS])), () => setAvisos(null)) }, [])
   async function mudarRepetir(repetir) {
     if (repetir === avisos.repetir) return
@@ -68,8 +74,16 @@ export default function Anuncios() {
     carregar()
   }
 
+  const abas = (
+    <div className="pa-seg gan-partes" role="tablist" aria-label="Publicidade">
+      <button type="button" role="tab" aria-selected={parte === 'anuncios'} className={parte === 'anuncios' ? 'ativo' : ''} onClick={() => setParte('anuncios')} data-teste="gan-parte-anuncios"><Megaphone size={15} /> Anúncios</button>
+      <button type="button" role="tab" aria-selected={parte === 'bot'} className={parte === 'bot' ? 'ativo' : ''} onClick={() => setParte('bot')} data-teste="gan-parte-bot"><Bot size={15} /> Bot do WhatsApp</button>
+    </div>
+  )
+  if (parte === 'bot') return <div className="gan">{abas}<BotDosAnuncios /></div>
   return (
     <div className="gan">
+      {abas}
       <div className="gan-topo">
         <div><h2>Publicidade no guia</h2><p className="muted">Os anúncios aparecem nas páginas do guia de salões, sempre com a palavra "Publicidade" e o nome de quem anuncia. Você escolhe a cidade, a categoria, o lugar na página e o período.</p></div>
         <button type="button" className="btn btn-primary" onClick={() => setEdita({ ...NOVO, inicio: hojeISO() })} data-teste="gan-novo"><Plus size={16} /> Novo anúncio</button>
@@ -109,7 +123,8 @@ export default function Anuncios() {
               <div className="gan-linha"><CalendarDays size={14} /> {a.situacao === 'agendado' ? `começa em ${dia(a.inicio)}` : `desde ${dia(a.inicio)}`}{a.fim ? ` até ${dia(a.fim)}` : ', sem data para acabar'}</div>
               <div className="gan-linha"><MapPin size={14} /> {onde(a)}</div>
               <div className="gan-linha"><LayoutList size={14} /> {lugares(a)}</div>
-              <div className="gan-linha"><Link2 size={14} /> <a href={a.link} target="_blank" rel="noreferrer">{enderecoCurto(a.link)}</a></div>
+              {a.bot_ligado ? <div className="gan-linha gan-linha-bot"><Bot size={14} /> O botão chama o bot do WhatsApp · <MessagesSquare size={13} /> {n(a.conversas)} {Number(a.conversas) === 1 ? 'conversa' : 'conversas'}</div>
+                : <div className="gan-linha"><Link2 size={14} /> <a href={a.link} target="_blank" rel="noreferrer">{enderecoCurto(a.link)}</a></div>}
               <div className="gan-contas">
                 <div><small>Pessoas que viram</small><strong>{n(a.vistas)}</strong></div>
                 <div><small>Clicaram</small><strong>{n(a.cliques)}</strong></div>
@@ -120,7 +135,7 @@ export default function Anuncios() {
               </div>
             </div>
             <div className="gan-acoes">
-              <button type="button" className="btn btn-ghost btn-mini" onClick={() => setEdita({ ...a, inicio: String(a.inicio ?? '').slice(0, 10), fim: String(a.fim ?? '').slice(0, 10), imagem: a.imagem || '', texto: a.texto || '' })}><Pencil size={14} /> Editar</button>
+              <button type="button" className="btn btn-ghost btn-mini" onClick={() => setEdita({ ...a, inicio: String(a.inicio ?? '').slice(0, 10), fim: String(a.fim ?? '').slice(0, 10), imagem: a.imagem || '', texto: a.texto || '', bot_ligado: Boolean(a.bot_ligado), bot_frase: a.bot_frase || '', bot_contexto: a.bot_contexto || '' })}><Pencil size={14} /> Editar</button>
               {a.situacao !== 'encerrado' && <button type="button" className="btn btn-ghost btn-mini" onClick={() => ligar(a)}>{a.ativo ? <><Pause size={14} /> Pausar</> : <><Play size={14} /> Retomar</>}</button>}
               <button type="button" className="btn btn-ghost btn-mini" onClick={() => apagar(a)}><Trash2 size={14} /> Apagar</button>
             </div>
@@ -129,12 +144,12 @@ export default function Anuncios() {
       </ul>
       {lista && lista.length > 0 && <p className="gan-nota">"Pessoas que viram" conta cada pessoa uma vez por dia, quando metade do anúncio fica um segundo na tela. Robô não conta, nem quem trabalha na Plataforma. Não guardamos IP nem dado de quem viu.</p>}
 
-      {edita && <Formulario inicial={edita} cidades={cidades} onFechar={() => setEdita(null)} onSalvo={() => { setEdita(null); carregar() }} />}
+      {edita && <Formulario inicial={edita} cidades={cidades} botNumero={botNumero} aoAbrirBot={() => { setEdita(null); setParte('bot') }} onFechar={() => setEdita(null)} onSalvo={() => { setEdita(null); carregar() }} />}
     </div>
   )
 }
 
-function Formulario({ inicial, cidades, onFechar, onSalvo }) {
+function Formulario({ inicial, cidades, botNumero, aoAbrirBot, onFechar, onSalvo }) {
   const [f, setF] = useState(inicial)
   const [erro, setErro] = useState('')
   const [indo, setIndo] = useState(false)
@@ -159,13 +174,15 @@ function Formulario({ inicial, cidades, onFechar, onSalvo }) {
   }
   async function salvar(e) {
     e.preventDefault(); setErro(''); setIndo(true)
-    const dados = { anunciante: f.anunciante, titulo: f.titulo, texto: f.texto, imagem: f.imagem, link: f.link, botao: f.botao, cidades: f.cidades ?? [], categorias: f.categorias ?? [], posicoes: f.posicoes, inicio: f.inicio, fim: f.fim, ativo: f.ativo }
+    const dados = { anunciante: f.anunciante, titulo: f.titulo, texto: f.texto, imagem: f.imagem, link: f.bot_ligado ? '' : f.link, botao: f.botao, bot_ligado: Boolean(f.bot_ligado), bot_frase: f.bot_ligado ? f.bot_frase : '', bot_contexto: f.bot_contexto ?? '', cidades: f.cidades ?? [], categorias: f.categorias ?? [], posicoes: f.posicoes, inicio: f.inicio, fim: f.fim, ativo: f.ativo }
     const { data, error } = await supabase.rpc('plataforma_guia_anuncio_salvar', { id_: f.id, dados })
     setIndo(false)
     if (error) return setErro(SEM_BANCO)
     if (!data?.ok) return setErro(data?.motivo || 'Não foi possível salvar.')
     onSalvo()
   }
+  // 5.135.0: para onde o botão leva. Ao escolher o bot, a frase já vem sugerida pelo título e o botão vira "Chamar no WhatsApp"
+  const comBot = (liga) => setF((x) => ({ ...x, bot_ligado: liga, ...(liga ? { bot_frase: x.bot_frase || fraseSugerida(x.titulo), botao: !x.botao || x.botao === 'Saiba mais' ? 'Chamar no WhatsApp' : x.botao } : { botao: x.botao === 'Chamar no WhatsApp' ? 'Saiba mais' : x.botao }) }))
   const conta = (campo) => <span className="gan-conta">{String(f[campo] ?? '').length} de {LIMITES[campo]}</span>
 
   return (
@@ -176,11 +193,25 @@ function Formulario({ inicial, cidades, onFechar, onSalvo }) {
           <label><span className="gan-rotulo">Quem anuncia {conta('anunciante')}</span><input type="text" value={f.anunciante} onChange={p('anunciante')} maxLength={LIMITES.anunciante} placeholder="Nome da marca ou da loja" autoFocus data-teste="gan-anunciante" /></label>
           <label><span className="gan-rotulo">Título {conta('titulo')}</span><input type="text" value={f.titulo} onChange={p('titulo')} maxLength={LIMITES.titulo} placeholder="O que a pessoa lê primeiro" data-teste="gan-titulo" /></label>
           <label><span className="gan-rotulo">Texto (opcional) {conta('texto')}</span><textarea value={f.texto} onChange={p('texto')} maxLength={LIMITES.texto} placeholder="Uma ou duas frases" data-teste="gan-texto" /></label>
-          <div className="gan-duas">
+          <div className="gan-grupo">Para onde o botão leva
+            <div className="gan-destino" role="radiogroup" aria-label="Para onde o botão leva">
+              <button type="button" role="radio" aria-checked={!f.bot_ligado} className={f.bot_ligado ? '' : 'ativo'} onClick={() => comBot(false)} data-teste="gan-destino-link"><Link2 size={17} /><span><b>Um link</b><small>O site, a loja ou o WhatsApp do próprio anunciante.</small></span></button>
+              <button type="button" role="radio" aria-checked={Boolean(f.bot_ligado)} className={f.bot_ligado ? 'ativo' : ''} onClick={() => comBot(true)} data-teste="gan-destino-bot"><Bot size={17} /><span><b>Bot do WhatsApp</b><small>A nossa assistente atende, com o que você escrever aqui.</small></span></button>
+            </div>
+          </div>
+          {f.bot_ligado ? <div className="gan-bot" data-teste="gan-bot">
+            {botNumero ? <small className="gan-bot-numero"><Bot size={13} /> Abre o WhatsApp do bot, {telefoneBonito(botNumero)}.</small>
+              : <div className="alert alert-warning">O bot ainda não tem número. <button type="button" className="gab-link" onClick={aoAbrirBot}>Cadastrar o número</button> antes de salvar este anúncio.</div>}
+            <label><span className="gan-rotulo">Mensagem que já vai pronta no WhatsApp {conta('bot_frase')}</span><input type="text" value={f.bot_frase ?? ''} onChange={p('bot_frase')} maxLength={LIMITES.bot_frase} data-teste="gan-bot-frase" /></label>
+            <small className="gan-bot-dica">É por essa frase que o bot sabe de qual anúncio a pessoa veio. Deixe diferente em cada anúncio.</small>
+            <label><span className="gan-rotulo">O que o bot precisa saber desta oferta {conta('bot_contexto')}</span><textarea rows={9} value={f.bot_contexto ?? ''} onChange={p('bot_contexto')} maxLength={LIMITES.bot_contexto} placeholder={'Escreva como se explicasse a uma atendente nova:\n- o que é a oferta e para quem é\n- preço, formas de pagamento e prazo\n- como comprar ou reservar\n- endereço, horário e região de entrega\n- o que ela não pode prometer\n- quando chamar uma pessoa da equipe'} data-teste="gan-bot-contexto" /></label>
+            <small className="gan-bot-dica">O bot responde só com o que estiver escrito aqui. O que faltar, ele passa para a equipe.</small>
+            <label><span className="gan-rotulo">Texto do botão {conta('botao')}</span><input type="text" value={f.botao} onChange={p('botao')} maxLength={LIMITES.botao} /></label>
+          </div> : <div className="gan-duas">
             <label>Link do anunciante<input type="url" value={f.link} onChange={p('link')} placeholder="https://" data-teste="gan-link" /></label>
             <label><span className="gan-rotulo">Texto do botão {conta('botao')}</span><input type="text" value={f.botao} onChange={p('botao')} maxLength={LIMITES.botao} /></label>
-          </div>
-          <div className="gan-grupo">Imagem (opcional)<small>JPG, PNG ou WebP, até 5 MB. No celular e na página do salão ela aparece pequena e quadrada, cortada pelo meio: deixe o assunto no centro.</small>
+          </div>}
+          <div className="gan-grupo">Imagem (opcional)<small>JPG, PNG ou WebP, até 5 MB. No celular ela aparece pequena e inteira, sem corte. No computador, o alto da página do salão corta num quadrado: deixe o assunto no centro.</small>
             <div className="gan-arquivo">
               <span className="gan-mini">{f.imagem ? <img src={f.imagem} alt="" /> : <ImagePlus size={22} />}</span>
               <label className="btn btn-ghost btn-mini">{enviando ? 'Enviando…' : f.imagem ? 'Trocar imagem' : 'Escolher imagem'}<input type="file" accept="image/jpeg,image/png,image/webp" hidden onChange={enviarImagem} disabled={enviando} /></label>

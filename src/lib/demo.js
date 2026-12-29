@@ -27,6 +27,7 @@ import { GUIA_ONBOARDING_RPC } from './demoGuiaOnboarding'
 import { COMERCIAL_RPC } from './demoComercial'
 import { assistenteDoSalaoDemo, assistenteSalvarDemo, assistenteNumerosDemo } from './demoAssistente'
 import { RESPOSTAS_RPC } from './demoRespostas'
+import { demoBotRpc, demoBot } from './demoAnunciosBot'
 
 const hoje = new Date()
 const iso = (d) => d.toISOString().slice(0, 10)
@@ -274,10 +275,11 @@ function demoAvaliacoesPlat(c, concluidos) {
   const por = {}; avaliacoes.forEach((a) => { por[a.nota] = (por[a.nota] ?? 0) + 1 })
   return { avaliacoes, avaliacoes_total: avaliacoes.length, nota_media: avaliacoes.length ? Math.round((avaliacoes.reduce((t, a) => t + a.nota, 0) / avaliacoes.length) * 10) / 10 : null, avaliacoes_por_nota: por, avaliacoes_a_fazer: c.id === 'c1' ? 2 : c.id === 'c5' ? 0 : c.tipo === 'conta' ? 1 : 0 }
 }
+export const demoAnunciosDoBot = () => demoAnuncios
 // 5.133.0: os anúncios do guia no demo (marcas inventadas); o que a equipe cadastra vale enquanto a página está aberta
 const demoAnuncios = [
   { id: 'an1', anunciante: 'Esmaltes Aurora', titulo: 'Coleção Verão 2027: 12 cores que duram 3 semanas', texto: 'Linha profissional em gel, com frete grátis para salões da Baixada Santista.', imagem: '/imagens/lifestyle-1400.webp', link: 'https://exemplo.com/aurora', botao: 'Ver a coleção', cidades: null, categorias: null, posicoes: ['lista', 'salao'], inicio: mais(-12), fim: mais(18), ativo: true, criado_em: mais(-12), vistas: 1840, cliques: 96, vistas_7: 620, cliques_7: 31, avisos: 412, cliques_aviso: 38, cliques_tira: 21 },
-  { id: 'an2', anunciante: 'Curso Mãos de Ouro', titulo: 'Formação em alongamento de unhas, turma de fevereiro', texto: 'Aulas aos sábados em Mongaguá. Certificado e kit inicial.', imagem: '/imagens/equipe-1400.webp', link: 'https://exemplo.com/maos-de-ouro', botao: 'Garantir vaga', cidades: ['mongagua'], categorias: ['unhas'], posicoes: ['lista'], inicio: mais(9), fim: mais(40), ativo: true, criado_em: mais(-2), vistas: 0, cliques: 0, vistas_7: 0, cliques_7: 0 },
+  { id: 'an2', anunciante: 'Curso Mãos de Ouro', titulo: 'Formação em alongamento de unhas, turma de fevereiro', texto: 'Aulas aos sábados em Mongaguá. Certificado e kit inicial.', imagem: '/imagens/equipe-1400.webp', link: 'https://wa.me/5513988881234?text=Quero%20saber%20do%20curso%20de%20alongamento', bot_ligado: true, bot_frase: 'Quero saber do curso de alongamento', bot_contexto: 'Formação em alongamento de unhas (fibra e gel). Turma de fevereiro, aos sábados, das 9h às 16h, em Mongaguá. Valor: R$ 690,00 em até 6x. Inclui certificado e kit inicial. Vagas limitadas a 8 alunas. Para reservar a vaga, chame a equipe.', conversas: 1, botao: 'Garantir vaga', cidades: ['mongagua'], categorias: ['unhas'], posicoes: ['lista'], inicio: mais(9), fim: mais(40), ativo: true, criado_em: mais(-2), vistas: 0, cliques: 0, vistas_7: 0, cliques_7: 0 },
   { id: 'an3', anunciante: 'Distribuidora Bela Praia', titulo: 'Tudo para o seu salão, com entrega no mesmo dia', texto: null, imagem: null, link: 'https://exemplo.com/bela-praia', botao: 'Saiba mais', cidades: null, categorias: ['cabelo'], posicoes: ['salao'], inicio: mais(-60), fim: mais(-5), ativo: true, criado_em: mais(-60), vistas: 5210, cliques: 143, vistas_7: 0, cliques_7: 0 },
 ]
 const demoSituacaoAnuncio = (a) => (!a.ativo ? 'pausado' : a.inicio > mais(0) ? 'agendado' : a.fim && a.fim < mais(0) ? 'encerrado' : 'no_ar')
@@ -1165,10 +1167,17 @@ const RPC = {
   // 5.133.0: publicidade no guia
   guia_anuncios_da_pagina: ({ categoria_, posicao_ = 'lista' } = {}) => demoAnuncios.filter((a) => demoSituacaoAnuncio(a) === 'no_ar' && a.posicoes.includes(posicao_) && (!a.categorias || a.categorias.includes(categoria_))).map(({ id, anunciante, titulo, texto, imagem, link, botao }) => ({ id, anunciante, titulo, texto, imagem, link, botao })),
   guia_anuncio_contar: () => null,
+  ...demoBotRpc(demoAnuncios),   // 5.135.0: o bot do WhatsApp dos anúncios
   plataforma_guia_anuncios: () => demoAnuncios.map((a) => ({ ...a, situacao: demoSituacaoAnuncio(a) })).sort((x, y) => ['no_ar', 'agendado', 'pausado', 'encerrado'].indexOf(x.situacao) - ['no_ar', 'agendado', 'pausado', 'encerrado'].indexOf(y.situacao)),
   plataforma_guia_anuncio_salvar: ({ id_, dados } = {}) => {
     if (!String(dados?.anunciante || '').trim()) return { ok: false, motivo: 'Diga quem é o anunciante: o nome aparece ao lado de "Publicidade".' }
     if (!String(dados?.titulo || '').trim()) return { ok: false, motivo: 'O anúncio precisa de um título.' }
+    if (dados?.bot_ligado) {
+      if (!demoBot.config.numero) return { ok: false, motivo: 'Cadastre primeiro o número do bot, em Bot do WhatsApp.' }
+      if (String(dados.bot_frase || '').trim().length < 8) return { ok: false, motivo: 'Escreva a mensagem que já vai pronta no WhatsApp (pelo menos duas ou três palavras): é por ela que o bot sabe de qual anúncio a pessoa veio.' }
+      if (String(dados.bot_contexto || '').trim().length < 20) return { ok: false, motivo: 'Escreva o que o bot precisa saber da oferta: sem isso ele não tem o que responder.' }
+      dados = { ...dados, link: `https://wa.me/${demoBot.config.numero}?text=${encodeURIComponent(dados.bot_frase.trim())}` }
+    }
     if (!/^https:\/\/\S+\.\S+$/.test(dados?.link || '')) return { ok: false, motivo: 'O link precisa começar com https:// e ser um endereço completo.' }
     const limpo = { ...dados, texto: dados.texto || null, imagem: dados.imagem || null, cidades: dados.cidades?.length ? dados.cidades : null, categorias: dados.categorias?.length ? dados.categorias : null, inicio: dados.inicio || mais(0), fim: dados.fim || null }
     const i = demoAnuncios.findIndex((a) => a.id === id_)

@@ -20,6 +20,7 @@ import { conversar, registroDaConversa, temAssuntoDoSalao } from '../_shared/age
 import { atenderGuia, iaDe, avisoDemora, cutucadaSalao, resgatarCliente, textoOcioso, VOTO_ILEGIVEL, type Deps as DepsGuia, type Pedido } from '../_shared/guia_whats.ts'
 import { atenderOnboarding, iaOnbDe, consultarCnpjDe, consultarCepDe, consultarRuaDe, type Deps as DepsOnb } from '../_shared/guia_onboarding.ts'
 import { atenderComercial, iaComercialDe, textoCadencia, type Deps as DepsCom } from '../_shared/comercial.ts'
+import { atenderAnuncio, iaAnunciosDe, type Deps as DepsAnu } from '../_shared/anuncios_bot.ts'
 import { seguirImplantacao } from '../_shared/implantacao_abordagem.ts'
 import { lerMidiaImplantacao } from '../_shared/implantacao_midia.ts'
 import { vigiarNumeros, vigiarSaloes, estadosNaEvolution } from '../_shared/numeros_vigia.ts'
@@ -735,9 +736,30 @@ Deno.serve(async (req) => {
     ia: iaComercialDe(Deno.env, fetch as unknown as Parameters<typeof iaComercialDe>[1]),
     enviar: (instancia, telefone, texto) => enviarPor('evolution', { telefone, corpo: texto, identificador: instancia }),
   })
+  // 5.135.0 (migração 446): o bot dos anúncios é mais uma instância, com o número só dele. Num banco sem a 446, nada.
+  let botAnuncios: { instancia: string; ligado: boolean } | null = null
+  if (daEvolution && (mensagens.length || proprias.length)) {
+    try {
+      const { data: b } = await db.from('anuncios_bot_config').select('instancia, ligado').eq('id', 1).maybeSingle()
+      botAnuncios = (b as { instancia: string; ligado: boolean } | null) ?? null
+    } catch { botAnuncios = null }
+  }
+  const depsAnu = (): DepsAnu => ({
+    rpc: (nome, args) => db.rpc(nome, args) as unknown as Promise<{ data: unknown; error: { message?: string } | null }>,
+    ia: iaAnunciosDe(Deno.env, fetch as unknown as Parameters<typeof iaAnunciosDe>[1]),
+    enviar: (instancia, telefone, texto) => enviarPor('evolution', { telefone, corpo: texto, identificador: instancia }),
+  })
   // o que saiu do número comercial: eco do que a assistente/painel mandou, ou alguém da equipe pelo celular (a assistente cala)
   for (const pr of proprias) {
     if (!pr.instancia) continue
+    // o que saiu do número do bot dos anúncios: o eco dele mesmo, ou alguém da equipe pelo celular do chip (o bot cala)
+    if (botAnuncios && pr.instancia === botAnuncios.instancia) {
+      try {
+        const { data: f } = await db.rpc('anuncios_bot_fromme', { tel_: pr.telefone, texto_: pr.texto })
+        if ((f as { intervencao?: boolean } | null)?.intervencao) respostas.push(`anuncios[intervencao]`)
+      } catch (e) { console.error('bot dos anúncios fromMe:', e) }
+      continue
+    }
     if (comercial && pr.instancia === comercial.instancia) {
       try {
         const { data: f } = await db.rpc('comercial_fromme', { tel_: pr.telefone, texto_: pr.texto })
@@ -827,6 +849,21 @@ Deno.serve(async (req) => {
       } catch (e) { console.error('resposta ao aviso de mensalidade:', e) }
     }
     if (m.texto === VOTO_ILEGIVEL && !(guia && m.instancia && doGuia.has(m.instancia))) continue
+    // 5.135.0: a instância do bot dos anúncios. Nada daqui passa para a Mel, a comercial ou um salão.
+    if (botAnuncios && m.instancia && m.instancia === botAnuncios.instancia) {
+      try {
+        const r = await atenderAnuncio(depsAnu(), { telefone: m.telefone, texto: m.texto, nomePerfil: m.nome ?? null })
+        respostas.push(`anuncios[${r.acao}]`)
+        if (r.erro) console.error('bot dos anúncios:', r.erro)
+        for (const b of r.bolhas) {
+          const env = await enviarPor('evolution', { telefone: m.telefone, corpo: b, identificador: m.instancia, atraso: 1500 })
+          if (!env.ok) { console.error('bot dos anúncios: a resposta não saiu:', env.erro); break }
+        }
+      } catch (e) {
+        console.error('bot dos anúncios: não deu para atender', e)
+      }
+      continue
+    }
     // 3.74: a instância comercial: a assistente de vendas, em bolhas com a pausa da Plataforma; nada passa para a Mel
     if (comercial && m.instancia && m.instancia === comercial.instancia) {
       // 4.60 (migração 285): o cadastro pelo WhatsApp no número comercial. As bolhas do agente de onboarding saem por

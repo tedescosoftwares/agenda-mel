@@ -40,6 +40,8 @@ function demoFuncao(nome, corpo) {
   // 4.4: o disparo (src/lib/demoDisparo.js)
   if (nome === 'disparo') return import('./demoDisparo.js').then((m) => m.demoDisparo(corpo))
   // o WhatsApp comercial (3.74): conectar, simular a assistente, responder pelo painel (src/lib/demoComercial.js)
+  // 5.135.0: o bot dos anúncios usa a mesma função, com canal: 'anuncios' (src/lib/demoAnunciosBot.js)
+  if (nome === 'comercial' && corpo?.canal === 'anuncios') return import('./demoAnunciosBot.js').then((m) => m.demoAnunciosBot(corpo))
   if (nome === 'comercial') return import('./demoComercial.js').then((m) => m.demoComercial(corpo))
   // a assistente do WhatsApp do salão (3.95): número próprio e teste (src/lib/demoAssistente.js)
   if (nome === 'assistente') return import('./demoAssistente.js').then((m) => m.demoAssistente(corpo))

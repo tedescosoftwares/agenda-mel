@@ -219,3 +219,98 @@
 .gan-repetir .plat-chip { white-space: nowrap; }
 @media (max-width: 760px) { .gan-avisos li:has(.gan-repetir) { flex-direction: column; align-items: flex-start; } .gan-repetir { justify-content: flex-start; } }
 .gan-previa-fundo.aviso { max-width: 400px; padding: 0; border: none; background: none; }
+
+/* ---- 5.135.0: o bot do WhatsApp dos anúncios (Plataforma) ---- */
+.gan-partes { align-self: flex-start; }
+.gan-linha-bot { color: #0c7a50; font-weight: 600; }
+.gan-destino { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.6rem; }
+.gan-destino button { display: flex; align-items: flex-start; gap: 0.6rem; text-align: left; padding: 0.75rem 0.85rem; border: 1.5px solid var(--fio); border-radius: 12px; background: #fff; color: var(--texto-2); font: inherit; cursor: pointer; }
+.gan-destino button svg { flex: none; margin-top: 0.15rem; }
+.gan-destino button span { display: flex; flex-direction: column; gap: 0.1rem; min-width: 0; }
+.gan-destino button b { font-size: 0.9rem; color: var(--texto); }
+.gan-destino button small { font-size: 0.76rem; font-weight: 400; line-height: 1.35; }
+.gan-destino button.ativo { border-color: var(--rosa); background: #fff5f9; color: var(--rosa); }
+.gan-bot { display: flex; flex-direction: column; gap: 0.55rem; padding: 0.9rem; border-radius: 14px; background: #f6fbf8; border: 1px solid #cfeadd; }
+.gan-bot textarea { min-height: 190px; line-height: 1.45; }
+.gan-bot-numero { display: inline-flex; align-items: center; gap: 0.35rem; font-size: 0.8rem; font-weight: 600; color: #0c7a50; }
+.gan-bot-dica { font-size: 0.76rem; font-weight: 400; color: var(--texto-3); margin-top: -0.3rem; }
+.gab-link { border: none; background: none; padding: 0; font: inherit; font-weight: 600; color: var(--rosa); text-decoration: underline; cursor: pointer; }
+
+.gab { display: flex; flex-direction: column; gap: 1rem; }
+.gab-topo { display: flex; align-items: center; gap: 0.9rem; flex-wrap: wrap; }
+.gab-icone { flex: none; width: 46px; height: 46px; border-radius: 14px; display: grid; place-items: center; background: #e6f6ee; color: #0c7a50; }
+.gab-titulo { flex: 1; min-width: 260px; }
+.gab-titulo h2 { margin: 0; font-size: 1.3rem; }
+.gab-titulo p { margin: 0.2rem 0 0; font-size: 0.92rem; max-width: 660px; }
+.gab-liga { display: flex; align-items: center; gap: 0.9rem; padding: 0.7rem 0.9rem; border: 1px solid var(--fio); border-radius: 14px; background: #fff; }
+.gab-liga > span { display: flex; flex-direction: column; gap: 0.15rem; }
+.gab-liga strong { font-size: 0.98rem; }
+.gab-liga small { display: flex; align-items: center; gap: 0.35rem; font-size: 0.78rem; color: var(--texto-2); white-space: nowrap; }
+.gab-dica { display: flex; align-items: flex-start; gap: 0.6rem; padding: 0.8rem 1rem; border-radius: 12px; background: #fff8e8; border: 1px solid #f5dfa8; font-size: 0.88rem; color: #6b4e00; }
+.gab-dica svg { flex: none; margin-top: 0.1rem; }
+.gab .gan-numeros > div.alerta { border-color: #f5c56b; background: #fffaf0; }
+.gab-abas { align-self: flex-start; }
+.gab-cartoes { display: flex; flex-direction: column; gap: 0.9rem; max-width: 860px; }
+.gab-cartao { border: 1px solid var(--fio); border-radius: 16px; background: #fff; padding: 1.1rem 1.2rem; display: flex; flex-direction: column; gap: 0.6rem; }
+.gab-cartao h3 { margin: 0; font-size: 1.02rem; display: flex; align-items: center; gap: 0.55rem; flex-wrap: wrap; }
+.gab-cartao > p { margin: 0; font-size: 0.88rem; }
+.gab-cartao > small { display: flex; align-items: flex-start; gap: 0.35rem; font-size: 0.8rem; line-height: 1.4; }
+.gab-cartao > small svg { flex: none; margin-top: 0.15rem; }
+.gab-cartao code, .gab-pareamento code { background: var(--cinza-1); padding: 0.1rem 0.4rem; border-radius: 6px; font-size: 0.9em; }
+.gab-passo { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; background: var(--rosa); color: #fff; font-size: 0.8rem; font-weight: 700; }
+.gab-cartao label { display: flex; flex-direction: column; gap: 0.3rem; font-size: 0.82rem; font-weight: 600; color: var(--texto-2); min-width: 0; }
+.gab-cartao input, .gab-cartao select, .gab-cartao textarea { font: inherit; font-weight: 400; padding: 0.6rem 0.75rem; border: 1px solid var(--fio); border-radius: 10px; color: var(--texto); background: #fff; width: 100%; box-sizing: border-box; }
+.gab-cartao textarea { resize: vertical; line-height: 1.5; }
+.gab-linha-form { display: flex; align-items: flex-end; gap: 0.7rem; flex-wrap: wrap; }
+.gab-linha-form label { flex: 1; min-width: 220px; max-width: 320px; }
+.gab-duas { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.8rem; }
+.gab-quatro { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.8rem; align-items: end; }
+.gab-botoes { display: flex; gap: 0.5rem; flex-wrap: wrap; align-items: center; }
+.gab-pareamento { padding: 0.9rem 1rem; border-radius: 12px; background: #f7f3fa; display: flex; flex-direction: column; gap: 0.6rem; align-items: flex-start; font-size: 0.9rem; }
+.gab-pareamento p { margin: 0; }
+.gab-pareamento code { font-size: 1.15rem; font-weight: 700; letter-spacing: 0.08em; background: #fff; border: 1px solid var(--fio); padding: 0.2rem 0.6rem; }
+.gab-salvar { display: flex; align-items: center; gap: 0.8rem; }
+.gab-ok { font-size: 0.86rem; font-weight: 600; color: #0c7a50; }
+
+/* o chat: o teste e as conversas */
+.gab-chat { display: flex; flex-direction: column; gap: 0.45rem; padding: 0.9rem; border-radius: 14px; background: #f3eee8; min-height: 260px; max-height: 460px; overflow-y: auto; }
+.gab-chat-vazio { margin: auto; max-width: 420px; text-align: center; font-size: 0.88rem; color: var(--texto-2); }
+.gab-bolha { max-width: 78%; padding: 0.5rem 0.75rem 0.45rem; border-radius: 14px; font-size: 0.92rem; line-height: 1.42; display: flex; flex-direction: column; gap: 0.1rem; white-space: pre-wrap; overflow-wrap: anywhere; box-shadow: 0 1px 1px rgba(0, 0, 0, 0.06); }
+.gab-bolha small { font-size: 0.68rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; opacity: 0.7; }
+.gab-bolha time { font-size: 0.68rem; opacity: 0.6; align-self: flex-end; }
+.gab-bolha.cliente { align-self: flex-start; background: #fff; color: var(--texto); border-bottom-left-radius: 4px; }
+.gab-bolha.bot { align-self: flex-end; background: #dcf5e6; color: #123d2a; border-bottom-right-radius: 4px; }
+.gab-bolha.equipe { align-self: flex-end; background: #e3ecff; color: #1c2f66; border-bottom-right-radius: 4px; }
+.gab-bolha.digitando { opacity: 0.7; font-style: italic; }
+.gab-aviso-previa { align-self: center; max-width: 92%; padding: 0.6rem 0.8rem; border-radius: 12px; background: #fff8e8; border: 1px dashed #e9c46a; font-size: 0.8rem; color: #6b4e00; }
+.gab-aviso-previa b { display: flex; align-items: center; gap: 0.3rem; margin-bottom: 0.25rem; }
+.gab-aviso-previa pre { margin: 0; font: inherit; white-space: pre-wrap; overflow-wrap: anywhere; }
+.gab-nota { align-self: center; font-size: 0.8rem; color: var(--texto-2); background: rgba(255, 255, 255, 0.7); padding: 0.3rem 0.7rem; border-radius: 999px; }
+.gab-escrever { display: flex; gap: 0.5rem; }
+.gab-escrever input { flex: 1; min-width: 0; font: inherit; padding: 0.65rem 0.9rem; border: 1px solid var(--fio); border-radius: 999px; background: #fff; color: var(--texto); }
+.gab-escrever .btn { border-radius: 50%; width: 44px; height: 44px; padding: 0; display: grid; place-items: center; flex: none; }
+.gab-teste { max-width: 720px; }
+.gab-teste-topo { display: flex; align-items: flex-end; gap: 0.7rem; flex-wrap: wrap; }
+.gab-teste-topo label { flex: 1; min-width: 240px; }
+
+.gab-conversas { display: grid; grid-template-columns: minmax(250px, 330px) minmax(0, 1fr); gap: 0.9rem; align-items: start; }
+.gab-lista { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.45rem; max-height: 640px; overflow-y: auto; }
+.gab-lista button { width: 100%; text-align: left; display: flex; flex-direction: column; gap: 0.25rem; align-items: flex-start; padding: 0.75rem 0.85rem; border: 1px solid var(--fio); border-radius: 14px; background: #fff; color: var(--texto); font: inherit; cursor: pointer; }
+.gab-lista button.ativo { border-color: var(--rosa); box-shadow: 0 0 0 2px #ffe0ec; }
+.gab-lista-topo { display: flex; justify-content: space-between; gap: 0.6rem; width: 100%; align-items: baseline; }
+.gab-lista-topo strong { font-size: 0.94rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gab-lista-topo time { flex: none; font-size: 0.74rem; color: var(--texto-3); }
+.gab-lista-anuncio { display: flex; align-items: center; gap: 0.3rem; font-size: 0.76rem; color: var(--texto-2); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gab-lista-ultima { font-size: 0.84rem; color: var(--texto-2); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.gab-fio { border: 1px solid var(--fio); border-radius: 16px; background: #fff; padding: 0.9rem; display: flex; flex-direction: column; gap: 0.7rem; min-width: 0; }
+.gab-fio-topo { display: flex; justify-content: space-between; align-items: flex-start; gap: 0.8rem; flex-wrap: wrap; }
+.gab-fio-topo > div:first-child { display: flex; flex-direction: column; gap: 0.1rem; min-width: 0; }
+.gab-fio-topo strong { font-size: 1.02rem; }
+.gab-fio-topo small { font-size: 0.8rem; color: var(--texto-2); }
+.gab-fio-nota { font-size: 0.78rem; }
+@media (max-width: 860px) {
+  .gab-conversas { grid-template-columns: minmax(0, 1fr); }
+  .gab-lista { max-height: 300px; }
+  .gab-duas, .gab-quatro, .gan-destino { grid-template-columns: minmax(0, 1fr); }
+  .gab-liga { width: 100%; justify-content: space-between; }
+}

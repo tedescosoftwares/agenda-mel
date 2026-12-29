@@ -7,6 +7,9 @@
 //   reiniciar    apaga a conversa de teste de quem está simulando
 //   enviar       a equipe responde por uma conversa de dentro do painel: sai pela Evolution, fica gravado, a assistente cala
 //
+// 5.135.0 (migração 446): com canal: 'anuncios', as mesmas ações valem para o bot dos anúncios do guia, que tem o
+// número, a instância e a configuração dele (anuncios_bot_config). No simular, `anuncio` escolhe a oferta.
+//
 // Quem chama é a Plataforma logada (eh_plataforma); o resto roda com a chave de serviço. A Evolution é a mesma dos salões
 // e da Mel (EVOLUTION_URL, EVOLUTION_API_KEY); a instância é a da configuração (comercial_config), e o webhook é o mesmo
 // whatsapp-webhook (EVOLUTION_WEBHOOK_TOKEN), que reconhece a instância e manda para a assistente.
@@ -15,6 +18,7 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import { enviarPor } from '../_shared/canais.ts'
 import { soltarSeMorta, criarComCalma } from '../_shared/instancia.ts'
 import { atenderComercial, iaComercialDe, type Deps } from '../_shared/comercial.ts'
+import { atenderAnuncio, iaAnunciosDe, type Deps as DepsAnu } from '../_shared/anuncios_bot.ts'
 
 const URL_SUPABASE = Deno.env.get('SUPABASE_URL') ?? ''
 const CHAVE_ANON = Deno.env.get('SUPABASE_ANON_KEY') ?? ''
@@ -64,7 +68,7 @@ async function estado(cfg: Config) {
 }
 
 async function conectar(cfg: Config, novo = false) {
-  if (!cfg.numero) return { erro: 'informe o número do WhatsApp comercial e salve antes de conectar' }
+  if (!cfg.numero) return { erro: 'informe o número do WhatsApp e salve antes de conectar' }
   const inst = encodeURIComponent(cfg.instancia)
   let atual = await evolution(`/instance/connectionState/${inst}`)
   if (!atual.ok && atual.status !== 404) return { erro: atual.erro }
@@ -100,6 +104,50 @@ async function conectar(cfg: Config, novo = false) {
   }
 }
 
+// o bot dos anúncios: as mesmas ações, com a configuração dele
+async function canalAnuncios(servico: ReturnType<typeof createClient>, acao: string, corpo: Record<string, unknown>, uid: string): Promise<Record<string, unknown>> {
+  const { data: cfgRaw, error } = await servico.from('anuncios_bot_config').select('ligado, numero, instancia, nome').eq('id', 1).maybeSingle()
+  if (error || !cfgRaw) return { erro: 'o banco ainda não tem a migração 446 (rode a opção B)' }
+  const cfg = cfgRaw as Config
+  const deps = (): DepsAnu => ({
+    rpc: (nome, args) => servico.rpc(nome, args) as unknown as Promise<{ data: unknown; error: { message?: string } | null }>,
+    ia: iaAnunciosDe(Deno.env, fetch as unknown as Parameters<typeof iaAnunciosDe>[1]),
+    enviar: (instancia, telefone, texto) => enviarPor('evolution', { telefone, corpo: texto, identificador: instancia }),
+  })
+  const telTeste = `teste-${uid.replace(/-/g, '').slice(0, 12) || 'plataforma'}`
+  if (acao === 'estado') return await estado(cfg)
+  if (acao === 'conectar') return await conectar(cfg, corpo.novo === true)
+  if (acao === 'desconectar') {
+    const r = await evolution(`/instance/logout/${encodeURIComponent(cfg.instancia)}`, 'DELETE')
+    return r.ok || r.status === 404 ? { ok: true } : { erro: r.erro }
+  }
+  if (acao === 'simular') {
+    const texto = String(corpo.texto ?? '').slice(0, 2000)
+    if (!texto) return { erro: 'mande o texto' }
+    const anuncio = typeof corpo.anuncio === 'string' && /^[0-9a-f-]{36}$/i.test(corpo.anuncio) ? corpo.anuncio : null
+    const r = await atenderAnuncio(deps(), { telefone: telTeste, texto, nomePerfil: 'Você' }, { teste: true, anuncio })
+    return { ok: true, texto, ...r }
+  }
+  if (acao === 'reiniciar') {
+    await servico.rpc('anuncios_bot_apagar', { tel_: telTeste })
+    return { ok: true }
+  }
+  if (acao === 'enviar') {
+    const id = Number(corpo.conversa)
+    const texto = String(corpo.texto ?? '').trim().slice(0, 4000)
+    if (!Number.isInteger(id) || !texto) return { erro: 'conversa e texto são obrigatórios' }
+    const { data: cv, error: ec } = await servico.from('anuncios_bot_conversas').select('id, telefone, teste').eq('id', id).maybeSingle()
+    if (ec || !cv) return { erro: 'conversa não encontrada' }
+    const c = cv as { id: number; telefone: string; teste: boolean }
+    if (c.teste) return { erro: 'essa é uma conversa de teste do simulador' }
+    const env = await enviarPor('evolution', { telefone: c.telefone, corpo: texto, identificador: cfg.instancia })
+    if (!env.ok) return { erro: `não saiu: ${env.erro}` }
+    const { data: g } = await servico.rpc('anuncios_bot_equipe_mensagem', { id_: id, texto_: texto })
+    return { ok: true, ...(g as Record<string, unknown> ?? {}) }
+  }
+  return { erro: 'ação desconhecida' }
+}
+
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return json({ ok: true })
   if (req.method !== 'POST') return json({ erro: 'use POST' }, 405)
@@ -115,6 +163,9 @@ Deno.serve(async (req) => {
   const { data: usuario } = await quem.auth.getUser()
   const uid = usuario?.user?.id ?? ''
   const servico = createClient(URL_SUPABASE, CHAVE_SERVICO, { auth: { persistSession: false } })
+  if (corpo.canal === 'anuncios') {
+    try { return json(await canalAnuncios(servico, acao, corpo, uid)) } catch (e) { return json({ erro: String((e as Error)?.message ?? e).slice(0, 300) }, 500) }
+  }
   const { data: cfgRaw, error: erroCfg } = await servico.from('comercial_config').select('ligado, numero, instancia, nome').eq('id', 1).maybeSingle()
   if (erroCfg || !cfgRaw) return json({ erro: 'o banco ainda não tem a migração 218 (rode o bat B)' }, 500)
   const cfg = cfgRaw as Config

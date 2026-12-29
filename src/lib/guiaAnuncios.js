@@ -8,7 +8,7 @@ import { carregarConfig } from './config'
 export const ANUNCIOS_NO_GUIA = true
 
 export const POSICOES = [['lista', 'Nas páginas de lista', 'Na cidade, na categoria e nas coleções, em três lugares: no alto da página, no meio da lista e mais abaixo.'], ['salao', 'Na página do salão', 'Uma faixa pequena no alto da página, acima do nome do salão.']]
-export const LIMITES = { anunciante: 80, titulo: 70, texto: 160, botao: 26 }
+export const LIMITES = { anunciante: 80, titulo: 70, texto: 160, botao: 26 , bot_frase: 160, bot_contexto: 6000 }
 
 // os anúncios no ar para uma página; uma ida ao banco por cidade, categoria e posição enquanto a aba está aberta
 const guardados = new Map()

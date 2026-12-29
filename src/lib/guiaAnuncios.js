@@ -1,5 +1,6 @@
 import { supabase, isDemo } from './supabase'
 import { podeContar } from './eventos'
+import { carregarConfig } from './config'
 
 // 5.133.0 (migração 444): o espaço publicitário do guia de salões. A equipe cadastra o anúncio na Plataforma
 // (Guia › Publicidade) e ele entra nas páginas do guia, sempre com a palavra "Publicidade" à vista.
@@ -34,11 +35,12 @@ export const lugaresNaLista = (saloes) => ({ meio: saloes > 7 ? 7 : null, depois
 const contados = new Set()
 const URL_BANCO = import.meta.env.VITE_SUPABASE_URL
 const CHAVE = import.meta.env.VITE_SUPABASE_ANON_KEY
-export function contarAnuncio(id, o_que) {
+// origem: de onde veio (alto, lista, tira, aviso_contato, aviso_saida); a Plataforma mostra os cliques por origem (445)
+export function contarAnuncio(id, o_que, origem = null) {
   const chave = id + o_que
   if (!id || contados.has(chave) || !podeContar()) return
   contados.add(chave)
-  const corpo = { anuncio_: id, o_que, pagina_: window.location.pathname }
+  const corpo = { anuncio_: id, o_que, pagina_: window.location.pathname, ...(origem ? { origem_: origem } : {}) }
   if (isDemo || !URL_BANCO || !CHAVE) { try { supabase.rpc('guia_anuncio_contar', corpo).then(() => {}, () => {}) } catch { /* contar nunca atrapalha a página */ } return }
   // 5.133.7: com keepalive, como as métricas do site. O toque abre o anunciante em outra aba e o celular põe esta página
   // em segundo plano na hora; sem keepalive o navegador pode largar o pedido no meio e o clique não chega ao banco.
@@ -52,3 +54,20 @@ export const situacaoDoAnuncio = (s) => SITUACOES[s] ?? [s, 'cinza']
 export const taxaDeClique = (vistas, cliques) => (vistas > 0 ? ((cliques / vistas) * 100).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + '%' : '—')
 // o endereço sem o https://, para mostrar
 export const enderecoCurto = (link) => String(link || '').replace(/^https:\/\/(www\.)?/, '').replace(/\/$/, '')
+
+// 5.134.0: os avisos em tela cheia na página do salão. Ligam e desligam na Plataforma (config_publica, chave
+// guia_anuncio_avisos, em JSON); sem a chave, os dois ficam desligados e a página segue como era.
+//   contato  antes de a pessoa sair para o WhatsApp, a ligação, o mapa... o anúncio aparece, uma vez por visita
+//   saida    quando o mouse sobe para fechar a aba (só no computador: o celular não avisa que a pessoa vai sair)
+// Com um deles ligado e um anúncio no ar, o convite do Instagram não aparece naquele momento.
+export const CHAVE_AVISOS = 'guia_anuncio_avisos'
+export function lerAvisos(valor) {
+  let v = valor
+  if (typeof v === 'string') { try { v = JSON.parse(v) } catch { v = null } }
+  return { contato: v?.contato === true, saida: v?.saida === true }
+}
+// a marca de "já viu" vale para a visita: fica na aba e some com ela; não identifica ninguém
+const MARCA_AVISO = 'mimo-anuncio-aviso'
+export function avisoJaVisto(tipo) { try { return (sessionStorage.getItem(MARCA_AVISO) || '').split(',').includes(tipo) } catch { return true } }   // sem armazenamento, não mostra: melhor que mostrar em todo toque
+export function marcarAviso(tipo) { try { const v = (sessionStorage.getItem(MARCA_AVISO) || '').split(',').filter(Boolean); if (!v.includes(tipo)) sessionStorage.setItem(MARCA_AVISO, [...v, tipo].join(',')) } catch { /* sem armazenamento */ } }
+export const carregarAvisos = () => carregarConfig().then((c) => lerAvisos(c?.[CHAVE_AVISOS]), () => lerAvisos(null))

@@ -3,6 +3,7 @@
 begin;
 do $$
 declare dona uuid; plat uuid := gen_random_uuid(); r jsonb; a1 uuid; a2 uuid; a3 uuid; a4 uuid; n integer;
+  hoje date := (now() at time zone 'America/Sao_Paulo')::date;   -- o dia do anúncio é o de São Paulo, não o do relógio do banco
   base jsonb := '{"anunciante":"Marca Ensaio","titulo":"Esmaltes novos","texto":"Coleção de verão","link":"https://exemplo.com/esmaltes","botao":"Ver coleção"}';
 begin
   select s.owner_id into dona from public.salons s where s.owner_id is not null order by s.created_at limit 1;
@@ -19,7 +20,7 @@ begin
   if has_table_privilege('anon', 'public.guia_anuncios', 'select') or has_table_privilege('authenticated', 'public.guia_anuncios_vistos', 'select')
      or has_function_privilege('anon', 'public.plataforma_guia_anuncio_salvar(uuid,jsonb)', 'execute')
      or not has_function_privilege('anon', 'public.guia_anuncios_da_pagina(text,text,text)', 'execute')
-     or not has_function_privilege('anon', 'public.guia_anuncio_contar(uuid,text,text)', 'execute') then raise exception 'A: permissões erradas'; end if;
+     or not has_function_privilege('anon', 'public.guia_anuncio_contar(uuid,text,text,text)', 'execute') then raise exception 'A: permissões erradas'; end if;
   perform set_config('request.jwt.claim.sub', plat::text, true);
   raise notice 'A só a plataforma cadastra; o público só lê o que está no ar e conta';
 
@@ -28,7 +29,7 @@ begin
   if (public.plataforma_guia_anuncio_salvar(null, base || '{"link":"http://exemplo.com"}') ->> 'motivo') not like 'O link precisa%' then raise exception 'B: aceitou http'; end if;
   if (public.plataforma_guia_anuncio_salvar(null, base || '{"titulo":"  "}') ->> 'motivo') not like 'O anúncio precisa de um título%' then raise exception 'B: aceitou sem título'; end if;
   if (public.plataforma_guia_anuncio_salvar(null, base || '{"anunciante":""}') ->> 'motivo') not like 'Diga quem é o anunciante%' then raise exception 'B: aceitou sem anunciante'; end if;
-  if (public.plataforma_guia_anuncio_salvar(null, base || jsonb_build_object('inicio', current_date, 'fim', current_date - 1)) ->> 'motivo') not like 'A data de término%' then raise exception 'B: aceitou fim antes do início'; end if;
+  if (public.plataforma_guia_anuncio_salvar(null, base || jsonb_build_object('inicio', hoje, 'fim', hoje - 1)) ->> 'motivo') not like 'A data de término%' then raise exception 'B: aceitou fim antes do início'; end if;
   if (public.plataforma_guia_anuncio_salvar(null, base || '{"cidades":["cidade-que-nao-existe"]}') ->> 'motivo') not like 'A cidade "cidade-que-nao-existe" não está no guia%' then raise exception 'B: aceitou cidade fora do guia'; end if;
   if (public.plataforma_guia_anuncio_salvar(null, base || '{"categorias":["barbearia"]}') ->> 'motivo') not like 'Categoria desconhecida%' then raise exception 'B: aceitou categoria de fora'; end if;
   if (public.plataforma_guia_anuncio_salvar(null, base || '{"imagem":"data:image/png;base64,xx"}') ->> 'motivo') not like 'A imagem não foi enviada%' then raise exception 'B: aceitou imagem que não é https'; end if;
@@ -38,7 +39,7 @@ begin
   a1 := (public.plataforma_guia_anuncio_salvar(null, base) ->> 'id')::uuid;                                                   -- em todo lugar
   a2 := (public.plataforma_guia_anuncio_salvar(null, base || '{"titulo":"Só nesta cidade","cidades":["Cidade-Ensaio"],"posicoes":["lista"]}') ->> 'id')::uuid;
   a3 := (public.plataforma_guia_anuncio_salvar(null, base || '{"titulo":"Só unhas","categorias":["unhas"]}') ->> 'id')::uuid;
-  a4 := (public.plataforma_guia_anuncio_salvar(null, base || jsonb_build_object('titulo', 'Mês que vem', 'inicio', current_date + 20)) ->> 'id')::uuid;
+  a4 := (public.plataforma_guia_anuncio_salvar(null, base || jsonb_build_object('titulo', 'Mês que vem', 'inicio', hoje + 20)) ->> 'id')::uuid;
   if a1 is null or a2 is null or a3 is null or a4 is null then raise exception 'C: não cadastrou'; end if;
   r := public.guia_anuncios_da_pagina('cidade-ensaio', null, 'lista');
   if jsonb_array_length(r) <> 2 or not exists (select 1 from jsonb_array_elements(r) x where x ->> 'id' = a2::text) or r::text like '%Mês que vem%' or r::text like '%Só unhas%' then raise exception 'C cidade: %', r; end if;
@@ -83,7 +84,7 @@ begin
   perform public.plataforma_guia_anuncio_ligar(a1, false);
   if jsonb_array_length(public.guia_anuncios_da_pagina('outra-ensaio', null, 'lista')) <> 0 then raise exception 'E: pausado continuou no ar'; end if;
   if (select x ->> 'situacao' from jsonb_array_elements(public.plataforma_guia_anuncios()) x where x ->> 'id' = a1::text) <> 'pausado' then raise exception 'E pausado'; end if;
-  r := public.plataforma_guia_anuncio_salvar(a2, base || jsonb_build_object('titulo', 'Encerrado', 'inicio', current_date - 10, 'fim', current_date - 1));
+  r := public.plataforma_guia_anuncio_salvar(a2, base || jsonb_build_object('titulo', 'Encerrado', 'inicio', hoje - 10, 'fim', hoje - 1));
   if not (r ->> 'ok')::boolean or (select x ->> 'situacao' from jsonb_array_elements(public.plataforma_guia_anuncios()) x where x ->> 'id' = a2::text) <> 'encerrado' then raise exception 'E encerrado: %', r; end if;
   perform public.plataforma_guia_anuncio_apagar(a1);
   if exists (select 1 from public.guia_anuncios_vistos where anuncio_id = a1) or exists (select 1 from public.guia_anuncios where id = a1) then raise exception 'E: apagar deixou resto'; end if;

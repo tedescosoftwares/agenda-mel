@@ -23,7 +23,7 @@ function Avatar({ pequeno = false }) {
 }
 
 // 5.18: os tipos de saída. nao: o resto do botão "Agora não, ..."; feito: o título depois de seguir; ir: o botão final
-const SAIDAS = {
+export const SAIDAS = {
   whatsapp: { Icone: MessageCircle, nao: () => 'chamar o salão', feito: (n) => `Agora é só chamar ${n}`, ir: (n) => `Chamar ${n} no WhatsApp` },
   ligar: { Icone: Phone, nao: () => 'ligar para o salão', feito: (n) => `Agora é só ligar para ${n}`, ir: (n) => `Ligar para ${n}` },
   mapa: { Icone: Navigation, nao: () => 'ver como chegar', feito: () => 'Agora é só ver como chegar', ir: () => 'Ver como chegar' },
@@ -32,7 +32,7 @@ const SAIDAS = {
   partilha: { Icone: Share2, nao: () => 'compartilhar', feito: () => 'Agora é só compartilhar', ir: (n) => `Compartilhar ${n}` },
   saida: { Icone: X, nao: () => '', feito: () => 'Que bom ter você por aqui', ir: () => 'Continuar na página' },
 }
-const tamanho = (Icone, n) => (Icone === InstagramIcon ? { width: n, height: n } : { size: n })
+export const tamanho = (Icone, n) => (Icone === InstagramIcon ? { width: n, height: n } : { size: n })
 
 // o modal. destino: { tipo, href } para um link, { tipo, acao } para um botão (Compartilhar) ou { tipo: 'saida' } quando
 // a pessoa está indo embora (sem para onde ir: "Agora não" só fecha). previa: na Plataforma, sem fundo e sem abrir nada.
@@ -100,7 +100,7 @@ export function ConviteInstagram({ insta, salao, cidade, destino, onFechar, prev
 }
 
 // que saída é este link? null = fica no site (não é saída)
-function tipoDaSaida(href) {
+export function tipoDaSaida(href) {
   if (/^tel:/i.test(href)) return 'ligar'
   if (/^https:\/\/(wa\.me|api\.whatsapp\.com)\//i.test(href)) return 'whatsapp'
   let u = null
@@ -117,7 +117,8 @@ function tipoDaSaida(href) {
 // No celular o navegador não avisa que a pessoa vai sair; lá valem os botões.
 // Devolve o que pôr no onClickCapture, o modal para montar na página e repassando() (o toque que o convite refaz
 // depois do "Agora não" num botão: a página não deve contar de novo).
-export function useConviteAntes({ salao, cidade, desligado = false } = {}) {
+// 5.134.0: semToque e semSaida calam o convite quando o aviso do anúncio toma aquele momento (AvisoAnuncio.jsx)
+export function useConviteAntes({ salao, cidade, desligado = false, semToque = false, semSaida = false } = {}) {
   const insta = useInstaGuia()
   const [destino, setDestino] = useState(null)
   const passar = useRef(false)
@@ -126,7 +127,7 @@ export function useConviteAntes({ salao, cidade, desligado = false } = {}) {
   useEffect(() => { aberto.current = Boolean(destino) }, [destino])
   const aoClicar = useCallback((e) => {
     if (passar.current) { passar.current = false; return }
-    if (desligado || !insta || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
+    if (desligado || semToque || !insta || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
     const el = e.target?.closest?.('a[href], [data-saida]')
     if (!el || el.closest('.gd-folha, .ld-nav, .ld-pe, [data-sem-convite]')) return
     const botao = el.dataset?.saida
@@ -140,10 +141,10 @@ export function useConviteAntes({ salao, cidade, desligado = false } = {}) {
     marcarConvite()
     registrarEvento('insta_convite', { area: el.closest('[data-area]')?.dataset.area ?? null })
     setDestino(botao ? { tipo, acao: () => { passar.current = true; el.click() } } : { href, tipo })
-  }, [insta, desligado])
+  }, [insta, desligado, semToque])
   // indo embora: o mouse sai pelo alto da janela (a barra de endereço, as abas, o botão de fechar)
   useEffect(() => {
-    if (desligado || !insta?.convite?.ligado) return
+    if (desligado || semSaida || !insta?.convite?.ligado) return
     const saindo = (e) => {
       if (e.relatedTarget || e.clientY > 0 || jaSaiu.current || aberto.current) return
       if (!deveConvidar(insta.convite, Date.now(), { saida: true })) return
@@ -154,7 +155,7 @@ export function useConviteAntes({ salao, cidade, desligado = false } = {}) {
     }
     document.addEventListener('mouseout', saindo)
     return () => document.removeEventListener('mouseout', saindo)
-  }, [insta, desligado])
+  }, [insta, desligado, semSaida])
   const fechar = useCallback(() => setDestino(null), [])
   const repassando = useCallback(() => passar.current, [])
   const modal = destino && insta ? <ConviteInstagram insta={insta} salao={salao} cidade={cidade} destino={destino} onFechar={fechar} /> : null

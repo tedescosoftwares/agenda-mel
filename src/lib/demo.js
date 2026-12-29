@@ -276,7 +276,7 @@ function demoAvaliacoesPlat(c, concluidos) {
 }
 // 5.133.0: os anúncios do guia no demo (marcas inventadas); o que a equipe cadastra vale enquanto a página está aberta
 const demoAnuncios = [
-  { id: 'an1', anunciante: 'Esmaltes Aurora', titulo: 'Coleção Verão 2027: 12 cores que duram 3 semanas', texto: 'Linha profissional em gel, com frete grátis para salões da Baixada Santista.', imagem: '/imagens/lifestyle-1400.webp', link: 'https://exemplo.com/aurora', botao: 'Ver a coleção', cidades: null, categorias: null, posicoes: ['lista', 'salao'], inicio: mais(-12), fim: mais(18), ativo: true, criado_em: mais(-12), vistas: 1840, cliques: 96, vistas_7: 620, cliques_7: 31 },
+  { id: 'an1', anunciante: 'Esmaltes Aurora', titulo: 'Coleção Verão 2027: 12 cores que duram 3 semanas', texto: 'Linha profissional em gel, com frete grátis para salões da Baixada Santista.', imagem: '/imagens/lifestyle-1400.webp', link: 'https://exemplo.com/aurora', botao: 'Ver a coleção', cidades: null, categorias: null, posicoes: ['lista', 'salao'], inicio: mais(-12), fim: mais(18), ativo: true, criado_em: mais(-12), vistas: 1840, cliques: 96, vistas_7: 620, cliques_7: 31, avisos: 412, cliques_aviso: 38, cliques_tira: 21 },
   { id: 'an2', anunciante: 'Curso Mãos de Ouro', titulo: 'Formação em alongamento de unhas, turma de fevereiro', texto: 'Aulas aos sábados em Mongaguá. Certificado e kit inicial.', imagem: '/imagens/equipe-1400.webp', link: 'https://exemplo.com/maos-de-ouro', botao: 'Garantir vaga', cidades: ['mongagua'], categorias: ['unhas'], posicoes: ['lista'], inicio: mais(9), fim: mais(40), ativo: true, criado_em: mais(-2), vistas: 0, cliques: 0, vistas_7: 0, cliques_7: 0 },
   { id: 'an3', anunciante: 'Distribuidora Bela Praia', titulo: 'Tudo para o seu salão, com entrega no mesmo dia', texto: null, imagem: null, link: 'https://exemplo.com/bela-praia', botao: 'Saiba mais', cidades: null, categorias: ['cabelo'], posicoes: ['salao'], inicio: mais(-60), fim: mais(-5), ativo: true, criado_em: mais(-60), vistas: 5210, cliques: 143, vistas_7: 0, cliques_7: 0 },
 ]
@@ -514,7 +514,7 @@ export function demoEquipeIncluir({ email, nome, confirma }) {
   return { ok: true, criada: true, ja: false, nome: quem, email: em, enviado: true, link: 'https://mimo.com.vc/senha#demo', aviso: null }
 }
 
-const CONFIG_PUBLICA_DEMO = { instagram: 'mimo.com.vc', agendar_sem_cadastro: 'ligado', entrar_por_codigo: 'ligado' }   // 3.99.1: o @ e o convite do Instagram do guia (Plataforma › Guia › Instagram)
+const CONFIG_PUBLICA_DEMO = { guia_anuncio_avisos: (() => { try { return localStorage.getItem('mimo-demo-avisos') || null } catch { return null } })(), instagram: 'mimo.com.vc', agendar_sem_cadastro: 'ligado', entrar_por_codigo: 'ligado' }   // 3.99.1: o @ e o convite do Instagram do guia (Plataforma › Guia › Instagram)
 let demoAvisaProfissional = true   // 3.98.3: "depois que a casa confirmar" (só enquanto a página vive)
 function DEMO_SEM_SALAO() {
   try {

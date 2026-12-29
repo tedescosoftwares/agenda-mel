@@ -93,12 +93,13 @@ export default function Publicidade({ cidade, categoria, posicao = 'lista', embr
   }, [anuncio])
   if (!ANUNCIOS_NO_GUIA || !anuncio) return null
   const presa = Boolean(onde) && celular && passou
+  const lugar = embrulho === 'ga-acima' ? 'alto' : 'lista'   // de onde veio o clique (445)
   return (
     <aside className={embrulho} ref={ref} aria-label="Publicidade" data-sem-convite>
-      <CartaoAnuncio anuncio={anuncio} formato={celular ? 'mini' : compacto ? 'compacto' : 'faixa'} onClick={() => contarAnuncio(anuncio.id, 'clique')} />
+      <CartaoAnuncio anuncio={anuncio} formato={celular ? 'mini' : compacto ? 'compacto' : 'faixa'} onClick={() => contarAnuncio(anuncio.id, 'clique', lugar)} />
       {onde && celular && <Portal>
         <div className={'ga-grudado ga-g-' + onde + (presa ? ' on' : '')} style={onde === 'topo' ? { top: altoDoMenu } : undefined} inert={!presa} data-sem-convite data-teste="ga-grudado">
-          <TiraAnuncio anuncio={anuncio} onClick={() => contarAnuncio(anuncio.id, 'clique')} />
+          <TiraAnuncio anuncio={anuncio} onClick={() => contarAnuncio(anuncio.id, 'clique', 'tira')} />
         </div>
       </Portal>}
     </aside>

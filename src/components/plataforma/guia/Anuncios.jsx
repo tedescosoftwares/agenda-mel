@@ -5,9 +5,11 @@ import { supabase } from '../../../lib/supabase'
 import { useDialogo } from '../../../context/DialogoContext'
 import { Pilula } from '../Pecas'
 import { CartaoAnuncio, TiraAnuncio } from '../../guia/Publicidade'
-import { POSICOES, LIMITES, situacaoDoAnuncio, taxaDeClique, enderecoCurto } from '../../../lib/guiaAnuncios'
+import { AvisoAnuncio } from '../../guia/AvisoAnuncio'
+import { POSICOES, LIMITES, situacaoDoAnuncio, taxaDeClique, enderecoCurto, CHAVE_AVISOS, lerAvisos } from '../../../lib/guiaAnuncios'
 import { GUIA_CATEGORIAS } from '../../../lib/guia'
 import { carregarCidades } from '../../../lib/guiaPublico'
+import '../../../guia.css'
 import '../../../guia-anuncios.css'
 
 const SEM_BANCO = 'Não deu certo. Se a migração 444 ainda não foi aplicada, rode a opção B.'
@@ -24,9 +26,20 @@ export default function Anuncios() {
   const [erro, setErro] = useState('')
   const [edita, setEdita] = useState(null)
   const [cidades, setCidades] = useState([])
+  const [avisos, setAvisos] = useState(null)   // 5.134.0: as chaves dos avisos em tela cheia (config_publica)
 
   const carregar = useCallback(() => supabase.rpc('plataforma_guia_anuncios').then(({ data, error }) => { setErro(error ? SEM_BANCO : ''); setLista(error ? [] : data ?? []) }, () => { setErro(SEM_BANCO); setLista([]) }), [])
   useEffect(() => { carregar(); carregarCidades().then((c) => setCidades(c ?? []), () => {}) }, [carregar])
+  useEffect(() => { supabase.rpc('config_publica').then(({ data, error }) => setAvisos(error ? null : lerAvisos(data?.[CHAVE_AVISOS])), () => setAvisos(null)) }, [])
+  async function mudarAviso(qual) {
+    const novo = { ...avisos, [qual]: !avisos[qual] }
+    const TEXTO = { contato: ['Mostrar o anúncio antes de a pessoa chamar o salão?', 'Na página do salão, o primeiro toque em WhatsApp, Ligar, Como chegar, Instagram ou site abre o anúncio em tela cheia, uma vez por visita. O botão para seguir até o salão fica logo abaixo do botão do anúncio. Enquanto isso estiver ligado e houver anúncio no ar, o convite do Instagram não aparece nesse momento. É um passo a mais entre a cliente e o salão: vale acompanhar os contatos em Desempenho.'],
+      saida: ['Mostrar o anúncio quando a pessoa vai sair?', 'Na página do salão, quando o mouse sobe para fechar a aba, o anúncio aparece em tela cheia, uma vez por visita. Só no computador: o celular não avisa que a pessoa vai sair. Enquanto isso estiver ligado e houver anúncio no ar, o convite do Instagram não aparece na saída.'] }
+    if (novo[qual] && !(await confirmar({ titulo: TEXTO[qual][0], texto: TEXTO[qual][1], ok: 'Ligar' }))) return
+    const { error } = await supabase.rpc('definir_config_publica', { chave_: CHAVE_AVISOS, valor_: JSON.stringify(novo) })
+    if (error) return avisar({ titulo: 'Não deu certo', texto: 'Não foi possível salvar. Tente de novo.' })
+    setAvisos(novo)
+  }
 
   const nomeDaCidade = useMemo(() => Object.fromEntries(cidades.map((c) => [c.cidade_slug, c.cidade])), [cidades])
   const noAr = (lista ?? []).filter((a) => a.situacao === 'no_ar')
@@ -63,6 +76,18 @@ export default function Anuncios() {
         <div><small>Taxa de clique em 7 dias</small><strong>{lista ? taxaDeClique(soma('vistas_7'), soma('cliques_7')) : '…'}</strong></div>
       </div>
 
+      {avisos && <section className="gan-avisos" data-teste="gan-avisos">
+        <h3>Avisos em tela cheia, na página do salão</h3>
+        <p className="muted">O anúncio da vez aparece grande, com foto, título e botão. Vale para os anúncios marcados para a página do salão. Os dois começam desligados.</p>
+        <ul>
+          <li><div><strong>Antes de chamar o salão</strong><small>No primeiro toque em WhatsApp, Ligar, Como chegar, Instagram ou site, uma vez por visita. O botão para seguir até o salão fica à vista. No celular e no computador.</small></div>
+            <button type="button" className={'switch' + (avisos.contato ? ' on' : '')} role="switch" aria-checked={avisos.contato} aria-label="Mostrar o anúncio antes de chamar o salão" onClick={() => mudarAviso('contato')} data-teste="gan-aviso-contato" /></li>
+          <li><div><strong>Quando a pessoa vai sair</strong><small>Quando o mouse sobe para fechar a aba, uma vez por visita. Só no computador: o celular não avisa que a pessoa vai sair.</small></div>
+            <button type="button" className={'switch' + (avisos.saida ? ' on' : '')} role="switch" aria-checked={avisos.saida} aria-label="Mostrar o anúncio quando a pessoa vai sair" onClick={() => mudarAviso('saida')} data-teste="gan-aviso-saida" /></li>
+        </ul>
+        <small className="muted">Com um deles ligado e um anúncio no ar, o convite do Instagram não aparece naquele momento. Sem anúncio no ar, o convite volta sozinho.</small>
+      </section>}
+
       {lista && lista.length === 0 && !erro && <div className="gan-vazio"><Megaphone size={28} /><strong>Nenhum anúncio cadastrado</strong><span>Enquanto não houver anúncio no ar, o espaço não aparece nas páginas: não fica buraco.</span><button type="button" className="btn btn-primary" onClick={() => setEdita({ ...NOVO, inicio: hojeISO() })}><Plus size={16} /> Cadastrar o primeiro</button></div>}
 
       <ul className="gan-lista">
@@ -81,6 +106,8 @@ export default function Anuncios() {
                 <div><small>Clicaram</small><strong>{n(a.cliques)}</strong></div>
                 <div><small>Taxa de clique</small><strong>{taxaDeClique(a.vistas, a.cliques)}</strong></div>
                 <div><small>Últimos 7 dias</small><strong>{n(a.vistas_7)} / {n(a.cliques_7)}</strong></div>
+                {a.avisos != null && <div><small>No aviso em tela cheia</small><strong>{n(a.avisos)} viram · {n(a.cliques_aviso)} clicaram</strong></div>}
+                {a.cliques_tira != null && <div><small>Cliques na tira presa</small><strong>{n(a.cliques_tira)}</strong></div>}
               </div>
             </div>
             <div className="gan-acoes">
@@ -169,9 +196,9 @@ function Formulario({ inicial, cidades, onFechar, onSalvo }) {
         </div>
         <div className="gan-previa">
           <h4><Eye size={14} /> Como vai aparecer</h4>
-          <div className="plat-chips">{[['lista', 'No meio da lista'], ['salao', 'No alto da página'], ['celular', 'No celular'], ['tira', 'Presa na rolagem']].map(([k, r]) => <button type="button" key={k} className={'plat-chip' + (previa === k ? ' ativo' : '')} onClick={() => setPrevia(k)}>{r}</button>)}</div>
-          <div className={'gan-previa-fundo' + (previa === 'celular' ? ' celular' : previa === 'tira' ? ' tira' : '')}>{previa === 'tira' ? <TiraAnuncio anuncio={f} previa /> : <CartaoAnuncio anuncio={f} formato={previa === 'celular' ? 'mini' : previa === 'salao' ? 'compacto' : 'faixa'} previa />}</div>
-          <p className="gan-nota">{previa === 'tira' ? 'No celular, quando o anúncio do alto sai da tela, esta tira fica presa enquanto a pessoa rola a página. ' : ''}O link abre em outra aba e vai marcado como patrocinado para o Google. A palavra "Publicidade" não sai.</p>
+          <div className="plat-chips">{[['lista', 'No meio da lista'], ['salao', 'No alto da página'], ['celular', 'No celular'], ['tira', 'Presa na rolagem'], ['aviso', 'Aviso em tela cheia']].map(([k, r]) => <button type="button" key={k} className={'plat-chip' + (previa === k ? ' ativo' : '')} onClick={() => setPrevia(k)}>{r}</button>)}</div>
+          <div className={'gan-previa-fundo' + (previa === 'celular' ? ' celular' : previa === 'tira' ? ' tira' : previa === 'aviso' ? ' aviso' : '')}>{previa === 'aviso' ? <AvisoAnuncio anuncio={f} destino={{ tipo: 'whatsapp', href: '#' }} salao="Studio Lírio" previa /> : previa === 'tira' ? <TiraAnuncio anuncio={f} previa /> : <CartaoAnuncio anuncio={f} formato={previa === 'celular' ? 'mini' : previa === 'salao' ? 'compacto' : 'faixa'} previa />}</div>
+          <p className="gan-nota">{previa === 'tira' ? 'No celular, quando o anúncio do alto sai da tela, esta tira fica presa enquanto a pessoa rola a página. ' : previa === 'aviso' ? 'Aparece na página do salão, se o aviso estiver ligado na lista de anúncios. ' : ''}O link abre em outra aba e vai marcado como patrocinado para o Google. A palavra "Publicidade" não sai.</p>
         </div>
       </form>
     </div></Portal>

@@ -69,6 +69,36 @@
 .ga-grudado.ga-g-topo { left: 0; right: 0; transform: translateY(-110%); }
 .ga-grudado.ga-g-base { left: 10px; right: 10px; bottom: calc(10px + env(safe-area-inset-bottom)); border-radius: 20px; transform: translateY(150%); }
 .ga-grudado.on { transform: none; opacity: 1; }
+/* ---- o aviso em tela cheia (5.134.0): antes de chamar o salão e, no computador, na saída da página ---- */
+.gd-folha.ga-aviso { padding: 0; max-width: 520px; font-family: Poppins, system-ui, sans-serif; color: #2a0b37; }
+.ga-aviso .gd-folha-x { z-index: 2; background: rgba(255, 255, 255, 0.94); }
+.ga-aviso-imagem { width: 100%; aspect-ratio: 16 / 9; max-height: 250px; overflow: hidden; background: #f6eef4; }
+.ga-aviso-imagem img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.ga-aviso-corpo { display: flex; flex-direction: column; align-items: flex-start; gap: 0.7rem; padding: 1.2rem 1.25rem calc(1.3rem + env(safe-area-inset-bottom)); }
+.ga-aviso-sem-imagem .ga-aviso-corpo { padding-top: 3.6rem; }
+.ga-aviso-titulo { margin: 0; font-size: 1.6rem; line-height: 1.15; font-weight: 700; letter-spacing: -0.02em; color: #2a0b37; outline: none; overflow-wrap: anywhere; }
+.ga-aviso-texto { margin: 0; font-size: 1.04rem; line-height: 1.45; color: #5c4b66; overflow-wrap: anywhere; }
+.ga-aviso-botoes { display: grid; gap: 0.6rem; width: 100%; margin-top: 0.35rem; }
+.ld .ga-aviso .ga-aviso-ver, .ga-aviso .ga-aviso-ver { color: #fff; }
+.ga-aviso-ver { justify-content: center; gap: 0.45rem; padding: 1.05rem 1.2rem; font-size: 1.14rem; font-family: inherit; text-decoration: none; border: none; cursor: pointer; text-align: center; white-space: normal; }
+.ga-aviso-seguir { display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; padding: 0.9rem 1rem; border-radius: 999px; border: 1.5px solid #e6d9ea; background: #fff; color: #2a0b37; font: inherit; font-weight: 600; font-size: 1rem; text-decoration: none; cursor: pointer; text-align: center; }
+.ga-aviso-seguir:hover { border-color: #ffb3cf; }
+.ga-aviso-feito { align-items: center; text-align: center; padding-top: 2.6rem; }
+.ga-aviso-feito .ga-aviso-titulo, .ga-aviso-feito .ga-aviso-texto { width: 100%; max-width: none; text-align: center; }
+.ga-aviso-feito .ga-aviso-ver { font-size: 1.05rem; }
+.ga-aviso-previa .gd-folha { position: static; width: 100%; max-height: none; animation: none; border-radius: 24px; overflow: hidden; box-shadow: 0 14px 40px rgba(42, 7, 54, 0.16); }
+@media (min-width: 700px) {
+  .gd-folha.ga-aviso { max-width: 840px; display: grid; grid-template-columns: 46% minmax(0, 1fr); overflow: hidden; }
+  .gd-folha.ga-aviso.ga-aviso-sem-imagem, .gd-folha.ga-aviso:has(.ga-aviso-feito) { display: block; max-width: 520px; }
+  .ga-aviso-imagem { aspect-ratio: auto; max-height: none; min-height: 380px; height: 100%; }
+  .ga-aviso-corpo { justify-content: center; gap: 0.9rem; padding: 2.4rem 2.1rem 2.1rem; }
+  .ga-aviso-titulo { font-size: 2rem; }
+  .ga-aviso-texto { font-size: 1.1rem; }
+  .ga-aviso-previa .gd-folha.ga-aviso { display: block; max-width: none; }
+  .ga-aviso-previa .ga-aviso-imagem { aspect-ratio: 16 / 9; min-height: 0; height: auto; }
+  .ga-aviso-previa .ga-aviso-corpo { padding: 1.2rem 1.25rem 1.3rem; }
+  .ga-aviso-previa .ga-aviso-titulo { font-size: 1.5rem; }
+}
 @media (prefers-reduced-motion: reduce) { .ga-grudado, .ga-cartao { transition: none; } }
 
 /* ---- a Plataforma: Guia › Publicidade ---- */
@@ -134,3 +164,15 @@
   .gan-form { grid-template-columns: minmax(0, 1fr); }
   .gan-previa { position: static; }
 }
+
+/* a Plataforma: as chaves dos avisos em tela cheia (5.134.0) */
+.gan-avisos { border: 1px solid var(--fio); border-radius: 16px; background: #fff; padding: 1rem 1.1rem; display: flex; flex-direction: column; gap: 0.2rem; }
+.gan-avisos h3 { margin: 0; font-size: 1.02rem; }
+.gan-avisos > p { margin: 0.15rem 0 0.5rem; font-size: 0.88rem; }
+.gan-avisos ul { list-style: none; margin: 0; padding: 0; }
+.gan-avisos li { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 0.7rem 0; border-top: 1px solid var(--cinza-1); }
+.gan-avisos li > div { min-width: 0; display: flex; flex-direction: column; gap: 0.1rem; }
+.gan-avisos li strong { font-size: 0.94rem; }
+.gan-avisos li small { font-size: 0.82rem; color: var(--texto-2); }
+.gan-avisos .switch { flex-shrink: 0; }
+.gan-previa-fundo.aviso { max-width: 400px; padding: 0; border: none; background: none; }

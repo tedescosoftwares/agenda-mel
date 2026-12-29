@@ -6,6 +6,7 @@ import { conteudoSeguro, faqDaPagina, rotaDaCidade, rotaDoLugar, fotosDoLugar } 
 import { seoDoLugar, jsonLdDoLugar } from '../../lib/guiaSeo'
 import { carregarPagina } from '../../lib/guiaPublico'
 import { carregarContato } from '../../lib/guiaContato'
+import { useAvisoAnuncio } from '../../components/guia/AvisoAnuncio'
 import { aoClicarNaPagina } from '../../lib/eventos'
 import { useVisita } from '../../lib/useVisita'
 import { PeSite, useRevelar } from '../../components/site/Pecas'
@@ -48,9 +49,12 @@ export default function GuiaLugar() {
 
   const fechar = useCallback(() => setInteresse(null), [])
   const lugar = dados && dados !== 'erro' ? dados.lugar : null
-  const convite = useConviteAntes({ salao: lugar?.nome, cidade: lugar?.cidade, desligado: !lugar })
-  // o toque que o convite refaz (Compartilhar depois do "Agora não") já foi contado da primeira vez
-  const aoClicar = useCallback((e) => { if (!convite.repassando()) aoClicarNaPagina(e); convite.aoClicar(e) }, [convite])
+  // 5.134.0: o aviso do anúncio (antes de chamar o salão, e na saída no computador). Quando ele está ligado e há
+  // anúncio no ar, toma aquele momento do convite do Instagram.
+  const aviso = useAvisoAnuncio({ salao: lugar?.nome, cidade: lugar?.cidade_slug, categoria: lugar?.categoria, desligado: !lugar })
+  const convite = useConviteAntes({ salao: lugar?.nome, cidade: lugar?.cidade, desligado: !lugar, semToque: aviso.noToque, semSaida: aviso.naSaida })
+  // o toque que o convite ou o aviso refazem (Compartilhar depois do "Agora não") já foi contado da primeira vez
+  const aoClicar = useCallback((e) => { if (!convite.repassando() && !aviso.repassando()) aoClicarNaPagina(e); if (!aviso.aoClicar(e)) convite.aoClicar(e) }, [convite, aviso])
 
   if (dados === null) return <NaoEncontrada />
 
@@ -78,6 +82,7 @@ export default function GuiaLugar() {
       <PeSite />
       {interesse && dados?.lugar && <Interesse key={interesse} tipo={interesse} lugar={dados.lugar} onFechar={fechar} />}
       {convite.modal}
+      {aviso.modal}
     </div>
   )
 }

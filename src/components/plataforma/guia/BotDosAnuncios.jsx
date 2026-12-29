@@ -7,8 +7,23 @@ import { Pilula } from '../Pecas'
 import { telefoneBonito, estadoDaConexao, situacaoDaConversa, QUEM_FALA, haQuanto, horaCurta, erroDaIa } from '../../../lib/anunciosBot'
 
 const SEM_BANCO = 'Não deu certo. Se a migração 446 ainda não foi aplicada, rode a opção B.'
-const ABAS = [['conversas', 'Conversas', MessagesSquare], ['numero', 'Número', Smartphone], ['atende', 'Como ela atende', SlidersHorizontal], ['testar', 'Testar', FlaskConical]]
-const pede = (acao, mais = {}) => chamar('comercial', { canal: 'anuncios', acao, ...mais })
+const ABAS = [['conversas', 'Conversas', MessagesSquare], ['numero', 'Número', Smartphone], ['atende', 'Como atende', SlidersHorizontal], ['testar', 'Testar', FlaskConical]]
+// 5.137.3: o bot usa a função Edge `comercial` com canal: 'anuncios'. Uma função antiga, de antes do bot, ignora o canal
+// e age como a assistente comercial, no número comercial: o teste respondia como ela, e Conectar ou Desconectar
+// mexeriam no chip errado. Por isso a função nova devolve canal: 'anuncios' em toda resposta, e a tela só faz qualquer
+// ação depois de ver esse sinal no `estado` (que só lê).
+const SEM_FUNCAO = 'As funções do WhatsApp no servidor ainda são de antes do bot dos anúncios. Rode a opção 9 e tente de novo.'
+let funcaoNova = null   // null = ainda não conferiu
+async function pede(acao, mais = {}) {
+  if (acao !== 'estado' && funcaoNova !== true) {
+    const e = await chamar('comercial', { canal: 'anuncios', acao: 'estado' })
+    funcaoNova = e?.canal === 'anuncios'
+    if (!funcaoNova) throw new Error(SEM_FUNCAO)
+  }
+  const r = await chamar('comercial', { canal: 'anuncios', acao, ...mais })
+  if (acao === 'estado') { funcaoNova = r?.canal === 'anuncios'; if (!funcaoNova) return { estado: 'sem_funcao' } }
+  return r
+}
 
 // Plataforma › Guia › Publicidade › Bot do WhatsApp (5.135.0, migração 446).
 // Um número só para atender quem toca num anúncio. O que o bot sabe de cada oferta fica no próprio anúncio; aqui ficam
@@ -48,7 +63,7 @@ export default function BotDosAnuncios() {
         <span className="gab-icone"><Bot size={22} /></span>
         <div className="gab-titulo">
           <h2>Bot do WhatsApp dos anúncios</h2>
-          <p className="muted">Quando o botão de um anúncio chama no WhatsApp, quem atende é a {c.nome}, neste número. Ela responde só com o que você escreveu no anúncio e chama a equipe quando a pessoa quer fechar.</p>
+          <p className="muted">Quando o botão de um anúncio chama no WhatsApp, quem atende é {c.nome}, neste número. O bot responde só com o que você escreveu no anúncio e chama a equipe quando a pessoa quer fechar.</p>
         </div>
         <div className="gab-liga">
           <span><strong>{c.ligado ? 'Atendendo' : 'Desligado'}</strong><small>{c.numero ? telefoneBonito(c.numero) : 'sem número'} · <Pilula tom={tom}>{rotulo}</Pilula></small></span>
@@ -56,7 +71,8 @@ export default function BotDosAnuncios() {
         </div>
       </div>
 
-      {c.ligado && !pronto && conexao && <div className="alert alert-warning">O bot está ligado, mas o número {c.numero ? 'não está conectado' : 'ainda não foi cadastrado'}. Enquanto isso ninguém é atendido. Veja em <button type="button" className="gab-link" onClick={() => setAba('numero')}>Número</button>.</div>}
+      {conexao?.estado === 'sem_funcao' && <div className="alert alert-error" data-teste="gab-sem-funcao"><b>Falta rodar a opção 9.</b> As funções do WhatsApp no servidor ainda são de antes do bot dos anúncios. Enquanto isso o bot não responde, o teste não funciona e não dá para conectar o número por aqui.</div>}
+      {c.ligado && !pronto && conexao && conexao.estado !== 'sem_funcao' && <div className="alert alert-warning">O bot está ligado, mas o número {c.numero ? 'não está conectado' : 'ainda não foi cadastrado'}. Enquanto isso ninguém é atendido. Veja em <button type="button" className="gab-link" onClick={() => setAba('numero')}>Número</button>.</div>}
       {d.anuncios.length === 0 && <div className="gab-dica"><Megaphone size={18} /><span>Nenhum anúncio chama o bot ainda. Abra um anúncio, escolha <b>Bot do WhatsApp</b> em "Para onde o botão leva" e escreva o que ele precisa saber da oferta.</span></div>}
 
       <div className="gan-numeros">
@@ -154,14 +170,14 @@ function Atende({ config, salvar, segredos }) {
       <section className="gab-cartao">
         <h3>Quem atende</h3>
         <div className="gab-duas">
-          <label>Nome da assistente<input type="text" value={f.nome} onChange={p('nome')} maxLength={40} data-teste="gab-nome" /></label>
+          <label>Nome de quem atende<input type="text" value={f.nome} onChange={p('nome')} maxLength={40} data-teste="gab-nome" /></label>
           <label>WhatsApp que recebe os avisos<input type="tel" inputMode="tel" value={f.numero_avisos} onChange={p('numero_avisos')} placeholder="(13) 98888-5678" /></label>
         </div>
         <small className="muted"><BellRing size={13} /> Quando alguém quer fechar ou pede uma pessoa, o bot manda um aviso para esse WhatsApp, com o anúncio, o nome e o link da conversa. Tem que ser outro número, não o do bot.</small>
       </section>
       <section className="gab-cartao">
         <h3>A orientação geral</h3>
-        <p className="muted">Vale para todos os anúncios: o tom, o que nunca fazer, quando chamar a equipe. O que ela sabe de cada oferta fica no próprio anúncio. <code>{'{nome}'}</code> vira o nome dela.</p>
+        <p className="muted">Vale para todos os anúncios: o tom, o que nunca fazer, quando chamar a equipe. O que o bot sabe de cada oferta fica no próprio anúncio. <code>{'{nome}'}</code> vira o nome de quem atende.</p>
         <label className="gab-so"><span className="gan-rotulo">Orientação <span className="gan-conta">{f.orientacao.length} de 12000</span></span><textarea rows={13} value={f.orientacao} onChange={p('orientacao')} maxLength={12000} data-teste="gab-orientacao" /></label>
       </section>
       <section className="gab-cartao">
@@ -216,7 +232,7 @@ function Testar({ anuncios, nomeDoBot }) {
         <button type="button" className="btn btn-ghost btn-mini" onClick={recomecar}><RefreshCw size={14} /> Recomeçar</button>
       </div>
       <div className="gab-chat" aria-live="polite">
-        {msgs.length === 0 && <p className="gab-chat-vazio">Escreva como se fosse a cliente. Nada sai para o WhatsApp de ninguém: é só para ver como a {nomeDoBot} responde com o que está escrito no anúncio.</p>}
+        {msgs.length === 0 && <p className="gab-chat-vazio">Escreva como se fosse a cliente. Nada sai para o WhatsApp de ninguém: é só para ver como {nomeDoBot} responde com o que está escrito no anúncio.</p>}
         {msgs.map((m, i) => <Bolha key={i} m={m} />)}
         {indo && <div className="gab-bolha bot digitando"><span>escrevendo…</span></div>}
         <i ref={fim} />
@@ -296,7 +312,7 @@ function Conversas({ lista, nomeDoBot, aoMudar }) {
             <input type="text" value={texto} onChange={(e) => setTexto(e.target.value)} placeholder="Responder pelo número do bot…" aria-label="Responder" data-teste="gab-responder" />
             <button type="submit" className="btn btn-primary" disabled={indo || !texto.trim()} aria-label="Enviar"><Send size={16} /></button>
           </form>
-          <small className="muted gab-fio-nota">{parado ? `A ${nomeDoBot} está quieta nesta conversa. Toque em "Devolver ao bot" para ela voltar a responder.` : `Quando você responde, a ${nomeDoBot} fica quieta nesta conversa por um tempo. Dá para devolver a conversa a ela depois.`}</small>
+          <small className="muted gab-fio-nota">{parado ? `O bot (${nomeDoBot}) está em silêncio nesta conversa. Toque em "Devolver ao bot" para ele voltar a responder.` : `Quando você responde, o bot (${nomeDoBot}) fica em silêncio nesta conversa por um tempo. Dá para devolver a conversa a ele depois.`}</small>
         </>}
       </div>
     </div>

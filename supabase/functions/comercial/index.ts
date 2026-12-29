@@ -164,7 +164,9 @@ Deno.serve(async (req) => {
   const uid = usuario?.user?.id ?? ''
   const servico = createClient(URL_SUPABASE, CHAVE_SERVICO, { auth: { persistSession: false } })
   if (corpo.canal === 'anuncios') {
-    try { return json(await canalAnuncios(servico, acao, corpo, uid)) } catch (e) { return json({ erro: String((e as Error)?.message ?? e).slice(0, 300) }, 500) }
+    // toda resposta deste canal leva canal: 'anuncios'. A tela confere isso antes de qualquer ação: uma função antiga
+    // (publicada antes da 5.135.0) ignora o canal e responderia como a assistente comercial, no número comercial.
+    try { return json({ canal: 'anuncios', ...(await canalAnuncios(servico, acao, corpo, uid)) }) } catch (e) { return json({ canal: 'anuncios', erro: String((e as Error)?.message ?? e).slice(0, 300) }, 500) }
   }
   const { data: cfgRaw, error: erroCfg } = await servico.from('comercial_config').select('ligado, numero, instancia, nome').eq('id', 1).maybeSingle()
   if (erroCfg || !cfgRaw) return json({ erro: 'o banco ainda não tem a migração 218 (rode o bat B)' }, 500)

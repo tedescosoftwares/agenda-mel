@@ -1,6 +1,6 @@
 // o bot dos anúncios no modo de demonstração: nomes, números e conversas inventados; vale enquanto a página está aberta
 const ha = (min) => new Date(Date.now() - min * 60000).toISOString()
-const ORIENTACAO = 'Você é a {nome}, assistente virtual que atende pelo WhatsApp quem tocou num anúncio do guia de salões da MIMO.\n\nSeu tom: simpático, direto e natural. Mensagens curtas, uma pergunta por vez.\n\n- Responda só com o que está em "A OFERTA".\n- Quando a pessoa quiser comprar ou falar com alguém, chame a equipe.'
+const ORIENTACAO = 'Você é {nome} e faz o atendimento virtual, pelo WhatsApp, de quem tocou num anúncio do guia de salões da MIMO.\n\nSeu tom: simpático, direto e natural. Mensagens curtas, uma pergunta por vez.\n\n- Responda só com o que está em "A OFERTA".\n- Quando a pessoa quiser comprar ou falar com alguém, chame a equipe.'
 export const demoBot = {
   config: { ligado: true, nome: 'Nina', numero: '5513988881234', instancia: 'mimo-anuncios', numero_avisos: '5513988885678', provedor: 'claude', modelo: null, orientacao: ORIENTACAO, silencio_min: 120, teto_dia: 40 },
   conectado: true,
@@ -41,7 +41,13 @@ export function demoBotRpc(anuncios) {
 }
 
 // as ações da função Edge (comercial, canal: 'anuncios')
+// para ensaiar o servidor com a função antiga (de antes do bot): ela ignora o canal e responde como a comercial
+const funcaoVelha = () => { try { return localStorage.getItem('mimo-demo-funcao-velha') === '1' } catch { return false } }
 export async function demoAnunciosBot(corpo) {
+  if (funcaoVelha()) return corpo?.acao === 'estado' ? { instancia: 'mimo-comercial', numero: '5513988880000', estado: 'open', erro: null, segredos: { evolution: true, webhook: true, groq: true, claude: true } } : { ok: true, acao: 'respondeu', bolhas: ['Oi! Eu sou a assistente comercial.'] }
+  return { canal: 'anuncios', ...(await acaoDoBot(corpo)) }
+}
+async function acaoDoBot(corpo) {
   const acao = corpo?.acao
   if (acao === 'estado') return { instancia: demoBot.config.instancia, numero: demoBot.config.numero, estado: !demoBot.config.numero ? 'nao_existe' : demoBot.conectado ? 'open' : 'close', erro: null, segredos: { evolution: true, webhook: true, groq: true, claude: true } }
   if (acao === 'conectar') { if (!demoBot.config.numero) throw new Error('informe o número do WhatsApp e salve antes de conectar'); demoBot.conectado = true; return { estado: 'connecting', webhook: 'ok', pairingCode: 'MIMO-2027', qr: null } }

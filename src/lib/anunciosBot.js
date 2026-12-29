@@ -16,7 +16,7 @@ export function telefoneBonito(t) {
 }
 
 // o estado da conexão do chip, como a Evolution devolve
-const ESTADOS = { open: ['Conectado', 'menta'], connecting: ['Conectando…', 'ambar'], close: ['Desconectado', 'rosa'], nao_existe: ['Ainda não conectado', 'cinza'], erro: ['Não deu para ver', 'rosa'] }
+const ESTADOS = { open: ['Conectado', 'menta'], connecting: ['Conectando…', 'ambar'], close: ['Desconectado', 'rosa'], nao_existe: ['Ainda não conectado', 'cinza'], sem_funcao: ['Falta a opção 9', 'ambar'], erro: ['Não deu para ver', 'rosa'] }
 export const estadoDaConexao = (e) => ESTADOS[e] ?? ['Não deu para ver', 'cinza']
 
 export const QUEM_FALA = { cliente: 'Cliente', bot: 'Bot', equipe: 'Equipe' }

@@ -197,7 +197,7 @@ function Formulario({ inicial, cidades, botNumero, botIa, aoAbrirBot, onFechar, 
           <div className="gan-grupo">Para onde o botão leva
             <div className="gan-destino" role="radiogroup" aria-label="Para onde o botão leva">
               <button type="button" role="radio" aria-checked={!f.bot_ligado} className={f.bot_ligado ? '' : 'ativo'} onClick={() => comBot(false)} data-teste="gan-destino-link"><Link2 size={17} /><span><b>Um link</b><small>O site, a loja ou o WhatsApp do próprio anunciante.</small></span></button>
-              <button type="button" role="radio" aria-checked={Boolean(f.bot_ligado)} className={f.bot_ligado ? 'ativo' : ''} onClick={() => comBot(true)} data-teste="gan-destino-bot"><Bot size={17} /><span><b>Bot do WhatsApp</b><small>A nossa assistente atende, com o que você escrever aqui.</small></span></button>
+              <button type="button" role="radio" aria-checked={Boolean(f.bot_ligado)} className={f.bot_ligado ? 'ativo' : ''} onClick={() => comBot(true)} data-teste="gan-destino-bot"><Bot size={17} /><span><b>Bot do WhatsApp</b><small>O nosso bot atende, com o que você escrever aqui.</small></span></button>
             </div>
           </div>
           {f.bot_ligado ? <div className="gan-bot" data-teste="gan-bot">

@@ -5,6 +5,7 @@ import { useNotificacoes } from '../context/NotificacoesContext'
 import { ehDaEquipe, useMeuSalao, useConfirmaPedidos, linkWhatsApp } from '../lib/meuSalao'
 import { Inbox } from 'lucide-react'
 import PainelPausado from './PainelPausado'
+import AcessoTravado from './AcessoTravado'
 import SinoAvisos from './SinoAvisos'
 import MenuDaConta, { ITENS_PRO } from './MenuDaConta'
 import Avatar from './Avatar'
@@ -102,7 +103,7 @@ export default function ProShell({ children, titulo, voltar, amplo = false }) {
           </div>
         </header>
 
-        <main className="content admin-content" ref={miolo}><div className="miolo">{acesso?.fase === 'bloqueado' ? <PainelPausado para="pro" dona={!equipe} /> : children}</div></main>
+        <main className="content admin-content" ref={miolo}><div className="miolo">{acesso?.travado && <AcessoTravado dona={false} />}{acesso?.fase === 'bloqueado' ? <PainelPausado para="pro" dona={!equipe} /> : children}</div></main>
       </div>
 
       <nav className={equipe ? 'bottom-nav nav-equipe' : 'bottom-nav'}>

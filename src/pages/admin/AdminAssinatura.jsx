@@ -60,7 +60,7 @@ export default function AdminAssinatura() {
       }
     : precoPara(n)
 
-  const fase = acesso?.fase
+  const fase = acesso?.fase_real ?? acesso?.fase   // 5.136.0: com o acesso bloqueado, esta tela mostra a situação de verdade do plano
   const valorCents = Number(m?.valor_cents ?? Math.round(plano.total * 100) ?? 0)
   const ST = { a_criar: 'gerando', aguardando: 'aguardando', pago: 'pago', falhou: 'não passou', cancelado: 'cancelado', expirado: 'cancelado' }
   const NOME = { 1: 'Mensal', 6: 'Semestral', 12: 'Anual' }

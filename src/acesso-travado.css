@@ -1,0 +1,66 @@
+/* 5.136.0: o acesso do salão bloqueado pela MIMO. Uma faixa presa no alto e um aviso em tela cheia. */
+.trava-faixa { position: fixed; z-index: 90; left: 50%; bottom: 18px; transform: translateX(-50%); width: min(880px, calc(100% - 24px)); box-sizing: border-box; display: flex; align-items: center; gap: 0.9rem; flex-wrap: wrap; padding: 0.95rem 1.1rem; border-radius: 18px; background: linear-gradient(120deg, #7a0f2e 0%, #a3123a 55%, #c2185b 100%); color: #fff; box-shadow: 0 12px 28px rgba(122, 15, 46, 0.32); }
+.trava-faixa-icone { flex: none; width: 46px; height: 46px; border-radius: 14px; display: grid; place-items: center; background: rgba(255, 255, 255, 0.16); }
+.trava-faixa-texto { flex: 1; min-width: 220px; display: flex; flex-direction: column; gap: 0.12rem; }
+.trava-faixa-texto strong { font-size: 1.22rem; letter-spacing: -0.01em; line-height: 1.15; }
+.trava-faixa-texto span { font-size: 0.95rem; line-height: 1.35; color: rgba(255, 255, 255, 0.92); }
+.trava-faixa-botao { flex: none; display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.7rem 1.15rem; border-radius: 999px; background: #fff; color: #a3123a; font-weight: 700; font-size: 0.98rem; text-decoration: none; }
+.trava-faixa-saber { flex: none; border: none; background: none; padding: 0.3rem 0.2rem; color: #fff; font: inherit; font-size: 0.86rem; font-weight: 600; text-decoration: underline; cursor: pointer; }
+
+.trava-fundo { position: fixed; inset: 0; z-index: 400; display: flex; align-items: center; justify-content: center; padding: 18px; background: rgba(38, 6, 18, 0.62); backdrop-filter: blur(5px); -webkit-backdrop-filter: blur(5px); animation: trava-aparece 0.2s ease; }
+.trava-aviso { position: relative; width: 100%; max-width: 520px; max-height: 94dvh; overflow-y: auto; background: #fff; color: #2a0b1c; border-radius: 26px; padding: 2rem 1.6rem 1.3rem; display: flex; flex-direction: column; align-items: center; gap: 0.75rem; text-align: center; box-shadow: 0 30px 80px rgba(38, 6, 18, 0.45); border-top: 8px solid #a3123a; }
+.trava-x { position: absolute; top: 12px; right: 12px; width: 40px; height: 40px; border-radius: 12px; border: 1px solid #ecdfe6; background: #fff; color: #5a2338; display: grid; place-items: center; cursor: pointer; }
+.trava-cadeado { width: 76px; height: 76px; border-radius: 50%; display: grid; place-items: center; background: #fde8ee; color: #a3123a; }
+.trava-aviso h2 { margin: 0.2rem 0 0; font-size: 1.85rem; line-height: 1.1; letter-spacing: -0.02em; color: #7a0f2e; }
+.trava-sub { margin: 0; font-size: 1.04rem; line-height: 1.4; color: #4a2a38; max-width: 420px; }
+.trava-recado { margin: 0.2rem 0; width: 100%; box-sizing: border-box; padding: 0.8rem 1rem; border-radius: 14px; background: #fff6e5; border: 1px solid #f3d9a4; color: #5c4300; font-size: 0.98rem; line-height: 1.4; text-align: left; display: flex; flex-direction: column; gap: 0.2rem; overflow-wrap: anywhere; }
+.trava-recado small { font-size: 0.7rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; opacity: 0.75; }
+.trava-lista { list-style: none; margin: 0.2rem 0; padding: 0; width: 100%; display: flex; flex-direction: column; gap: 0.5rem; text-align: left; }
+.trava-lista li { display: flex; align-items: flex-start; gap: 0.65rem; padding: 0.7rem 0.85rem; border-radius: 14px; font-size: 0.95rem; line-height: 1.38; }
+.trava-lista li svg { flex: none; margin-top: 0.1rem; }
+.trava-lista li.sim { background: #eaf7f0; color: #14432e; }
+.trava-lista li.nao { background: #fdecef; color: #6d1230; }
+.trava-botoes { width: 100%; display: grid; gap: 0.5rem; margin-top: 0.3rem; }
+.trava-botoes .btn { width: 100%; justify-content: center; }
+.trava-pagar { padding: 1rem 1.2rem; font-size: 1.08rem; display: inline-flex; align-items: center; gap: 0.5rem; }
+.trava-equipe { margin: 0; font-size: 0.95rem; color: #4a2a38; }
+.trava-nota { font-size: 0.82rem; line-height: 1.4; color: #6f5560; }
+.trava-sair { border: none; background: none; padding: 0.3rem; font: inherit; font-size: 0.84rem; color: #6f5560; text-decoration: underline; cursor: pointer; }
+@keyframes trava-aparece { from { opacity: 0; } }
+/* no computador o menu fica à esquerda: a faixa se centra no miolo. No celular ela fica acima do menu de baixo. */
+@media (min-width: 1100px) { .trava-faixa { left: calc(50% + 110px); } }
+@media (max-width: 899px) { .trava-faixa { bottom: calc(100px + env(safe-area-inset-bottom)); } }
+@media (max-width: 640px) {
+  .trava-faixa { border-radius: 16px; padding: 0.85rem 0.9rem; gap: 0.7rem; }
+  .trava-faixa-icone { width: 40px; height: 40px; border-radius: 12px; }
+  .trava-faixa-texto { min-width: 0; flex-basis: calc(100% - 60px); }
+  .trava-faixa-texto strong { font-size: 1.12rem; }
+  .trava-faixa-botao { flex: 1; justify-content: center; }
+  .trava-fundo { align-items: flex-end; padding: 0; }
+  .trava-aviso { border-radius: 26px 26px 0 0; padding: 1.7rem 1.1rem calc(1.1rem + env(safe-area-inset-bottom)); max-height: 96dvh; }
+  .trava-aviso h2 { font-size: 1.6rem; }
+}
+@media (prefers-reduced-motion: reduce) { .trava-fundo { animation: none; } }
+
+/* ---- a Plataforma: bloquear e desbloquear ---- */
+.trava-botao-bloquear { color: #a3123a; }
+.trava-janela { max-width: 560px; width: 100%; display: flex; flex-direction: column; gap: 0.8rem; }
+.trava-janela-icone { width: 52px; height: 52px; border-radius: 16px; display: grid; place-items: center; background: #fde8ee; color: #a3123a; }
+.trava-janela h3 { margin: 0; font-size: 1.25rem; }
+.trava-janela-lista { margin: 0; padding-left: 1.1rem; display: flex; flex-direction: column; gap: 0.4rem; font-size: 0.92rem; line-height: 1.42; color: var(--texto-2); }
+.trava-janela label { display: flex; flex-direction: column; gap: 0.3rem; font-size: 0.84rem; font-weight: 600; color: var(--texto-2); }
+.trava-janela-rotulo { display: flex; justify-content: space-between; align-items: baseline; gap: 0.6rem; }
+.trava-janela label .muted { font-weight: 400; font-size: 0.76rem; }
+.trava-janela textarea { font: inherit; font-weight: 400; padding: 0.65rem 0.8rem; border: 1px solid var(--fio); border-radius: 12px; resize: vertical; line-height: 1.45; color: var(--texto); }
+.trava-confirmar { background: #a3123a; border-color: #a3123a; display: inline-flex; align-items: center; gap: 0.4rem; }
+.trava-ficha { display: flex; align-items: flex-start; gap: 0.9rem; flex-wrap: wrap; padding: 0.95rem 1.1rem; margin-bottom: 1rem; border: 1px solid var(--fio); border-radius: 16px; background: #fff; }
+.trava-ficha.travado { border-color: #f2b8c6; background: #fff5f7; }
+.trava-ficha-icone { flex: none; width: 42px; height: 42px; border-radius: 13px; display: grid; place-items: center; background: #eaf7f0; color: #0c7a50; }
+.trava-ficha.travado .trava-ficha-icone { background: #fde8ee; color: #a3123a; }
+.trava-ficha-texto { flex: 1; min-width: 240px; display: flex; flex-direction: column; gap: 0.2rem; font-size: 0.9rem; }
+.trava-ficha-texto strong { font-size: 1.02rem; }
+.trava-ficha.travado .trava-ficha-texto strong { color: #a3123a; }
+.trava-ficha-recado { font-size: 0.86rem; color: #5c4300; }
+.trava-ficha-hist { font-size: 0.82rem; color: var(--texto-2); }
+.trava-ficha-hist summary { cursor: pointer; display: inline-flex; align-items: center; gap: 0.3rem; font-weight: 600; }
+.trava-ficha-hist ul { margin: 0.4rem 0 0; padding-left: 1.1rem; display: flex; flex-direction: column; gap: 0.2rem; }

@@ -22,6 +22,7 @@ import { CLIENTES_NA_PLATAFORMA, acessoDaConta } from '../../lib/clientesNaPlata
 import '../../plataforma-clientes.css'
 import SinalPixPlataforma from '../../components/plataforma/SinalPixPlataforma'
 import { PlanoDoSalao, CobrarVencidos, AvisosAutomaticos, HistoricoDeCobrancas, VENCIDAS } from '../../components/plataforma/CobrancaDosSaloes'
+import { useTravas, SeloTravado, BotaoDaTrava, TravaNaFicha } from '../../components/plataforma/TravaDoSalao'
 import QuedasDeWhats from '../../components/plataforma/QuedasDeWhats'
 import TrocarEndereco from '../../components/plataforma/TrocarEndereco'
 import EquipeDoSalao from '../../components/plataforma/EquipeDoSalao'
@@ -67,6 +68,7 @@ export default function Saloes() {
   const [semLogin, setSemLogin] = useState(false)
   useEffect(() => { supabase.rpc('plataforma_saloes_acesso').then(({ data, error }) => setAcesso(error ? null : data ?? {}), () => setAcesso(null)) }, [])
   const ninguem = (s) => Boolean(acesso) && !(acesso[s.id]?.logadas > 0)
+  const { travas, recarregar: recarregarTravas } = useTravas()   // 5.136.0: os salões com o acesso bloqueado
   const [casa, setCasa] = useState(undefined)   // 5.93.0: o número da casa ({ estado }); undefined = ainda consultando
   useEffect(() => {
     chamar('assistente', { acao: 'instancias' }).then((r) => { setCasa(r?.casa ?? null); setWhats(Object.fromEntries((r?.saloes ?? []).map((x) => [x.salon_id, x]))) }).catch(() => { setCasa(null); setWhats({}) })
@@ -173,6 +175,7 @@ export default function Saloes() {
                       <span className="muted"><MapPin size={13} /> {s.cidade || 'sem cidade'}</span>
                       <span className="muted">▦ Código: {s.codigo} · cadastro em {diaBr(s.desde)} · {s.ultimo_atendimento ? `último atendimento ${diaBr(s.ultimo_atendimento)}` : 'ainda sem atendimento'}</span>
                       <PlanoDoSalao c={cob?.[s.id]} onHistorico={() => setHistorico({ salao: s.id, nome: s.nome })} />
+                      {travas?.[s.id] && <span className="pc-plano" data-teste="salao-travado"><SeloTravado trava={travas[s.id]} /> <small className="muted">vê tudo, não altera nada</small></span>}
                       <WhatsDoSalao id={s.id} situacao={situacaoDo(s)} dado={whats?.[s.id]} />
                       {instalacoes.dados?.[s.id] && <span className="muted">MIMO Pro: dona <IndicadorInstalacao sistemas={instalacoes.dados[s.id].dona} /> · equipe {instalacoes.dados[s.id].instaladas}/{instalacoes.dados[s.id].total}</span>}
                     </div>
@@ -183,6 +186,7 @@ export default function Saloes() {
                     </div>
                     <div className="plat-unidade-acoes">
                       <Link to={`/plataforma/saloes/${s.id}`} className="btn btn-primary">Ver detalhes <SetaIcon /></Link>
+                      {travas && (travas[s.id] || VENCIDAS.has(faseDe(s))) && <BotaoDaTrava salao={{ id: s.id, nome: s.nome }} trava={travas[s.id]} aoMudar={recarregarTravas} />}
                       {VENCIDAS.has(faseDe(s)) && <button type="button" className="btn btn-ghost pc-cobrar-btn" onClick={() => setCobrar([s])} data-teste="cobrar-salao"><Send size={14} /> Cobrar</button>}
                       <div>
                         <Link to={`/plataforma/saloes/${s.id}`} className="plat-btn-ico" title="Editar"><Pencil size={15} /></Link>
@@ -348,6 +352,7 @@ export function Salao() {
     <Shell>
       <Cabecalho titulo={s.name ?? 'Salão'} sub={d ? `${s.tipo === 'autonoma' ? 'Agenda autônoma' : 'Salão'} · código ${s.codigo}${s.city ? ` · ${s.city}` : ''}` : ''} direita={<span className="plat-ficha-topo"><a href={urlDoAmbiente('pro', `/admin?mestre=${id}`)} target="_blank" rel="noopener" className="btn btn-secondary" data-teste="ficha-mestre" title="Abre numa aba nova o painel deste salão, igual ao que a dona vê"><LogIn size={15} aria-hidden="true" /> Entrar no painel</a><Link to={`/plataforma/saloes/${id}/montar/dados`} className="btn btn-primary" data-teste="ficha-montar"><Pencil size={15} aria-hidden="true" /> {s.cadastro_plataforma && !s.cadastro_plataforma.entregue_em ? 'Continuar o cadastro' : 'Editar cadastro e agenda'}</Link><Link to="/plataforma/saloes" className="plat-link">← Todas as unidades</Link></span>} />
       {erro && <div className="alert alert-error">{erro}</div>}
+      {d && <TravaNaFicha salaoId={id} nome={s.name ?? 'este salão'} />}
       {!d ? <Vazio>Carregando…</Vazio> : (
         <div className="plat-duas-colunas">
           <div>

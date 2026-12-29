@@ -2,6 +2,9 @@ import { EMAIL_CONTATO } from './termos'
 
 // O acesso do salão: a MIMO não cobra nada automaticamente nesta versão.
 // Fases: gratis · configurando · teste · ativa · leitura · bloqueado.
+// 5.136.0 (migração 447): a Plataforma pode travar um salão. Aí vem travado = true, a fase vira 'leitura' (o link não
+// recebe agendamento novo) e fase_real guarda a de verdade. A dona e a equipe entram e veem tudo, mas o banco recusa
+// qualquer alteração.
 export const REGRAS = {
   testeDias: 7,
   toleranciaDias: 7,
@@ -30,6 +33,7 @@ export function podeAgendar(acesso) {
 
 export function avisoDoAcesso(acesso, { dona = true } = {}) {
   if (!acesso) return null
+  if (acesso.travado) return null   // 5.136.0: o acesso bloqueado tem o aviso dele, grande (AcessoTravado.jsx)
   const dias = Number(acesso.dias ?? 0)
 
   if (acesso.fase === 'teste' && acesso.aguardando_configuracao) {

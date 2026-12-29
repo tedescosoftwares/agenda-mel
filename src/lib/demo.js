@@ -276,6 +276,7 @@ function demoAvaliacoesPlat(c, concluidos) {
   return { avaliacoes, avaliacoes_total: avaliacoes.length, nota_media: avaliacoes.length ? Math.round((avaliacoes.reduce((t, a) => t + a.nota, 0) / avaliacoes.length) * 10) / 10 : null, avaliacoes_por_nota: por, avaliacoes_a_fazer: c.id === 'c1' ? 2 : c.id === 'c5' ? 0 : c.tipo === 'conta' ? 1 : 0 }
 }
 export const demoAnunciosDoBot = () => demoAnuncios
+const TRAVAS_DEMO = { agora: {}, historico: [] }
 // 5.133.0: os anúncios do guia no demo (marcas inventadas); o que a equipe cadastra vale enquanto a página está aberta
 const demoAnuncios = [
   { id: 'an1', anunciante: 'Esmaltes Aurora', titulo: 'Coleção Verão 2027: 12 cores que duram 3 semanas', texto: 'Linha profissional em gel, com frete grátis para salões da Baixada Santista.', imagem: '/imagens/lifestyle-1400.webp', link: 'https://exemplo.com/aurora', botao: 'Ver a coleção', cidades: null, categorias: null, posicoes: ['lista', 'salao'], inicio: mais(-12), fim: mais(18), ativo: true, criado_em: mais(-12), vistas: 1840, cliques: 96, vistas_7: 620, cliques_7: 31, avisos: 412, cliques_aviso: 38, cliques_tira: 21 },
@@ -430,6 +431,7 @@ const ativadoDemo = () => !(typeof localStorage !== 'undefined' && localStorage.
 const acessoDemo = () => !ativadoDemo() ? { fase: 'configurando', tipo: 'salao', recorrente: false, ativacao_pendente: true, teste_dias: 7, desconto_inicial_pct: 20, mensalidade: mensalidadeDemo() }
   : DEMO_ACESSO === 'leitura' ? { fase: 'leitura', tipo: 'salao', situacao: 'teste', teste: true, ate: diasDepois(-1), tolerancia_ate: diasDepois(6), dias: 0, dias_tolerancia: 6, ...extraDemo() }
   : DEMO_ACESSO === 'bloqueado' ? { fase: 'bloqueado', tipo: 'salao', situacao: 'teste', teste: true, ate: diasDepois(-8), tolerancia_ate: diasDepois(-1), dias: 0, dias_tolerancia: 0, ...extraDemo() }
+  : DEMO_ACESSO === 'travado' ? { fase: 'leitura', fase_real: 'ativa', travado: true, travado_em: diasDepois(-2), travado_recado: 'A mensalidade de novembro está em aberto. Assim que o Pix cair, liberamos na hora.', tipo: 'salao', situacao: 'ativa', ate: diasDepois(-12), dias: 0, ...extraDemo() }
   : DEMO_ACESSO === 'ativa' ? { fase: 'ativa', tipo: 'salao', situacao: 'ativa', ate: diasDepois(20), dias: 20, ...extraDemo() }
   : { fase: 'teste', tipo: 'salao', situacao: 'teste', teste: true, ate: diasDepois(5), tolerancia_ate: diasDepois(12), dias: 5, dias_tolerancia: 12, ...extraDemo() }
 const TABELAS = {
@@ -1168,6 +1170,10 @@ const RPC = {
   guia_anuncios_da_pagina: ({ categoria_, posicao_ = 'lista' } = {}) => demoAnuncios.filter((a) => demoSituacaoAnuncio(a) === 'no_ar' && a.posicoes.includes(posicao_) && (!a.categorias || a.categorias.includes(categoria_))).map(({ id, anunciante, titulo, texto, imagem, link, botao }) => ({ id, anunciante, titulo, texto, imagem, link, botao })),
   guia_anuncio_contar: () => null,
   ...demoBotRpc(demoAnuncios),   // 5.135.0: o bot do WhatsApp dos anúncios
+  // 5.136.0: a trava de acesso do salão (vale enquanto a página está aberta)
+  plataforma_travas: ({ salao_ } = {}) => ({ travados: Object.entries(TRAVAS_DEMO.agora).map(([salon_id, t]) => ({ salon_id, ...t })), historico: salao_ ? TRAVAS_DEMO.historico.filter((h) => h.salon_id === salao_) : null }),
+  plataforma_salao_travar: ({ salao_, recado_ } = {}) => { const recado = String(recado_ ?? '').trim() || null; TRAVAS_DEMO.agora[salao_] = { desde: new Date().toISOString(), recado, por: 'Equipe MIMO' }; TRAVAS_DEMO.historico.unshift({ salon_id: salao_, acao: 'travou', recado, em: new Date().toISOString(), por: 'Equipe MIMO' }); return { ok: true } },
+  plataforma_salao_destravar: ({ salao_ } = {}) => { if (!TRAVAS_DEMO.agora[salao_]) return { ok: false, motivo: 'Este salão não está bloqueado.' }; delete TRAVAS_DEMO.agora[salao_]; TRAVAS_DEMO.historico.unshift({ salon_id: salao_, acao: 'destravou', recado: null, em: new Date().toISOString(), por: 'Equipe MIMO' }); return { ok: true } },
   plataforma_guia_anuncios: () => demoAnuncios.map((a) => ({ ...a, situacao: demoSituacaoAnuncio(a) })).sort((x, y) => ['no_ar', 'agendado', 'pausado', 'encerrado'].indexOf(x.situacao) - ['no_ar', 'agendado', 'pausado', 'encerrado'].indexOf(y.situacao)),
   plataforma_guia_anuncio_salvar: ({ id_, dados } = {}) => {
     if (!String(dados?.anunciante || '').trim()) return { ok: false, motivo: 'Diga quem é o anunciante: o nome aparece ao lado de "Publicidade".' }

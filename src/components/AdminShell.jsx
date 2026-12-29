@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { NavLink, useNavigate, useLocation } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import PainelPausado from './PainelPausado'
+import AcessoTravado from './AcessoTravado'
 import SinoAvisos from './SinoAvisos'
 import MenuDaConta, { ITENS_ADMIN } from './MenuDaConta'
 import ClimaTopo from './ClimaTopo'
@@ -212,7 +213,7 @@ function AdminShellDoPainel({ children, amplo = false, primeiroAcesso = false })
         </div>
       </header>
 
-      <main className={'content admin-content' + (primeiroAcesso ? ' admin-content-primeiro' : '')} ref={miolo}><div className="miolo">{acesso?.fase === 'bloqueado' && pathname !== '/admin/assinatura' ? <PainelPausado para="admin" /> : children}</div></main>
+      <main className={'content admin-content' + (primeiroAcesso ? ' admin-content-primeiro' : '')} ref={miolo}><div className="miolo">{acesso?.travado && <AcessoTravado dona={!recepcao} />}{acesso?.fase === 'bloqueado' && pathname !== '/admin/assinatura' ? <PainelPausado para="admin" /> : children}</div></main>
       </div>
 
       <nav className="bottom-nav">

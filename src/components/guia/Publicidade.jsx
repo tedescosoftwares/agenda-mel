@@ -10,10 +10,26 @@ import '../../guia-anuncios.css'
 //   mini      o do celular, em qualquer lugar: foto quadrada, título em até duas linhas e o botão
 // A palavra "Publicidade" vai sempre, com o nome de quem anuncia. O link abre em outra aba e é marcado como
 // patrocinado para o buscador. 5.133.6: contorno e fundo na cor da marca, para o anúncio não passar apagado.
+// 5.134.3: a foto pequena do celular (o cartão do alto e a tira presa) aparece inteira, sem corte. A caixa toma o
+// formato da foto, mais larga para foto deitada e mais alta para foto em pé, mantendo mais ou menos a mesma área; a
+// proporção da caixa vai só de 0,72 a 1,6, e o que passar disso é completado com a própria foto desfocada.
+function Foto({ src, className, base, teto }) {
+  const [r, setR] = useState(1)
+  const s = Math.sqrt(Math.min(1.6, Math.max(0.72, r)))
+  let largura = base * s
+  let altura = base / s
+  if (teto && altura > teto) { largura *= teto / altura; altura = teto }
+  return (
+    <span className={className + ' ga-foto-inteira'} style={{ width: Math.round(largura), height: Math.round(altura), '--ga-foto': `url(${JSON.stringify(src)})` }}>
+      <img src={src} alt="" loading="lazy" decoding="async" ref={(i) => { if (i?.complete && i.naturalWidth && i.naturalHeight) setR(i.naturalWidth / i.naturalHeight) }} onLoad={(e) => { const i = e.currentTarget; if (i.naturalWidth && i.naturalHeight) setR(i.naturalWidth / i.naturalHeight) }} />
+    </span>
+  )
+}
+
 export function CartaoAnuncio({ anuncio: a, formato = 'faixa', previa = false, onClick }) {
   return (
     <a className={'ga-cartao ga-f-' + formato + (a.imagem ? '' : ' ga-sem-imagem')} href={previa ? undefined : a.link} target="_blank" rel="sponsored nofollow noopener noreferrer" onClick={onClick} data-teste="ga-cartao">
-      {a.imagem && <span className="ga-imagem"><img src={a.imagem} alt="" loading="lazy" decoding="async" /></span>}
+      {a.imagem && (formato === 'mini' ? <Foto src={a.imagem} className="ga-imagem" base={104} /> : <span className="ga-imagem"><img src={a.imagem} alt="" loading="lazy" decoding="async" /></span>)}
       <span className="ga-corpo">
         <span className="ga-selo"><b>Publicidade</b><span>{a.anunciante || 'Anunciante'}</span></span>
         <strong className="ga-titulo">{a.titulo || 'O título do anúncio'}</strong>
@@ -28,7 +44,7 @@ export function CartaoAnuncio({ anuncio: a, formato = 'faixa', previa = false, o
 export function TiraAnuncio({ anuncio: a, previa = false, onClick }) {
   return (
     <a className="ga-tira" href={previa ? undefined : a.link} target="_blank" rel="sponsored nofollow noopener noreferrer" onClick={onClick}>
-      {a.imagem && <img src={a.imagem} alt="" loading="lazy" decoding="async" />}
+      {a.imagem && <Foto src={a.imagem} className="ga-tira-foto" base={58} teto={58} />}
       <span className="ga-tira-texto"><small>Publicidade · {a.anunciante || 'Anunciante'}</small><strong>{a.titulo || 'O título do anúncio'}</strong></span>
       <span className="ga-tira-botao">Ver <ArrowUpRight size={14} aria-hidden="true" /></span>
     </a>

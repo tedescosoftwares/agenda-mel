@@ -2,7 +2,7 @@
 const ha = (min) => new Date(Date.now() - min * 60000).toISOString()
 const ORIENTACAO = 'Você é a {nome}, assistente virtual que atende pelo WhatsApp quem tocou num anúncio do guia de salões da MIMO.\n\nSeu tom: simpático, direto e natural. Mensagens curtas, uma pergunta por vez.\n\n- Responda só com o que está em "A OFERTA".\n- Quando a pessoa quiser comprar ou falar com alguém, chame a equipe.'
 export const demoBot = {
-  config: { ligado: true, nome: 'Nina', numero: '5513988881234', instancia: 'mimo-anuncios', numero_avisos: '5513988885678', provedor: 'groq', modelo: null, orientacao: ORIENTACAO, silencio_min: 120, teto_dia: 40 },
+  config: { ligado: true, nome: 'Nina', numero: '5513988881234', instancia: 'mimo-anuncios', numero_avisos: '5513988885678', provedor: 'claude', modelo: null, orientacao: ORIENTACAO, silencio_min: 120, teto_dia: 40 },
   conectado: true,
   conversas: [
     { id: 1, telefone: '5513977771201', nome: 'Carla Menezes', pausada: false, com_a_equipe: false, pediu_humano_em: ha(6), criada_em: ha(22), ultima_em: ha(6), anuncio_id: 'an1',

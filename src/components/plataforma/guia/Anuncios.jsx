@@ -32,10 +32,11 @@ export default function Anuncios() {
   const [avisos, setAvisos] = useState(null)   // 5.134.0: as chaves dos avisos em tela cheia (config_publica)
   const [parte, setParte] = useState('anuncios')   // 5.135.0: anuncios | bot
   const [botNumero, setBotNumero] = useState(null)
+  const [botIa, setBotIa] = useState(null)   // qual IA o bot usa: o aviso de contexto longo só vale para o Groq
 
   const carregar = useCallback(() => supabase.rpc('plataforma_guia_anuncios').then(({ data, error }) => { setErro(error ? SEM_BANCO : ''); setLista(error ? [] : data ?? []) }, () => { setErro(SEM_BANCO); setLista([]) }), [])
   useEffect(() => { carregar(); carregarCidades().then((c) => setCidades(c ?? []), () => {}) }, [carregar])
-  useEffect(() => { if (parte === 'anuncios') supabase.rpc('plataforma_anuncios_bot').then(({ data }) => setBotNumero(data?.config?.numero ?? null), () => {}) }, [parte, edita])
+  useEffect(() => { if (parte === 'anuncios') supabase.rpc('plataforma_anuncios_bot').then(({ data }) => { setBotNumero(data?.config?.numero ?? null); setBotIa(data?.config?.provedor ?? null) }, () => {}) }, [parte, edita])
   useEffect(() => { supabase.rpc('config_publica').then(({ data, error }) => setAvisos(error ? null : lerAvisos(data?.[CHAVE_AVISOS])), () => setAvisos(null)) }, [])
   async function mudarRepetir(repetir) {
     if (repetir === avisos.repetir) return
@@ -144,12 +145,12 @@ export default function Anuncios() {
       </ul>
       {lista && lista.length > 0 && <p className="gan-nota">"Pessoas que viram" conta cada pessoa uma vez por dia, quando metade do anúncio fica um segundo na tela. Robô não conta, nem quem trabalha na Plataforma. Não guardamos IP nem dado de quem viu.</p>}
 
-      {edita && <Formulario inicial={edita} cidades={cidades} botNumero={botNumero} aoAbrirBot={() => { setEdita(null); setParte('bot') }} onFechar={() => setEdita(null)} onSalvo={() => { setEdita(null); carregar() }} />}
+      {edita && <Formulario inicial={edita} cidades={cidades} botNumero={botNumero} botIa={botIa} aoAbrirBot={() => { setEdita(null); setParte('bot') }} onFechar={() => setEdita(null)} onSalvo={() => { setEdita(null); carregar() }} />}
     </div>
   )
 }
 
-function Formulario({ inicial, cidades, botNumero, aoAbrirBot, onFechar, onSalvo }) {
+function Formulario({ inicial, cidades, botNumero, botIa, aoAbrirBot, onFechar, onSalvo }) {
   const [f, setF] = useState(inicial)
   const [erro, setErro] = useState('')
   const [indo, setIndo] = useState(false)
@@ -206,7 +207,7 @@ function Formulario({ inicial, cidades, botNumero, aoAbrirBot, onFechar, onSalvo
             <small className="gan-bot-dica">É por essa frase que o bot sabe de qual anúncio a pessoa veio. Deixe diferente em cada anúncio.</small>
             <label><span className="gan-rotulo">O que o bot precisa saber desta oferta {conta('bot_contexto')}</span><textarea rows={12} value={f.bot_contexto ?? ''} onChange={p('bot_contexto')} maxLength={LIMITES.bot_contexto} placeholder={'Escreva como se explicasse a uma atendente nova:\n- o que é a oferta e para quem é\n- preço, formas de pagamento e prazo\n- como comprar ou reservar\n- endereço, horário e região de entrega\n- o que ela não pode prometer\n- quando chamar uma pessoa da equipe'} data-teste="gan-bot-contexto" /></label>
             <small className="gan-bot-dica">O bot responde só com o que estiver escrito aqui. O que faltar, ele passa para a equipe.</small>
-            {String(f.bot_contexto ?? '').length > CONTEXTO_LONGO && <div className="alert alert-warning gan-bot-longo" data-teste="gan-bot-longo">Contexto longo. O texto inteiro vai para a IA a cada mensagem: com o Groq no plano gratuito, mensagens desse tamanho costumam ser recusadas. Faça um teste em Bot do WhatsApp › Testar; se o bot responder só "uma pessoa da equipe continua", troque a IA para Claude em "Como ela atende".</div>}
+            {botIa === 'groq' && String(f.bot_contexto ?? '').length > CONTEXTO_LONGO && <div className="alert alert-warning gan-bot-longo" data-teste="gan-bot-longo">Contexto longo. O texto inteiro vai para a IA a cada mensagem: com o Groq no plano gratuito, mensagens desse tamanho costumam ser recusadas. Faça um teste em Bot do WhatsApp › Testar; se o bot responder só "uma pessoa da equipe continua", troque a IA para Claude em "Como ela atende".</div>}
             <label><span className="gan-rotulo">Texto do botão {conta('botao')}</span><input type="text" value={f.botao} onChange={p('botao')} maxLength={LIMITES.botao} /></label>
           </div> : <div className="gan-duas">
             <label>Link do anunciante<input type="url" value={f.link} onChange={p('link')} placeholder="https://" data-teste="gan-link" /></label>

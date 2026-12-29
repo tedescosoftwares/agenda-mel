@@ -167,7 +167,7 @@ function Atende({ config, salvar, segredos }) {
       <section className="gab-cartao">
         <h3>Ajustes</h3>
         <div className="gab-quatro">
-          <label>Qual IA responde<select value={f.provedor} onChange={p('provedor')}><option value="groq">Groq</option><option value="claude">Claude</option></select></label>
+          <label>Qual IA responde<select value={f.provedor} onChange={p('provedor')}><option value="claude">Claude</option><option value="groq">Groq</option></select></label>
           <label>Modelo (opcional)<input type="text" value={f.modelo} onChange={p('modelo')} placeholder="o padrão" /></label>
           <label>Silêncio depois da equipe (min)<input type="number" min={5} max={1440} value={f.silencio_min} onChange={p('silencio_min')} /></label>
           <label>Teto de respostas por dia<input type="number" min={5} max={200} value={f.teto_dia} onChange={p('teto_dia')} /></label>

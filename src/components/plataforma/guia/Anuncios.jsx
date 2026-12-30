@@ -8,7 +8,7 @@ import { CartaoAnuncio, TiraAnuncio } from '../../guia/Publicidade'
 import { AvisoAnuncio } from '../../guia/AvisoAnuncio'
 import BotDosAnuncios from './BotDosAnuncios'
 import { fraseSugerida, telefoneBonito, CONTEXTO_LONGO } from '../../../lib/anunciosBot'
-import { POSICOES, LIMITES, situacaoDoAnuncio, taxaDeClique, enderecoCurto, CHAVE_AVISOS, lerAvisos, REPETIR } from '../../../lib/guiaAnuncios'
+import { POSICOES, LIMITES, situacaoDoAnuncio, taxaDeClique, enderecoCurto, CHAVE_AVISOS, lerAvisos, REPETIR, SEGUNDOS_DO_AVISO } from '../../../lib/guiaAnuncios'
 import { GUIA_CATEGORIAS } from '../../../lib/guia'
 import { carregarCidades } from '../../../lib/guiaPublico'
 import '../../../guia.css'
@@ -38,16 +38,18 @@ export default function Anuncios() {
   useEffect(() => { carregar(); carregarCidades().then((c) => setCidades(c ?? []), () => {}) }, [carregar])
   useEffect(() => { if (parte === 'anuncios') supabase.rpc('plataforma_anuncios_bot').then(({ data }) => { setBotNumero(data?.config?.numero ?? null); setBotIa(data?.config?.provedor ?? null) }, () => {}) }, [parte, edita])
   useEffect(() => { supabase.rpc('config_publica').then(({ data, error }) => setAvisos(error ? null : lerAvisos(data?.[CHAVE_AVISOS])), () => setAvisos(null)) }, [])
-  async function mudarRepetir(repetir) {
-    if (repetir === avisos.repetir) return
-    const novo = { ...avisos, repetir }
+  const mudarRepetir = (repetir) => mudarOpcao('repetir', repetir)
+  // 5.138.0: as escolhas dos avisos (de quanto em quanto aparece, quantos segundos fica na tela)
+  async function mudarOpcao(chave, valor) {
+    if (valor === avisos[chave]) return
+    const novo = { ...avisos, [chave]: valor }
     const { error } = await supabase.rpc('definir_config_publica', { chave_: CHAVE_AVISOS, valor_: JSON.stringify(novo) })
     if (error) return avisar({ titulo: 'Não deu certo', texto: 'Não foi possível salvar. Tente de novo.' })
     setAvisos(novo)
   }
   async function mudarAviso(qual) {
     const novo = { ...avisos, [qual]: !avisos[qual] }
-    const TEXTO = { contato: ['Mostrar o anúncio antes de a pessoa chamar o salão?', 'Na página do salão, o primeiro toque em WhatsApp, Ligar, Como chegar, Instagram ou site abre o anúncio em tela cheia, com uma contagem de 5 segundos. No fim da contagem a pessoa é levada sozinha ao contato do salão; quem não quer esperar toca em "Ir agora". Enquanto isso estiver ligado e houver anúncio no ar, o convite do Instagram não aparece nesse momento. É um passo a mais entre a cliente e o salão: vale acompanhar os contatos em Desempenho.'],
+    const TEXTO = { contato: ['Mostrar o anúncio antes de a pessoa chamar o salão?', 'Na página do salão, o primeiro toque em WhatsApp, Ligar, Como chegar, Instagram ou site abre o anúncio em tela cheia, com uma contagem de ' + avisos.segundos + ' segundos. No fim da contagem a pessoa é levada sozinha ao contato do salão; quem não quer esperar toca em "Ir agora". Enquanto isso estiver ligado e houver anúncio no ar, o convite do Instagram não aparece nesse momento. É um passo a mais entre a cliente e o salão: vale acompanhar os contatos em Desempenho.'],
       saida: ['Mostrar o anúncio quando a pessoa vai sair?', 'Na página do salão, quando o mouse sobe para fechar a aba, o anúncio aparece em tela cheia. Só no computador: o celular não avisa que a pessoa vai sair. Enquanto isso estiver ligado e houver anúncio no ar, o convite do Instagram não aparece na saída.'] }
     if (novo[qual] && !(await confirmar({ titulo: TEXTO[qual][0], texto: TEXTO[qual][1], ok: 'Ligar' }))) return
     const { error } = await supabase.rpc('definir_config_publica', { chave_: CHAVE_AVISOS, valor_: JSON.stringify(novo) })
@@ -102,12 +104,14 @@ export default function Anuncios() {
         <h3>Avisos em tela cheia, na página do salão</h3>
         <p className="muted">O anúncio da vez aparece grande, com foto, título e botão. Vale para os anúncios marcados para a página do salão. Os dois começam desligados.</p>
         <ul>
-          <li><div><strong>Antes de chamar o salão</strong><small>No toque em WhatsApp, Ligar, Como chegar, Instagram ou site. O anúncio fica 5 segundos na tela e depois a pessoa é levada sozinha ao contato do salão. No celular e no computador.</small></div>
+          <li><div><strong>Antes de chamar o salão</strong><small>No toque em WhatsApp, Ligar, Como chegar, Instagram ou site. O anúncio fica {avisos.segundos} segundos na tela e depois a pessoa é levada sozinha ao contato do salão. No celular e no computador.</small></div>
             <button type="button" className={'switch' + (avisos.contato ? ' on' : '')} role="switch" aria-checked={avisos.contato} aria-label="Mostrar o anúncio antes de chamar o salão" onClick={() => mudarAviso('contato')} data-teste="gan-aviso-contato" /></li>
           <li><div><strong>Quando a pessoa vai sair</strong><small>Quando o mouse sobe para fechar a aba. Só no computador: o celular não avisa que a pessoa vai sair.</small></div>
             <button type="button" className={'switch' + (avisos.saida ? ' on' : '')} role="switch" aria-checked={avisos.saida} aria-label="Mostrar o anúncio quando a pessoa vai sair" onClick={() => mudarAviso('saida')} data-teste="gan-aviso-saida" /></li>
           <li><div><strong>De quanto em quanto aparece</strong><small>{avisos.repetir === 'sempre' ? 'Em todo toque para chamar o salão. Na saída, uma vez a cada página aberta.' : avisos.repetir === 'salao' ? 'Uma vez em cada página de salão que a pessoa abrir na visita.' : 'Uma vez só enquanto a pessoa estiver com o guia aberto.'}</small></div>
             <div className="gan-repetir" role="group" aria-label="De quanto em quanto o aviso aparece">{REPETIR.map(([r, rotulo]) => <button key={r} type="button" className={'plat-chip' + (avisos.repetir === r ? ' ativo' : '')} aria-pressed={avisos.repetir === r} onClick={() => mudarRepetir(r)} data-teste={'gan-repetir-' + r}>{rotulo}</button>)}</div></li>
+          <li><div><strong>Quantos segundos fica na tela</strong><small>No aviso antes de chamar o salão: o tempo da contagem até a pessoa ser levada ao contato. Quem não quer esperar toca em "Ir agora".</small></div>
+            <div className="gan-repetir" role="group" aria-label="Quantos segundos o anúncio fica na tela">{SEGUNDOS_DO_AVISO.map((n) => <button key={n} type="button" className={'plat-chip' + (avisos.segundos === n ? ' ativo' : '')} aria-pressed={avisos.segundos === n} onClick={() => mudarOpcao('segundos', n)} data-teste={'gan-segundos-' + n}>{n} s</button>)}</div></li>
         </ul>
         <small className="muted">Com um deles ligado e um anúncio no ar, o convite do Instagram não aparece naquele momento. Sem anúncio no ar, o convite volta sozinho.</small>
       </section>}
@@ -145,12 +149,12 @@ export default function Anuncios() {
       </ul>
       {lista && lista.length > 0 && <p className="gan-nota">"Pessoas que viram" conta cada pessoa uma vez por dia, quando metade do anúncio fica um segundo na tela. Robô não conta, nem quem trabalha na Plataforma. Não guardamos IP nem dado de quem viu.</p>}
 
-      {edita && <Formulario inicial={edita} cidades={cidades} botNumero={botNumero} botIa={botIa} aoAbrirBot={() => { setEdita(null); setParte('bot') }} onFechar={() => setEdita(null)} onSalvo={() => { setEdita(null); carregar() }} />}
+      {edita && <Formulario inicial={edita} cidades={cidades} segundos={avisos?.segundos} botNumero={botNumero} botIa={botIa} aoAbrirBot={() => { setEdita(null); setParte('bot') }} onFechar={() => setEdita(null)} onSalvo={() => { setEdita(null); carregar() }} />}
     </div>
   )
 }
 
-function Formulario({ inicial, cidades, botNumero, botIa, aoAbrirBot, onFechar, onSalvo }) {
+function Formulario({ inicial, cidades, segundos, botNumero, botIa, aoAbrirBot, onFechar, onSalvo }) {
   const [f, setF] = useState(inicial)
   const [erro, setErro] = useState('')
   const [indo, setIndo] = useState(false)
@@ -239,7 +243,7 @@ function Formulario({ inicial, cidades, botNumero, botIa, aoAbrirBot, onFechar, 
         <div className="gan-previa">
           <h4><Eye size={14} /> Como vai aparecer</h4>
           <div className="plat-chips">{[['lista', 'No meio da lista'], ['salao', 'No alto da página'], ['celular', 'No celular'], ['tira', 'Presa na rolagem'], ['aviso', 'Aviso em tela cheia']].map(([k, r]) => <button type="button" key={k} className={'plat-chip' + (previa === k ? ' ativo' : '')} onClick={() => setPrevia(k)}>{r}</button>)}</div>
-          <div className={'gan-previa-fundo' + (previa === 'celular' ? ' celular' : previa === 'tira' ? ' tira' : previa === 'aviso' ? ' aviso' : '')}>{previa === 'aviso' ? <AvisoAnuncio anuncio={f} destino={{ tipo: 'whatsapp', href: '#' }} salao="Studio Lírio" previa /> : previa === 'tira' ? <TiraAnuncio anuncio={f} previa /> : <CartaoAnuncio anuncio={f} formato={previa === 'celular' ? 'mini' : previa === 'salao' ? 'compacto' : 'faixa'} previa />}</div>
+          <div className={'gan-previa-fundo' + (previa === 'celular' ? ' celular' : previa === 'tira' ? ' tira' : previa === 'aviso' ? ' aviso' : '')}>{previa === 'aviso' ? <AvisoAnuncio anuncio={f} destino={{ tipo: 'whatsapp', href: '#' }} salao="Studio Lírio" previa segundos={segundos} /> : previa === 'tira' ? <TiraAnuncio anuncio={f} previa /> : <CartaoAnuncio anuncio={f} formato={previa === 'celular' ? 'mini' : previa === 'salao' ? 'compacto' : 'faixa'} previa />}</div>
           <p className="gan-nota">{previa === 'tira' ? 'No celular, quando o anúncio do alto sai da tela, esta tira fica presa enquanto a pessoa rola a página. ' : previa === 'aviso' ? 'Aparece na página do salão, se o aviso estiver ligado na lista de anúncios. ' : ''}O link abre em outra aba e vai marcado como patrocinado para o Google. A palavra "Publicidade" não sai.</p>
         </div>
       </form>

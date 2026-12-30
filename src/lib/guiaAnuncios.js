@@ -64,10 +64,13 @@ export const CHAVE_AVISOS = 'guia_anuncio_avisos'
 // 5.134.2: de quanto em quanto o aviso volta. sempre = em todo toque (e, na saída, uma vez a cada página aberta);
 // salao = uma vez em cada página de salão, por visita; visita = uma vez só enquanto a aba estiver aberta.
 export const REPETIR = [['sempre', 'Toda vez'], ['salao', 'Uma vez em cada salão'], ['visita', 'Uma vez por visita']]
+// 5.138.0: quantos segundos o aviso de contato fica na tela antes de levar a pessoa ao salão
+export const SEGUNDOS_DO_AVISO = [3, 5, 8, 10, 15]
+export const SEGUNDOS_PADRAO = 5
 export function lerAvisos(valor) {
   let v = valor
   if (typeof v === 'string') { try { v = JSON.parse(v) } catch { v = null } }
-  return { contato: v?.contato === true, saida: v?.saida === true, repetir: REPETIR.some(([r]) => r === v?.repetir) ? v.repetir : 'sempre' }
+  return { contato: v?.contato === true, saida: v?.saida === true, repetir: REPETIR.some(([r]) => r === v?.repetir) ? v.repetir : 'sempre', segundos: SEGUNDOS_DO_AVISO.includes(Number(v?.segundos)) ? Number(v.segundos) : SEGUNDOS_PADRAO }
 }
 // a marca de "já viu" vale para a visita: fica na aba e some com ela; não identifica ninguém
 const MARCA_AVISO = 'mimo-anuncio-aviso'

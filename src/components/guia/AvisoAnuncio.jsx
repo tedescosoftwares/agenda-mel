@@ -1,12 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { ArrowUpRight, Check, X } from 'lucide-react'
 import { SAIDAS, tamanho, tipoDaSaida } from './SigaInstagram'
-import { ANUNCIOS_NO_GUIA, carregarAnuncios, anuncioDaVez, contarAnuncio, carregarAvisos, avisoJaVisto, marcarAviso } from '../../lib/guiaAnuncios'
+import { ANUNCIOS_NO_GUIA, carregarAnuncios, anuncioDaVez, contarAnuncio, carregarAvisos, avisoJaVisto, marcarAviso, SEGUNDOS_PADRAO } from '../../lib/guiaAnuncios'
 import '../../guia-anuncios.css'
 
 const mesmaAba = (href) => /^tel:/i.test(href)
 // 5.134.1: no aviso de contato, a página leva a pessoa sozinha depois da contagem
-export const SEGUNDOS_DO_AVISO = 5
 const INDO = {
   whatsapp: (n) => `o WhatsApp de ${n}`, ligar: (n) => `a ligação para ${n}`, mapa: (n) => `o caminho até ${n}`,
   instagram: (n) => `o Instagram de ${n}`, site: (n) => `o site de ${n}`,
@@ -16,7 +15,7 @@ const INDO = {
 // o mapa, o site...) e, no computador, quando o mouse sobe para fechar a aba. O botão para seguir o caminho dela fica
 // sempre à vista, logo abaixo do botão do anúncio: nada de contagem regressiva nem de esconder a saída.
 // 5.134.1: no aviso de contato não há mais dois botões lado a lado (o anúncio também pode levar a um WhatsApp, e dois
-// "chamar no WhatsApp" na mesma tela confundem). No lugar, uma contagem de 5 segundos no alto: "Abrindo o WhatsApp de
+// "chamar no WhatsApp" na mesma tela confundem). No lugar, uma contagem no alto (5 segundos por padrão; desde a 5.138.0 a Plataforma escolhe de 3 a 15): "Abrindo o WhatsApp de
 // tal salão em 5", a frase dos anunciantes, o anúncio, e no fim da contagem a página leva a pessoa ao contato. O "Ir
 // agora" fica ao lado da contagem para quem não quer esperar. Se ela toca no anúncio, a contagem para (senão o
 // WhatsApp abriria por cima do anunciante) e, na volta, a tela mostra o botão do salão.
@@ -25,10 +24,10 @@ const INDO = {
 //   destino  { tipo, href } para um link, { tipo: 'saida' } quando ela está indo embora
 //   origem   aviso_contato | aviso_saida (para a Plataforma saber de onde veio o clique)
 //   previa   na Plataforma: sem fundo e sem abrir nada
-export function AvisoAnuncio({ anuncio: a, destino, salao, origem = 'aviso_contato', onFechar, previa = false }) {
+export function AvisoAnuncio({ anuncio: a, destino, salao, origem = 'aviso_contato', onFechar, previa = false, segundos = SEGUNDOS_PADRAO }) {
   const [fase, setFase] = useState('anuncio')   // anuncio | viu (tocou no anúncio; falta seguir o caminho dela)
   const contando = destino?.tipo !== 'saida' && Boolean(destino?.href)
-  const [resta, setResta] = useState(SEGUNDOS_DO_AVISO)
+  const [resta, setResta] = useState(segundos)   // 5.138.0: a duração é escolha da Plataforma (avisos.segundos)
   const foi = useRef(false)
   const [razao, setRazao] = useState(null)   // largura ÷ altura da foto, para a caixa do celular
   useEffect(() => {
@@ -69,7 +68,7 @@ export function AvisoAnuncio({ anuncio: a, destino, salao, origem = 'aviso_conta
           <span className="ga-aviso-conta" aria-hidden="true">{Math.max(resta, 0)}</span>
           <p><strong>Abrindo {(INDO[destino.tipo] ?? INDO.whatsapp)(nome)}</strong><small>Enquanto isso, aproveite as ofertas dos nossos anunciantes.</small></p>
           {seguir('ga-aviso-agora', 'Ir agora')}
-          <i className="ga-aviso-barra" aria-hidden="true"><b style={previa ? { animation: 'none' } : { animationDuration: SEGUNDOS_DO_AVISO + 's' }} /></i>
+          <i className="ga-aviso-barra" aria-hidden="true"><b style={previa ? { animation: 'none' } : { animationDuration: segundos + 's' }} /></i>
         </div>}
         {/* 5.134.2: no celular a foto aparece inteira, sem corte; a caixa toma o formato dela (e o fundo é a própria foto, desfocada, quando sobra lado) */}
         {a.imagem && <div className="ga-aviso-imagem" style={{ '--ga-razao': razao || undefined, '--ga-foto': `url(${JSON.stringify(a.imagem)})` }}>
@@ -107,7 +106,7 @@ export function AvisoAnuncio({ anuncio: a, destino, salao, origem = 'aviso_conta
 // uma vez por visita.
 export function useAvisoAnuncio({ salao, cidade, categoria, desligado = false } = {}) {
   const [anuncio, setAnuncio] = useState(null)
-  const [avisos, setAvisos] = useState({ contato: false, saida: false, repetir: 'sempre' })
+  const [avisos, setAvisos] = useState({ contato: false, saida: false, repetir: 'sempre', segundos: SEGUNDOS_PADRAO })
   const saiu = useRef(false)   // a saída aparece no máximo uma vez a cada página aberta, mesmo em "toda vez"
   const [destino, setDestino] = useState(null)
   const passar = useRef(false)
@@ -157,6 +156,6 @@ export function useAvisoAnuncio({ salao, cidade, categoria, desligado = false } 
 
   const fechar = useCallback(() => setDestino(null), [])
   const repassando = useCallback(() => passar.current, [])
-  const modal = destino && anuncio ? <AvisoAnuncio anuncio={anuncio} destino={destino} origem={destino.origem} salao={salao} onFechar={fechar} /> : null
+  const modal = destino && anuncio ? <AvisoAnuncio anuncio={anuncio} destino={destino} origem={destino.origem} salao={salao} onFechar={fechar} segundos={avisos.segundos} /> : null
   return { aoClicar, modal, repassando, noToque, naSaida }
 }
